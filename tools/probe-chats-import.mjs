@@ -273,7 +273,8 @@ try {
     };
 
     const scenarios = {};
-    const runImport = async (name, { file_type, body }, options = {}) => {
+    const runImport = async (name, { file_type, body, bytesHex }, options = {}) => {
+        const upload = bytesHex === undefined ? Buffer.from(body, 'utf8') : Buffer.from(bytesHex, 'hex');
         console.error('scenario: ' + name);
         if (options.spaced !== false) {
             await waitForDistinctImportName();
@@ -283,7 +284,7 @@ try {
         form.set('avatar_url', options.avatarUrl ?? 'Alice.png');
         form.set('character_name', options.characterName ?? 'Imported Char');
         form.set('user_name', options.userName ?? 'Imported User');
-        form.append('avatar', new Blob([Buffer.from(body, 'utf8')], { type: 'application/octet-stream' }), options.filename ?? 'chat.txt');
+        form.append('avatar', new Blob([upload], { type: 'application/octet-stream' }), options.filename ?? 'chat.txt');
         const result = await request(origin + '/api/chats/import', 'POST', { Cookie: sessionCookie, 'X-CSRF-Token': token }, form);
 
         const captured = {
@@ -304,11 +305,19 @@ try {
                 fields: [['file_type', file_type], ['avatar_url', options.avatarUrl ?? 'Alice.png'], ['character_name', options.characterName ?? 'Imported Char'], ['user_name', options.userName ?? 'Imported User']],
                 field: 'avatar',
                 filename: options.filename ?? 'chat.txt',
-                bytesHex: Buffer.from(body, 'utf8').toString('hex'),
+                bytesHex: upload.toString('hex'),
             },
             response: captured,
             chats: treeSnapshot(chatsRoot),
         };
+        if (options.exactDisk) {
+            if (fileNames?.length !== 1) throw new Error(name + ' did not import exactly one chat');
+            const imported = readFileSync(path.join(chatsRoot, 'Alice', fileNames[0]));
+            if (options.preserveUpload && !imported.equals(upload)) {
+                throw Error(name + ' unexpectedly changed the raw upload');
+            }
+            scenarios[name].fileSha256 = sha256(imported);
+        }
     };
 
     for (const [name, upload] of Object.entries(UPLOADS)) {
@@ -348,6 +357,25 @@ try {
         response: { status: missingFile.response.status, headers: stableHeaders(missingFile.response), body: missingFile.body, bodyIsJSON: missingFile.bodyIsJSON, bodyText: missingFile.bodyIsJSON ? JSON.stringify(missingFile.body) : (typeof missingFile.body === 'string' ? missingFile.body : '') },
         chats: treeSnapshot(chatsRoot),
     };
+
+    // UTF-8 decoding is applied before format conversion. A native JSONL
+    // whose decoded text needs no changes instead exercises the byte-copy arm.
+    const malformed = Buffer.from([0xff, 0xe2, 0x82, 0x41, 0xed, 0xa0, 0x80]);
+    const malformedUpload = (prefix, suffix) =>
+        Buffer.concat([Buffer.from(prefix), malformed, Buffer.from(suffix)]).toString('hex');
+    await runImport('importMalformedConversion', {
+        file_type: 'json', bytesHex: malformedUpload('{"data_visible":[["', '","reply"]]}'),
+    });
+    await runImport('importMalformedFlattened', {
+        file_type: 'jsonl',
+        bytesHex: malformedUpload('{"user_name":"unused"}\n{"mes":{"message":"', '"}}'),
+    }, { exactDisk: true });
+    await runImport('importMalformedUnchangedCopy', {
+        file_type: 'jsonl',
+        // This line is deliberately not JSON, so flattenChubChat leaves the decoded
+        // line unchanged and the pinned route copies the original raw file.
+        bytesHex: malformedUpload('{"user_name":"unused"}\nlegacy: ', ''),
+    }, { exactDisk: true, preserveUpload: true });
 
     // The pinned handler sends no response at all for an unknown file_type, so
     // that case is deliberately not probed: it would hang the probe.

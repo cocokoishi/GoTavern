@@ -82,7 +82,10 @@
     "importEmptyNames",
     "importMissingCharacterDirectory",
     "importForbiddenAvatar",
-    "importMissingFile"
+    "importMissingFile",
+    "importMalformedConversion",
+    "importMalformedFlattened",
+    "importMalformedUnchangedCopy"
   ],
   "scenarios": {
     "importKoboldLite": {
@@ -1454,6 +1457,350 @@
           "bytes": 167
         }
       ]
+    },
+    "importMalformedConversion": {
+      "route": "/api/chats/import",
+      "multipart": {
+        "fields": [
+          [
+            "file_type",
+            "json"
+          ],
+          [
+            "avatar_url",
+            "Alice.png"
+          ],
+          [
+            "character_name",
+            "Imported Char"
+          ],
+          [
+            "user_name",
+            "Imported User"
+          ]
+        ],
+        "field": "avatar",
+        "filename": "chat.txt",
+        "bytesHex": "7b22646174615f76697369626c65223a5b5b22ffe28241eda080222c227265706c79225d5d7d"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "<derived-from-normalized-body>",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "<derived-from-normalized-body>",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "res": true,
+          "fileNames": [
+            "Imported Char - <humanizedDateTime> imported.jsonl"
+          ]
+        },
+        "bodyIsJSON": true,
+        "bodyText": "{\"res\":true,\"fileNames\":[\"Imported Char - <humanizedDateTime> imported.jsonl\"]}"
+      },
+      "chats": [
+        {
+          "path": "Alice",
+          "kind": "directory"
+        },
+        {
+          "path": "Alice/Character - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "49169923e11e9955577be34caccaa435d55c0290f2d4ac4baeb894d44b148a2c",
+          "bytes": 400
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "49169923e11e9955577be34caccaa435d55c0290f2d4ac4baeb894d44b148a2c",
+          "bytes": 400
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "654d136442e3d1a0473aec4fc4112976a39863a0208c2018c82730aef28a51f7",
+          "bytes": 511
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "1d0f03b4d28e9f64a19af2c19a2c234e2b47fd3fab90ead4f96e2771056704bf",
+          "bytes": 286
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "1452b7574c4c53b42d22ccb55c54bcf31f38df99b9d9a1671eb2592b4d35d4c0",
+          "bytes": 281
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "8b89d73d9060cafa06af159ab2dedf8d8861370c049ccf18da04c67e3fd5b741",
+          "bytes": 185
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "68226c59ca3f8ef4e25b76e2a7e4bc0f6f93fc8f8f462fcffea5ffaad8959258",
+          "bytes": 167
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "010af72da90736345df3218c97c7af6be074e05aae3a35f751db6fa18469f1dd",
+          "bytes": 287
+        }
+      ]
+    },
+    "importMalformedFlattened": {
+      "route": "/api/chats/import",
+      "multipart": {
+        "fields": [
+          [
+            "file_type",
+            "jsonl"
+          ],
+          [
+            "avatar_url",
+            "Alice.png"
+          ],
+          [
+            "character_name",
+            "Imported Char"
+          ],
+          [
+            "user_name",
+            "Imported User"
+          ]
+        ],
+        "field": "avatar",
+        "filename": "chat.txt",
+        "bytesHex": "7b22757365725f6e616d65223a22756e75736564227d0a7b226d6573223a7b226d657373616765223a22ffe28241eda080227d7d"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "<derived-from-normalized-body>",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "<derived-from-normalized-body>",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "res": true,
+          "fileNames": [
+            "Imported Char - <humanizedDateTime> imported.jsonl"
+          ]
+        },
+        "bodyIsJSON": true,
+        "bodyText": "{\"res\":true,\"fileNames\":[\"Imported Char - <humanizedDateTime> imported.jsonl\"]}"
+      },
+      "chats": [
+        {
+          "path": "Alice",
+          "kind": "directory"
+        },
+        {
+          "path": "Alice/Character - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "49169923e11e9955577be34caccaa435d55c0290f2d4ac4baeb894d44b148a2c",
+          "bytes": 400
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "49169923e11e9955577be34caccaa435d55c0290f2d4ac4baeb894d44b148a2c",
+          "bytes": 400
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "654d136442e3d1a0473aec4fc4112976a39863a0208c2018c82730aef28a51f7",
+          "bytes": 511
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "1d0f03b4d28e9f64a19af2c19a2c234e2b47fd3fab90ead4f96e2771056704bf",
+          "bytes": 286
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "1452b7574c4c53b42d22ccb55c54bcf31f38df99b9d9a1671eb2592b4d35d4c0",
+          "bytes": 281
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "8b89d73d9060cafa06af159ab2dedf8d8861370c049ccf18da04c67e3fd5b741",
+          "bytes": 185
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "68226c59ca3f8ef4e25b76e2a7e4bc0f6f93fc8f8f462fcffea5ffaad8959258",
+          "bytes": 167
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "010af72da90736345df3218c97c7af6be074e05aae3a35f751db6fa18469f1dd",
+          "bytes": 287
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "cedab69da7d0708b8c7bd385759902483b688c1a9b35cdab6e65c58bf2b34f2e",
+          "bytes": 49
+        }
+      ],
+      "fileSha256": "cedab69da7d0708b8c7bd385759902483b688c1a9b35cdab6e65c58bf2b34f2e"
+    },
+    "importMalformedUnchangedCopy": {
+      "route": "/api/chats/import",
+      "multipart": {
+        "fields": [
+          [
+            "file_type",
+            "jsonl"
+          ],
+          [
+            "avatar_url",
+            "Alice.png"
+          ],
+          [
+            "character_name",
+            "Imported Char"
+          ],
+          [
+            "user_name",
+            "Imported User"
+          ]
+        ],
+        "field": "avatar",
+        "filename": "chat.txt",
+        "bytesHex": "7b22757365725f6e616d65223a22756e75736564227d0a6c65676163793a20ffe28241eda080"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "<derived-from-normalized-body>",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "<derived-from-normalized-body>",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "res": true,
+          "fileNames": [
+            "Imported Char - <humanizedDateTime> imported.jsonl"
+          ]
+        },
+        "bodyIsJSON": true,
+        "bodyText": "{\"res\":true,\"fileNames\":[\"Imported Char - <humanizedDateTime> imported.jsonl\"]}"
+      },
+      "chats": [
+        {
+          "path": "Alice",
+          "kind": "directory"
+        },
+        {
+          "path": "Alice/Character - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "49169923e11e9955577be34caccaa435d55c0290f2d4ac4baeb894d44b148a2c",
+          "bytes": 400
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "49169923e11e9955577be34caccaa435d55c0290f2d4ac4baeb894d44b148a2c",
+          "bytes": 400
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "654d136442e3d1a0473aec4fc4112976a39863a0208c2018c82730aef28a51f7",
+          "bytes": 511
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "1d0f03b4d28e9f64a19af2c19a2c234e2b47fd3fab90ead4f96e2771056704bf",
+          "bytes": 286
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "1452b7574c4c53b42d22ccb55c54bcf31f38df99b9d9a1671eb2592b4d35d4c0",
+          "bytes": 281
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "8b89d73d9060cafa06af159ab2dedf8d8861370c049ccf18da04c67e3fd5b741",
+          "bytes": 185
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "68226c59ca3f8ef4e25b76e2a7e4bc0f6f93fc8f8f462fcffea5ffaad8959258",
+          "bytes": 167
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "010af72da90736345df3218c97c7af6be074e05aae3a35f751db6fa18469f1dd",
+          "bytes": 287
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "cedab69da7d0708b8c7bd385759902483b688c1a9b35cdab6e65c58bf2b34f2e",
+          "bytes": 49
+        },
+        {
+          "path": "Alice/Imported Char - <humanizedDateTime> imported.jsonl",
+          "kind": "file",
+          "sha256": "8338f0893d0b446ea2ce8930ce32d7e9f8e1e8c1c3459b619f1e5b483aa476f1",
+          "bytes": 38
+        }
+      ],
+      "fileSha256": "48af468e390af0b9bdb5b01da4115a81c1ac2184638d4af8980e2088d78629ff"
     }
   }
 }

@@ -77,6 +77,13 @@ func (runtime *accountRuntime) serveChatsImport(w http.ResponseWriter, request *
 		respondCharacterJSON(w, http.StatusOK, errorTrueObject())
 		return
 	}
+	// The pinned importer reads UTF-8 text before conversion or flattening.
+	// Its unchanged JSONL branch still copies the original staged bytes.
+	contents, err = decodeNodeUTF8(contents)
+	if err != nil {
+		respondCharacterJSON(w, http.StatusOK, errorTrueObject())
+		return
+	}
 
 	switch format {
 	case "json":
