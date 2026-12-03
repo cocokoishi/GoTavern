@@ -150,6 +150,10 @@ const CHAT_FILES = {
         mtime: NEWEST_MTIME_MS - 1000,
     },
     // The Unicode-only directory has no card, so it does not change the recent-chat fixtures.
+    'Unicode/greek-case.jsonl': {
+        body: jsonl([HEADER, { name: 'Unicode', is_user: true, send_date: '2024-06-11T00:00:00.000Z', mes: 'ΟΣ' }]),
+        mtime: NEWEST_MTIME_MS - 10000,
+    },
     'Unicode/bmp-exact.jsonl': {
         body: jsonl([HEADER, { name: 'Unicode', is_user: true, send_date: '2024-06-07T00:00:00.000Z', mes: '猫'.repeat(400) }]),
         mtime: NEWEST_MTIME_MS - 6000,
@@ -288,6 +292,9 @@ try {
     for (const name of ['bmp-exact', 'bmp-over', 'astral-whole', 'astral-split']) {
         await runScenario(`searchUnicodePreview-${name}`, '/api/chats/search', json({ avatar_url: 'Unicode.png', query: name }));
     }
+    await runScenario('searchGreekFinalSigma', '/api/chats/search', json({ avatar_url: 'Unicode.png', query: 'ος' }));
+    await runScenario('searchBOMSeparatesTerms', '/api/chats/search', json({ avatar_url: 'Alice.png', query: 'hello\ufeffworld' }));
+    await runScenario('searchNELDoesNotSeparateTerms', '/api/chats/search', json({ avatar_url: 'Alice.png', query: 'hello\u0085world' }));
     await runScenario('searchMissingDirectory', '/api/chats/search', json({ avatar_url: 'Nope.png', query: 'x' }));
     await runScenario('searchGroup', '/api/chats/search', json({ group_id: 'seed-group-search', query: 'group' }));
     await runScenario('searchGroupNoQuery', '/api/chats/search', json({ group_id: 'seed-group-search' }));

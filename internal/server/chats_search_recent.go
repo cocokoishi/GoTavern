@@ -14,15 +14,19 @@ package server
 
 import (
 	"encoding/json"
-	"github.com/cocokoishi/gotavern/internal/httpx"
 	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf16"
 	"unicode/utf8"
+
+	"github.com/cocokoishi/gotavern/internal/httpx"
+	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
 )
 
 // The file read is scanChatSummary (chatsummary.go), shared with /api/characters/chats.
@@ -49,7 +53,7 @@ func pinnedChatInfo(pathToFile string, additionalData *orderedNodeJSON, withMeta
 			}
 			if len(pending) != 0 {
 				message, _ := nodeGet(parsed, "mes").stringValue()
-				lower := strings.ToLower(message)
+				lower := chatSearchLower(message)
 				unmatched := pending[:0]
 				for _, fragment := range pending {
 					if !strings.Contains(lower, fragment) {
@@ -130,7 +134,7 @@ func pinnedSearchMatcher(fragments []string) func([]string) bool {
 		for _, fragment := range fragments {
 			found := false
 			for _, text := range texts {
-				if strings.Contains(strings.ToLower(text), fragment) {
+				if strings.Contains(chatSearchLower(text), fragment) {
 					found = true
 					break
 				}
@@ -152,13 +156,26 @@ func pinnedSearchFragments(query orderedNodeJSON) []string {
 	if err != nil {
 		return nil
 	}
-	fragments := make([]string, 0, 4)
-	for _, part := range strings.Fields(strings.ToLower(strings.TrimSpace(text))) {
-		if part != "" {
-			fragments = append(fragments, part)
+	return strings.FieldsFunc(chatSearchLower(text), chatSearchWhitespace)
+}
+
+// String.prototype.toLowerCase applies full Unicode mappings, including contextual
+// final sigma and the multi-code-point lowercase of dotted I. Plain strings.ToLower
+// only applies one-rune mappings. Keep the cheaper ASCII path for common histories.
+func chatSearchLower(text string) string {
+	for i := range len(text) {
+		if text[i] >= utf8.RuneSelf {
+			return cases.Lower(language.Und).String(text)
 		}
 	}
-	return fragments
+	return strings.ToLower(text)
+}
+
+// JavaScript trim and /\s+/ use WhiteSpace and LineTerminator, not Unicode White_Space.
+// For example the BOM is a separator, while the NEL control (U+0085) is not.
+func chatSearchWhitespace(r rune) bool {
+	return r >= '\t' && r <= '\r' || r == '\u2028' || r == '\u2029' ||
+		r == '\ufeff' || unicode.Is(unicode.Zs, r)
 }
 
 func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *http.Request) {
