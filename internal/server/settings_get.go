@@ -173,7 +173,7 @@ func readSettingsFiles(directory string, removeExtension bool) ([]string, []stri
 	contents := make([]string, 0)
 	fileNames := make([]string, 0)
 	for _, name := range names {
-		if filepath.Ext(name) != ".json" {
+		if nodePathExt(name) != ".json" {
 			continue
 		}
 		body, err := os.ReadFile(filepath.Join(directory, name))
@@ -186,7 +186,7 @@ func readSettingsFiles(directory string, removeExtension bool) ([]string, []stri
 		}
 		contents = append(contents, string(body))
 		if removeExtension {
-			fileNames = append(fileNames, strings.TrimSuffix(name, filepath.Ext(name)))
+			fileNames = append(fileNames, nodePathName(name))
 		} else {
 			fileNames = append(fileNames, name)
 		}
@@ -220,12 +220,17 @@ func readAndParseSettingsDirectory(directory string) ([]json.RawMessage, error) 
 	if err != nil {
 		return nil, err
 	}
-	values := make([]json.RawMessage, 0)
+	names := make([]string, 0, len(entries))
 	for _, entry := range entries {
-		if filepath.Ext(entry.Name()) != ".json" {
-			continue
+		if nodePathExt(entry.Name()) == ".json" {
+			names = append(names, entry.Name())
 		}
-		body, err := os.ReadFile(filepath.Join(directory, entry.Name()))
+	}
+	// Node's default Array.sort() compares UTF-16 code units, not UTF-8 bytes.
+	sort.Slice(names, func(i, j int) bool { return lessSettingsUTF16Name(names[i], names[j]) })
+	values := make([]json.RawMessage, 0, len(names))
+	for _, name := range names {
+		body, err := os.ReadFile(filepath.Join(directory, name))
 		if err != nil {
 			continue
 		}
@@ -240,6 +245,27 @@ func readAndParseSettingsDirectory(directory string) ([]json.RawMessage, error) 
 		values = append(values, append(json.RawMessage(nil), compact.Bytes()...))
 	}
 	return values, nil
+}
+
+// lessSettingsUTF16Name compares valid Unicode filenames without allocating
+// surrogate arrays. Only the high BMP range changes rank relative to the
+// scalar order: its code units sort after every supplementary surrogate pair.
+func lessSettingsUTF16Name(left, right string) bool {
+	rank := func(r rune) rune {
+		if r >= 0xE000 && r <= 0xFFFF {
+			return r + 0x100000
+		}
+		return r
+	}
+	for len(left) > 0 && len(right) > 0 {
+		a, na := utf8.DecodeRuneInString(left)
+		b, nb := utf8.DecodeRuneInString(right)
+		if a != b {
+			return rank(a) < rank(b)
+		}
+		left, right = left[na:], right[nb:]
+	}
+	return len(left) == 0 && len(right) > 0
 }
 
 func (runtime *accountRuntime) settingsRequestCompression() requestCompressionResponse {

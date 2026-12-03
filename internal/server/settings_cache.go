@@ -262,7 +262,7 @@ func (digest *metadataDigest) settingsJSONDirectory(key, directory string) {
 		return
 	}
 	for _, entry := range entries {
-		if filepath.Ext(entry.Name()) != ".json" {
+		if nodePathExt(entry.Name()) != ".json" {
 			continue
 		}
 		digest.text(entry.Name())

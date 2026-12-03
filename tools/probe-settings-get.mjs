@@ -172,6 +172,7 @@ try {
     write('', 'settings.json', '{"settings":"exact raw settings","unknown":{"keep":true}}\n');
     write('OpenAI Settings', 'alpha.json', '{\n  "marker": "openai alpha",\n  "nested": { "value": 1 }\n}\n');
     write('OpenAI Settings', 'beta.json', '{"marker":"openai beta"}');
+    write('OpenAI Settings', '.json', '{"marker":"not a preset"}');
     write('OpenAI Settings', 'invalid.json', '{not valid json');
     write('OpenAI Settings', 'ignored.JSON', '{"marker":"uppercase extension"}');
     write('NovelAI Settings', 'novel.json', '{"marker":"novel preset"}');
@@ -183,6 +184,9 @@ try {
     write('worlds', 'long-s.j\u017fon', '{}');
     write('worlds', '.json', '{}');
     write('themes', 'dark.json', '{ "name": "dark", "colors": ["black", "white"] }');
+    write('themes', '.json', '{"name":"not a theme"}');
+    write('themes', '\uE000.json', '{"name":"BMP private-use filename"}');
+    write('themes', '\u{1F4AC}.json', '{"name":"astral filename"}');
     write('themes', 'invalid.json', '{bad');
     write('themes', 'ignored.JSON', '{"name":"ignored"}');
     write('movingUI', 'layout.json', '{"layout":"compact"}');

@@ -88,6 +88,7 @@ func TestPinnedNodeSettingsGetAggregation(t *testing.T) {
 	}
 	write("openAI_Settings", "alpha.json", "{\n  \"marker\": \"openai alpha\",\n  \"nested\": { \"value\": 1 }\n}\n")
 	write("openAI_Settings", "beta.json", `{"marker":"openai beta"}`)
+	write("openAI_Settings", ".json", `{"marker":"not a preset"}`)
 	write("openAI_Settings", "invalid.json", "{not valid json")
 	write("openAI_Settings", "ignored.JSON", `{"marker":"uppercase extension"}`)
 	write("novelAI_Settings", "novel.json", `{"marker":"novel preset"}`)
@@ -99,6 +100,9 @@ func TestPinnedNodeSettingsGetAggregation(t *testing.T) {
 	write("worlds", "long-s.j\u017fon", "{}")
 	write("worlds", ".json", "{}")
 	write("themes", "dark.json", `{ "name": "dark", "colors": ["black", "white"] }`)
+	write("themes", ".json", `{"name":"not a theme"}`)
+	write("themes", "\uE000.json", `{"name":"BMP private-use filename"}`)
+	write("themes", "\U0001F4AC.json", `{"name":"astral filename"}`)
 	write("themes", "invalid.json", "{bad")
 	write("themes", "ignored.JSON", `{"name":"ignored"}`)
 	write("movingUI", "layout.json", `{"layout":"compact"}`)
