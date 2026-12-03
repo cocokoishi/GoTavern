@@ -312,7 +312,7 @@ func readWorldInfoFile(directories map[string]string, worldInfoName string) (*or
 	if err != nil {
 		return nil, err
 	}
-	parsed, err := decodeOrderedNodeJSON(contents)
+	parsed, err := decodeWorldInfoFileJSON(contents)
 	if err != nil {
 		return nil, err
 	}

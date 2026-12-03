@@ -14,9 +14,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/cocokoishi/gotavern/internal/httpx"
-
 	"github.com/cocokoishi/gotavern/internal/startup"
-	"golang.org/x/text/encoding/unicode"
 )
 
 type settingsGetResponse struct {
@@ -96,7 +94,7 @@ func (runtime *accountRuntime) buildSettingsGetResponse(directories startup.User
 	if err != nil {
 		return settingsGetResponse{}, err
 	}
-	settingsBytes, err = decodeSettingsUTF8(settingsBytes)
+	settingsBytes, err = decodeNodeUTF8(settingsBytes)
 	if err != nil {
 		return settingsGetResponse{}, err
 	}
@@ -145,15 +143,6 @@ func (runtime *accountRuntime) buildSettingsGetResponse(directories startup.User
 	return response, nil
 }
 
-// decodeSettingsUTF8 mirrors fs.readFile(..., 'utf8'): decode each maximal
-// invalid subpart separately and retain a BOM. Valid settings take no extra copy.
-func decodeSettingsUTF8(body []byte) ([]byte, error) {
-	if utf8.Valid(body) {
-		return body, nil
-	}
-	return unicode.UTF8.NewDecoder().Bytes(body)
-}
-
 func readSettingsFiles(directory string, removeExtension bool) ([]string, []string, error) {
 	entries, err := os.ReadDir(directory)
 	if err != nil {
@@ -180,7 +169,7 @@ func readSettingsFiles(directory string, removeExtension bool) ([]string, []stri
 		if err != nil {
 			continue
 		}
-		body, err = decodeSettingsUTF8(body)
+		body, err = decodeNodeUTF8(body)
 		if err != nil || !json.Valid(body) {
 			continue
 		}
@@ -234,7 +223,7 @@ func readAndParseSettingsDirectory(directory string) ([]json.RawMessage, error) 
 		if err != nil {
 			continue
 		}
-		body, err = decodeSettingsUTF8(body)
+		body, err = decodeNodeUTF8(body)
 		if err != nil || !json.Valid(body) {
 			continue
 		}

@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"encoding/hex"
 	"encoding/json"
 	"mime/multipart"
 	"net/http"
@@ -42,18 +43,21 @@ type worldInfoFixture struct {
 	} `json:"baseline"`
 	Normalizations []string `json:"normalizations"`
 	Inputs         struct {
-		CookieSecret    string                                `json:"cookieSecret"`
-		SeededWorlds    map[string]string                     `json:"seededWorlds"`
-		SeededDirectory string                                `json:"seededDirectory"`
-		EditCreated     string                                `json:"editCreated"`
-		EditNumericKeys string                                `json:"editNumericKeys"`
-		EditOverwrite   string                                `json:"editOverwrite"`
-		ImportedWorld   string                                `json:"importedWorld"`
-		ImportCases     map[string]worldInfoImportCaseFixture `json:"importCases"`
+		MalformedLegacyHex string                                `json:"malformedLegacyHex"`
+		CookieSecret       string                                `json:"cookieSecret"`
+		SeededWorlds       map[string]string                     `json:"seededWorlds"`
+		SeededDirectory    string                                `json:"seededDirectory"`
+		EditCreated        string                                `json:"editCreated"`
+		EditNumericKeys    string                                `json:"editNumericKeys"`
+		EditOverwrite      string                                `json:"editOverwrite"`
+		ImportedWorld      string                                `json:"importedWorld"`
+		ImportCases        map[string]worldInfoImportCaseFixture `json:"importCases"`
 	} `json:"inputs"`
 	Responses  map[string]accountMutationResponseFixture `json:"responses"`
 	ErrorPages map[string]worldInfoErrorPageFixture      `json:"errorPages"`
 	State      struct {
+		MalformedReadUnchanged bool                  `json:"malformedReadUnchanged"`
+		MalformedImportedHex   string                `json:"malformedImportedHex"`
 		WorldsAfterEdits       []worldInfoWorldState `json:"worldsAfterEdits"`
 		WorldsAfterImports     []worldInfoWorldState `json:"worldsAfterImports"`
 		WorldsAfterDeletes     []worldInfoWorldState `json:"worldsAfterDeletes"`
@@ -300,6 +304,32 @@ func TestPinnedNodeWorldInfoRoutes(t *testing.T) {
 	record("listWrongMethod", serve(http.MethodGet, "/api/worldinfo/list", sessionCookie, "", "", nil))
 	record("listWrongMethodHead", serve(http.MethodHead, "/api/worldinfo/list", sessionCookie, "", "", nil))
 
+	malformed, err := hex.DecodeString(fixture.Inputs.MalformedLegacyHex)
+	if err != nil || len(malformed) == 0 {
+		t.Fatalf("missing malformed world fixture: %v", err)
+	}
+	malformedFile := filepath.Join(worldsRoot, "malformed-legacy.json")
+	if err := os.WriteFile(malformedFile, malformed, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	record("listMalformedUtf8", post("list", "{}"))
+	record("getMalformedUtf8", post("get", `{"name":"malformed-legacy"}`))
+	linkedWorld, err := readWorldInfoFile(directories, "malformed-legacy")
+	if err != nil || linkedWorld == nil {
+		t.Fatalf("world linked from a character could not be read: %v", err)
+	}
+	linkedJSON, err := marshalOrderedNodeJSON(*linkedWorld)
+	if err != nil || !bytes.Equal(linkedJSON, responses["getMalformedUtf8"].Body.Bytes()) {
+		t.Fatalf("character's linked world disagrees with the world API: %q (%v)", linkedJSON, err)
+	}
+	afterMalformed, err := os.ReadFile(malformedFile)
+	if err != nil || !fixture.State.MalformedReadUnchanged || !bytes.Equal(afterMalformed, malformed) {
+		t.Fatalf("reading malformed world changed its original bytes: %v", err)
+	}
+	if err := os.Remove(malformedFile); err != nil {
+		t.Fatal(err)
+	}
+
 	// ---- /get --------------------------------------------------------------
 	record("getAlpha", post("get", `{"name":"alpha"}`))
 	record("getMissingFile", post("get", `{"name":"missing"}`))
@@ -351,6 +381,7 @@ func TestPinnedNodeWorldInfoRoutes(t *testing.T) {
 		jsonBody string
 	}{
 		{label: "importNoFile", jsonBody: `{}`},
+		{label: "importMalformedUtf8", filename: "malformed-import.json", content: string(malformed)},
 		{label: "importValid", filename: "imported.json", content: fixture.Inputs.ImportedWorld},
 		{label: "importDottedName", filename: "my.world.json", content: `{"entries":{}}`},
 		{label: "importSlashName", filename: "a/b.json", content: `{"entries":{}}`},
@@ -376,6 +407,13 @@ func TestPinnedNodeWorldInfoRoutes(t *testing.T) {
 		uploadsAfterImport[importCase.label] = countWorldInfoUploads(t, filepath.Join(dataRoot, "_uploads"))
 	}
 
+	importedBytes, err := os.ReadFile(filepath.Join(worldsRoot, "malformed-import.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := hex.EncodeToString(importedBytes); got != fixture.State.MalformedImportedHex {
+		t.Errorf("imported malformed world hex = %s; pinned wrote %s", got, fixture.State.MalformedImportedHex)
+	}
 	worldsAfterImports := snapshotWorldInfoWorlds(t, worldsRoot)
 
 	// ---- /delete -----------------------------------------------------------

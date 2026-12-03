@@ -46,7 +46,7 @@ func (runtime *accountRuntime) serveSettingsLoadSnapshot(w http.ResponseWriter, 
 		return
 	}
 	// Decode the preview only: the restore endpoint copies the saved bytes.
-	body, err = decodeSettingsUTF8(body)
+	body, err = decodeNodeUTF8(body)
 	if err != nil {
 		httpx.WriteStatusText(w, http.StatusInternalServerError)
 		return

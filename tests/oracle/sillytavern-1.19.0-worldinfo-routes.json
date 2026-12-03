@@ -32,6 +32,7 @@
       "textual.json": "\"just a string\""
     },
     "seededDirectory": "hotel.json",
+    "malformedLegacyHex": "7b22656e7472696573223a7b7d2c226e616d65223a22ffe28241eda080222c22657874656e73696f6e73223a7b226b656570223a747275657d7d",
     "editCreated": "{\"name\":\"edited\",\"data\":{\"entries\":{\"0\":{\"uid\":0,\"content\":\"edited content\"}},\"probeUnknownTopLevel\":{\"keep\":\"edit\"}}}",
     "editNumericKeys": "{\"name\":\"keyorder\",\"data\":{\"entries\":{\"2\":{\"uid\":2},\"10\":{\"uid\":10}}}}",
     "editOverwrite": "{\"name\":\"bravo\",\"data\":{\"entries\":{\"0\":{\"uid\":0,\"replaced\":true}}}}",
@@ -41,6 +42,14 @@
         "fields": [],
         "file": null,
         "body": "{}"
+      },
+      "importMalformedUtf8": {
+        "fields": [],
+        "file": {
+          "filename": "malformed-import.json",
+          "contentHex": "7b22656e7472696573223a7b7d2c226e616d65223a22ffe28241eda080222c22657874656e73696f6e73223a7b226b656570223a747275657d7d"
+        },
+        "body": null
       },
       "importValid": {
         "fields": [],
@@ -279,6 +288,130 @@
         "x-xss-protection": "0"
       },
       "body": null
+    },
+    "listMalformedUtf8": {
+      "status": 200,
+      "headers": {
+        "content-length": "795",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"31b-YTexIr+ExPhFRPk/Sv6Q2zV9kZo\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": [
+        {
+          "file_id": "alpha",
+          "name": "Alpha World",
+          "extensions": {
+            "marker": "alpha",
+            "nested": {
+              "keep": true
+            }
+          }
+        },
+        {
+          "file_id": "boolean",
+          "name": "boolean",
+          "extensions": {}
+        },
+        {
+          "file_id": "bravo",
+          "name": "bravo",
+          "extensions": [
+            1,
+            2
+          ]
+        },
+        {
+          "file_id": "charlie",
+          "name": "charlie",
+          "extensions": {}
+        },
+        {
+          "file_id": "delta",
+          "name": "delta",
+          "extensions": {}
+        },
+        {
+          "file_id": "echo",
+          "name": "echo",
+          "extensions": {}
+        },
+        {
+          "file_id": "foxtrot",
+          "name": "Foxtrot Upper",
+          "extensions": {}
+        },
+        {
+          "file_id": "invalid-number",
+          "name": "invalid-number",
+          "extensions": {}
+        },
+        {
+          "file_id": "malformed-legacy",
+          "name": "��A���",
+          "extensions": {
+            "keep": true
+          }
+        },
+        {
+          "file_id": "nothing",
+          "name": "nothing",
+          "extensions": {}
+        },
+        {
+          "file_id": "numeric",
+          "name": "numeric",
+          "extensions": {}
+        },
+        {
+          "file_id": "textual",
+          "name": "textual",
+          "extensions": {}
+        },
+        {
+          "file_id": "Zulu",
+          "name": "Zulu World",
+          "extensions": {}
+        }
+      ]
+    },
+    "getMalformedUtf8": {
+      "status": 200,
+      "headers": {
+        "content-length": "67",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"43-VaVW88lS6+HJ6GmfOf9yOyjGA3M\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "entries": {},
+        "name": "��A���",
+        "extensions": {
+          "keep": true
+        }
+      }
     },
     "getAlpha": {
       "status": 200,
@@ -978,6 +1111,29 @@
       },
       "body": "Bad Request"
     },
+    "importMalformedUtf8": {
+      "status": 200,
+      "headers": {
+        "content-length": "27",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"1b-45Nc18Ou7B5I8fv6tmbm38C9ouw\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "name": "malformed-import"
+      }
+    },
     "importValid": {
       "status": 200,
       "headers": {
@@ -1640,6 +1796,11 @@
         "content": "{\"entries\":{}}"
       },
       {
+        "name": "malformed-import.json",
+        "kind": "file",
+        "content": "{\"entries\":{},\"name\":\"��A���\",\"extensions\":{\"keep\":true}}"
+      },
+      {
         "name": "my.world.json",
         "kind": "file",
         "content": "{\"entries\":{}}"
@@ -1772,6 +1933,11 @@
         "content": "{\"entries\":{}}"
       },
       {
+        "name": "malformed-import.json",
+        "kind": "file",
+        "content": "{\"entries\":{},\"name\":\"��A���\",\"extensions\":{\"keep\":true}}"
+      },
+      {
         "name": "my.world.json",
         "kind": "file",
         "content": "{\"entries\":{}}"
@@ -1804,6 +1970,7 @@
     ],
     "uploadsAfterImport": {
       "importNoFile": 0,
+      "importMalformedUtf8": 0,
       "importValid": 0,
       "importDottedName": 0,
       "importSlashName": 0,
@@ -1816,6 +1983,8 @@
       "importConvertedDataInvalid": 2,
       "importEmptyConvertedData": 2
     },
+    "malformedReadUnchanged": true,
+    "malformedImportedHex": "7b22656e7472696573223a7b7d2c226e616d65223a22efbfbdefbfbd41efbfbdefbfbdefbfbd222c22657874656e73696f6e73223a7b226b656570223a747275657d7d",
     "accountRecordUnchanged": true
   },
   "roundTrip": {

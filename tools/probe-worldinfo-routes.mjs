@@ -336,6 +336,19 @@ try {
     record('listWrongMethod', await request(`${origin}/api/worldinfo/list`, 'GET', { Cookie: sessionCookie }));
     record('listWrongMethodHead', await request(`${origin}/api/worldinfo/list`, 'HEAD', { Cookie: sessionCookie }));
 
+    // The file remains byte-identical after reading; the response follows
+    // Node's UTF-8 replacement semantics for each malformed subpart.
+    const malformedBytes = Buffer.concat([
+        Buffer.from('{"entries":{},"name":"'), Buffer.from([0xff, 0xe2, 0x82, 0x41, 0xed, 0xa0, 0x80]),
+        Buffer.from('","extensions":{"keep":true}}'),
+    ]);
+    const malformedFile = path.join(worldsRoot, 'malformed-legacy.json');
+    writeFileSync(malformedFile, malformedBytes);
+    record('listMalformedUtf8', await post('list', json({})));
+    record('getMalformedUtf8', await post('get', json({ name: 'malformed-legacy' })));
+    const malformedReadUnchanged = readFileSync(malformedFile).equals(malformedBytes);
+    rmSync(malformedFile);
+
     // ---- /get --------------------------------------------------------------
     record('getAlpha', await post('get', json({ name: 'alpha' })));
     record('getMissingFile', await post('get', json({ name: 'missing' })));
@@ -390,12 +403,13 @@ try {
     const multipart = (fields, file) => {
         const form = new FormData();
         for (const [key, value] of fields) form.set(key, value);
-        if (file) form.set('avatar', new Blob([Buffer.from(file.content, 'utf8')], { type: 'application/octet-stream' }), file.filename);
+        if (file) form.set('avatar', new Blob([file.contentHex ? Buffer.from(file.contentHex, 'hex') : Buffer.from(file.content, 'utf8')], { type: 'application/octet-stream' }), file.filename);
         return request(`${origin}/api/worldinfo/import`, 'POST', { Cookie: sessionCookie, 'X-CSRF-Token': token }, form);
     };
     const importedWorld = '{"entries":{"0":{"uid":0,"content":"imported"}},"probeUnknown":{"keep":true}}';
     const importCases = {
         importNoFile: { body: json({}) },
+        importMalformedUtf8: { file: { filename: 'malformed-import.json', contentHex: malformedBytes.toString('hex') } },
         importValid: { file: { filename: 'imported.json', content: importedWorld } },
         importDottedName: { file: { filename: 'my.world.json', content: '{"entries":{}}' } },
         importSlashName: { file: { filename: 'a/b.json', content: '{"entries":{}}' } },
@@ -425,6 +439,7 @@ try {
         uploadsAfterImport[label] = uploadsCount(uploadsRoot);
     }
 
+    const malformedImportedHex = readFileSync(path.join(worldsRoot, 'malformed-import.json')).toString('hex');
     const worldsAfterImports = worldsState(worldsRoot);
 
     // ---- /delete -----------------------------------------------------------
@@ -465,6 +480,7 @@ try {
             cookieSecret: COOKIE_SECRET,
             seededWorlds: SEEDED_WORLDS,
             seededDirectory: 'hotel.json',
+            malformedLegacyHex: malformedBytes.toString('hex'),
             editCreated,
             editNumericKeys,
             editOverwrite,
@@ -482,6 +498,8 @@ try {
             worldsAfterImports,
             worldsAfterDeletes,
             uploadsAfterImport,
+            malformedReadUnchanged,
+            malformedImportedHex,
             accountRecordUnchanged,
         },
         roundTrip,

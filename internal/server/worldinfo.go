@@ -213,11 +213,19 @@ func readWorldInfoRouteFile(directories startup.UserDirectories, name orderedNod
 	if err != nil {
 		return orderedNodeJSON{}, 0, false
 	}
-	parsed, err := decodeOrderedNodeJSON(contents)
+	parsed, err := decodeWorldInfoFileJSON(contents)
 	if err != nil {
 		return orderedNodeJSON{}, 0, false
 	}
 	return parsed, len(contents), true
+}
+
+func decodeWorldInfoFileJSON(contents []byte) (orderedNodeJSON, error) {
+	decoded, err := decodeNodeUTF8(contents)
+	if err != nil {
+		return orderedNodeJSON{}, err
+	}
+	return decodeOrderedNodeJSON(decoded)
 }
 
 func worldInfoDummyOrNull(allowDummy bool) orderedNodeJSON {
@@ -296,7 +304,7 @@ func buildWorldInfoList(worldsDirectory string) (orderedNodeJSON, error) {
 		if err != nil {
 			continue
 		}
-		parsed, err := decodeOrderedNodeJSON(contents)
+		parsed, err := decodeWorldInfoFileJSON(contents)
 		if err != nil {
 			parsed = nodeObject()
 		}
@@ -429,7 +437,13 @@ func (runtime *accountRuntime) serveWorldInfoImport(w http.ResponseWriter, reque
 			httpx.WriteStatusText(w, http.StatusInternalServerError)
 			return
 		}
-		fileContents = contents
+		fileContents, readErr = decodeNodeUTF8(contents)
+		if readErr != nil {
+			httpx.WriteStatusText(w, http.StatusInternalServerError)
+			return
+		}
+		// Pinned imports write the decoded string back as UTF-8 instead of
+		// copying the upload's malformed bytes into worlds/.
 		removeStagedCharacterUpload(parsed.stagedPath)
 	}
 	// Pinned `'entries' in worldContent`: a scalar or null throws, an array
