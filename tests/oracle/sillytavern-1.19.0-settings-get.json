@@ -135,6 +135,116 @@
         }
       }
     },
+    "malformedUtf8": {
+      "status": 200,
+      "headers": {
+        "content-encoding": "gzip",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"451-erXJpGR360vfFSxHCjxsz1Bgboo\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "transfer-encoding": "chunked",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "settings": "{\"text\":\"���A���\"}",
+        "koboldai_settings": [
+          "{\"marker\":\"kobold preset\"}"
+        ],
+        "koboldai_setting_names": [
+          "kobold"
+        ],
+        "world_names": [
+          "alpha",
+          "beta"
+        ],
+        "novelai_settings": [
+          "{\"marker\":\"novel preset\"}"
+        ],
+        "novelai_setting_names": [
+          "novel"
+        ],
+        "openai_settings": [
+          "{\n  \"marker\": \"openai alpha\",\n  \"nested\": { \"value\": 1 }\n}\n",
+          "{\"marker\":\"openai beta\"}",
+          "{\"text\":\"���A���\"}"
+        ],
+        "openai_setting_names": [
+          "alpha",
+          "beta",
+          "malformed-bytes"
+        ],
+        "textgenerationwebui_presets": [
+          "{\"marker\":\"textgen preset\"}"
+        ],
+        "textgenerationwebui_preset_names": [
+          "textgen"
+        ],
+        "themes": [
+          {
+            "name": "dark",
+            "colors": [
+              "black",
+              "white"
+            ]
+          },
+          {
+            "text": "���A���"
+          }
+        ],
+        "movingUIPresets": [
+          {
+            "layout": "compact"
+          }
+        ],
+        "quickReplyPresets": [
+          [
+            {
+              "label": "hello"
+            }
+          ]
+        ],
+        "instruct": [
+          {
+            "name": "chat",
+            "input": "{{prompt}}"
+          }
+        ],
+        "context": [
+          {
+            "name": "default context"
+          }
+        ],
+        "sysprompt": [
+          {
+            "name": "system"
+          }
+        ],
+        "reasoning": [
+          {
+            "name": "reasoning"
+          }
+        ],
+        "enable_extensions": false,
+        "enable_extensions_auto_update": false,
+        "enable_accounts": true,
+        "request_compression": {
+          "enabled": true,
+          "minPayloadSize": 1536,
+          "maxPayloadSize": 3670016,
+          "timeout": 1234.5
+        }
+      }
+    },
     "missingSettings": {
       "status": 500,
       "headers": {
@@ -159,6 +269,7 @@
   },
   "state": {
     "filesystemUnchanged": true,
-    "accountRecordUnchanged": true
+    "accountRecordUnchanged": true,
+    "malformedFilesUnchanged": true
   }
 }

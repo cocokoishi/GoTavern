@@ -24,8 +24,9 @@ type settingsGetFixture struct {
 	} `json:"inputs"`
 	Responses map[string]accountMutationResponseFixture `json:"responses"`
 	State     struct {
-		FilesystemUnchanged    bool `json:"filesystemUnchanged"`
-		AccountRecordUnchanged bool `json:"accountRecordUnchanged"`
+		FilesystemUnchanged     bool `json:"filesystemUnchanged"`
+		AccountRecordUnchanged  bool `json:"accountRecordUnchanged"`
+		MalformedFilesUnchanged bool `json:"malformedFilesUnchanged"`
 	} `json:"state"`
 }
 
@@ -172,6 +173,15 @@ func TestPinnedNodeSettingsGetAggregation(t *testing.T) {
 	}
 	userTreeAfter := accountCreateSnapshot(t, directories["root"])
 	filesystemUnchanged := reflect.DeepEqual(userTreeBefore, userTreeAfter)
+	malformed := "{\"text\":\"\xff\xff\xe2\x82A\xed\xa0\x80\"}"
+	write("root", "settings.json", malformed)
+	write("openAI_Settings", "malformed-bytes.json", malformed)
+	write("themes", "malformed-bytes.json", malformed)
+	malformedTreeBefore := accountCreateSnapshot(t, directories["root"])
+	responses["malformedUtf8"] = serve(http.MethodPost, "/api/settings/get", sessionCookie, csrf.Token, map[string]any{})
+	if !fixture.State.MalformedFilesUnchanged || !reflect.DeepEqual(malformedTreeBefore, accountCreateSnapshot(t, directories["root"])) {
+		t.Fatal("settings/get must not rewrite files with malformed UTF-8")
+	}
 	if err := os.Remove(filepath.Join(directories["root"], "settings.json")); err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +214,7 @@ func assertSettingsGetResponse(t *testing.T, label string, got *httptest.Respons
 	}
 	gotHeaders := stableAccountBackupHeaders(got.Header())
 	wantHeaders := cloneStringMap(want.Headers)
-	if label == "settings" {
+	if label == "settings" || label == "malformedUtf8" {
 		// The pinned server compresses this JSON response. Go response
 		// compression remains a separately inventoried middleware gap.
 		delete(gotHeaders, "content-length")

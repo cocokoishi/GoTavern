@@ -3,7 +3,6 @@ package server
 import (
 	"bytes"
 	"encoding/json"
-	"github.com/cocokoishi/gotavern/internal/httpx"
 	"math"
 	"net/http"
 	"os"
@@ -12,8 +11,12 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
+
+	"github.com/cocokoishi/gotavern/internal/httpx"
 
 	"github.com/cocokoishi/gotavern/internal/startup"
+	"golang.org/x/text/encoding/unicode"
 )
 
 type settingsGetResponse struct {
@@ -93,8 +96,12 @@ func (runtime *accountRuntime) buildSettingsGetResponse(directories startup.User
 	if err != nil {
 		return settingsGetResponse{}, err
 	}
+	settingsBytes, err = decodeSettingsUTF8(settingsBytes)
+	if err != nil {
+		return settingsGetResponse{}, err
+	}
 	response := settingsGetResponse{
-		Settings:   string(bytes.ToValidUTF8(settingsBytes, []byte("\uFFFD"))),
+		Settings:   string(settingsBytes),
 		WorldNames: []string{},
 		Themes:     []json.RawMessage{}, MovingUIPresets: []json.RawMessage{}, QuickReplyPresets: []json.RawMessage{},
 		Instruct: []json.RawMessage{}, Context: []json.RawMessage{}, SysPrompt: []json.RawMessage{}, Reasoning: []json.RawMessage{},
@@ -138,6 +145,15 @@ func (runtime *accountRuntime) buildSettingsGetResponse(directories startup.User
 	return response, nil
 }
 
+// decodeSettingsUTF8 mirrors fs.readFile(..., 'utf8'): decode each maximal
+// invalid subpart separately and retain a BOM. Valid settings take no extra copy.
+func decodeSettingsUTF8(body []byte) ([]byte, error) {
+	if utf8.Valid(body) {
+		return body, nil
+	}
+	return unicode.UTF8.NewDecoder().Bytes(body)
+}
+
 func readSettingsFiles(directory string, removeExtension bool) ([]string, []string, error) {
 	entries, err := os.ReadDir(directory)
 	if err != nil {
@@ -161,10 +177,14 @@ func readSettingsFiles(directory string, removeExtension bool) ([]string, []stri
 			continue
 		}
 		body, err := os.ReadFile(filepath.Join(directory, name))
+		if err != nil {
+			continue
+		}
+		body, err = decodeSettingsUTF8(body)
 		if err != nil || !json.Valid(body) {
 			continue
 		}
-		contents = append(contents, string(bytes.ToValidUTF8(body, []byte("\uFFFD"))))
+		contents = append(contents, string(body))
 		if removeExtension {
 			fileNames = append(fileNames, strings.TrimSuffix(name, filepath.Ext(name)))
 		} else {
@@ -207,6 +227,10 @@ func readAndParseSettingsDirectory(directory string) ([]json.RawMessage, error) 
 			continue
 		}
 		body, err := os.ReadFile(filepath.Join(directory, entry.Name()))
+		if err != nil {
+			continue
+		}
+		body, err = decodeSettingsUTF8(body)
 		if err != nil || !json.Valid(body) {
 			continue
 		}

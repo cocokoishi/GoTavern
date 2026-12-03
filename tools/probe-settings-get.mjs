@@ -214,6 +214,14 @@ try {
     const userTreeAfter = directorySnapshot(userRoot);
     const accountRecordUnchanged = accountRecordBefore.equals(readFileSync(accountRecordPath));
     const filesystemUnchanged = JSON.stringify(userTreeBefore) === JSON.stringify(userTreeAfter);
+    const malformed = Buffer.from([0xff, 0xff, 0xe2, 0x82, 0x41, 0xed, 0xa0, 0x80]);
+    const wrapped = Buffer.concat([Buffer.from('{"text":"'), malformed, Buffer.from('"}')]);
+    write('', 'settings.json', wrapped);
+    write('OpenAI Settings', 'malformed-bytes.json', wrapped);
+    write('themes', 'malformed-bytes.json', wrapped);
+    const malformedTreeBefore = directorySnapshot(userRoot);
+    const malformedUtf8 = capture(await post());
+    const malformedFilesUnchanged = JSON.stringify(malformedTreeBefore) === JSON.stringify(directorySnapshot(userRoot));
     rmSync(path.join(userRoot, 'settings.json'));
     const missingSettings = capture(await post());
     await stopServer();
@@ -223,8 +231,8 @@ try {
         baseline: { version: PINNED_VERSION, commit: PINNED_COMMIT },
         probe: 'pinned private settings aggregation, preset parsing/order, and request-compression configuration',
         inputs: { cookieSecret: COOKIE_SECRET },
-        responses: { unauthorized, settings, missingSettings },
-        state: { filesystemUnchanged, accountRecordUnchanged },
+        responses: { unauthorized, settings, malformedUtf8, missingSettings },
+        state: { filesystemUnchanged, accountRecordUnchanged, malformedFilesUnchanged },
     };
     const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-settings-get.json');
     mkdirSync(path.dirname(outputFile), { recursive: true });
