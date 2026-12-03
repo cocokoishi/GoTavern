@@ -251,7 +251,7 @@ async function verifyRoundTrip(origin, sessionCookie, token, worldsRoot) {
     };
 }
 
-// Seeded worlds. Every JSON name is ASCII and differs from its neighbours in the
+// Seeded worlds. Every listed JSON name is ASCII and differs from its neighbours in the
 // first character, so the pinned localeCompare() sort order is the same under
 // any host collation. `Zulu.json` is deliberately upper-case: localeCompare puts
 // it after `textual`, while a byte-wise sort would put it first, so the recorded
@@ -266,6 +266,8 @@ const SEEDED_WORLDS = {
     'echo.json': '[1,2,3]',
     'foxtrot.JSON': '{"name":"Foxtrot Upper","entries":{}}',
     'golf.txt': '{"entries":{}}',
+    'long-s.j\u017fon': '{"entries":{}}',
+    '.json': '{"entries":{}}',
     'invalid-number.json': '5',
     'nothing.json': 'null',
     'numeric.json': '404',

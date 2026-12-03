@@ -24,6 +24,8 @@
       "echo.json": "[1,2,3]",
       "foxtrot.JSON": "{\"name\":\"Foxtrot Upper\",\"entries\":{}}",
       "golf.txt": "{\"entries\":{}}",
+      "long-s.jſon": "{\"entries\":{}}",
+      ".json": "{\"entries\":{}}",
       "invalid-number.json": "5",
       "nothing.json": "null",
       "numeric.json": "404",
@@ -1421,6 +1423,11 @@
   "state": {
     "worldsAfterEdits": [
       {
+        "name": ".json",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
+      },
+      {
         "name": "123.json",
         "kind": "file",
         "content": "{\n    \"entries\": {}\n}"
@@ -1494,6 +1501,11 @@
         "name": "keyorder.json",
         "kind": "file",
         "content": "{\n    \"entries\": {\n        \"2\": {\n            \"uid\": 2\n        },\n        \"10\": {\n            \"uid\": 10\n        }\n    }\n}"
+      },
+      {
+        "name": "long-s.jſon",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
       },
       {
         "name": "nothing.json",
@@ -1623,6 +1635,11 @@
         "content": "{\n    \"entries\": {\n        \"2\": {\n            \"uid\": 2\n        },\n        \"10\": {\n            \"uid\": 10\n        }\n    }\n}"
       },
       {
+        "name": "long-s.jſon",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
+      },
+      {
         "name": "my.world.json",
         "kind": "file",
         "content": "{\"entries\":{}}"
@@ -1748,6 +1765,11 @@
         "name": "keyorder.json",
         "kind": "file",
         "content": "{\n    \"entries\": {\n        \"2\": {\n            \"uid\": 2\n        },\n        \"10\": {\n            \"uid\": 10\n        }\n    }\n}"
+      },
+      {
+        "name": "long-s.jſon",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
       },
       {
         "name": "my.world.json",

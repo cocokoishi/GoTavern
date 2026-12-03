@@ -201,9 +201,8 @@ func readWorldNames(directory string) ([]string, error) {
 	}
 	names := make([]string, 0)
 	for _, entry := range entries {
-		extension := filepath.Ext(entry.Name())
-		if strings.EqualFold(extension, ".json") {
-			names = append(names, strings.TrimSuffix(entry.Name(), extension))
+		if isWorldJSONFilename(entry.Name()) {
+			names = append(names, nodePathName(entry.Name()))
 		}
 	}
 	sort.SliceStable(names, func(left, right int) bool {

@@ -96,6 +96,8 @@ func TestPinnedNodeSettingsGetAggregation(t *testing.T) {
 	write("worlds", "alpha.json", "not parsed by settings/get")
 	write("worlds", "beta.JSON", "also not parsed")
 	write("worlds", "ignored.txt", "ignored")
+	write("worlds", "long-s.j\u017fon", "{}")
+	write("worlds", ".json", "{}")
 	write("themes", "dark.json", `{ "name": "dark", "colors": ["black", "white"] }`)
 	write("themes", "invalid.json", "{bad")
 	write("themes", "ignored.JSON", `{"name":"ignored"}`)

@@ -114,6 +114,13 @@ func pinnedWorldInfoFilename(value orderedNodeJSON) (string, bool) {
 	return startup.SanitizeUserFilename(text + ".json"), true
 }
 
+// isWorldJSONFilename follows the pinned path.extname(name).toLowerCase()
+// comparison. Unicode case folding is broader than lowercasing: it accepts
+// a long s in ".jſon", whereas SillyTavern excludes that file.
+func isWorldJSONFilename(name string) bool {
+	return strings.ToLower(nodePathExt(name)) == ".json"
+}
+
 // nodePathName mirrors Node's path.parse(name).name for a single path segment.
 func nodePathName(name string) string {
 	return strings.TrimSuffix(name, nodePathExt(name))
@@ -273,7 +280,7 @@ func buildWorldInfoList(worldsDirectory string) (orderedNodeJSON, error) {
 		if !entry.Type().IsRegular() {
 			continue
 		}
-		if !strings.EqualFold(nodePathExt(entry.Name()), ".json") {
+		if !isWorldJSONFilename(entry.Name()) {
 			continue
 		}
 		names = append(names, entry.Name())

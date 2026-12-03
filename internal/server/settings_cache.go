@@ -72,7 +72,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 
 	"github.com/cocokoishi/gotavern/internal/startup"
@@ -280,7 +279,7 @@ func (digest *metadataDigest) worldNameDirectory(key, directory string) {
 		return
 	}
 	for _, entry := range entries {
-		if strings.EqualFold(filepath.Ext(entry.Name()), ".json") {
+		if isWorldJSONFilename(entry.Name()) {
 			digest.text(entry.Name())
 		}
 	}
@@ -298,7 +297,7 @@ func digestWorldInfoList(worldsDirectory string) [sha256.Size]byte {
 		digest.text("readdir-error")
 	} else {
 		for _, entry := range entries {
-			if !strings.EqualFold(nodePathExt(entry.Name()), ".json") {
+			if !isWorldJSONFilename(entry.Name()) {
 				continue
 			}
 			digest.text(entry.Name())
