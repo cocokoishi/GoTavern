@@ -248,19 +248,14 @@ func (runtime *accountRuntime) serveChatsGroupImport(w http.ResponseWriter, requ
 		respondJSON(w, http.StatusOK, map[string]bool{"error": true})
 		return
 	}
-	chatName := humanizedDateTime(time.Now())
-	target := filepath.Join(directories["groupChats"], chatName+".jsonl")
-	relativePath, err := filepath.Rel(directories["root"], target)
+	fileName, err := runtime.createImportedChat(account, directories, directories["groupChats"], body, time.Now(), func(timestamp time.Time) string {
+		return humanizedDateTime(timestamp) + ".jsonl"
+	})
 	if err != nil {
 		respondJSON(w, http.StatusOK, map[string]bool{"error": true})
 		return
 	}
-	if err := startup.UpdateUserContentFile(runtime.options.DataRoot, account.string("handle"), relativePath, func([]byte) ([]byte, error) {
-		return body, nil
-	}); err != nil {
-		respondJSON(w, http.StatusOK, map[string]bool{"error": true})
-		return
-	}
+	chatName := strings.TrimSuffix(fileName, ".jsonl")
 	removeStagedCharacterUpload(parsed.stagedPath)
 	faultinject.Hit("chats.group.import.after-write")
 	respondCharacterJSON(w, http.StatusOK, func() orderedNodeJSON {
