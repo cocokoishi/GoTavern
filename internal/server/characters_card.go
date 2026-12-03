@@ -390,7 +390,7 @@ func processCharacter(item string, directories map[string]string, shallow bool) 
 	if !ok {
 		return errorCharacter()
 	}
-	parsed, err := decodeOrderedNodeJSON([]byte(imgData))
+	parsed, err := decodeOrderedNodeJSONString(imgData)
 	if err != nil {
 		return errorCharacter()
 	}
@@ -503,7 +503,7 @@ func processCharacterForDirEntry(entry os.DirEntry, directories map[string]strin
 	if err != nil {
 		return errorCharacter()
 	}
-	parsed, err := decodeOrderedNodeJSON([]byte(imgData))
+	parsed, err := decodeOrderedNodeJSONString(imgData)
 	if err != nil {
 		return errorCharacter()
 	}

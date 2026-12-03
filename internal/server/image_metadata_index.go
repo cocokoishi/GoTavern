@@ -135,7 +135,17 @@ func defaultImageMetadataIndex() orderedNodeJSON {
 }
 
 func decodeOrderedNodeJSON(raw []byte) (orderedNodeJSON, error) {
-	decoder := json.NewDecoder(bytes.NewReader(raw))
+	return decodeOrderedNodeJSONReader(bytes.NewReader(raw))
+}
+
+// Character card text is already a string and is also returned as json_data.
+// Read it directly without making an intermediate []byte copy of the card.
+func decodeOrderedNodeJSONString(raw string) (orderedNodeJSON, error) {
+	return decodeOrderedNodeJSONReader(strings.NewReader(raw))
+}
+
+func decodeOrderedNodeJSONReader(raw io.Reader) (orderedNodeJSON, error) {
+	decoder := json.NewDecoder(raw)
 	decoder.UseNumber()
 	value, err := decodeOrderedNodeJSONValue(decoder)
 	if err != nil {

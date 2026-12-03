@@ -215,3 +215,31 @@ func TestCharacterJSONStringBulkASCIIIsByteExact(t *testing.T) {
 		}
 	}
 }
+
+// Both input paths use the same decoder, including token ordering, duplicate
+// fields, JS numbers, and rejection of trailing JSON. Exercise inputs straddling
+// the decoder buffer boundary so the string reader is not tested only at EOF.
+func TestOrderedNodeJSONTextReaderIsByteExact(t *testing.T) {
+	for _, raw := range []string{
+		`{"2":2,"z":false,"1":1,"z":null,"s":"猫😀","escaped":"\ud83d\ude00","nested":[-0,1e400,{"a":true}]}`,
+		`{"z":"` + strings.Repeat("猫😀", 8192) + `","end":null}   `,
+		`{"left":1} {"trailing":2}`,
+		`["unclosed"`,
+		`"str" !`,
+		"\x00",
+	} {
+		want, oldErr := decodeOrderedNodeJSON([]byte(raw))
+		got, err := decodeOrderedNodeJSONString(raw)
+		if (oldErr == nil) != (err == nil) {
+			t.Fatalf("input of %d bytes: byte reader error %v, string reader error %v", len(raw), oldErr, err)
+		}
+		if err != nil {
+			continue
+		}
+		wantBytes, oldErr := marshalCharacterJSON(want)
+		gotBytes, err := marshalCharacterJSON(got)
+		if oldErr != nil || err != nil || !bytes.Equal(wantBytes, gotBytes) {
+			t.Fatalf("input of %d bytes: decoded bodies differ (byte reader %v, string reader %v)", len(raw), oldErr, err)
+		}
+	}
+}
