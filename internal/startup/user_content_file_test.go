@@ -1,6 +1,8 @@
 package startup
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -59,5 +61,32 @@ func TestUpdateUserContentFileIfChangedCanLeaveMissingTargetAbsent(t *testing.T)
 	}
 	if _, err := os.Stat(filepath.Join(dataRoot, "default-user", "image-metadata.json")); !os.IsNotExist(err) {
 		t.Fatalf("declined update target stat error = %v; want not-exist", err)
+	}
+}
+
+func TestCreateUniqueUserContentFileSkipsOccupiedCandidates(t *testing.T) {
+	dataRoot := t.TempDir()
+	root := filepath.Join(dataRoot, "default-user")
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	first := filepath.Join(root, "1.json")
+	if err := os.WriteFile(first, []byte{}, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	candidate := func(index int) (string, []byte, error) {
+		return []string{"1.json", "2.json"}[index], []byte("complete payload"), nil
+	}
+	if err := CreateUniqueUserContentFile(dataRoot, "default-user", 1, candidate); !errors.Is(err, fs.ErrExist) {
+		t.Fatalf("when no name remains, want fs.ErrExist; got %v", err)
+	}
+	if err := CreateUniqueUserContentFile(dataRoot, "default-user", 2, candidate); err != nil {
+		t.Fatal(err)
+	}
+	if body, err := os.ReadFile(first); err != nil || len(body) != 0 {
+		t.Fatalf("an occupied, zero-length file was changed: %q (%v)", body, err)
+	}
+	if body, err := os.ReadFile(filepath.Join(root, "2.json")); err != nil || string(body) != "complete payload" {
+		t.Fatalf("the available file did not receive the complete data: %q (%v)", body, err)
 	}
 }

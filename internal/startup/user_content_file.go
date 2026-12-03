@@ -67,3 +67,43 @@ func updateUserContentFile(dataRoot, handle, relativePath string, update func([]
 	}
 	return atomicReplace(target, body)
 }
+
+// CreateUniqueUserContentFile stores the first unoccupied candidate and never
+// replaces existing content. It holds the same content lock as update and
+// rename, including while checking candidate existence, across GoTavern
+// processes that share a data root. The selected payload is published atomically.
+func CreateUniqueUserContentFile(dataRoot, handle string, attempts int,
+	candidate func(index int) (relativePath string, body []byte, err error),
+) error {
+	if attempts < 1 || candidate == nil {
+		return errors.New("user content creation requires a candidate and a positive attempt limit")
+	}
+	_, userRoot, lock, err := lockUserContentRoot(dataRoot, handle)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	for i := 0; i < attempts; i++ {
+		relativePath, body, err := candidate(i)
+		if err != nil {
+			return err
+		}
+		if filepath.IsAbs(relativePath) || relativePath == "" {
+			return errors.New("user content path must be relative")
+		}
+		target := filepath.Join(userRoot, filepath.Clean(relativePath))
+		if err := ensureContained(userRoot, target); err != nil {
+			return err
+		}
+		if _, err := os.Lstat(target); err == nil {
+			continue
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		if err := ensureResolvedContained(userRoot, target); err != nil {
+			return err
+		}
+		return atomicReplace(target, body)
+	}
+	return fs.ErrExist
+}
