@@ -202,6 +202,16 @@ func copyExecutable(source, target string) error {
 	if err != nil {
 		return err
 	}
+	installed, err := os.ReadFile(target)
+	if err == nil {
+		if !bytes.Equal(installed, payload) {
+			return fmt.Errorf("installed executable %s differs from %s", target, source)
+		}
+		return nil // Never reopen the installed executable for writing during a restart.
+	}
+	if !os.IsNotExist(err) {
+		return err
+	}
 	return os.WriteFile(target, payload, 0o755)
 }
 
@@ -564,5 +574,36 @@ func TestLoopbackPortCollisionClassificationHasTeeth(t *testing.T) {
 	}
 	if portCollisionAttempts < 2 {
 		t.Fatalf("portCollisionAttempts=%d; a retry needs at least one retry", portCollisionAttempts)
+	}
+}
+
+func TestCopyExecutableReusesMatchingInstalledBytes(t *testing.T) {
+	dir := t.TempDir()
+	source, target := filepath.Join(dir, "source"), filepath.Join(dir, "target")
+	original := []byte("installed")
+	if err := os.WriteFile(source, original, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := copyExecutable(source, target); err != nil {
+		t.Fatal(err)
+	}
+	fixed := time.Unix(1600000000, 0)
+	if err := os.Chtimes(target, fixed, fixed); err != nil {
+		t.Fatal(err)
+	}
+	if err := copyExecutable(source, target); err != nil {
+		t.Fatal(err)
+	}
+	if stat, err := os.Stat(target); err != nil || !stat.ModTime().Equal(fixed) {
+		t.Fatalf("matching installed file was rewritten: %v, %v", stat, err)
+	}
+	if err := os.WriteFile(source, []byte("unexpected change"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := copyExecutable(source, target); err == nil {
+		t.Fatal("silently replaced installed executable")
+	}
+	if got, err := os.ReadFile(target); err != nil || !bytes.Equal(got, original) {
+		t.Fatalf("installed bytes changed: %q (%v)", got, err)
 	}
 }

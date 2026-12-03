@@ -95,3 +95,49 @@ func TestRenameUserContentFileRefusesAPathOutsideTheUserRoot(t *testing.T) {
 		}
 	}
 }
+
+func TestConcurrentRenameToOneDestinationKeepsBothChats(t *testing.T) {
+	root := t.TempDir()
+	sources := []string{"chats/Card/one.jsonl", "chats/Card/two.jsonl"}
+	target := "chats/Card/shared.jsonl"
+	for _, relative := range sources {
+		seedRenameTestChat(t, root, relative, []byte(relative), time.Now())
+	}
+	type outcome struct {
+		source  string
+		renamed bool
+		err     error
+	}
+	ready := make(chan struct{})
+	results := make(chan outcome, len(sources))
+	for _, relative := range sources {
+		go func() {
+			<-ready
+			renamed, err := RenameUserContentFile(root, "default-user", relative, target)
+			results <- outcome{relative, renamed, err}
+		}()
+	}
+	close(ready)
+	winners := 0
+	for range sources {
+		r := <-results
+		if r.err != nil {
+			t.Fatal(r.err)
+		}
+		saved := r.source
+		if r.renamed {
+			winners++
+			saved = target
+			if _, err := os.Stat(filepath.Join(root, "default-user", filepath.FromSlash(r.source))); !os.IsNotExist(err) {
+				t.Errorf("winner source should be absent: %v", err)
+			}
+		}
+		b, err := os.ReadFile(filepath.Join(root, "default-user", filepath.FromSlash(saved)))
+		if err != nil || string(b) != r.source {
+			t.Errorf("%s lost payload at %s: %q (%v)", r.source, saved, b, err)
+		}
+	}
+	if winners != 1 {
+		t.Fatalf("expected exactly one successful rename; got %d", winners)
+	}
+}

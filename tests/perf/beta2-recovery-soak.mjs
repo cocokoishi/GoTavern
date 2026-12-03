@@ -1,0 +1,143 @@
+// A sustained qualification probe for a locally built release binary. No external API calls.
+// This report is never by itself release evidence: it does not cover browser, platforms, restart or CI.
+import { createHash } from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import { performance } from 'node:perf_hooks';
+import { setTimeout as sleep } from 'node:timers/promises';
+import {
+    bootSubject, stopSubject, provisionUsers, settingsBody, chatBody, verifyIsolation, verifyServedSettings,
+} from './m5-eight-users.mjs';
+
+const [binary, commit, output, argSeconds] = process.argv.slice(2);
+const seconds = Number(argSeconds);
+if (!(binary && /^[0-9a-f]{40}$/.test(commit ?? '') && output && Number.isInteger(seconds) && seconds >= 5)) {
+    console.error('usage: node tests/perf/beta2-recovery-soak.mjs BINARY COMMIT REPORT SECONDS');
+    process.exit(2);
+}
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const assets = await Promise.all(['/script.js', '/style.css'].map(async endpoint =>
+    [endpoint, await fs.readFile(new URL(`../../upstream/public${endpoint}`, import.meta.url))]));
+const inputHash = sha256(await fs.readFile(binary));
+const work = await fs.mkdtemp(path.join(os.tmpdir(), 'gotavern-beta2-'));
+const report = {
+    schema: 1, commit, binaryHash: inputHash, requestedSeconds: seconds, status: 'booting',
+    startedAt: null, updatedAt: null, seconds: 0, waves: 0, http: 0, static: 0, diskClosures: 0, errors: [],
+    maxGapSeconds: 0, samples: [],
+};
+let subject, start = null;
+async function checkpoint() {
+    report.updatedAt = new Date().toISOString();
+    const now = start === null ? 0 : (performance.now() - start) / 1e3;
+    report.seconds = Number(now.toFixed(3));
+    await fs.writeFile(output + '.pending', JSON.stringify(report, null, 2) + '\n');
+    await fs.rename(output + '.pending', output);
+}
+async function expect(session, endpoint, input) {
+    report.http++;
+    const got = await session.post(endpoint, input);
+    if (got.status !== 200) throw Error(`${session.label} ${endpoint}: ${got.status}`);
+    return got;
+}
+async function staticCheck(session, index) {
+    const [endpoint, bytes] = assets[index % assets.length];
+    const mode = index % 4;
+    const range = mode === 1 ? { range: 'bytes=4-103' } : {};
+    report.http++;
+    const got = await fetch(session.origin + endpoint, {
+        headers: session.headers({ 'accept-encoding': 'identity', ...range }),
+        method: mode === 2 ? 'HEAD' : 'GET', redirect: 'error', signal: AbortSignal.timeout(10_000),
+    });
+    const actual = Buffer.from(await got.arrayBuffer());
+    const expected = mode === 2 ? Buffer.alloc(0) : mode === 1 ? bytes.subarray(4, 104) : bytes;
+    if (got.status !== (mode === 1 ? 206 : 200) || !actual.equals(expected)) {
+        throw Error(`static ${endpoint} mode ${mode}: HTTP ${got.status}, received ${actual.length}, expected ${expected.length} bytes`);
+    }
+    if (mode === 1 && got.headers.get('content-range') !== `bytes 4-103/${bytes.length}`) {
+        throw Error(`static ${endpoint}: wrong content-range`);
+    }
+    report.static++;
+}
+await checkpoint();
+try {
+    subject = await bootSubject({ binary: path.resolve(binary), workRoot: work, loadLabel: 'beta2-sustained-recovery' });
+    const handles = Array.from({ length: 8 }, (_, i) => `beta2user${i}`);
+    const sessions = await provisionUsers({ origin: subject.origin, dataRoot: subject.dataRoot, handles });
+    const lastMarkers = new Map();
+    start = performance.now();
+    let last = start;
+    const startWall = Date.now();
+    report.startedAt = new Date(startWall).toISOString();
+    report.status = 'running';
+    await checkpoint();
+    while (performance.now() - start < seconds * 1000 || Date.now() - startWall < seconds * 1000) {
+        const wave = report.waves + 1;
+        const ops = await Promise.allSettled([
+            ...handles.map(async handle => {
+                const session = sessions.get(handle);
+                const settings = settingsBody(handle, wave, 24 * 1024);
+                const chat = chatBody(handle, wave);
+                const { avatar_url, file_name } = chat.body;
+                const extra = Array.from({length: Math.min(wave, 64)}, (_, turn) =>
+                    ({ name: 'User', is_user: true, mes: `Synthetic history turn ${turn} for ${handle}` }));
+                chat.body.chat.splice(1, 0, ...extra);
+                await expect(session, '/api/settings/save', JSON.parse(settings.text));
+                await expect(session, '/api/chats/save', chat.body);
+                const got = await expect(session, '/api/chats/get', { avatar_url, file_name });
+                if (!Array.isArray(got.body) || got.body.at(-1)?.mes !== `ack ${chat.marker}`) {
+                    throw Error(`chat readback mismatch for ${handle}`);
+                }
+                lastMarkers.set(handle, { settings: settings.marker, chat: chat.marker });
+            }),
+            ...Array.from({ length: wave % 5 === 0 ? 32 : 8 }, (_, i) =>
+                staticCheck(sessions.get(handles[i % handles.length]), i + wave)),
+        ]);
+        const faults = ops.filter(result => result.status === 'rejected');
+        if (faults.length) throw Error(faults.map(result => String(result.reason)).join('; '));
+        if (wave === 1 || wave % 15 === 0) {
+            await verifyIsolation({ dataRoot: subject.dataRoot, handles, lastMarkers });
+            await verifyServedSettings({ sessions, handles, lastMarkers });
+            report.http += handles.length;
+            report.diskClosures += handles.length;
+        }
+        const now = performance.now();
+        const gap = (now - last) / 1000;
+        if (gap > 20 || Math.abs(Date.now() - startWall - (now - start)) > 20_000) {
+            throw Error(`workload continuity lost at wave ${wave} (gap ${gap.toFixed(2)}s)`);
+        }
+        report.maxGapSeconds = Math.max(report.maxGapSeconds, gap);
+        last = now;
+        report.waves = wave;
+        if (wave === 1 || wave % 15 === 0) {
+            const proc = await fs.readFile(`/proc/${subject.child.pid}/status`, 'utf8');
+            const rssKiB = Number(proc.match(/^VmRSS:\s+(\d+)/m)?.[1]);
+            if (!Number.isInteger(rssKiB) || rssKiB <= 0) throw Error('missing process RSS');
+            const fds = (await fs.readdir(`/proc/${subject.child.pid}/fd`)).length;
+            report.samples.push({ wave, pid: subject.child.pid, rssKiB, fds });
+            await checkpoint();
+        }
+        await sleep(600);
+    }
+    if (sha256(await fs.readFile(binary)) !== inputHash || sha256(await fs.readFile(subject.installPath)) !== inputHash) {
+        throw Error('binary identity changed');
+    }
+    await verifyIsolation({ dataRoot: subject.dataRoot, handles, lastMarkers });
+    await verifyServedSettings({ sessions, handles, lastMarkers });
+    report.http += handles.length;
+    report.diskClosures += handles.length;
+    if (subject.child.exitCode !== null) throw Error('subject exited before requested stop');
+    const stop = await stopSubject(subject);
+    if (stop.stopMode !== 'sigterm' || subject.child.exitCode !== 0) throw Error(`unclean stop: ${stop.stopMode}/${subject.child.exitCode}`);
+    subject = null;
+    report.status = 'passed';
+} catch (error) {
+    report.status = 'failed';
+    report.errors.push(String(error));
+    console.error(error);
+    process.exitCode = 1;
+} finally {
+    if (subject) await stopSubject(subject);
+    await checkpoint();
+    await fs.rm(work, { recursive: true, force: true });
+}

@@ -54,7 +54,7 @@ fi
 
 # The shape every release tag in this repository must have: v<digits[.digits]...> with an optional
 # -<prerelease> and/or +<build metadata>. Anything outside it is refused rather than classified.
-if ! printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?(\+[0-9A-Za-z][0-9A-Za-z.-]*)?$'; then
+if [[ "$tag" == *$'\n'* ]] || ! printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?(\+[0-9A-Za-z][0-9A-Za-z.-]*)?$'; then
   echo "classify-version-tag.sh: '${tag}' is not a version tag this repository can classify (expected v<major>.<minor>.<patch> with an optional -prerelease or +build suffix)" >&2
   exit 2
 fi
@@ -131,7 +131,7 @@ fi
 # graduating an unqualified tag. Each entry is added by its own commit that cites the qualification evidence for
 # that tag.
 # =============================================================================================================
-GRADUATED_STABLE_TAGS='v0.1.0-alpha.9 v0.1.0-alpha.12 v0.1.0-alpha.13 v0.1.0-alpha.14 v0.1.0-alpha.15 v0.1.0-alpha.16 v0.1.0-alpha.17 v0.1.0-alpha.18 v0.1.0-alpha.19 v0.1.0-alpha.20'
+GRADUATED_STABLE_TAGS='v0.1.0-alpha.9 v0.1.0-alpha.12 v0.1.0-alpha.13 v0.1.0-alpha.14 v0.1.0-alpha.15 v0.1.0-alpha.16 v0.1.0-alpha.17 v0.1.0-alpha.18 v0.1.0-alpha.19 v0.1.0-alpha.20 v0.1.0-beta.2'
 
 for graduated_tag in $GRADUATED_STABLE_TAGS; do
   if [ "$tag" = "$graduated_tag" ]; then

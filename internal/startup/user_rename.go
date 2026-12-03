@@ -29,8 +29,8 @@ import (
 // between the rename and the Chtimes leaves a complete file under the new name with the source mtime: a
 // complete state, which is the invariant this function exists for.)
 //
-// The destination is replaced if it exists, matching copyFileSync. Callers pre-check it as pinned's handler
-// does; this is the race-window behaviour, not the normal one.
+// Refuse an occupied destination while holding the lock. Pinned checks existence and completes the
+// copy/unlink synchronously; checking outside the Go lock alone would let two requests overwrite.
 func RenameUserContentFile(dataRoot, handle, oldRelative, newRelative string) (bool, error) {
 	if oldRelative == "" || newRelative == "" || filepath.IsAbs(oldRelative) || filepath.IsAbs(newRelative) {
 		return false, errors.New("user content paths must be relative and non-empty")
@@ -60,6 +60,12 @@ func RenameUserContentFile(dataRoot, handle, oldRelative, newRelative string) (b
 	}
 	if info.IsDir() {
 		return false, errors.New("cannot rename a directory")
+	}
+
+	if _, err := os.Lstat(destination); err == nil {
+		return false, nil
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return false, err
 	}
 
 	faultinject.Hit("chats.rename.before-rename")

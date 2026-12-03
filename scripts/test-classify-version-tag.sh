@@ -229,11 +229,17 @@ check 'alpha-bare' 'v0.1.0-alpha' prerelease 0
 # decided by the tag's name, not by our opinion of the product's maturity, so a bare `install.sh` (releases/latest) and
 # a bare `docker pull ...:latest` keep serving the stable release, and installing a Beta is an explicit `--version`
 # decision. These cases exist so that a future edit which "promotes" beta by widening a rule breaks a NAMED case.
+check 'beta-2-stable-channel' 'v0.1.0-beta.2' stable 0
+check_one_word_on_stdout 'beta-2-one-word' 'v0.1.0-beta.2' stable
+check 'beta-2-with-metadata' 'v0.1.0-beta.2+build.4' prerelease 0
+check 'beta-2-longer-number' 'v0.1.0-beta.20' prerelease 0
+check 'beta-3-is-not-graduated' 'v0.1.0-beta.3' prerelease 0
+check 'multiline-tag-refused' $'v0.1.0-beta.2\njunk' '' 2
 check 'beta-1-prerelease-channel' 'v0.1.0-beta.1' prerelease 0
 check_one_word_on_stdout 'beta-1-one-word' 'v0.1.0-beta.1' prerelease
 check 'next-minor-beta-1' 'v0.2.0-beta.1' prerelease 0
 check 'beta-1-with-build-metadata' 'v0.1.0-beta.1+build.4' prerelease 0
-check 'beta-suffix' 'v0.1.0-beta.2' prerelease 0
+check 'beta-suffix' 'v1.2.3-beta.2' prerelease 0
 check 'rc-suffix' 'v1.0.0-rc.1' prerelease 0
 check 'rc-no-dot' 'v1.0.0-rc1' prerelease 0
 check 'snapshot-suffix' 'v1.2.3-SNAPSHOT' prerelease 0
@@ -269,4 +275,4 @@ if [ "$failed" -ne 0 ]; then
   echo "FAIL: ${failed} of $((passed + failed)) version-classification cases did not hold" >&2
   exit 1
 fi
-echo "version-tag classification is correct for ${passed} cases: v0.1.0-alpha.9 (historical), v0.1.0-alpha.12 (the line that graduated the 0.1.0 series), v0.1.0-alpha.13 (the third-party extension compatibility release), v0.1.0-alpha.14 (the engineering-program release), v0.1.0-alpha.15 (the evidence-rail release), v0.1.0-alpha.16 (the synthetic adversarial qualification and release-rehearsal release), v0.1.0-alpha.17 (the niche qualification and performance release), v0.1.0-alpha.18 (the deep product-engineering release) and v0.1.0-alpha.19 (the real-interaction oracle release), v0.1.0-alpha.20 (the source-audit and performance release) are the ten documented equality-based graduations to the stable channel, every neighbouring alpha (including alpha.21, alpha.200, alpha.190, alpha.20-rc1, alpha.20+build.1, alpha.19-rc1, alpha.19+build.1, alpha.180, alpha.18-rc1, alpha.18+build.1, alpha.170, alpha.17-rc1, alpha.17+build.1, alpha.160, alpha.16-rc1, alpha.16+build.1, alpha.150, alpha.15-rc1 and alpha.15+build.1) is still a prerelease, stable tags are otherwise exactly v<major>.<minor>.<patch>, nothing else version-shaped is stable, and a non-version tag is refused with exit 2 and nothing on stdout"
+echo "version-tag classification passed for ${passed} cases; Beta 2 is the only stable-channel Beta tag."
