@@ -141,13 +141,15 @@ func startupCases(t *testing.T) []caseSpec {
 				if err := os.Setenv("HOME", missingHome); err != nil {
 					return violation("set HOME: %v", err)
 				}
-				defer func() {
-					if had {
-						_ = os.Setenv("HOME", previous)
-					} else {
-						_ = os.Unsetenv("HOME")
-					}
-				}()
+				defer restoreEnv("HOME", previous, had)
+				// The POSIX global-data resolver prefers XDG_DATA_HOME. Clear it only for
+				// this probe: an inherited override would silently turn this into a test
+				// of a valid data directory, not of the HOME fallback below.
+				xdg, hadXDG := os.LookupEnv("XDG_DATA_HOME")
+				if err := os.Unsetenv("XDG_DATA_HOME"); err != nil {
+					return violation("clear XDG_DATA_HOME: %v", err)
+				}
+				defer restoreEnv("XDG_DATA_HOME", xdg, hadXDG)
 				if resolved, resolveErr := os.UserHomeDir(); resolveErr == nil && resolved != missingHome {
 					return notApplicable("os.UserHomeDir() resolves %q on this host and does not read HOME, so a missing $HOME cannot be created for the subject", resolved)
 				}
