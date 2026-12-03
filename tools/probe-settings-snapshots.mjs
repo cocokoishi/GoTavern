@@ -251,6 +251,12 @@ try {
     const beforeMissingSourceMake = backupState(backupsRoot);
     responses.makeSnapshotMissingSettings = capture(await post('make-snapshot'));
     const afterMissingSourceMake = backupState(backupsRoot);
+    const malformedSnapshotName = 'settings_default-user_malformed.json';
+    const malformedSnapshot = Buffer.from('7b22736e617073686f74223a22ffff2de282212deda0802defbbbf227d', 'hex');
+    writeFileSync(path.join(backupsRoot, malformedSnapshotName), malformedSnapshot);
+    responses.loadMalformed = capture(await post('load-snapshot', { name: malformedSnapshotName }));
+    responses.restoreMalformed = capture(await post('restore-snapshot', { name: malformedSnapshotName }));
+    const afterRestoreMalformed = fileState(settingsPath);
     await stopServer();
     const accountRecordUnchanged = accountRecordBefore.equals(readFileSync(accountRecordPath));
 
@@ -307,6 +313,8 @@ try {
             afterRestoreNew,
             backupsAfterMissingSourceMake: { before: beforeMissingSourceMake, after: afterMissingSourceMake },
             accountRecordUnchanged,
+            afterRestoreMalformed,
+            malformedSnapshotHex: malformedSnapshot.toString('hex'),
         },
     };
     const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-settings-snapshots.json');

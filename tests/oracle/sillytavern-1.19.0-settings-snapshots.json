@@ -370,6 +370,48 @@
         "x-xss-protection": "0"
       },
       "body": null
+    },
+    "loadMalformed": {
+      "status": 200,
+      "headers": {
+        "content-length": "40",
+        "content-type": "text/html; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"28-hRFDKfaoveUw9VxLLzRmUu3SECc\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "snapshot": "��-�!-���-﻿"
+      }
+    },
+    "restoreMalformed": {
+      "status": 204,
+      "headers": {
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"a-bAsFyilMr4Ra1hIU5PyoyFRunpI\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": null
     }
   },
   "roundTrip": {
@@ -499,6 +541,12 @@
         }
       ]
     },
-    "accountRecordUnchanged": true
+    "accountRecordUnchanged": true,
+    "afterRestoreMalformed": {
+      "sha256": "b71eccfab154b34ac818692364f3cbac127cc08e40c591ce88b659c4e91f8b96",
+      "bytes": 29,
+      "content": "{\"snapshot\":\"��-�!-���-﻿\"}"
+    },
+    "malformedSnapshotHex": "7b22736e617073686f74223a22ffff2de282212deda0802defbbbf227d"
   }
 }

@@ -2,12 +2,14 @@ package server
 
 import (
 	"encoding/json"
-	"github.com/cocokoishi/gotavern/internal/httpx"
 	"net/http"
 	goruntime "runtime"
 	"strings"
+	"unicode/utf8"
 
+	"github.com/cocokoishi/gotavern/internal/httpx"
 	"github.com/cocokoishi/gotavern/internal/startup"
+	"golang.org/x/text/encoding/unicode"
 )
 
 func (runtime *accountRuntime) serveSettingsGetSnapshots(w http.ResponseWriter, request *http.Request) {
@@ -45,7 +47,16 @@ func (runtime *accountRuntime) serveSettingsLoadSnapshot(w http.ResponseWriter, 
 		httpx.WriteStatusText(w, http.StatusNotFound)
 		return
 	}
-	respondText(w, http.StatusOK, "text/html; charset=utf-8", strings.ToValidUTF8(string(body), "\uFFFD"))
+	// Node replaces each maximal malformed UTF-8 subpart; strings.ToValidUTF8
+	// would instead merge consecutive malformed bytes. Only the preview is decoded.
+	if !utf8.Valid(body) {
+		body, err = unicode.UTF8.NewDecoder().Bytes(body)
+		if err != nil {
+			httpx.WriteStatusText(w, http.StatusInternalServerError)
+			return
+		}
+	}
+	respondText(w, http.StatusOK, "text/html; charset=utf-8", string(body))
 }
 
 func (runtime *accountRuntime) serveSettingsMakeSnapshot(w http.ResponseWriter, request *http.Request) {
