@@ -17,13 +17,21 @@ if (!(binary && /^[0-9a-f]{40}$/.test(commit ?? '') && output && Number.isIntege
     process.exit(2);
 }
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
-const assets = await Promise.all(['/script.js', '/style.css'].map(async endpoint =>
-    [endpoint, await fs.readFile(new URL(`../../upstream/public${endpoint}`, import.meta.url))]));
+const assets = await Promise.all([
+    ['/script.js', '../../upstream/public/script.js'],
+    ['/style.css', '../../upstream/public/style.css'],
+    // The webpack bundle is the browser's actual /lib.js, not the vendored placeholder.
+    ['/lib.js', '../../upstream/generated/lib.js'],
+].map(async ([endpoint, source]) =>
+    [endpoint, await fs.readFile(new URL(source, import.meta.url))]));
+const staticCases = assets.flatMap(([endpoint, bytes]) => ['GET', 'HEAD', 'RANGE']
+    .map(mode => ({ endpoint, bytes, mode, key: `${mode} ${endpoint}` })));
 const inputHash = sha256(await fs.readFile(binary));
 const work = await fs.mkdtemp(path.join(os.tmpdir(), 'gotavern-beta2-'));
 const report = {
     schema: 1, commit, binaryHash: inputHash, requestedSeconds: seconds, status: 'booting',
     startedAt: null, updatedAt: null, seconds: 0, waves: 0, http: 0, static: 0, diskClosures: 0, errors: [],
+    staticCoverage: Object.fromEntries(staticCases.map(({ key }) => [key, 0])),
     maxGapSeconds: 0, samples: [],
 };
 let subject, start = null;
@@ -41,23 +49,29 @@ async function expect(session, endpoint, input) {
     return got;
 }
 async function staticCheck(session, index) {
-    const [endpoint, bytes] = assets[index % assets.length];
-    const mode = index % 4;
-    const range = mode === 1 ? { range: 'bytes=4-103' } : {};
+    const { endpoint, bytes, mode, key } = staticCases[index % staticCases.length];
+    const partial = mode === 'RANGE';
+    const head = mode === 'HEAD';
+    const range = partial ? { range: 'bytes=4-103' } : {};
     report.http++;
     const got = await fetch(session.origin + endpoint, {
         headers: session.headers({ 'accept-encoding': 'identity', ...range }),
-        method: mode === 2 ? 'HEAD' : 'GET', redirect: 'error', signal: AbortSignal.timeout(10_000),
+        method: head ? 'HEAD' : 'GET', redirect: 'error', signal: AbortSignal.timeout(10_000),
     });
     const actual = Buffer.from(await got.arrayBuffer());
-    const expected = mode === 2 ? Buffer.alloc(0) : mode === 1 ? bytes.subarray(4, 104) : bytes;
-    if (got.status !== (mode === 1 ? 206 : 200) || !actual.equals(expected)) {
-        throw Error(`static ${endpoint} mode ${mode}: HTTP ${got.status}, received ${actual.length}, expected ${expected.length} bytes`);
+    const expected = head ? Buffer.alloc(0) : partial ? bytes.subarray(4, 104) : bytes;
+    if (got.status !== (partial ? 206 : 200) || !actual.equals(expected)) {
+        throw Error(`static ${key}: HTTP ${got.status}, received ${actual.length}, expected ${expected.length} bytes`);
     }
-    if (mode === 1 && got.headers.get('content-range') !== `bytes 4-103/${bytes.length}`) {
-        throw Error(`static ${endpoint}: wrong content-range`);
+    const declaredLength = got.headers.get('content-length');
+    if (declaredLength !== String(head ? bytes.length : expected.length)) {
+        throw Error(`static ${key}: wrong content-length ${declaredLength}`);
+    }
+    if (partial && got.headers.get('content-range') !== `bytes 4-103/${bytes.length}`) {
+        throw Error(`static ${key}: wrong content-range`);
     }
     report.static++;
+    report.staticCoverage[key]++;
 }
 await checkpoint();
 try {
@@ -118,6 +132,10 @@ try {
             await checkpoint();
         }
         await sleep(600);
+    }
+    const missingStatic = Object.entries(report.staticCoverage).filter(([, count]) => count === 0);
+    if (missingStatic.length) {
+        throw Error(`static coverage incomplete: ${missingStatic.map(([key]) => key).join(', ')}`);
     }
     if (sha256(await fs.readFile(binary)) !== inputHash || sha256(await fs.readFile(subject.installPath)) !== inputHash) {
         throw Error('binary identity changed');
