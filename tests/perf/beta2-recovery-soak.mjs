@@ -1,22 +1,57 @@
 // A sustained qualification probe for a locally built release binary. No external API calls.
 // This report is never by itself release evidence: it does not cover browser, platforms, restart or CI.
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
     bootSubject, stopSubject, provisionUsers, settingsBody, chatBody, verifyIsolation, verifyServedSettings,
 } from './m5-eight-users.mjs';
 
-const [binary, commit, output, argSeconds] = process.argv.slice(2);
+const [binary, commit, output, argSeconds, profile, ...extra] = process.argv.slice(2);
 const seconds = Number(argSeconds);
-if (!(binary && /^[0-9a-f]{40}$/.test(commit ?? '') && output && Number.isInteger(seconds) && seconds >= 5)) {
-    console.error('usage: node tests/perf/beta2-recovery-soak.mjs BINARY COMMIT REPORT SECONDS');
+const qualification = profile === '--qualification';
+const tenHoursSeconds = 36_000;
+if (!(binary && /^[0-9a-f]{40}$/.test(commit ?? '') && output && /^\d+$/.test(argSeconds ?? '') &&
+      Number.isSafeInteger(seconds) && seconds >= 5 && (!profile || qualification) && !extra.length)) {
+    console.error('usage: node tests/perf/beta2-recovery-soak.mjs BINARY COMMIT NEW_REPORT SECONDS [--qualification]');
+    process.exit(2);
+}
+if (qualification && seconds <= tenHoursSeconds) {
+    console.error('qualification must request more than 36000 seconds; short runs are smoke tests');
     process.exit(2);
 }
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const root = fileURLToPath(new URL('../..', import.meta.url));
+const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+function verifySource() {
+    const head = git('rev-parse', 'HEAD');
+    if (head !== commit) throw Error(`checkout revision ${head} does not match requested ${commit}`);
+    if (git('status', '--porcelain', '--untracked-files=no')) throw Error('checkout has tracked modifications');
+}
+function verifyBuild(filename) {
+    const metadata = execFileSync('go', ['version', '-m', path.resolve(filename)], { encoding: 'utf8' });
+    const settings = new Map([...metadata.matchAll(/^\s*build\t([^=\r\n]+)=([^\r\n]+)$/gm)]
+        .map(([, key, value]) => [key, value]));
+    const revision = settings.get('vcs.revision');
+    const modified = settings.get('vcs.modified');
+    if (settings.get('vcs') !== 'git' || revision !== commit || modified !== 'false') {
+        throw Error(`binary must be a clean Git build of ${commit}; revision=${revision ?? 'missing'}, modified=${modified ?? 'missing'}`);
+    }
+    return { revision, modified: false };
+}
+let build;
+try {
+    verifySource();
+    build = verifyBuild(binary);
+} catch (error) {
+    console.error(`soak preflight: ${error.message}`);
+    process.exit(2);
+}
 const assets = await Promise.all([
     ['/script.js', '../../upstream/public/script.js'],
     ['/style.css', '../../upstream/public/style.css'],
@@ -29,7 +64,8 @@ const staticCases = assets.flatMap(([endpoint, bytes]) => ['GET', 'HEAD', 'RANGE
 const inputHash = sha256(await fs.readFile(binary));
 const work = await fs.mkdtemp(path.join(os.tmpdir(), 'gotavern-beta2-'));
 const report = {
-    schema: 1, commit, binaryHash: inputHash, requestedSeconds: seconds, status: 'booting',
+    schema: 2, commit, build, binaryHash: inputHash, requestedSeconds: seconds, status: 'booting',
+    profile: qualification ? 'qualification' : 'smoke', qualifiedSoak: false, workSeconds: null, workWallSeconds: null,
     startedAt: null, updatedAt: null, seconds: 0, waves: 0, http: 0, static: 0, diskClosures: 0, errors: [],
     staticCoverage: Object.fromEntries(staticCases.map(({ key }) => [key, 0])),
     maxGapSeconds: 0, samples: [],
@@ -73,7 +109,13 @@ async function staticCheck(session, index) {
     report.static++;
     report.staticCoverage[key]++;
 }
-await checkpoint();
+try {
+    // Reserve a new report path: a refusal must never look like an earlier run passed.
+    await fs.writeFile(output, JSON.stringify(report, null, 2) + '\n', { flag: 'wx' });
+} catch (error) {
+    await fs.rm(work, { recursive: true, force: true });
+    throw error;
+}
 try {
     subject = await bootSubject({ binary: path.resolve(binary), workRoot: work, loadLabel: 'beta2-sustained-recovery' });
     const handles = Array.from({ length: 8 }, (_, i) => `beta2user${i}`);
@@ -133,6 +175,12 @@ try {
         }
         await sleep(600);
     }
+    report.workSeconds = (performance.now() - start) / 1e3;
+    report.workWallSeconds = (Date.now() - startWall) / 1e3;
+    verifySource();
+    if (qualification && Math.min(report.workSeconds, report.workWallSeconds) <= tenHoursSeconds) {
+        throw Error('qualification recorded no more than 10 hours of workload');
+    }
     const missingStatic = Object.entries(report.staticCoverage).filter(([, count]) => count === 0);
     if (missingStatic.length) {
         throw Error(`static coverage incomplete: ${missingStatic.map(([key]) => key).join(', ')}`);
@@ -149,6 +197,7 @@ try {
     if (stop.stopMode !== 'sigterm' || subject.child.exitCode !== 0) throw Error(`unclean stop: ${stop.stopMode}/${subject.child.exitCode}`);
     subject = null;
     report.status = 'passed';
+    report.qualifiedSoak = qualification;
 } catch (error) {
     report.status = 'failed';
     report.errors.push(String(error));
