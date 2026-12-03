@@ -329,6 +329,11 @@ try {
         max: 100, pinned: [{ file_name: 'group-chat-a.jsonl', group: 'seed-group-search' }],
     }));
     await runScenario('recentMaxOne', '/api/chats/recent', json({ max: 1 }));
+    await runScenario('recentMaxHexText', '/api/chats/recent', json({ max: '0x2' }));
+    await runScenario('recentMaxDecimalPrefix', '/api/chats/recent', json({ max: '2 chats' }));
+    await runScenario('recentMaxExponentText', '/api/chats/recent', json({ max: '2e2' }));
+    await runScenario('recentMaxNegative', '/api/chats/recent', json({ max: -1 }));
+    await runScenario('recentMaxInvalidWithPin', '/api/chats/recent', json({ max: 'invalid', pinned: [{ file_name: 'group-chat-a.jsonl', group: 'seed-group-search' }] }));
     await runScenario('recentMaxZero', '/api/chats/recent', json({ max: 0 }));
     await runScenario('recentPinnedNotArray', '/api/chats/recent', json({ max: 100, pinned: 'not an array' }));
 

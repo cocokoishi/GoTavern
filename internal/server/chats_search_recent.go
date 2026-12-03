@@ -14,13 +14,12 @@ package server
 
 import (
 	"encoding/json"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"strings"
-	"unicode"
 	"unicode/utf16"
 	"unicode/utf8"
 
@@ -159,13 +158,6 @@ func chatSearchLower(text string) string {
 	return strings.ToLower(text)
 }
 
-// JavaScript trim and /\s+/ use WhiteSpace and LineTerminator, not Unicode White_Space.
-// For example the BOM is a separator, while the NEL control (U+0085) is not.
-func chatSearchWhitespace(r rune) bool {
-	return r >= '\t' && r <= '\r' || r == '\u2028' || r == '\u2029' ||
-		r == '\ufeff' || unicode.Is(unicode.Zs, r)
-}
-
 func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *http.Request) {
 	account, ok := runtime.settingsRequestAccount(w, request)
 	if !ok {
@@ -265,7 +257,7 @@ func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *
 			respondJSON(w, http.StatusInternalServerError, map[string]string{"error": "Search failed"})
 			return
 		}
-		fragments = strings.FieldsFunc(chatSearchLower(text), chatSearchWhitespace)
+		fragments = strings.FieldsFunc(chatSearchLower(text), isECMAScriptWhitespace)
 		searchQuery = &chatSearchQuery{fragments: fragments}
 	}
 	hasTextMatch := pinnedSearchMatcher(fragments)
@@ -472,28 +464,18 @@ func (runtime *accountRuntime) serveChatsRecent(w http.ResponseWriter, request *
 	}
 	sortRecentChats(collected, isPinned)
 
-	limit := float64(9007199254740991)
-	if raw, exists := input["max"]; exists {
-		value, err := decodeOrderedNodeJSON(raw)
-		if err != nil || value.kind == 'u' || value.kind == 'n' {
-			limit = 9007199254740991
-		} else {
-			text, err := characterString(value)
-			if err != nil {
-				limit = 9007199254740991
-			} else {
-				parsed, err := strconv.ParseFloat(strings.TrimSpace(strings.SplitN(text, ".", 2)[0]), 64)
-				if err != nil || !jsTruthyNumber(parsed) {
-					limit = 0
-				} else {
-					limit = parsed
-				}
-			}
-		}
+	// Pinned calls parseInt before adding the pin count; NaN propagates into
+	// Array.slice as zero. Negative end indices count from the back.
+	max := mustDecodeMember(input, "max")
+	limit := float64(len(collected))
+	if !max.isUndefined() && !max.isNull() {
+		limit = parseJavaScriptInt(max) + float64(len(pinnedChats.array))
 	}
-	limit += float64(len(pinnedChats.array))
-	if limit < 0 {
+	switch {
+	case math.IsNaN(limit):
 		limit = 0
+	case limit < 0:
+		limit = math.Max(0, float64(len(collected))+limit)
 	}
 	if limit < float64(len(collected)) {
 		collected = collected[:int(limit)]
@@ -546,9 +528,4 @@ func jsStrictEquals(left, right orderedNodeJSON) bool {
 	default:
 		return false
 	}
-}
-
-// jsTruthyNumber reports whether a parsed number survives JavaScript truthiness.
-func jsTruthyNumber(value float64) bool {
-	return value != 0 && value == value
 }

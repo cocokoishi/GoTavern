@@ -116,6 +116,11 @@
     "recentPinnedAvatar",
     "recentPinnedGroup",
     "recentMaxOne",
+    "recentMaxHexText",
+    "recentMaxDecimalPrefix",
+    "recentMaxExponentText",
+    "recentMaxNegative",
+    "recentMaxInvalidWithPin",
     "recentMaxZero",
     "recentPinnedNotArray"
   ],
@@ -1483,6 +1488,266 @@
         ],
         "bodyIsJSON": true,
         "bodyText": "[{\"match\":true,\"file_id\":\"chat-one\",\"file_name\":\"chat-one.jsonl\",\"file_size\":\"188B\",\"chat_items\":1,\"mes\":\"hello world from alice\",\"last_mes\":\"2024-06-01T00:00:00.000Z\",\"avatar\":\"Alice.png\"}]"
+      }
+    },
+    "recentMaxHexText": {
+      "route": "/api/chats/recent",
+      "request": "{\"max\":\"0x2\"}",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "789",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"315-68q2s+iC2ZdoAGXRn+0ykHqXhTw\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": [
+          {
+            "match": true,
+            "file_id": "chat-one",
+            "file_name": "chat-one.jsonl",
+            "file_size": "188B",
+            "chat_items": 1,
+            "mes": "hello world from alice",
+            "last_mes": "2024-06-01T00:00:00.000Z",
+            "avatar": "Alice.png"
+          },
+          {
+            "match": true,
+            "file_id": "chat-two",
+            "file_name": "chat-two.jsonl",
+            "file_size": "696B",
+            "chat_items": 2,
+            "mes": "tail-marker xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "last_mes": "2024-06-03T00:00:00.000Z",
+            "avatar": "Alice.png"
+          }
+        ],
+        "bodyIsJSON": true,
+        "bodyText": "[{\"match\":true,\"file_id\":\"chat-one\",\"file_name\":\"chat-one.jsonl\",\"file_size\":\"188B\",\"chat_items\":1,\"mes\":\"hello world from alice\",\"last_mes\":\"2024-06-01T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-two\",\"file_name\":\"chat-two.jsonl\",\"file_size\":\"696B\",\"chat_items\":2,\"mes\":\"tail-marker xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"last_mes\":\"2024-06-03T00:00:00.000Z\",\"avatar\":\"Alice.png\"}]"
+      }
+    },
+    "recentMaxDecimalPrefix": {
+      "route": "/api/chats/recent",
+      "request": "{\"max\":\"2 chats\"}",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "789",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"315-68q2s+iC2ZdoAGXRn+0ykHqXhTw\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": [
+          {
+            "match": true,
+            "file_id": "chat-one",
+            "file_name": "chat-one.jsonl",
+            "file_size": "188B",
+            "chat_items": 1,
+            "mes": "hello world from alice",
+            "last_mes": "2024-06-01T00:00:00.000Z",
+            "avatar": "Alice.png"
+          },
+          {
+            "match": true,
+            "file_id": "chat-two",
+            "file_name": "chat-two.jsonl",
+            "file_size": "696B",
+            "chat_items": 2,
+            "mes": "tail-marker xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "last_mes": "2024-06-03T00:00:00.000Z",
+            "avatar": "Alice.png"
+          }
+        ],
+        "bodyIsJSON": true,
+        "bodyText": "[{\"match\":true,\"file_id\":\"chat-one\",\"file_name\":\"chat-one.jsonl\",\"file_size\":\"188B\",\"chat_items\":1,\"mes\":\"hello world from alice\",\"last_mes\":\"2024-06-01T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-two\",\"file_name\":\"chat-two.jsonl\",\"file_size\":\"696B\",\"chat_items\":2,\"mes\":\"tail-marker xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"last_mes\":\"2024-06-03T00:00:00.000Z\",\"avatar\":\"Alice.png\"}]"
+      }
+    },
+    "recentMaxExponentText": {
+      "route": "/api/chats/recent",
+      "request": "{\"max\":\"2e2\"}",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "789",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"315-68q2s+iC2ZdoAGXRn+0ykHqXhTw\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": [
+          {
+            "match": true,
+            "file_id": "chat-one",
+            "file_name": "chat-one.jsonl",
+            "file_size": "188B",
+            "chat_items": 1,
+            "mes": "hello world from alice",
+            "last_mes": "2024-06-01T00:00:00.000Z",
+            "avatar": "Alice.png"
+          },
+          {
+            "match": true,
+            "file_id": "chat-two",
+            "file_name": "chat-two.jsonl",
+            "file_size": "696B",
+            "chat_items": 2,
+            "mes": "tail-marker xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "last_mes": "2024-06-03T00:00:00.000Z",
+            "avatar": "Alice.png"
+          }
+        ],
+        "bodyIsJSON": true,
+        "bodyText": "[{\"match\":true,\"file_id\":\"chat-one\",\"file_name\":\"chat-one.jsonl\",\"file_size\":\"188B\",\"chat_items\":1,\"mes\":\"hello world from alice\",\"last_mes\":\"2024-06-01T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-two\",\"file_name\":\"chat-two.jsonl\",\"file_size\":\"696B\",\"chat_items\":2,\"mes\":\"tail-marker xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"last_mes\":\"2024-06-03T00:00:00.000Z\",\"avatar\":\"Alice.png\"}]"
+      }
+    },
+    "recentMaxNegative": {
+      "route": "/api/chats/recent",
+      "request": "{\"max\":-1}",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-encoding": "gzip",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"5e3-L6+VIXVQToo2TEDkppwBzgCu1hI\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "transfer-encoding": "chunked",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0",
+          "content-length": "<derived-from-uncompressed-body>"
+        },
+        "body": [
+          {
+            "match": true,
+            "file_id": "chat-one",
+            "file_name": "chat-one.jsonl",
+            "file_size": "188B",
+            "chat_items": 1,
+            "mes": "hello world from alice",
+            "last_mes": "2024-06-01T00:00:00.000Z",
+            "avatar": "Alice.png"
+          },
+          {
+            "match": true,
+            "file_id": "chat-two",
+            "file_name": "chat-two.jsonl",
+            "file_size": "696B",
+            "chat_items": 2,
+            "mes": "tail-marker xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "last_mes": "2024-06-03T00:00:00.000Z",
+            "avatar": "Alice.png"
+          },
+          {
+            "match": true,
+            "file_id": "chat-three",
+            "file_name": "chat-three.jsonl",
+            "file_size": "179B",
+            "chat_items": 1,
+            "mes": "bob says hello",
+            "last_mes": "2024-06-04T00:00:00.000Z",
+            "avatar": "Bob.png"
+          },
+          {
+            "match": true,
+            "file_id": "root-one",
+            "file_name": "root-one.jsonl",
+            "file_size": "182B",
+            "chat_items": 1,
+            "mes": "root chat message",
+            "last_mes": "2024-06-05T00:00:00.000Z"
+          },
+          {
+            "match": true,
+            "file_id": "group-chat-a",
+            "file_name": "group-chat-a.jsonl",
+            "file_size": "184B",
+            "chat_items": 1,
+            "mes": "group chat message",
+            "last_mes": "2024-06-06T00:00:00.000Z",
+            "group": "seed-group-search"
+          },
+          {
+            "match": true,
+            "file_id": "731",
+            "file_name": "731.jsonl",
+            "file_size": "192B",
+            "chat_items": 1,
+            "mes": "numeric group transcript",
+            "last_mes": "2024-06-12T00:00:00.000Z",
+            "group": 412
+          }
+        ],
+        "bodyIsJSON": true,
+        "bodyText": "[{\"match\":true,\"file_id\":\"chat-one\",\"file_name\":\"chat-one.jsonl\",\"file_size\":\"188B\",\"chat_items\":1,\"mes\":\"hello world from alice\",\"last_mes\":\"2024-06-01T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-two\",\"file_name\":\"chat-two.jsonl\",\"file_size\":\"696B\",\"chat_items\":2,\"mes\":\"tail-marker xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"last_mes\":\"2024-06-03T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-three\",\"file_name\":\"chat-three.jsonl\",\"file_size\":\"179B\",\"chat_items\":1,\"mes\":\"bob says hello\",\"last_mes\":\"2024-06-04T00:00:00.000Z\",\"avatar\":\"Bob.png\"},{\"match\":true,\"file_id\":\"root-one\",\"file_name\":\"root-one.jsonl\",\"file_size\":\"182B\",\"chat_items\":1,\"mes\":\"root chat message\",\"last_mes\":\"2024-06-05T00:00:00.000Z\"},{\"match\":true,\"file_id\":\"group-chat-a\",\"file_name\":\"group-chat-a.jsonl\",\"file_size\":\"184B\",\"chat_items\":1,\"mes\":\"group chat message\",\"last_mes\":\"2024-06-06T00:00:00.000Z\",\"group\":\"seed-group-search\"},{\"match\":true,\"file_id\":\"731\",\"file_name\":\"731.jsonl\",\"file_size\":\"192B\",\"chat_items\":1,\"mes\":\"numeric group transcript\",\"last_mes\":\"2024-06-12T00:00:00.000Z\",\"group\":412}]"
+      }
+    },
+    "recentMaxInvalidWithPin": {
+      "route": "/api/chats/recent",
+      "request": "{\"max\":\"invalid\",\"pinned\":[{\"file_name\":\"group-chat-a.jsonl\",\"group\":\"seed-group-search\"}]}",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "2",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": [],
+        "bodyIsJSON": true,
+        "bodyText": "[]"
       }
     },
     "recentMaxZero": {
