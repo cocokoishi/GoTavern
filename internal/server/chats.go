@@ -23,8 +23,8 @@ import (
 // with exactly the bytes that were written, and flushed on graceful shutdown like
 // pinned's process 'exit' handler.
 //
-// The pinned checkChatIntegrity (400 {"error":"integrity"} unless body.force) is
-// still a recorded gap. See docs/compat-matrix.md and the chat-backup report.
+// The pinned checkChatIntegrity (400 {"error":"integrity"} on mismatch unless
+// body.force) runs before saving. See chats_integrity.go.
 
 func registerChatRoutes(mux *http.ServeMux, accounts *accountRuntime, notFoundPage []byte, options HTTPHandlerOptions) {
 	// The pinned module reads backups.chat.* once at load time, so this manager is

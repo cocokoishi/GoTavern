@@ -100,7 +100,14 @@ func pinnedChatIntegrityMatches(filePath string, slug orderedNodeJSON) (bool, er
 	}
 	// An external editor may have added a UTF-8 BOM; pinned strips it before parsing.
 	firstLine = strings.TrimPrefix(firstLine, "\ufeff")
-	parsed, err := decodeOrderedNodeJSON([]byte(firstLine))
+	// Pinned readFirstLine passes a UTF-8 decoded string from Node's
+	// stream to JSON.parse. Go's JSON decoder otherwise replaces each
+	// invalid byte rather than the incomplete sequence as a unit.
+	line, err := decodeNodeUTF8([]byte(firstLine))
+	if err != nil {
+		return false, err
+	}
+	parsed, err := decodeOrderedNodeJSON(line)
 	if err != nil {
 		// JSON.parse failed -> undefined -> "not a chat header": require confirmation.
 		return false, nil
