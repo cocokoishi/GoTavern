@@ -181,12 +181,22 @@ const CHAT_FILES = {
     },
 };
 const GROUP_CHAT_FILES = {
+    '731.jsonl': {
+        body: jsonl([HEADER, { name: 'Numeric', is_user: true, send_date: '2024-06-12T00:00:00.000Z', mes: 'numeric group transcript' }]),
+        mtime: NEWEST_MTIME_MS - 11000,
+    },
+    'typed-string.jsonl': {
+        body: jsonl([HEADER, { name: 'String', is_user: true, send_date: '2024-06-13T00:00:00.000Z', mes: 'string group transcript' }]),
+        mtime: NEWEST_MTIME_MS - 12000,
+    },
     'group-chat-a.jsonl': {
         body: jsonl([HEADER, { name: 'Alice', is_user: true, send_date: '2024-06-06T00:00:00.000Z', mes: 'group chat message' }]),
         mtime: NEWEST_MTIME_MS - 5000,
     },
 };
 const GROUP_FILES = {
+    'a-string-typed.json': JSON.stringify({ id: '412', chats: ['typed-string'], members: [] }),
+    'b-numeric-typed.json': JSON.stringify({ id: 412, chats: [731], members: [] }),
     'search-group.json': JSON.stringify({ id: 'seed-group-search', name: 'Search Group', chats: ['group-chat-a'], members: [] }, null, 4),
     'no-chats-group.json': JSON.stringify({ id: 'seed-group-no-chats', name: 'No Chats', members: [] }, null, 4),
 };
@@ -297,6 +307,14 @@ try {
     await runScenario('searchNELDoesNotSeparateTerms', '/api/chats/search', json({ avatar_url: 'Alice.png', query: 'hello\u0085world' }));
     await runScenario('searchMissingDirectory', '/api/chats/search', json({ avatar_url: 'Nope.png', query: 'x' }));
     await runScenario('searchGroup', '/api/chats/search', json({ group_id: 'seed-group-search', query: 'group' }));
+    await runScenario('searchLegacyNumericGroup', '/api/chats/search', json({ group_id: 412 }));
+    await runScenario('searchStringGroupRetainsItsType', '/api/chats/search', json({ group_id: '412' }));
+    await runScenario('searchTruthyNumericQuery', '/api/chats/search', json({ avatar_url: 'Alice.png', query: 42 }));
+    await runScenario('searchTruthyArrayQuery', '/api/chats/search', json({ avatar_url: 'Alice.png', query: [] }));
+    await runScenario('searchZeroQueryIsAbsent', '/api/chats/search', json({ avatar_url: 'Alice.png', query: 0 }));
+    await runScenario('searchRejectsQueryAfterLookingUpAvatar', '/api/chats/search', json({ avatar_url: 'Nope.png', query: 42 }));
+    await runScenario('searchMissingAvatar', '/api/chats/search', json({ query: 'root' }));
+    await runScenario('searchNumericAvatar', '/api/chats/search', json({ avatar_url: 7 }));
     await runScenario('searchGroupNoQuery', '/api/chats/search', json({ group_id: 'seed-group-search' }));
     await runScenario('searchGroupMissing', '/api/chats/search', json({ group_id: 'nope' }));
     await runScenario('searchGroupWithoutChats', '/api/chats/search', json({ group_id: 'seed-group-no-chats' }));

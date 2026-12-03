@@ -147,18 +147,6 @@ func pinnedSearchMatcher(fragments []string) func([]string) bool {
 	}
 }
 
-// pinnedSearchFragments ports `query ? query.trim().toLowerCase().split(/\s+/).filter(x => x) : []`.
-func pinnedSearchFragments(query orderedNodeJSON) []string {
-	if !jsTruthy(query) {
-		return nil
-	}
-	text, err := characterString(query)
-	if err != nil {
-		return nil
-	}
-	return strings.FieldsFunc(chatSearchLower(text), chatSearchWhitespace)
-}
-
 // String.prototype.toLowerCase applies full Unicode mappings, including contextual
 // final sigma and the multi-code-point lowercase of dotted I. Plain strings.ToLower
 // only applies one-rune mappings. Keep the cheaper ASCII path for common histories.
@@ -199,23 +187,9 @@ func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *
 		respondJSON(w, http.StatusInternalServerError, map[string]string{"error": "Search failed"})
 		return
 	}
-	query := orderedNodeJSON{kind: 'u'}
-	if raw, exists := input["query"]; exists {
-		if value, err := decodeOrderedNodeJSON(raw); err == nil {
-			query = value
-		}
-	}
-	fragments := pinnedSearchFragments(query)
-	hasTextMatch := pinnedSearchMatcher(fragments)
-	var searchQuery *chatSearchQuery
-	if jsTruthy(query) {
-		searchQuery = &chatSearchQuery{fragments: fragments}
-	}
-
 	chatFiles := make([]string, 0, 8)
 	groupID := mustDecodeMember(input, "group_id")
 	if jsTruthy(groupID) {
-		groupIDText, _ := characterString(groupID)
 		groupFiles, err := os.ReadDir(directories["groups"])
 		if err != nil {
 			groupFiles = nil
@@ -234,7 +208,7 @@ func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *
 			if err != nil {
 				continue
 			}
-			if id, _ := nodeGet(parsed, "id").stringValue(); id == groupIDText {
+			if jsStrictEquals(nodeGet(parsed, "id"), groupID) {
 				targetGroup = parsed
 				found = true
 				break
@@ -250,7 +224,7 @@ func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *
 			return
 		}
 		for _, chat := range chats.array {
-			chatID, ok := chat.stringValue()
+			chatID, ok := pinnedGroupChatReference(chat)
 			if !ok {
 				continue
 			}
@@ -260,7 +234,11 @@ func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *
 			}
 		}
 	} else {
-		avatarURL, _ := pinnedStringValue(input, "avatar_url")
+		avatarURL, validAvatar := mustDecodeMember(input, "avatar_url").stringValue()
+		if !validAvatar {
+			respondJSON(w, http.StatusInternalServerError, map[string]string{"error": "Search failed"})
+			return
+		}
 		characterName := pinnedReplaceFirst(avatarURL, ".png", "")
 		directoryPath := filepath.Join(directories["chats"], characterName)
 		entries, err := os.ReadDir(directoryPath)
@@ -275,6 +253,22 @@ func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *
 			chatFiles = append(chatFiles, filepath.Join(directoryPath, entry.Name()))
 		}
 	}
+
+	// Pinned resolves the group/character directory before calling query.trim().
+	// A falsy value means no query; a truthy non-string fails rather than being stringified.
+	query := mustDecodeMember(input, "query")
+	var fragments []string
+	var searchQuery *chatSearchQuery
+	if jsTruthy(query) {
+		text, validQuery := query.stringValue()
+		if !validQuery {
+			respondJSON(w, http.StatusInternalServerError, map[string]string{"error": "Search failed"})
+			return
+		}
+		fragments = strings.FieldsFunc(chatSearchLower(text), chatSearchWhitespace)
+		searchQuery = &chatSearchQuery{fragments: fragments}
+	}
+	hasTextMatch := pinnedSearchMatcher(fragments)
 
 	results := make([]orderedNodeJSON, 0, len(chatFiles))
 	for _, chatFile := range chatFiles {
@@ -304,6 +298,16 @@ func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *
 		}
 	}
 	respondCharacterJSON(w, http.StatusOK, nodeArray(results...))
+}
+
+// Old group documents can store chat IDs as JSON numbers. Pinned reads those through a
+// template literal, so 731 refers to 731.jsonl just as the string "731" does.
+func pinnedGroupChatReference(value orderedNodeJSON) (string, bool) {
+	if value.kind == 'v' {
+		text, err := characterString(value)
+		return text, err == nil
+	}
+	return value.stringValue()
 }
 
 // mustDecodeMember decodes one request member, returning undefined when absent.
@@ -412,7 +416,7 @@ func (runtime *accountRuntime) serveChatsRecent(w http.ResponseWriter, request *
 				continue
 			}
 			for _, chat := range chats.array {
-				chatID, ok := chat.stringValue()
+				chatID, ok := pinnedGroupChatReference(chat)
 				if !ok {
 					continue
 				}

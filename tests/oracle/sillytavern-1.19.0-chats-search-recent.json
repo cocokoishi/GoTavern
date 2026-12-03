@@ -57,12 +57,22 @@
       }
     },
     "groupChatFiles": {
+      "731.jsonl": {
+        "body": "{\"chat_metadata\":{\"integrity\":\"probe\"},\"user_name\":\"unused\",\"character_name\":\"unused\"}\n{\"name\":\"Numeric\",\"is_user\":true,\"send_date\":\"2024-06-12T00:00:00.000Z\",\"mes\":\"numeric group transcript\"}",
+        "mtime": 1700000789000
+      },
+      "typed-string.jsonl": {
+        "body": "{\"chat_metadata\":{\"integrity\":\"probe\"},\"user_name\":\"unused\",\"character_name\":\"unused\"}\n{\"name\":\"String\",\"is_user\":true,\"send_date\":\"2024-06-13T00:00:00.000Z\",\"mes\":\"string group transcript\"}",
+        "mtime": 1700000788000
+      },
       "group-chat-a.jsonl": {
         "body": "{\"chat_metadata\":{\"integrity\":\"probe\"},\"user_name\":\"unused\",\"character_name\":\"unused\"}\n{\"name\":\"Alice\",\"is_user\":true,\"send_date\":\"2024-06-06T00:00:00.000Z\",\"mes\":\"group chat message\"}",
         "mtime": 1700000795000
       }
     },
     "groupFiles": {
+      "a-string-typed.json": "{\"id\":\"412\",\"chats\":[\"typed-string\"],\"members\":[]}",
+      "b-numeric-typed.json": "{\"id\":412,\"chats\":[731],\"members\":[]}",
       "search-group.json": "{\n    \"id\": \"seed-group-search\",\n    \"name\": \"Search Group\",\n    \"chats\": [\n        \"group-chat-a\"\n    ],\n    \"members\": []\n}",
       "no-chats-group.json": "{\n    \"id\": \"seed-group-no-chats\",\n    \"name\": \"No Chats\",\n    \"members\": []\n}"
     },
@@ -89,6 +99,14 @@
     "searchNELDoesNotSeparateTerms",
     "searchMissingDirectory",
     "searchGroup",
+    "searchLegacyNumericGroup",
+    "searchStringGroupRetainsItsType",
+    "searchTruthyNumericQuery",
+    "searchTruthyArrayQuery",
+    "searchZeroQueryIsAbsent",
+    "searchRejectsQueryAfterLookingUpAvatar",
+    "searchMissingAvatar",
+    "searchNumericAvatar",
     "searchGroupNoQuery",
     "searchGroupMissing",
     "searchGroupWithoutChats",
@@ -641,6 +659,261 @@
         "bodyText": "[{\"file_name\":\"group-chat-a\",\"file_size\":\"184B\",\"message_count\":1,\"last_mes\":\"2024-06-06T00:00:00.000Z\",\"preview_message\":\"group chat message\"}]"
       }
     },
+    "searchLegacyNumericGroup": {
+      "route": "/api/chats/search",
+      "request": "{\"group_id\":412}",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "141",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"8d-DaPh0jEP3JtrDW0oeNr+yXhwTZY\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": [
+          {
+            "file_name": "731",
+            "file_size": "192B",
+            "message_count": 1,
+            "last_mes": "2024-06-12T00:00:00.000Z",
+            "preview_message": "numeric group transcript"
+          }
+        ],
+        "bodyIsJSON": true,
+        "bodyText": "[{\"file_name\":\"731\",\"file_size\":\"192B\",\"message_count\":1,\"last_mes\":\"2024-06-12T00:00:00.000Z\",\"preview_message\":\"numeric group transcript\"}]"
+      }
+    },
+    "searchStringGroupRetainsItsType": {
+      "route": "/api/chats/search",
+      "request": "{\"group_id\":\"412\"}",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "149",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"95-lN3wPCPqFFqcVtW4Ij0knCY2j84\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": [
+          {
+            "file_name": "typed-string",
+            "file_size": "190B",
+            "message_count": 1,
+            "last_mes": "2024-06-13T00:00:00.000Z",
+            "preview_message": "string group transcript"
+          }
+        ],
+        "bodyIsJSON": true,
+        "bodyText": "[{\"file_name\":\"typed-string\",\"file_size\":\"190B\",\"message_count\":1,\"last_mes\":\"2024-06-13T00:00:00.000Z\",\"preview_message\":\"string group transcript\"}]"
+      }
+    },
+    "searchTruthyNumericQuery": {
+      "route": "/api/chats/search",
+      "request": "{\"avatar_url\":\"Alice.png\",\"query\":42}",
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "25",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"19-oTbwOeDX0GvzPjMKxQhiLAuYCQE\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "error": "Search failed"
+        },
+        "bodyIsJSON": true,
+        "bodyText": "{\"error\":\"Search failed\"}"
+      }
+    },
+    "searchTruthyArrayQuery": {
+      "route": "/api/chats/search",
+      "request": "{\"avatar_url\":\"Alice.png\",\"query\":[]}",
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "25",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"19-oTbwOeDX0GvzPjMKxQhiLAuYCQE\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "error": "Search failed"
+        },
+        "bodyIsJSON": true,
+        "bodyText": "{\"error\":\"Search failed\"}"
+      }
+    },
+    "searchZeroQueryIsAbsent": {
+      "route": "/api/chats/search",
+      "request": "{\"avatar_url\":\"Alice.png\",\"query\":0}",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "668",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"29c-j96M7olucU22U8eWc4H4WLg2SQM\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": [
+          {
+            "file_name": "chat-one",
+            "file_size": "188B",
+            "message_count": 1,
+            "last_mes": "2024-06-01T00:00:00.000Z",
+            "preview_message": "hello world from alice"
+          },
+          {
+            "file_name": "chat-two",
+            "file_size": "696B",
+            "message_count": 2,
+            "last_mes": "2024-06-03T00:00:00.000Z",
+            "preview_message": "...xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        ],
+        "bodyIsJSON": true,
+        "bodyText": "[{\"file_name\":\"chat-one\",\"file_size\":\"188B\",\"message_count\":1,\"last_mes\":\"2024-06-01T00:00:00.000Z\",\"preview_message\":\"hello world from alice\"},{\"file_name\":\"chat-two\",\"file_size\":\"696B\",\"message_count\":2,\"last_mes\":\"2024-06-03T00:00:00.000Z\",\"preview_message\":\"...xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}]"
+      }
+    },
+    "searchRejectsQueryAfterLookingUpAvatar": {
+      "route": "/api/chats/search",
+      "request": "{\"avatar_url\":\"Nope.png\",\"query\":42}",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "2",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": [],
+        "bodyIsJSON": true,
+        "bodyText": "[]"
+      }
+    },
+    "searchMissingAvatar": {
+      "route": "/api/chats/search",
+      "request": "{\"query\":\"root\"}",
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "25",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"19-oTbwOeDX0GvzPjMKxQhiLAuYCQE\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "error": "Search failed"
+        },
+        "bodyIsJSON": true,
+        "bodyText": "{\"error\":\"Search failed\"}"
+      }
+    },
+    "searchNumericAvatar": {
+      "route": "/api/chats/search",
+      "request": "{\"avatar_url\":7}",
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "25",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"19-oTbwOeDX0GvzPjMKxQhiLAuYCQE\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "error": "Search failed"
+        },
+        "bodyIsJSON": true,
+        "bodyText": "{\"error\":\"Search failed\"}"
+      }
+    },
     "searchGroupNoQuery": {
       "route": "/api/chats/search",
       "request": "{\"group_id\":\"seed-group-search\"}",
@@ -767,7 +1040,7 @@
           "content-type": "application/json; charset=utf-8",
           "cross-origin-opener-policy": "same-origin",
           "cross-origin-resource-policy": "same-origin",
-          "etag": "W/\"537-VWwsP86tLoHky2nKOokF3HFvRR8\"",
+          "etag": "W/\"6a2-cexKPFGs6M0ORPkStJM/HHrjeos\"",
           "origin-agent-cluster": "?1",
           "referrer-policy": "no-referrer",
           "strict-transport-security": "max-age=31536000; includeSubDomains",
@@ -830,10 +1103,30 @@
             "mes": "group chat message",
             "last_mes": "2024-06-06T00:00:00.000Z",
             "group": "seed-group-search"
+          },
+          {
+            "match": true,
+            "file_id": "731",
+            "file_name": "731.jsonl",
+            "file_size": "192B",
+            "chat_items": 1,
+            "mes": "numeric group transcript",
+            "last_mes": "2024-06-12T00:00:00.000Z",
+            "group": 412
+          },
+          {
+            "match": true,
+            "file_id": "typed-string",
+            "file_name": "typed-string.jsonl",
+            "file_size": "190B",
+            "chat_items": 1,
+            "mes": "string group transcript",
+            "last_mes": "2024-06-13T00:00:00.000Z",
+            "group": "412"
           }
         ],
         "bodyIsJSON": true,
-        "bodyText": "[{\"match\":true,\"file_id\":\"chat-one\",\"file_name\":\"chat-one.jsonl\",\"file_size\":\"188B\",\"chat_items\":1,\"mes\":\"hello world from alice\",\"last_mes\":\"2024-06-01T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-two\",\"file_name\":\"chat-two.jsonl\",\"file_size\":\"696B\",\"chat_items\":2,\"mes\":\"tail-marker xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"last_mes\":\"2024-06-03T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-three\",\"file_name\":\"chat-three.jsonl\",\"file_size\":\"179B\",\"chat_items\":1,\"mes\":\"bob says hello\",\"last_mes\":\"2024-06-04T00:00:00.000Z\",\"avatar\":\"Bob.png\"},{\"match\":true,\"file_id\":\"root-one\",\"file_name\":\"root-one.jsonl\",\"file_size\":\"182B\",\"chat_items\":1,\"mes\":\"root chat message\",\"last_mes\":\"2024-06-05T00:00:00.000Z\"},{\"match\":true,\"file_id\":\"group-chat-a\",\"file_name\":\"group-chat-a.jsonl\",\"file_size\":\"184B\",\"chat_items\":1,\"mes\":\"group chat message\",\"last_mes\":\"2024-06-06T00:00:00.000Z\",\"group\":\"seed-group-search\"}]"
+        "bodyText": "[{\"match\":true,\"file_id\":\"chat-one\",\"file_name\":\"chat-one.jsonl\",\"file_size\":\"188B\",\"chat_items\":1,\"mes\":\"hello world from alice\",\"last_mes\":\"2024-06-01T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-two\",\"file_name\":\"chat-two.jsonl\",\"file_size\":\"696B\",\"chat_items\":2,\"mes\":\"tail-marker xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"last_mes\":\"2024-06-03T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-three\",\"file_name\":\"chat-three.jsonl\",\"file_size\":\"179B\",\"chat_items\":1,\"mes\":\"bob says hello\",\"last_mes\":\"2024-06-04T00:00:00.000Z\",\"avatar\":\"Bob.png\"},{\"match\":true,\"file_id\":\"root-one\",\"file_name\":\"root-one.jsonl\",\"file_size\":\"182B\",\"chat_items\":1,\"mes\":\"root chat message\",\"last_mes\":\"2024-06-05T00:00:00.000Z\"},{\"match\":true,\"file_id\":\"group-chat-a\",\"file_name\":\"group-chat-a.jsonl\",\"file_size\":\"184B\",\"chat_items\":1,\"mes\":\"group chat message\",\"last_mes\":\"2024-06-06T00:00:00.000Z\",\"group\":\"seed-group-search\"},{\"match\":true,\"file_id\":\"731\",\"file_name\":\"731.jsonl\",\"file_size\":\"192B\",\"chat_items\":1,\"mes\":\"numeric group transcript\",\"last_mes\":\"2024-06-12T00:00:00.000Z\",\"group\":412},{\"match\":true,\"file_id\":\"typed-string\",\"file_name\":\"typed-string.jsonl\",\"file_size\":\"190B\",\"chat_items\":1,\"mes\":\"string group transcript\",\"last_mes\":\"2024-06-13T00:00:00.000Z\",\"group\":\"412\"}]"
       }
     },
     "recentMetadata": {
@@ -846,7 +1139,7 @@
           "content-type": "application/json; charset=utf-8",
           "cross-origin-opener-policy": "same-origin",
           "cross-origin-resource-policy": "same-origin",
-          "etag": "W/\"5f5-S9hIqMznk+oHyL6+B2RvywO0bts\"",
+          "etag": "W/\"7ac-sco4r2R7kiaeyDWe4jNyIc2IJlU\"",
           "origin-agent-cluster": "?1",
           "referrer-policy": "no-referrer",
           "strict-transport-security": "max-age=31536000; includeSubDomains",
@@ -924,10 +1217,36 @@
             "chat_metadata": {
               "integrity": "probe"
             }
+          },
+          {
+            "match": true,
+            "file_id": "731",
+            "file_name": "731.jsonl",
+            "file_size": "192B",
+            "chat_items": 1,
+            "mes": "numeric group transcript",
+            "last_mes": "2024-06-12T00:00:00.000Z",
+            "group": 412,
+            "chat_metadata": {
+              "integrity": "probe"
+            }
+          },
+          {
+            "match": true,
+            "file_id": "typed-string",
+            "file_name": "typed-string.jsonl",
+            "file_size": "190B",
+            "chat_items": 1,
+            "mes": "string group transcript",
+            "last_mes": "2024-06-13T00:00:00.000Z",
+            "group": "412",
+            "chat_metadata": {
+              "integrity": "probe"
+            }
           }
         ],
         "bodyIsJSON": true,
-        "bodyText": "[{\"match\":true,\"file_id\":\"chat-one\",\"file_name\":\"chat-one.jsonl\",\"file_size\":\"188B\",\"chat_items\":1,\"mes\":\"hello world from alice\",\"last_mes\":\"2024-06-01T00:00:00.000Z\",\"avatar\":\"Alice.png\",\"chat_metadata\":{\"integrity\":\"probe\"}},{\"match\":true,\"file_id\":\"chat-two\",\"file_name\":\"chat-two.jsonl\",\"file_size\":\"696B\",\"chat_items\":2,\"mes\":\"tail-marker xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"last_mes\":\"2024-06-03T00:00:00.000Z\",\"avatar\":\"Alice.png\",\"chat_metadata\":{\"integrity\":\"probe\"}},{\"match\":true,\"file_id\":\"chat-three\",\"file_name\":\"chat-three.jsonl\",\"file_size\":\"179B\",\"chat_items\":1,\"mes\":\"bob says hello\",\"last_mes\":\"2024-06-04T00:00:00.000Z\",\"avatar\":\"Bob.png\",\"chat_metadata\":{\"integrity\":\"probe\"}},{\"match\":true,\"file_id\":\"root-one\",\"file_name\":\"root-one.jsonl\",\"file_size\":\"182B\",\"chat_items\":1,\"mes\":\"root chat message\",\"last_mes\":\"2024-06-05T00:00:00.000Z\",\"chat_metadata\":{\"integrity\":\"probe\"}},{\"match\":true,\"file_id\":\"group-chat-a\",\"file_name\":\"group-chat-a.jsonl\",\"file_size\":\"184B\",\"chat_items\":1,\"mes\":\"group chat message\",\"last_mes\":\"2024-06-06T00:00:00.000Z\",\"group\":\"seed-group-search\",\"chat_metadata\":{\"integrity\":\"probe\"}}]"
+        "bodyText": "[{\"match\":true,\"file_id\":\"chat-one\",\"file_name\":\"chat-one.jsonl\",\"file_size\":\"188B\",\"chat_items\":1,\"mes\":\"hello world from alice\",\"last_mes\":\"2024-06-01T00:00:00.000Z\",\"avatar\":\"Alice.png\",\"chat_metadata\":{\"integrity\":\"probe\"}},{\"match\":true,\"file_id\":\"chat-two\",\"file_name\":\"chat-two.jsonl\",\"file_size\":\"696B\",\"chat_items\":2,\"mes\":\"tail-marker xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"last_mes\":\"2024-06-03T00:00:00.000Z\",\"avatar\":\"Alice.png\",\"chat_metadata\":{\"integrity\":\"probe\"}},{\"match\":true,\"file_id\":\"chat-three\",\"file_name\":\"chat-three.jsonl\",\"file_size\":\"179B\",\"chat_items\":1,\"mes\":\"bob says hello\",\"last_mes\":\"2024-06-04T00:00:00.000Z\",\"avatar\":\"Bob.png\",\"chat_metadata\":{\"integrity\":\"probe\"}},{\"match\":true,\"file_id\":\"root-one\",\"file_name\":\"root-one.jsonl\",\"file_size\":\"182B\",\"chat_items\":1,\"mes\":\"root chat message\",\"last_mes\":\"2024-06-05T00:00:00.000Z\",\"chat_metadata\":{\"integrity\":\"probe\"}},{\"match\":true,\"file_id\":\"group-chat-a\",\"file_name\":\"group-chat-a.jsonl\",\"file_size\":\"184B\",\"chat_items\":1,\"mes\":\"group chat message\",\"last_mes\":\"2024-06-06T00:00:00.000Z\",\"group\":\"seed-group-search\",\"chat_metadata\":{\"integrity\":\"probe\"}},{\"match\":true,\"file_id\":\"731\",\"file_name\":\"731.jsonl\",\"file_size\":\"192B\",\"chat_items\":1,\"mes\":\"numeric group transcript\",\"last_mes\":\"2024-06-12T00:00:00.000Z\",\"group\":412,\"chat_metadata\":{\"integrity\":\"probe\"}},{\"match\":true,\"file_id\":\"typed-string\",\"file_name\":\"typed-string.jsonl\",\"file_size\":\"190B\",\"chat_items\":1,\"mes\":\"string group transcript\",\"last_mes\":\"2024-06-13T00:00:00.000Z\",\"group\":\"412\",\"chat_metadata\":{\"integrity\":\"probe\"}}]"
       }
     },
     "recentPinnedAvatar": {
@@ -940,7 +1259,7 @@
           "content-type": "application/json; charset=utf-8",
           "cross-origin-opener-policy": "same-origin",
           "cross-origin-resource-policy": "same-origin",
-          "etag": "W/\"537-xQd9srMTADjgIsPE6lJWEkQh7ZE\"",
+          "etag": "W/\"6a2-IbLW9s+AfVXjrVoZPzZzucrC81E\"",
           "origin-agent-cluster": "?1",
           "referrer-policy": "no-referrer",
           "strict-transport-security": "max-age=31536000; includeSubDomains",
@@ -1003,10 +1322,30 @@
             "mes": "group chat message",
             "last_mes": "2024-06-06T00:00:00.000Z",
             "group": "seed-group-search"
+          },
+          {
+            "match": true,
+            "file_id": "731",
+            "file_name": "731.jsonl",
+            "file_size": "192B",
+            "chat_items": 1,
+            "mes": "numeric group transcript",
+            "last_mes": "2024-06-12T00:00:00.000Z",
+            "group": 412
+          },
+          {
+            "match": true,
+            "file_id": "typed-string",
+            "file_name": "typed-string.jsonl",
+            "file_size": "190B",
+            "chat_items": 1,
+            "mes": "string group transcript",
+            "last_mes": "2024-06-13T00:00:00.000Z",
+            "group": "412"
           }
         ],
         "bodyIsJSON": true,
-        "bodyText": "[{\"match\":true,\"file_id\":\"chat-three\",\"file_name\":\"chat-three.jsonl\",\"file_size\":\"179B\",\"chat_items\":1,\"mes\":\"bob says hello\",\"last_mes\":\"2024-06-04T00:00:00.000Z\",\"avatar\":\"Bob.png\"},{\"match\":true,\"file_id\":\"chat-one\",\"file_name\":\"chat-one.jsonl\",\"file_size\":\"188B\",\"chat_items\":1,\"mes\":\"hello world from alice\",\"last_mes\":\"2024-06-01T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-two\",\"file_name\":\"chat-two.jsonl\",\"file_size\":\"696B\",\"chat_items\":2,\"mes\":\"tail-marker xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"last_mes\":\"2024-06-03T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"root-one\",\"file_name\":\"root-one.jsonl\",\"file_size\":\"182B\",\"chat_items\":1,\"mes\":\"root chat message\",\"last_mes\":\"2024-06-05T00:00:00.000Z\"},{\"match\":true,\"file_id\":\"group-chat-a\",\"file_name\":\"group-chat-a.jsonl\",\"file_size\":\"184B\",\"chat_items\":1,\"mes\":\"group chat message\",\"last_mes\":\"2024-06-06T00:00:00.000Z\",\"group\":\"seed-group-search\"}]"
+        "bodyText": "[{\"match\":true,\"file_id\":\"chat-three\",\"file_name\":\"chat-three.jsonl\",\"file_size\":\"179B\",\"chat_items\":1,\"mes\":\"bob says hello\",\"last_mes\":\"2024-06-04T00:00:00.000Z\",\"avatar\":\"Bob.png\"},{\"match\":true,\"file_id\":\"chat-one\",\"file_name\":\"chat-one.jsonl\",\"file_size\":\"188B\",\"chat_items\":1,\"mes\":\"hello world from alice\",\"last_mes\":\"2024-06-01T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-two\",\"file_name\":\"chat-two.jsonl\",\"file_size\":\"696B\",\"chat_items\":2,\"mes\":\"tail-marker xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"last_mes\":\"2024-06-03T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"root-one\",\"file_name\":\"root-one.jsonl\",\"file_size\":\"182B\",\"chat_items\":1,\"mes\":\"root chat message\",\"last_mes\":\"2024-06-05T00:00:00.000Z\"},{\"match\":true,\"file_id\":\"group-chat-a\",\"file_name\":\"group-chat-a.jsonl\",\"file_size\":\"184B\",\"chat_items\":1,\"mes\":\"group chat message\",\"last_mes\":\"2024-06-06T00:00:00.000Z\",\"group\":\"seed-group-search\"},{\"match\":true,\"file_id\":\"731\",\"file_name\":\"731.jsonl\",\"file_size\":\"192B\",\"chat_items\":1,\"mes\":\"numeric group transcript\",\"last_mes\":\"2024-06-12T00:00:00.000Z\",\"group\":412},{\"match\":true,\"file_id\":\"typed-string\",\"file_name\":\"typed-string.jsonl\",\"file_size\":\"190B\",\"chat_items\":1,\"mes\":\"string group transcript\",\"last_mes\":\"2024-06-13T00:00:00.000Z\",\"group\":\"412\"}]"
       }
     },
     "recentPinnedGroup": {
@@ -1019,7 +1358,7 @@
           "content-type": "application/json; charset=utf-8",
           "cross-origin-opener-policy": "same-origin",
           "cross-origin-resource-policy": "same-origin",
-          "etag": "W/\"537-FYw+fTvi6tUQz3bDjer0VLg+Dys\"",
+          "etag": "W/\"6a2-g/4DKcf+ab0OI6oF2Y1VMoOtBB8\"",
           "origin-agent-cluster": "?1",
           "referrer-policy": "no-referrer",
           "strict-transport-security": "max-age=31536000; includeSubDomains",
@@ -1082,10 +1421,30 @@
             "chat_items": 1,
             "mes": "root chat message",
             "last_mes": "2024-06-05T00:00:00.000Z"
+          },
+          {
+            "match": true,
+            "file_id": "731",
+            "file_name": "731.jsonl",
+            "file_size": "192B",
+            "chat_items": 1,
+            "mes": "numeric group transcript",
+            "last_mes": "2024-06-12T00:00:00.000Z",
+            "group": 412
+          },
+          {
+            "match": true,
+            "file_id": "typed-string",
+            "file_name": "typed-string.jsonl",
+            "file_size": "190B",
+            "chat_items": 1,
+            "mes": "string group transcript",
+            "last_mes": "2024-06-13T00:00:00.000Z",
+            "group": "412"
           }
         ],
         "bodyIsJSON": true,
-        "bodyText": "[{\"match\":true,\"file_id\":\"group-chat-a\",\"file_name\":\"group-chat-a.jsonl\",\"file_size\":\"184B\",\"chat_items\":1,\"mes\":\"group chat message\",\"last_mes\":\"2024-06-06T00:00:00.000Z\",\"group\":\"seed-group-search\"},{\"match\":true,\"file_id\":\"chat-one\",\"file_name\":\"chat-one.jsonl\",\"file_size\":\"188B\",\"chat_items\":1,\"mes\":\"hello world from alice\",\"last_mes\":\"2024-06-01T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-two\",\"file_name\":\"chat-two.jsonl\",\"file_size\":\"696B\",\"chat_items\":2,\"mes\":\"tail-marker xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"last_mes\":\"2024-06-03T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-three\",\"file_name\":\"chat-three.jsonl\",\"file_size\":\"179B\",\"chat_items\":1,\"mes\":\"bob says hello\",\"last_mes\":\"2024-06-04T00:00:00.000Z\",\"avatar\":\"Bob.png\"},{\"match\":true,\"file_id\":\"root-one\",\"file_name\":\"root-one.jsonl\",\"file_size\":\"182B\",\"chat_items\":1,\"mes\":\"root chat message\",\"last_mes\":\"2024-06-05T00:00:00.000Z\"}]"
+        "bodyText": "[{\"match\":true,\"file_id\":\"group-chat-a\",\"file_name\":\"group-chat-a.jsonl\",\"file_size\":\"184B\",\"chat_items\":1,\"mes\":\"group chat message\",\"last_mes\":\"2024-06-06T00:00:00.000Z\",\"group\":\"seed-group-search\"},{\"match\":true,\"file_id\":\"chat-one\",\"file_name\":\"chat-one.jsonl\",\"file_size\":\"188B\",\"chat_items\":1,\"mes\":\"hello world from alice\",\"last_mes\":\"2024-06-01T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-two\",\"file_name\":\"chat-two.jsonl\",\"file_size\":\"696B\",\"chat_items\":2,\"mes\":\"tail-marker xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"last_mes\":\"2024-06-03T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-three\",\"file_name\":\"chat-three.jsonl\",\"file_size\":\"179B\",\"chat_items\":1,\"mes\":\"bob says hello\",\"last_mes\":\"2024-06-04T00:00:00.000Z\",\"avatar\":\"Bob.png\"},{\"match\":true,\"file_id\":\"root-one\",\"file_name\":\"root-one.jsonl\",\"file_size\":\"182B\",\"chat_items\":1,\"mes\":\"root chat message\",\"last_mes\":\"2024-06-05T00:00:00.000Z\"},{\"match\":true,\"file_id\":\"731\",\"file_name\":\"731.jsonl\",\"file_size\":\"192B\",\"chat_items\":1,\"mes\":\"numeric group transcript\",\"last_mes\":\"2024-06-12T00:00:00.000Z\",\"group\":412},{\"match\":true,\"file_id\":\"typed-string\",\"file_name\":\"typed-string.jsonl\",\"file_size\":\"190B\",\"chat_items\":1,\"mes\":\"string group transcript\",\"last_mes\":\"2024-06-13T00:00:00.000Z\",\"group\":\"412\"}]"
       }
     },
     "recentMaxOne": {
@@ -1163,7 +1522,7 @@
           "content-type": "application/json; charset=utf-8",
           "cross-origin-opener-policy": "same-origin",
           "cross-origin-resource-policy": "same-origin",
-          "etag": "W/\"537-VWwsP86tLoHky2nKOokF3HFvRR8\"",
+          "etag": "W/\"6a2-cexKPFGs6M0ORPkStJM/HHrjeos\"",
           "origin-agent-cluster": "?1",
           "referrer-policy": "no-referrer",
           "strict-transport-security": "max-age=31536000; includeSubDomains",
@@ -1226,10 +1585,30 @@
             "mes": "group chat message",
             "last_mes": "2024-06-06T00:00:00.000Z",
             "group": "seed-group-search"
+          },
+          {
+            "match": true,
+            "file_id": "731",
+            "file_name": "731.jsonl",
+            "file_size": "192B",
+            "chat_items": 1,
+            "mes": "numeric group transcript",
+            "last_mes": "2024-06-12T00:00:00.000Z",
+            "group": 412
+          },
+          {
+            "match": true,
+            "file_id": "typed-string",
+            "file_name": "typed-string.jsonl",
+            "file_size": "190B",
+            "chat_items": 1,
+            "mes": "string group transcript",
+            "last_mes": "2024-06-13T00:00:00.000Z",
+            "group": "412"
           }
         ],
         "bodyIsJSON": true,
-        "bodyText": "[{\"match\":true,\"file_id\":\"chat-one\",\"file_name\":\"chat-one.jsonl\",\"file_size\":\"188B\",\"chat_items\":1,\"mes\":\"hello world from alice\",\"last_mes\":\"2024-06-01T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-two\",\"file_name\":\"chat-two.jsonl\",\"file_size\":\"696B\",\"chat_items\":2,\"mes\":\"tail-marker xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"last_mes\":\"2024-06-03T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-three\",\"file_name\":\"chat-three.jsonl\",\"file_size\":\"179B\",\"chat_items\":1,\"mes\":\"bob says hello\",\"last_mes\":\"2024-06-04T00:00:00.000Z\",\"avatar\":\"Bob.png\"},{\"match\":true,\"file_id\":\"root-one\",\"file_name\":\"root-one.jsonl\",\"file_size\":\"182B\",\"chat_items\":1,\"mes\":\"root chat message\",\"last_mes\":\"2024-06-05T00:00:00.000Z\"},{\"match\":true,\"file_id\":\"group-chat-a\",\"file_name\":\"group-chat-a.jsonl\",\"file_size\":\"184B\",\"chat_items\":1,\"mes\":\"group chat message\",\"last_mes\":\"2024-06-06T00:00:00.000Z\",\"group\":\"seed-group-search\"}]"
+        "bodyText": "[{\"match\":true,\"file_id\":\"chat-one\",\"file_name\":\"chat-one.jsonl\",\"file_size\":\"188B\",\"chat_items\":1,\"mes\":\"hello world from alice\",\"last_mes\":\"2024-06-01T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-two\",\"file_name\":\"chat-two.jsonl\",\"file_size\":\"696B\",\"chat_items\":2,\"mes\":\"tail-marker xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"last_mes\":\"2024-06-03T00:00:00.000Z\",\"avatar\":\"Alice.png\"},{\"match\":true,\"file_id\":\"chat-three\",\"file_name\":\"chat-three.jsonl\",\"file_size\":\"179B\",\"chat_items\":1,\"mes\":\"bob says hello\",\"last_mes\":\"2024-06-04T00:00:00.000Z\",\"avatar\":\"Bob.png\"},{\"match\":true,\"file_id\":\"root-one\",\"file_name\":\"root-one.jsonl\",\"file_size\":\"182B\",\"chat_items\":1,\"mes\":\"root chat message\",\"last_mes\":\"2024-06-05T00:00:00.000Z\"},{\"match\":true,\"file_id\":\"group-chat-a\",\"file_name\":\"group-chat-a.jsonl\",\"file_size\":\"184B\",\"chat_items\":1,\"mes\":\"group chat message\",\"last_mes\":\"2024-06-06T00:00:00.000Z\",\"group\":\"seed-group-search\"},{\"match\":true,\"file_id\":\"731\",\"file_name\":\"731.jsonl\",\"file_size\":\"192B\",\"chat_items\":1,\"mes\":\"numeric group transcript\",\"last_mes\":\"2024-06-12T00:00:00.000Z\",\"group\":412},{\"match\":true,\"file_id\":\"typed-string\",\"file_name\":\"typed-string.jsonl\",\"file_size\":\"190B\",\"chat_items\":1,\"mes\":\"string group transcript\",\"last_mes\":\"2024-06-13T00:00:00.000Z\",\"group\":\"412\"}]"
       }
     }
   }
