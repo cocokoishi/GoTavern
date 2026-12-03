@@ -149,6 +149,23 @@ const CHAT_FILES = {
         body: jsonl([HEADER, { name: 'Alice', is_user: false, send_date: '2024-06-02T00:00:00.000Z', mes: 'a different topic' }, { name: 'Alice', is_user: true, send_date: '2024-06-03T00:00:00.000Z', mes: LONG_MESSAGE }]),
         mtime: NEWEST_MTIME_MS - 1000,
     },
+    // The Unicode-only directory has no card, so it does not change the recent-chat fixtures.
+    'Unicode/bmp-exact.jsonl': {
+        body: jsonl([HEADER, { name: 'Unicode', is_user: true, send_date: '2024-06-07T00:00:00.000Z', mes: '猫'.repeat(400) }]),
+        mtime: NEWEST_MTIME_MS - 6000,
+    },
+    'Unicode/bmp-over.jsonl': {
+        body: jsonl([HEADER, { name: 'Unicode', is_user: true, send_date: '2024-06-08T00:00:00.000Z', mes: '猫' + '界'.repeat(400) }]),
+        mtime: NEWEST_MTIME_MS - 7000,
+    },
+    'Unicode/astral-whole.jsonl': {
+        body: jsonl([HEADER, { name: 'Unicode', is_user: true, send_date: '2024-06-09T00:00:00.000Z', mes: 'old😀' + 'x'.repeat(398) }]),
+        mtime: NEWEST_MTIME_MS - 8000,
+    },
+    'Unicode/astral-split.jsonl': {
+        body: jsonl([HEADER, { name: 'Unicode', is_user: true, send_date: '2024-06-10T00:00:00.000Z', mes: 'old😀' + 'x'.repeat(399) }]),
+        mtime: NEWEST_MTIME_MS - 9000,
+    },
     'Alice/notes.txt': { body: 'ignored because the extension is not .jsonl', mtime: NEWEST_MTIME_MS - 2000 },
     'Bob/chat-three.jsonl': {
         body: jsonl([HEADER, { name: 'Bob', is_user: false, send_date: '2024-06-04T00:00:00.000Z', mes: 'bob says hello' }]),
@@ -268,6 +285,9 @@ try {
     await runScenario('searchMixedCase', '/api/chats/search', json({ avatar_url: 'Alice.png', query: '  HELLO   World  ' }));
     await runScenario('searchNoMatch', '/api/chats/search', json({ avatar_url: 'Alice.png', query: 'zzzznope' }));
     await runScenario('searchFileNameOnly', '/api/chats/search', json({ avatar_url: 'Alice.png', query: 'chat-two' }));
+    for (const name of ['bmp-exact', 'bmp-over', 'astral-whole', 'astral-split']) {
+        await runScenario(`searchUnicodePreview-${name}`, '/api/chats/search', json({ avatar_url: 'Unicode.png', query: name }));
+    }
     await runScenario('searchMissingDirectory', '/api/chats/search', json({ avatar_url: 'Nope.png', query: 'x' }));
     await runScenario('searchGroup', '/api/chats/search', json({ group_id: 'seed-group-search', query: 'group' }));
     await runScenario('searchGroupNoQuery', '/api/chats/search', json({ group_id: 'seed-group-search' }));

@@ -21,6 +21,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf16"
+	"unicode/utf8"
 )
 
 // pinnedChatInfo ports chats.js getChatInfo, including the additionalData spread and the optional match
@@ -81,16 +83,38 @@ func pinnedChatInfo(pathToFile string, additionalData *orderedNodeJSON, withMeta
 	return chatData, nil
 }
 
-// pinnedPreviewMessage ports chats.js getPreviewMessage.
-func pinnedPreviewMessage(lastMessage string) string {
-	const strlen = 400
-	if lastMessage == "" {
-		return ""
+// Pinned's substring counts UTF-16 code units, not UTF-8 bytes or runes.
+const nodeChatPreviewSplitKind = 'p'
+
+type chatPreviewSplit struct {
+	low  uint16
+	tail string
+}
+
+func pinnedPreviewMessage(lastMessage string) orderedNodeJSON {
+	const maxUnits = 400
+	if len(lastMessage) <= maxUnits {
+		return nodeString(lastMessage)
 	}
-	if len(lastMessage) > strlen {
-		return "..." + lastMessage[len(lastMessage)-strlen:]
+	start, units := len(lastMessage), 0
+	for start > 0 {
+		if units == maxUnits {
+			return nodeString("..." + lastMessage[start:])
+		}
+		r, width := utf8.DecodeLastRuneInString(lastMessage[:start])
+		if r > 0xffff {
+			if units == maxUnits-1 {
+				_, low := utf16.EncodeRune(r)
+				return orderedNodeJSON{kind: nodeChatPreviewSplitKind, scalar: chatPreviewSplit{
+					low: uint16(low), tail: lastMessage[start:],
+				}}
+			}
+			units++
+		}
+		start -= width
+		units++
 	}
-	return lastMessage
+	return nodeString(lastMessage)
 }
 
 // pinnedSearchMatcher ports the /search hasTextMatch closure.
@@ -254,7 +278,7 @@ func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *
 			result.setMember("file_size", nodeGet(chatInfo, "file_size"))
 			result.setMember("message_count", nodeNumber(chatItems))
 			result.setMember("last_mes", nodeGet(chatInfo, "last_mes"))
-			result.setMember("preview_message", nodeString(pinnedPreviewMessage(message)))
+			result.setMember("preview_message", pinnedPreviewMessage(message))
 			results = append(results, result)
 		}
 	}

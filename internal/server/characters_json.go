@@ -262,6 +262,12 @@ func writeCharacterJSON(body *bytes.Buffer, value orderedNodeJSON) error {
 		body.WriteByte(']')
 	case 's':
 		writeCharacterJSONString(body, value.scalar.(string))
+	case nodeChatPreviewSplitKind:
+		// JSON.stringify escapes the lone low surrogate left at the cut.
+		preview := value.scalar.(chatPreviewSplit)
+		body.WriteString(`"...\u`)
+		body.WriteString(strconv.FormatUint(uint64(preview.low), 16))
+		body.Write(appendCharacterJSONString(nil, preview.tail)[1:])
 	case 'h':
 		unit := value.scalar.(uint16)
 		hex := strconv.FormatUint(uint64(unit), 16)
