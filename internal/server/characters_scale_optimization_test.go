@@ -180,3 +180,38 @@ func TestCharactersAllSymlinkedCardTracksTheTargetThroughTheStatFallback(t *test
 		t.Fatalf("after the target changed, the symlinked card and its target disagree")
 	}
 }
+
+// Put each possible byte in each lane (and on either side of a block
+// boundary), surrounded by text long enough to take the bulk-scan path.
+func TestCharacterJSONStringBulkASCIIIsByteExact(t *testing.T) {
+	for offset := 0; offset < 24; offset++ {
+		for value := 0; value < 256; value++ {
+			padded := bytes.Repeat([]byte("A"), 48)
+			padded[offset] = byte(value)
+			raw := string(padded)
+			want, err := marshalNodeJSONString(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got bytes.Buffer
+			writeCharacterJSONString(&got, raw)
+			if !bytes.Equal(got.Bytes(), want) {
+				t.Fatalf("offset %d, byte 0x%02x: got %q, want %q", offset, value, got.Bytes(), want)
+			}
+		}
+	}
+	for _, text := range []string{"羊", "🌊", "\u2028", "\u2029", "é", "\\u2028"} {
+		for offset := 0; offset < 16; offset++ {
+			raw := string(bytes.Repeat([]byte{'b'}, offset)) + text + "abcdefghijklmnopqrstuvwxyz"
+			want, err := marshalNodeJSONString(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got bytes.Buffer
+			writeCharacterJSONString(&got, raw)
+			if !bytes.Equal(got.Bytes(), want) {
+				t.Fatalf("offset %d, input %q: got %q, want %q", offset, raw, got.Bytes(), want)
+			}
+		}
+	}
+}
