@@ -158,7 +158,24 @@ func TestTheBootedServerLeavesTheFilterOffByDefault(t *testing.T) {
 func TestConfigurePrivateAddressFilterMapsEverySetting(t *testing.T) {
 	t.Cleanup(outbound.DisablePrivateAddressFilter)
 
-	const unresolvable = "http://no_such_host!:1/v1/chat/completions"
+	const unresolvedHost = "no_such_host!"
+	const unresolvable = "http://" + unresolvedHost + ":1/v1/chat/completions"
+
+	// The environment proxy would resolve the host instead of the filter under test.
+	// Select an in-process proxy and bypass it only for this test's peers; no ambient
+	// host settings are changed and no traffic goes to an external proxy.
+	proxy := newCountingPeer(t)
+	if err := outbound.ConfigureRequestProxy(true, proxy.server.URL, []string{unresolvedHost, "127.0.0.1"}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := outbound.ConfigureRequestProxy(false, "", nil); err != nil {
+			t.Error(err)
+		}
+		if got := proxy.requests(); got != 0 {
+			t.Errorf("direct filter probes unexpectedly reached the recording proxy: %d requests", got)
+		}
+	})
 
 	// allowUnresolvedHosts FALSE: the filter refuses before the dial.
 	if err := configurePrivateAddressFilter(commandline.CommandLineResult{

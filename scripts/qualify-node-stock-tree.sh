@@ -104,6 +104,10 @@ if [ -n "$TREE" ] && [ -z "$MANIFEST" ]; then
     echo "error: --tree requires --manifest (a tree without its recorded per-file bytes cannot be asserted preserved)" >&2
     exit 2
 fi
+if [ -z "$TREE" ] && [ -n "$TREE_REPORT" ]; then
+    echo "error: --tree-report requires --tree; a newly generated tree uses its own report" >&2
+    exit 2
+fi
 if [ -n "$TREE" ] && [ "$VERIFY" -eq 1 ]; then
     echo "error: --verify-deterministic generates a fresh tree and cannot be combined with --tree" >&2
     exit 2
@@ -123,6 +127,7 @@ if [ -z "$TREE" ] && [ "$VERIFY" -eq 1 ]; then
         --verify-deterministic
     TREE="$WORK/generated/tree"
     MANIFEST="$WORK/generated/manifest.json"
+    TREE_REPORT="$WORK/generated/report.json"
 fi
 
 if [ -z "$REPORT" ]; then
