@@ -179,36 +179,20 @@ func (runtime *accountRuntime) serveChatsGroupSave(w http.ResponseWriter, reques
 		}
 		lines = append(lines, string(encoded))
 	}
-	// Pinned /group/save is the SAME trySaveChat path: the integrity check runs
-	// before the write and a mismatch answers 400 {"error":"integrity"}.
 	jsonlData := strings.Join(lines, "\n")
 	backups := runtime.backups()
-	if backups.settings.checkIntegrity && !pinnedBodyForceTruthy(input) {
-		if slug, hasIntegrity := pinnedIntegritySlug(chat); hasIntegrity {
-			matches, integrityErr := pinnedChatIntegrityMatches(chatFilePath, slug)
-			if integrityErr != nil {
-				serveGroupSaveError(w, http.StatusInternalServerError)
-				return
-			}
-			if !matches {
-				respondJSON(w, http.StatusBadRequest, map[string]string{"error": "integrity"})
-				return
-			}
-		}
-	}
-	// tryWriteFileSync creates the parent directory recursively before writing.
-	if err := os.MkdirAll(filepath.Dir(chatFilePath), 0o777); err != nil {
-		serveGroupSaveError(w, http.StatusInternalServerError)
-		return
-	}
 	relativePath, err := filepath.Rel(directories["root"], chatFilePath)
 	if err != nil {
 		serveGroupSaveError(w, http.StatusInternalServerError)
 		return
 	}
-	if err := startup.UpdateUserContentFile(runtime.options.DataRoot, account.string("handle"), relativePath, func([]byte) ([]byte, error) {
-		return []byte(jsonlData), nil
-	}); err != nil {
+	err = replaceChatJSONL(runtime.options.DataRoot, account.string("handle"), relativePath, jsonlData, chat,
+		backups.settings.checkIntegrity && !pinnedBodyForceTruthy(input), "")
+	if err == errChatIntegrityMismatch {
+		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "integrity"})
+		return
+	}
+	if err != nil {
 		serveGroupSaveError(w, http.StatusInternalServerError)
 		return
 	}

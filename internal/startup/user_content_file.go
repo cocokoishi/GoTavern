@@ -31,6 +31,31 @@ func UpdateUserContentFileIfChanged(dataRoot, handle, relativePath string, updat
 }
 
 func updateUserContentFile(dataRoot, handle, relativePath string, update func([]byte) ([]byte, bool, error)) error {
+	return mutateUserContentFile(dataRoot, handle, relativePath, func(target string) ([]byte, bool, error) {
+		current, err := os.ReadFile(target)
+		if err != nil {
+			current = nil
+		}
+		return update(current)
+	})
+}
+
+// ReplaceUserContentFile atomically publishes a complete replacement without
+// loading the old file. Its optional guard runs on the contained target under
+// the same per-user lock as publication. It may inspect the target but must not
+// re-enter a user content mutation. A guard error leaves the target unchanged.
+func ReplaceUserContentFile(dataRoot, handle, relativePath string, body []byte, guard func(string) error) error {
+	return mutateUserContentFile(dataRoot, handle, relativePath, func(target string) ([]byte, bool, error) {
+		if guard != nil {
+			if err := guard(target); err != nil {
+				return nil, false, err
+			}
+		}
+		return body, true, nil
+	})
+}
+
+func mutateUserContentFile(dataRoot, handle, relativePath string, mutation func(string) ([]byte, bool, error)) error {
 	if filepath.IsAbs(relativePath) || relativePath == "" {
 		return errors.New("user content path must be relative")
 	}
@@ -48,11 +73,7 @@ func updateUserContentFile(dataRoot, handle, relativePath string, update func([]
 	if err := ensureResolvedContained(userRoot, target); err != nil {
 		return err
 	}
-	current, err := os.ReadFile(target)
-	if err != nil {
-		current = nil
-	}
-	body, shouldWrite, err := update(current)
+	body, shouldWrite, err := mutation(target)
 	if err != nil {
 		return err
 	}

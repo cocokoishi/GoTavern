@@ -224,42 +224,20 @@ func (runtime *accountRuntime) serveChatsSave(w http.ResponseWriter, request *ht
 		}
 		lines = append(lines, string(encoded))
 	}
-	// tryWriteFileSync creates the parent directory recursively before writing.
-	// The pinned integrity check runs BEFORE the write (trySaveChat lines 532-543),
-	// so a mismatch must leave the existing file byte-identical.
+	// Backup the exact JSONL published by the atomic save.
 	jsonlData := strings.Join(lines, "\n")
-	if backups.settings.checkIntegrity && !pinnedBodyForceTruthy(input) {
-		if slug, hasIntegrity := pinnedIntegritySlug(chat); hasIntegrity {
-			matches, integrityErr := pinnedChatIntegrityMatches(chatFilePath, slug)
-			if integrityErr != nil {
-				respondJSON(w, http.StatusInternalServerError,
-					map[string]string{"error": "An error has occurred, see the console logs for more information."})
-				return
-			}
-			if !matches {
-				respondJSON(w, http.StatusBadRequest, map[string]string{"error": "integrity"})
-				return
-			}
-		}
-	}
-	if err := os.MkdirAll(filepath.Dir(chatFilePath), 0o777); err != nil {
-		respondJSON(w, http.StatusInternalServerError,
-			map[string]string{"error": "An error has occurred, see the console logs for more information."})
-		return
-	}
 	relativePath, err := filepath.Rel(directories["root"], chatFilePath)
 	if err != nil {
 		respondJSON(w, http.StatusInternalServerError,
 			map[string]string{"error": "An error has occurred, see the console logs for more information."})
 		return
 	}
-	faultinject.Hit("chats.save.before-write")
-	// The backup body is the exact jsonlData trySaveChat hands to writeFileAtomic:
-	// JSON.stringify per message joined with '\n', no trailing newline.
-	err = startup.UpdateUserContentFile(runtime.options.DataRoot, account.string("handle"), relativePath,
-		func([]byte) ([]byte, error) {
-			return []byte(jsonlData), nil
-		})
+	err = replaceChatJSONL(runtime.options.DataRoot, account.string("handle"), relativePath, jsonlData, chat,
+		backups.settings.checkIntegrity && !pinnedBodyForceTruthy(input), "chats.save.before-write")
+	if err == errChatIntegrityMismatch {
+		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "integrity"})
+		return
+	}
 	if err == nil {
 		faultinject.Hit("chats.save.after-write")
 	}
