@@ -74,6 +74,129 @@
       }
     },
     {
+      "name": "backups.download.unicode",
+      "route": "download",
+      "body": {
+        "name": "chat_旅行🌙.jsonl"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/octet-stream",
+        "contentLength": "33",
+        "etag": "W/\"21-18bcfe56800\"",
+        "contentDisposition": "attachment; filename=\"chat_????.jsonl\"; filename*=UTF-8''chat_%E6%97%85%E8%A1%8C%F0%9F%8C%99.jsonl",
+        "normalizedContentLength": null,
+        "body": null,
+        "bodyText": "{\"user_name\":\"u\"}\n{\"mes\":\"moon\"}\n",
+        "bodyBase64": "eyJ1c2VyX25hbWUiOiJ1In0KeyJtZXMiOiJtb29uIn0K",
+        "bodySha256": "1bbf527f6ff0533c6c56ba32874b1e05489c743de0c967eb527c96ba5ad46fa9",
+        "comparison": {
+          "compared": [
+            "status",
+            "contentType",
+            "contentDisposition",
+            "body",
+            "bodyText",
+            "bodySha256",
+            "contentLength"
+          ],
+          "shape": [
+            "etag",
+            "body order",
+            "path separators"
+          ],
+          "shapeReason": {
+            "etag": "the ETag is a raw-byte hash; this branch produces identical bytes on every host, so the value is recorded but not compared (shape by policy)",
+            "body order": "the pinned routes build arrays in readdir order, which differs between NTFS and ext4; the fixture records a sorted set instead",
+            "path separators": "pinned path.join uses the host separator; the fixture normalises to / and the replay does the same"
+          },
+          "hostDerived": []
+        }
+      }
+    },
+    {
+      "name": "backups.download.latin1",
+      "route": "download",
+      "body": {
+        "name": "chat_café.jsonl"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/octet-stream",
+        "contentLength": "35",
+        "etag": "W/\"23-18bcfe56800\"",
+        "contentDisposition": "attachment; filename=\"chat_café.jsonl\"",
+        "normalizedContentLength": null,
+        "body": null,
+        "bodyText": "{\"user_name\":\"u\"}\n{\"mes\":\"coffee\"}\n",
+        "bodyBase64": "eyJ1c2VyX25hbWUiOiJ1In0KeyJtZXMiOiJjb2ZmZWUifQo=",
+        "bodySha256": "0a9594fbabb86aea7afe5e77c07c783e272020d8ac41b0ae9fd2732a4197f609",
+        "comparison": {
+          "compared": [
+            "status",
+            "contentType",
+            "contentDisposition",
+            "body",
+            "bodyText",
+            "bodySha256",
+            "contentLength"
+          ],
+          "shape": [
+            "etag",
+            "body order",
+            "path separators"
+          ],
+          "shapeReason": {
+            "etag": "the ETag is a raw-byte hash; this branch produces identical bytes on every host, so the value is recorded but not compared (shape by policy)",
+            "body order": "the pinned routes build arrays in readdir order, which differs between NTFS and ext4; the fixture records a sorted set instead",
+            "path separators": "pinned path.join uses the host separator; the fixture normalises to / and the replay does the same"
+          },
+          "hostDerived": []
+        }
+      }
+    },
+    {
+      "name": "backups.download.percent",
+      "route": "download",
+      "body": {
+        "name": "chat_100%20 + notes.jsonl"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/octet-stream",
+        "contentLength": "34",
+        "etag": "W/\"22-18bcfe56800\"",
+        "contentDisposition": "attachment; filename=\"chat_100%20 + notes.jsonl\"; filename*=UTF-8''chat_100%2520%20%2B%20notes.jsonl",
+        "normalizedContentLength": null,
+        "body": null,
+        "bodyText": "{\"user_name\":\"u\"}\n{\"mes\":\"notes\"}\n",
+        "bodyBase64": "eyJ1c2VyX25hbWUiOiJ1In0KeyJtZXMiOiJub3RlcyJ9Cg==",
+        "bodySha256": "2915b66529ed8f31b4905ad11af91412c24efcdcb5ae6d5483982cff3487dc70",
+        "comparison": {
+          "compared": [
+            "status",
+            "contentType",
+            "contentDisposition",
+            "body",
+            "bodyText",
+            "bodySha256",
+            "contentLength"
+          ],
+          "shape": [
+            "etag",
+            "body order",
+            "path separators"
+          ],
+          "shapeReason": {
+            "etag": "the ETag is a raw-byte hash; this branch produces identical bytes on every host, so the value is recorded but not compared (shape by policy)",
+            "body order": "the pinned routes build arrays in readdir order, which differs between NTFS and ext4; the fixture records a sorted set instead",
+            "path separators": "pinned path.join uses the host separator; the fixture normalises to / and the replay does the same"
+          },
+          "hostDerived": []
+        }
+      }
+    },
+    {
       "name": "backups.download.empty",
       "route": "download",
       "body": {
@@ -490,6 +613,12 @@
           "sha256": null
         },
         {
+          "path": "chat_100%20 + notes.jsonl",
+          "kind": "file",
+          "size": 34,
+          "sha256": "2915b66529ed8f31b4905ad11af91412c24efcdcb5ae6d5483982cff3487dc70"
+        },
+        {
           "path": "chat_2024-01-01T00-00-00.jsonl",
           "kind": "file",
           "size": 31,
@@ -502,10 +631,196 @@
           "sha256": "8c647e4c9dc25bfa099edf30d453739b256a2dedbe5f51aa8a48827eb97d3491"
         },
         {
+          "path": "chat_café.jsonl",
+          "kind": "file",
+          "size": 35,
+          "sha256": "0a9594fbabb86aea7afe5e77c07c783e272020d8ac41b0ae9fd2732a4197f609"
+        },
+        {
           "path": "chat_empty.jsonl",
           "kind": "file",
           "size": 0,
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "chat_旅行🌙.jsonl",
+          "kind": "file",
+          "size": 33,
+          "sha256": "1bbf527f6ff0533c6c56ba32874b1e05489c743de0c967eb527c96ba5ad46fa9"
+        },
+        {
+          "path": "note.txt",
+          "kind": "file",
+          "size": 4,
+          "sha256": "edb465624291e4053c6c5ea4b7eb320dec773e10a57d26b95dcf0564f8e310f8"
+        },
+        {
+          "path": "other.jsonl",
+          "kind": "file",
+          "size": 3,
+          "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+        }
+      ]
+    },
+    "backups.download.unicode": {
+      "backups": [
+        {
+          "path": "_sysprompt",
+          "kind": "directory",
+          "size": 0,
+          "sha256": null
+        },
+        {
+          "path": "chat_100%20 + notes.jsonl",
+          "kind": "file",
+          "size": 34,
+          "sha256": "2915b66529ed8f31b4905ad11af91412c24efcdcb5ae6d5483982cff3487dc70"
+        },
+        {
+          "path": "chat_2024-01-01T00-00-00.jsonl",
+          "kind": "file",
+          "size": 31,
+          "sha256": "0650580aff3fd2cc89201a44a44bd4d5899f03fd11d79b29853832c4b0630806"
+        },
+        {
+          "path": "chat_alpha.jsonl",
+          "kind": "file",
+          "size": 42,
+          "sha256": "8c647e4c9dc25bfa099edf30d453739b256a2dedbe5f51aa8a48827eb97d3491"
+        },
+        {
+          "path": "chat_café.jsonl",
+          "kind": "file",
+          "size": 35,
+          "sha256": "0a9594fbabb86aea7afe5e77c07c783e272020d8ac41b0ae9fd2732a4197f609"
+        },
+        {
+          "path": "chat_empty.jsonl",
+          "kind": "file",
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "chat_旅行🌙.jsonl",
+          "kind": "file",
+          "size": 33,
+          "sha256": "1bbf527f6ff0533c6c56ba32874b1e05489c743de0c967eb527c96ba5ad46fa9"
+        },
+        {
+          "path": "note.txt",
+          "kind": "file",
+          "size": 4,
+          "sha256": "edb465624291e4053c6c5ea4b7eb320dec773e10a57d26b95dcf0564f8e310f8"
+        },
+        {
+          "path": "other.jsonl",
+          "kind": "file",
+          "size": 3,
+          "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+        }
+      ]
+    },
+    "backups.download.latin1": {
+      "backups": [
+        {
+          "path": "_sysprompt",
+          "kind": "directory",
+          "size": 0,
+          "sha256": null
+        },
+        {
+          "path": "chat_100%20 + notes.jsonl",
+          "kind": "file",
+          "size": 34,
+          "sha256": "2915b66529ed8f31b4905ad11af91412c24efcdcb5ae6d5483982cff3487dc70"
+        },
+        {
+          "path": "chat_2024-01-01T00-00-00.jsonl",
+          "kind": "file",
+          "size": 31,
+          "sha256": "0650580aff3fd2cc89201a44a44bd4d5899f03fd11d79b29853832c4b0630806"
+        },
+        {
+          "path": "chat_alpha.jsonl",
+          "kind": "file",
+          "size": 42,
+          "sha256": "8c647e4c9dc25bfa099edf30d453739b256a2dedbe5f51aa8a48827eb97d3491"
+        },
+        {
+          "path": "chat_café.jsonl",
+          "kind": "file",
+          "size": 35,
+          "sha256": "0a9594fbabb86aea7afe5e77c07c783e272020d8ac41b0ae9fd2732a4197f609"
+        },
+        {
+          "path": "chat_empty.jsonl",
+          "kind": "file",
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "chat_旅行🌙.jsonl",
+          "kind": "file",
+          "size": 33,
+          "sha256": "1bbf527f6ff0533c6c56ba32874b1e05489c743de0c967eb527c96ba5ad46fa9"
+        },
+        {
+          "path": "note.txt",
+          "kind": "file",
+          "size": 4,
+          "sha256": "edb465624291e4053c6c5ea4b7eb320dec773e10a57d26b95dcf0564f8e310f8"
+        },
+        {
+          "path": "other.jsonl",
+          "kind": "file",
+          "size": 3,
+          "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+        }
+      ]
+    },
+    "backups.download.percent": {
+      "backups": [
+        {
+          "path": "_sysprompt",
+          "kind": "directory",
+          "size": 0,
+          "sha256": null
+        },
+        {
+          "path": "chat_100%20 + notes.jsonl",
+          "kind": "file",
+          "size": 34,
+          "sha256": "2915b66529ed8f31b4905ad11af91412c24efcdcb5ae6d5483982cff3487dc70"
+        },
+        {
+          "path": "chat_2024-01-01T00-00-00.jsonl",
+          "kind": "file",
+          "size": 31,
+          "sha256": "0650580aff3fd2cc89201a44a44bd4d5899f03fd11d79b29853832c4b0630806"
+        },
+        {
+          "path": "chat_alpha.jsonl",
+          "kind": "file",
+          "size": 42,
+          "sha256": "8c647e4c9dc25bfa099edf30d453739b256a2dedbe5f51aa8a48827eb97d3491"
+        },
+        {
+          "path": "chat_café.jsonl",
+          "kind": "file",
+          "size": 35,
+          "sha256": "0a9594fbabb86aea7afe5e77c07c783e272020d8ac41b0ae9fd2732a4197f609"
+        },
+        {
+          "path": "chat_empty.jsonl",
+          "kind": "file",
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "chat_旅行🌙.jsonl",
+          "kind": "file",
+          "size": 33,
+          "sha256": "1bbf527f6ff0533c6c56ba32874b1e05489c743de0c967eb527c96ba5ad46fa9"
         },
         {
           "path": "note.txt",
@@ -530,6 +845,12 @@
           "sha256": null
         },
         {
+          "path": "chat_100%20 + notes.jsonl",
+          "kind": "file",
+          "size": 34,
+          "sha256": "2915b66529ed8f31b4905ad11af91412c24efcdcb5ae6d5483982cff3487dc70"
+        },
+        {
           "path": "chat_2024-01-01T00-00-00.jsonl",
           "kind": "file",
           "size": 31,
@@ -542,10 +863,22 @@
           "sha256": "8c647e4c9dc25bfa099edf30d453739b256a2dedbe5f51aa8a48827eb97d3491"
         },
         {
+          "path": "chat_café.jsonl",
+          "kind": "file",
+          "size": 35,
+          "sha256": "0a9594fbabb86aea7afe5e77c07c783e272020d8ac41b0ae9fd2732a4197f609"
+        },
+        {
           "path": "chat_empty.jsonl",
           "kind": "file",
           "size": 0,
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "chat_旅行🌙.jsonl",
+          "kind": "file",
+          "size": 33,
+          "sha256": "1bbf527f6ff0533c6c56ba32874b1e05489c743de0c967eb527c96ba5ad46fa9"
         },
         {
           "path": "note.txt",
@@ -570,6 +903,12 @@
           "sha256": null
         },
         {
+          "path": "chat_100%20 + notes.jsonl",
+          "kind": "file",
+          "size": 34,
+          "sha256": "2915b66529ed8f31b4905ad11af91412c24efcdcb5ae6d5483982cff3487dc70"
+        },
+        {
           "path": "chat_2024-01-01T00-00-00.jsonl",
           "kind": "file",
           "size": 31,
@@ -582,10 +921,22 @@
           "sha256": "8c647e4c9dc25bfa099edf30d453739b256a2dedbe5f51aa8a48827eb97d3491"
         },
         {
+          "path": "chat_café.jsonl",
+          "kind": "file",
+          "size": 35,
+          "sha256": "0a9594fbabb86aea7afe5e77c07c783e272020d8ac41b0ae9fd2732a4197f609"
+        },
+        {
           "path": "chat_empty.jsonl",
           "kind": "file",
           "size": 0,
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "chat_旅行🌙.jsonl",
+          "kind": "file",
+          "size": 33,
+          "sha256": "1bbf527f6ff0533c6c56ba32874b1e05489c743de0c967eb527c96ba5ad46fa9"
         },
         {
           "path": "note.txt",
@@ -610,6 +961,12 @@
           "sha256": null
         },
         {
+          "path": "chat_100%20 + notes.jsonl",
+          "kind": "file",
+          "size": 34,
+          "sha256": "2915b66529ed8f31b4905ad11af91412c24efcdcb5ae6d5483982cff3487dc70"
+        },
+        {
           "path": "chat_2024-01-01T00-00-00.jsonl",
           "kind": "file",
           "size": 31,
@@ -622,10 +979,22 @@
           "sha256": "8c647e4c9dc25bfa099edf30d453739b256a2dedbe5f51aa8a48827eb97d3491"
         },
         {
+          "path": "chat_café.jsonl",
+          "kind": "file",
+          "size": 35,
+          "sha256": "0a9594fbabb86aea7afe5e77c07c783e272020d8ac41b0ae9fd2732a4197f609"
+        },
+        {
           "path": "chat_empty.jsonl",
           "kind": "file",
           "size": 0,
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "chat_旅行🌙.jsonl",
+          "kind": "file",
+          "size": 33,
+          "sha256": "1bbf527f6ff0533c6c56ba32874b1e05489c743de0c967eb527c96ba5ad46fa9"
         },
         {
           "path": "note.txt",
@@ -650,6 +1019,12 @@
           "sha256": null
         },
         {
+          "path": "chat_100%20 + notes.jsonl",
+          "kind": "file",
+          "size": 34,
+          "sha256": "2915b66529ed8f31b4905ad11af91412c24efcdcb5ae6d5483982cff3487dc70"
+        },
+        {
           "path": "chat_2024-01-01T00-00-00.jsonl",
           "kind": "file",
           "size": 31,
@@ -662,10 +1037,22 @@
           "sha256": "8c647e4c9dc25bfa099edf30d453739b256a2dedbe5f51aa8a48827eb97d3491"
         },
         {
+          "path": "chat_café.jsonl",
+          "kind": "file",
+          "size": 35,
+          "sha256": "0a9594fbabb86aea7afe5e77c07c783e272020d8ac41b0ae9fd2732a4197f609"
+        },
+        {
           "path": "chat_empty.jsonl",
           "kind": "file",
           "size": 0,
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "chat_旅行🌙.jsonl",
+          "kind": "file",
+          "size": 33,
+          "sha256": "1bbf527f6ff0533c6c56ba32874b1e05489c743de0c967eb527c96ba5ad46fa9"
         },
         {
           "path": "note.txt",
@@ -690,6 +1077,12 @@
           "sha256": null
         },
         {
+          "path": "chat_100%20 + notes.jsonl",
+          "kind": "file",
+          "size": 34,
+          "sha256": "2915b66529ed8f31b4905ad11af91412c24efcdcb5ae6d5483982cff3487dc70"
+        },
+        {
           "path": "chat_2024-01-01T00-00-00.jsonl",
           "kind": "file",
           "size": 31,
@@ -702,10 +1095,22 @@
           "sha256": "8c647e4c9dc25bfa099edf30d453739b256a2dedbe5f51aa8a48827eb97d3491"
         },
         {
+          "path": "chat_café.jsonl",
+          "kind": "file",
+          "size": 35,
+          "sha256": "0a9594fbabb86aea7afe5e77c07c783e272020d8ac41b0ae9fd2732a4197f609"
+        },
+        {
           "path": "chat_empty.jsonl",
           "kind": "file",
           "size": 0,
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "chat_旅行🌙.jsonl",
+          "kind": "file",
+          "size": 33,
+          "sha256": "1bbf527f6ff0533c6c56ba32874b1e05489c743de0c967eb527c96ba5ad46fa9"
         },
         {
           "path": "note.txt",
@@ -730,16 +1135,34 @@
           "sha256": null
         },
         {
+          "path": "chat_100%20 + notes.jsonl",
+          "kind": "file",
+          "size": 34,
+          "sha256": "2915b66529ed8f31b4905ad11af91412c24efcdcb5ae6d5483982cff3487dc70"
+        },
+        {
           "path": "chat_alpha.jsonl",
           "kind": "file",
           "size": 42,
           "sha256": "8c647e4c9dc25bfa099edf30d453739b256a2dedbe5f51aa8a48827eb97d3491"
         },
         {
+          "path": "chat_café.jsonl",
+          "kind": "file",
+          "size": 35,
+          "sha256": "0a9594fbabb86aea7afe5e77c07c783e272020d8ac41b0ae9fd2732a4197f609"
+        },
+        {
           "path": "chat_empty.jsonl",
           "kind": "file",
           "size": 0,
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "chat_旅行🌙.jsonl",
+          "kind": "file",
+          "size": 33,
+          "sha256": "1bbf527f6ff0533c6c56ba32874b1e05489c743de0c967eb527c96ba5ad46fa9"
         },
         {
           "path": "note.txt",
@@ -764,16 +1187,34 @@
           "sha256": null
         },
         {
+          "path": "chat_100%20 + notes.jsonl",
+          "kind": "file",
+          "size": 34,
+          "sha256": "2915b66529ed8f31b4905ad11af91412c24efcdcb5ae6d5483982cff3487dc70"
+        },
+        {
           "path": "chat_alpha.jsonl",
           "kind": "file",
           "size": 42,
           "sha256": "8c647e4c9dc25bfa099edf30d453739b256a2dedbe5f51aa8a48827eb97d3491"
         },
         {
+          "path": "chat_café.jsonl",
+          "kind": "file",
+          "size": 35,
+          "sha256": "0a9594fbabb86aea7afe5e77c07c783e272020d8ac41b0ae9fd2732a4197f609"
+        },
+        {
           "path": "chat_empty.jsonl",
           "kind": "file",
           "size": 0,
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "chat_旅行🌙.jsonl",
+          "kind": "file",
+          "size": 33,
+          "sha256": "1bbf527f6ff0533c6c56ba32874b1e05489c743de0c967eb527c96ba5ad46fa9"
         },
         {
           "path": "note.txt",
@@ -798,16 +1239,34 @@
           "sha256": null
         },
         {
+          "path": "chat_100%20 + notes.jsonl",
+          "kind": "file",
+          "size": 34,
+          "sha256": "2915b66529ed8f31b4905ad11af91412c24efcdcb5ae6d5483982cff3487dc70"
+        },
+        {
           "path": "chat_alpha.jsonl",
           "kind": "file",
           "size": 42,
           "sha256": "8c647e4c9dc25bfa099edf30d453739b256a2dedbe5f51aa8a48827eb97d3491"
         },
         {
+          "path": "chat_café.jsonl",
+          "kind": "file",
+          "size": 35,
+          "sha256": "0a9594fbabb86aea7afe5e77c07c783e272020d8ac41b0ae9fd2732a4197f609"
+        },
+        {
           "path": "chat_empty.jsonl",
           "kind": "file",
           "size": 0,
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "chat_旅行🌙.jsonl",
+          "kind": "file",
+          "size": 33,
+          "sha256": "1bbf527f6ff0533c6c56ba32874b1e05489c743de0c967eb527c96ba5ad46fa9"
         },
         {
           "path": "note.txt",
@@ -832,16 +1291,34 @@
           "sha256": null
         },
         {
+          "path": "chat_100%20 + notes.jsonl",
+          "kind": "file",
+          "size": 34,
+          "sha256": "2915b66529ed8f31b4905ad11af91412c24efcdcb5ae6d5483982cff3487dc70"
+        },
+        {
           "path": "chat_alpha.jsonl",
           "kind": "file",
           "size": 42,
           "sha256": "8c647e4c9dc25bfa099edf30d453739b256a2dedbe5f51aa8a48827eb97d3491"
         },
         {
+          "path": "chat_café.jsonl",
+          "kind": "file",
+          "size": 35,
+          "sha256": "0a9594fbabb86aea7afe5e77c07c783e272020d8ac41b0ae9fd2732a4197f609"
+        },
+        {
           "path": "chat_empty.jsonl",
           "kind": "file",
           "size": 0,
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "chat_旅行🌙.jsonl",
+          "kind": "file",
+          "size": 33,
+          "sha256": "1bbf527f6ff0533c6c56ba32874b1e05489c743de0c967eb527c96ba5ad46fa9"
         },
         {
           "path": "note.txt",
@@ -866,16 +1343,34 @@
           "sha256": null
         },
         {
+          "path": "chat_100%20 + notes.jsonl",
+          "kind": "file",
+          "size": 34,
+          "sha256": "2915b66529ed8f31b4905ad11af91412c24efcdcb5ae6d5483982cff3487dc70"
+        },
+        {
           "path": "chat_alpha.jsonl",
           "kind": "file",
           "size": 42,
           "sha256": "8c647e4c9dc25bfa099edf30d453739b256a2dedbe5f51aa8a48827eb97d3491"
         },
         {
+          "path": "chat_café.jsonl",
+          "kind": "file",
+          "size": 35,
+          "sha256": "0a9594fbabb86aea7afe5e77c07c783e272020d8ac41b0ae9fd2732a4197f609"
+        },
+        {
           "path": "chat_empty.jsonl",
           "kind": "file",
           "size": 0,
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "chat_旅行🌙.jsonl",
+          "kind": "file",
+          "size": 33,
+          "sha256": "1bbf527f6ff0533c6c56ba32874b1e05489c743de0c967eb527c96ba5ad46fa9"
         },
         {
           "path": "note.txt",
