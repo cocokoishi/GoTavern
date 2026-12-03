@@ -46,7 +46,7 @@ func pinnedChatInfo(pathToFile string, additionalData *orderedNodeJSON, withMeta
 			if hasAnyMatch || lineIndex == 0 {
 				return
 			}
-			parsed, err := decodeOrderedNodeJSON(line)
+			parsed, err := decodeChatSummaryJSONLine(line)
 			if err != nil {
 				return
 			}

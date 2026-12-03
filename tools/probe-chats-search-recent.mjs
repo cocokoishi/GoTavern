@@ -337,10 +337,30 @@ try {
     await runScenario('recentMaxZero', '/api/chats/recent', json({ max: 0 }));
     await runScenario('recentPinnedNotArray', '/api/chats/recent', json({ max: 100, pinned: 'not an array' }));
 
+    const malformed = Buffer.from([0xff, 0xe2, 0x82, 0x41, 0xed, 0xa0, 0x80]);
+    const legacyChat = Buffer.concat([
+        Buffer.from('{"user_name":"unused","chat_metadata":{"legacy":"'), malformed,
+        Buffer.from('"}}\r\n{"name":"Legacy","mes":"legacy '), malformed, Buffer.from('"}\n'),
+    ]);
+    const legacyMtime = NEWEST_MTIME_MS + 15000;
+    const legacySolo = path.join(userRoot, 'chats', 'Alice', 'legacy-utf8.jsonl');
+    const legacyGroup = path.join(userRoot, 'group chats', 'legacy-utf8.jsonl');
+    for (const file of [legacySolo, legacyGroup]) {
+        writeFileSync(file, legacyChat);
+        utimesSync(file, new Date(legacyMtime), new Date(legacyMtime));
+    }
+    await runScenario('legacyUtf8Get', '/api/chats/get', json({ avatar_url: 'Alice.png', file_name: 'legacy-utf8' }));
+    await runScenario('legacyUtf8GroupGet', '/api/chats/group/get', json({ id: 'legacy-utf8' }));
+    await runScenario('legacyUtf8Search', '/api/chats/search', json({ avatar_url: 'Alice.png', query: malformed.toString('utf8') }));
+    await runScenario('legacyUtf8Recent', '/api/chats/recent', json({ max: 1, metadata: true }));
+    for (const file of [legacySolo, legacyGroup]) {
+        if (!readFileSync(file).equals(legacyChat)) throw Error('pinned read altered the raw chat');
+    }
+
     const fixture = {
         schemaVersion: 1,
         baseline: { version: PINNED_VERSION, commit: PINNED_COMMIT },
-        probe: 'pinned /api/chats/search and /api/chats/recent',
+        probe: 'pinned /api/chats/search and /api/chats/recent, plus legacy UTF-8 chat reads',
         normalization: [
             'The /search result array is recorded sorted by file_name because it comes from fs.readdirSync, whose order differs between NTFS and ext4 and is not part of the route contract.',
             'The /recent result array is recorded in the order the route returned it: it is ordered by mtime descending with pinned entries first, and every seeded chat file has a distinct mtime, so the order is deterministic and is asserted rather than sorted away.',
@@ -350,6 +370,7 @@ try {
         inputs: {
             cookieSecret: COOKIE_SECRET,
             newestMtimeMs: NEWEST_MTIME_MS,
+            legacyUtf8: { bytesHex: legacyChat.toString('hex'), mtime: legacyMtime },
             chatFiles: Object.fromEntries(Object.entries(CHAT_FILES).map(([key, seed]) => [key, { body: seed.body, mtime: seed.mtime }])),
             groupChatFiles: Object.fromEntries(Object.entries(GROUP_CHAT_FILES).map(([key, seed]) => [key, { body: seed.body, mtime: seed.mtime }])),
             groupFiles: GROUP_FILES,

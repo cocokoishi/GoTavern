@@ -124,6 +124,9 @@ func pinnedReplaceFirst(value, old, replacement string) string {
 // instead of failing the read.
 func pinnedChatData(chatFilePath string) []orderedNodeJSON {
 	body, err := os.ReadFile(chatFilePath)
+	if err == nil {
+		body, err = decodeNodeUTF8(body)
+	}
 	if err != nil || len(body) == 0 {
 		return []orderedNodeJSON{}
 	}

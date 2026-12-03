@@ -3,6 +3,8 @@ package server
 // Oracle test for the pinned /api/chats/search and /api/chats/recent routes.
 
 import (
+	"bytes"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -10,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/cocokoishi/gotavern/internal/startup"
 )
@@ -26,6 +29,10 @@ type chatsSearchRecentFixture struct {
 		Commit  string `json:"commit"`
 	} `json:"baseline"`
 	Inputs struct {
+		LegacyUTF8 struct {
+			BytesHex string `json:"bytesHex"`
+			MTime    int64  `json:"mtime"`
+		} `json:"legacyUtf8"`
 		CookieSecret   string                              `json:"cookieSecret"`
 		NewestMtimeMs  float64                             `json:"newestMtimeMs"`
 		ChatFiles      map[string]chatsMutationFileFixture `json:"chatFiles"`
@@ -156,7 +163,28 @@ func TestPinnedNodeChatsSearchRecent(t *testing.T) {
 	}
 	sessionCookie := cookiesFrom(login)
 
+	legacyFiles := []string{
+		filepath.Join(directories["chats"], "Alice", "legacy-utf8.jsonl"),
+		filepath.Join(directories["groupChats"], "legacy-utf8.jsonl"),
+	}
+	var legacyBytes []byte
 	for _, name := range fixture.ScenarioOrder {
+		if name == "legacyUtf8Get" {
+			raw, err := hex.DecodeString(fixture.Inputs.LegacyUTF8.BytesHex)
+			if err != nil || len(raw) == 0 {
+				t.Fatalf("missing legacy chat fixture: %v", err)
+			}
+			legacyBytes = raw
+			for _, file := range legacyFiles {
+				if err := os.WriteFile(file, raw, 0o600); err != nil {
+					t.Fatal(err)
+				}
+				fixed := time.UnixMilli(fixture.Inputs.LegacyUTF8.MTime)
+				if err := os.Chtimes(file, fixed, fixed); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
 		scenario, exists := fixture.Scenarios[name]
 		if !exists {
 			t.Fatalf("chats search/recent oracle has no %q scenario", name)
@@ -165,5 +193,14 @@ func TestPinnedNodeChatsSearchRecent(t *testing.T) {
 			response := serve(http.MethodPost, scenario.Route, sessionCookie, csrf.Token, "application/json", scenario.Request)
 			assertCharacterResponse(t, name, response, scenario.Response)
 		})
+	}
+	if len(legacyBytes) == 0 {
+		t.Fatal("legacy chat fixture was not exercised")
+	}
+	for _, file := range legacyFiles {
+		raw, err := os.ReadFile(file)
+		if err != nil || !bytes.Equal(raw, legacyBytes) {
+			t.Fatalf("reading %s changed legacy chat bytes: %v", filepath.Base(file), err)
+		}
 	}
 }
