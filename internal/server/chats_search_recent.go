@@ -25,23 +25,21 @@ import (
 	"unicode/utf8"
 )
 
-// pinnedChatInfo ports chats.js getChatInfo, including the additionalData spread and the optional match
-// function.
-//
-// The file read is scanChatSummary (chatsummary.go), shared with /api/characters/chats -- there is ONE
-// implementation of pinned's readline semantics, not two. The matcher keeps pinned's exact semantics: it is
-// called with the accumulated decoded `mes` texts of the lines seen so far (from the second line on), a line
-// that fails to parse contributes nothing to that buffer but still counts towards the item counter, and the
-// matcher is not called again after it has returned true.
-func pinnedChatInfo(pathToFile string, additionalData *orderedNodeJSON, withMetadata bool, matcher func([]string) bool) (orderedNodeJSON, error) {
-	hasMatcher := matcher != nil
+// The file read is scanChatSummary (chatsummary.go), shared with /api/characters/chats.
+// Pinned asks whether every fragment exists somewhere in messages seen so far. Once a fragment matches,
+// it cannot become unmatched. Track only the outstanding terms instead of retaining and rescanning old text.
+type chatSearchQuery struct {
+	fragments []string
+}
+
+// pinnedChatInfo ports chats.js getChatInfo, including the additionalData spread and optional search.
+func pinnedChatInfo(pathToFile string, additionalData *orderedNodeJSON, withMetadata bool, query *chatSearchQuery) (orderedNodeJSON, error) {
 	hasAnyMatch := false
-	matchBuffer := make([]string, 0, 8)
 	var onLine func(lineIndex int, line []byte)
-	if hasMatcher {
+	if query != nil {
+		// This is private to one file: different chats cannot satisfy each other's terms.
+		pending := append([]string(nil), query.fragments...)
 		onLine = func(lineIndex int, line []byte) {
-			// pinned: `if (hasMatcher && !hasAnyMatch && itemCounter > 0)` -- itemCounter is the line index
-			// before the increment, so the metadata line is skipped and scanning stops feeding after a match.
 			if hasAnyMatch || lineIndex == 0 {
 				return
 			}
@@ -49,12 +47,18 @@ func pinnedChatInfo(pathToFile string, additionalData *orderedNodeJSON, withMeta
 			if err != nil {
 				return
 			}
-			message, _ := nodeGet(parsed, "mes").stringValue()
-			matchBuffer = append(matchBuffer, message)
-			if matcher(matchBuffer) {
-				hasAnyMatch = true
-				matchBuffer = matchBuffer[:0]
+			if len(pending) != 0 {
+				message, _ := nodeGet(parsed, "mes").stringValue()
+				lower := strings.ToLower(message)
+				unmatched := pending[:0]
+				for _, fragment := range pending {
+					if !strings.Contains(lower, fragment) {
+						unmatched = append(unmatched, fragment)
+					}
+				}
+				pending = unmatched
 			}
+			hasAnyMatch = len(pending) == 0
 		}
 	}
 
@@ -78,7 +82,7 @@ func pinnedChatInfo(pathToFile string, additionalData *orderedNodeJSON, withMeta
 	if finishChatSummary(&chatData, summary) {
 		// pinned assigns `match` only inside the last-line handler; the empty-chat and empty-last-line returns
 		// above leave it false, even when no matcher is in play.
-		chatData.setMember("match", nodeBool(!hasMatcher || hasAnyMatch))
+		chatData.setMember("match", nodeBool(query == nil || hasAnyMatch))
 	}
 	return chatData, nil
 }
@@ -186,6 +190,10 @@ func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *
 	}
 	fragments := pinnedSearchFragments(query)
 	hasTextMatch := pinnedSearchMatcher(fragments)
+	var searchQuery *chatSearchQuery
+	if jsTruthy(query) {
+		searchQuery = &chatSearchQuery{fragments: fragments}
+	}
 
 	chatFiles := make([]string, 0, 8)
 	groupID := mustDecodeMember(input, "group_id")
@@ -253,11 +261,7 @@ func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *
 
 	results := make([]orderedNodeJSON, 0, len(chatFiles))
 	for _, chatFile := range chatFiles {
-		var matcher func([]string) bool
-		if jsTruthy(query) {
-			matcher = hasTextMatch
-		}
-		chatInfo, err := pinnedChatInfo(chatFile, nil, false, matcher)
+		chatInfo, err := pinnedChatInfo(chatFile, nil, false, searchQuery)
 		if err != nil {
 			respondJSON(w, http.StatusInternalServerError, map[string]string{"error": "Search failed"})
 			return
