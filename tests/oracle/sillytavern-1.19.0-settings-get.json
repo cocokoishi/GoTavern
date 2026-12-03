@@ -37,7 +37,7 @@
         "content-type": "application/json; charset=utf-8",
         "cross-origin-opener-policy": "same-origin",
         "cross-origin-resource-policy": "same-origin",
-        "etag": "W/\"45b-H2fkERuUIyd8C5dj5uvYlJt8chA\"",
+        "etag": "W/\"7fd-VXcZNdvu/LOhaxAPYUUA+a4JmGE\"",
         "origin-agent-cluster": "?1",
         "referrer-policy": "no-referrer",
         "strict-transport-security": "max-age=31536000; includeSubDomains",
@@ -53,34 +53,88 @@
       "body": {
         "settings": "{\"settings\":\"exact raw settings\",\"unknown\":{\"keep\":true}}\n",
         "koboldai_settings": [
-          "{\"marker\":\"kobold preset\"}"
+          "{\"marker\":\"_draft\"}",
+          "{\"marker\":\"-notes\"}",
+          "{\"marker\":\"💬 Discuss\"}",
+          "{\"marker\":\"Écho\"}",
+          "{\"marker\":\"Ember\"}",
+          "{\"marker\":\"kobold preset\"}",
+          "{\"marker\":\"世界\"}"
         ],
         "koboldai_setting_names": [
-          "kobold"
+          "_draft",
+          "-notes",
+          "💬 Discuss",
+          "Écho",
+          "Ember",
+          "kobold",
+          "世界"
         ],
         "world_names": [
+          "_draft",
+          "-notes",
+          "💬 Discuss",
           "alpha",
-          "beta"
+          "beta",
+          "Écho",
+          "Ember",
+          "世界"
         ],
         "novelai_settings": [
-          "{\"marker\":\"novel preset\"}"
+          "{\"marker\":\"_draft\"}",
+          "{\"marker\":\"-notes\"}",
+          "{\"marker\":\"💬 Discuss\"}",
+          "{\"marker\":\"Écho\"}",
+          "{\"marker\":\"Ember\"}",
+          "{\"marker\":\"novel preset\"}",
+          "{\"marker\":\"世界\"}"
         ],
         "novelai_setting_names": [
-          "novel"
+          "_draft",
+          "-notes",
+          "💬 Discuss",
+          "Écho",
+          "Ember",
+          "novel",
+          "世界"
         ],
         "openai_settings": [
+          "{\"marker\":\"_draft\"}",
+          "{\"marker\":\"-notes\"}",
+          "{\"marker\":\"💬 Discuss\"}",
           "{\n  \"marker\": \"openai alpha\",\n  \"nested\": { \"value\": 1 }\n}\n",
-          "{\"marker\":\"openai beta\"}"
+          "{\"marker\":\"openai beta\"}",
+          "{\"marker\":\"Écho\"}",
+          "{\"marker\":\"Ember\"}",
+          "{\"marker\":\"世界\"}"
         ],
         "openai_setting_names": [
+          "_draft",
+          "-notes",
+          "💬 Discuss",
           "alpha",
-          "beta"
+          "beta",
+          "Écho",
+          "Ember",
+          "世界"
         ],
         "textgenerationwebui_presets": [
-          "{\"marker\":\"textgen preset\"}"
+          "{\"marker\":\"_draft\"}",
+          "{\"marker\":\"-notes\"}",
+          "{\"marker\":\"💬 Discuss\"}",
+          "{\"marker\":\"Écho\"}",
+          "{\"marker\":\"Ember\"}",
+          "{\"marker\":\"textgen preset\"}",
+          "{\"marker\":\"世界\"}"
         ],
         "textgenerationwebui_preset_names": [
-          "textgen"
+          "_draft",
+          "-notes",
+          "💬 Discuss",
+          "Écho",
+          "Ember",
+          "textgen",
+          "世界"
         ],
         "themes": [
           {
@@ -148,7 +202,7 @@
         "content-type": "application/json; charset=utf-8",
         "cross-origin-opener-policy": "same-origin",
         "cross-origin-resource-policy": "same-origin",
-        "etag": "W/\"490-k7GM9dwr4JVhTaN2m6WSPkgkP8o\"",
+        "etag": "W/\"832-cSlCsRYmYEv08ZREegMbUm35Hcg\"",
         "origin-agent-cluster": "?1",
         "referrer-policy": "no-referrer",
         "strict-transport-security": "max-age=31536000; includeSubDomains",
@@ -164,36 +218,90 @@
       "body": {
         "settings": "{\"text\":\"���A���\"}",
         "koboldai_settings": [
-          "{\"marker\":\"kobold preset\"}"
+          "{\"marker\":\"_draft\"}",
+          "{\"marker\":\"-notes\"}",
+          "{\"marker\":\"💬 Discuss\"}",
+          "{\"marker\":\"Écho\"}",
+          "{\"marker\":\"Ember\"}",
+          "{\"marker\":\"kobold preset\"}",
+          "{\"marker\":\"世界\"}"
         ],
         "koboldai_setting_names": [
-          "kobold"
+          "_draft",
+          "-notes",
+          "💬 Discuss",
+          "Écho",
+          "Ember",
+          "kobold",
+          "世界"
         ],
         "world_names": [
-          "alpha",
-          "beta"
-        ],
-        "novelai_settings": [
-          "{\"marker\":\"novel preset\"}"
-        ],
-        "novelai_setting_names": [
-          "novel"
-        ],
-        "openai_settings": [
-          "{\n  \"marker\": \"openai alpha\",\n  \"nested\": { \"value\": 1 }\n}\n",
-          "{\"marker\":\"openai beta\"}",
-          "{\"text\":\"���A���\"}"
-        ],
-        "openai_setting_names": [
+          "_draft",
+          "-notes",
+          "💬 Discuss",
           "alpha",
           "beta",
-          "malformed-bytes"
+          "Écho",
+          "Ember",
+          "世界"
+        ],
+        "novelai_settings": [
+          "{\"marker\":\"_draft\"}",
+          "{\"marker\":\"-notes\"}",
+          "{\"marker\":\"💬 Discuss\"}",
+          "{\"marker\":\"Écho\"}",
+          "{\"marker\":\"Ember\"}",
+          "{\"marker\":\"novel preset\"}",
+          "{\"marker\":\"世界\"}"
+        ],
+        "novelai_setting_names": [
+          "_draft",
+          "-notes",
+          "💬 Discuss",
+          "Écho",
+          "Ember",
+          "novel",
+          "世界"
+        ],
+        "openai_settings": [
+          "{\"marker\":\"_draft\"}",
+          "{\"marker\":\"-notes\"}",
+          "{\"marker\":\"💬 Discuss\"}",
+          "{\n  \"marker\": \"openai alpha\",\n  \"nested\": { \"value\": 1 }\n}\n",
+          "{\"marker\":\"openai beta\"}",
+          "{\"marker\":\"Écho\"}",
+          "{\"marker\":\"Ember\"}",
+          "{\"text\":\"���A���\"}",
+          "{\"marker\":\"世界\"}"
+        ],
+        "openai_setting_names": [
+          "_draft",
+          "-notes",
+          "💬 Discuss",
+          "alpha",
+          "beta",
+          "Écho",
+          "Ember",
+          "malformed-bytes",
+          "世界"
         ],
         "textgenerationwebui_presets": [
-          "{\"marker\":\"textgen preset\"}"
+          "{\"marker\":\"_draft\"}",
+          "{\"marker\":\"-notes\"}",
+          "{\"marker\":\"💬 Discuss\"}",
+          "{\"marker\":\"Écho\"}",
+          "{\"marker\":\"Ember\"}",
+          "{\"marker\":\"textgen preset\"}",
+          "{\"marker\":\"世界\"}"
         ],
         "textgenerationwebui_preset_names": [
-          "textgen"
+          "_draft",
+          "-notes",
+          "💬 Discuss",
+          "Écho",
+          "Ember",
+          "textgen",
+          "世界"
         ],
         "themes": [
           {

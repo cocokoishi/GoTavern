@@ -152,13 +152,7 @@ func readSettingsFiles(directory string, removeExtension bool) ([]string, []stri
 	for index, entry := range entries {
 		names[index] = entry.Name()
 	}
-	sort.SliceStable(names, func(left, right int) bool {
-		leftLower, rightLower := strings.ToLower(names[left]), strings.ToLower(names[right])
-		if leftLower == rightLower {
-			return names[left] < names[right]
-		}
-		return leftLower < rightLower
-	})
+	sortPinnedLocaleFilenames(names)
 	contents := make([]string, 0)
 	fileNames := make([]string, 0)
 	for _, name := range names {
@@ -188,19 +182,16 @@ func readWorldNames(directory string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	names := make([]string, 0)
+	names := make([]string, 0, len(entries))
 	for _, entry := range entries {
 		if isWorldJSONFilename(entry.Name()) {
-			names = append(names, nodePathName(entry.Name()))
+			names = append(names, entry.Name())
 		}
 	}
-	sort.SliceStable(names, func(left, right int) bool {
-		leftLower, rightLower := strings.ToLower(names[left]), strings.ToLower(names[right])
-		if leftLower == rightLower {
-			return names[left] < names[right]
-		}
-		return leftLower < rightLower
-	})
+	sortPinnedLocaleFilenames(names)
+	for i, name := range names {
+		names[i] = nodePathName(name)
+	}
 	return names, nil
 }
 

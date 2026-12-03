@@ -99,6 +99,16 @@ func TestPinnedNodeSettingsGetAggregation(t *testing.T) {
 	write("worlds", "ignored.txt", "ignored")
 	write("worlds", "long-s.j\u017fon", "{}")
 	write("worlds", ".json", "{}")
+	for _, name := range []string{"_draft", "-notes", "💬 Discuss", "Écho", "Ember", "世界"} {
+		write("worlds", name+".json", "{}")
+		for _, directory := range []string{"koboldAI_Settings", "novelAI_Settings", "openAI_Settings", "textGen_Settings"} {
+			body, err := json.Marshal(map[string]string{"marker": name})
+			if err != nil {
+				t.Fatal(err)
+			}
+			write(directory, name+".json", string(body))
+		}
+	}
 	write("themes", "dark.json", `{ "name": "dark", "colors": ["black", "white"] }`)
 	write("themes", ".json", `{"name":"not a theme"}`)
 	write("themes", "\uE000.json", `{"name":"BMP private-use filename"}`)

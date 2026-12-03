@@ -46,7 +46,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 
 	"github.com/cocokoishi/gotavern/internal/startup"
@@ -124,20 +123,6 @@ func isWorldJSONFilename(name string) bool {
 // nodePathName mirrors Node's path.parse(name).name for a single path segment.
 func nodePathName(name string) string {
 	return strings.TrimSuffix(name, nodePathExt(name))
-}
-
-// localeCompareLess approximates the pinned `a.localeCompare(b)` ordering that
-// src/endpoints/worldinfo.js:44 applies to world file names. Node collates with
-// the host's default ICU locale, which Go does not implement; this is the same
-// case-insensitive-then-byte approximation the settings aggregation already
-// uses. The oracle fixture only seeds lower-case ASCII names, so the recorded
-// order does not depend on the host collation.
-func localeCompareLess(left, right string) bool {
-	leftFolded, rightFolded := strings.ToLower(left), strings.ToLower(right)
-	if leftFolded == rightFolded {
-		return left < right
-	}
-	return leftFolded < rightFolded
 }
 
 // respondWorldInfoSend reproduces Express res.send(JSON.parse(text)) for a world
@@ -293,7 +278,7 @@ func buildWorldInfoList(worldsDirectory string) (orderedNodeJSON, error) {
 		}
 		names = append(names, entry.Name())
 	}
-	sort.SliceStable(names, func(left, right int) bool { return localeCompareLess(names[left], names[right]) })
+	sortPinnedLocaleFilenames(names)
 
 	data := orderedNodeJSON{kind: 'a', array: make([]orderedNodeJSON, 0, len(names))}
 	for _, name := range names {

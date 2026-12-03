@@ -251,12 +251,14 @@ async function verifyRoundTrip(origin, sessionCookie, token, worldsRoot) {
     };
 }
 
-// Seeded worlds. Every listed JSON name is ASCII and differs from its neighbours in the
-// first character, so the pinned localeCompare() sort order is the same under
-// any host collation. `Zulu.json` is deliberately upper-case: localeCompare puts
-// it after `textual`, while a byte-wise sort would put it first, so the recorded
-// order can actually discriminate the pinned collation from a plain byte sort.
+// Pin English Intl collation for these contrasting punctuation, emoji and
+// accented filenames; plain UTF-8 ordering or lowercasing puts them elsewhere.
 const SEEDED_WORLDS = {
+    '_draft.json': '{"entries":{}}',
+    '-notes.JSON': '{"entries":{}}',
+    '💬 Discuss.json': '{"entries":{}}',
+    'Écho.json': '{"entries":{}}',
+    '世界.json': '{"entries":{}}',
     'Zulu.json': '{"name":"Zulu World","entries":{}}',
     'alpha.json': '{\n  "name": "Alpha World",\n  "entries": { "0": { "uid": 0, "key": ["alpha"], "content": "alpha content" } },\n  "extensions": { "marker": "alpha", "nested": { "keep": true } },\n  "probeUnknownTopLevel": { "keep": [1, 2, 3] }\n}\n',
     'boolean.json': 'true',
@@ -290,7 +292,7 @@ try {
         'server.js', '--configPath', configPath, '--dataRoot', dataRoot,
         '--listenAddressIPv4', '127.0.0.1', '--enableIPv4', 'true', '--enableIPv6', 'false',
         '--listen', 'false', '--port', String(port), '--browserLaunchEnabled', 'false', '--heartbeatInterval', '0',
-    ], { cwd: sourceRoot, env: { ...process.env, NODE_ENV: 'test' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    ], { cwd: sourceRoot, env: { ...process.env, NODE_ENV: 'test', LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' }, stdio: ['ignore', 'pipe', 'pipe'] });
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');
     child.stdout.on('data', chunk => logs.push(chunk));

@@ -137,7 +137,7 @@ try {
         'server.js', '--configPath', configPath, '--dataRoot', dataRoot,
         '--listenAddressIPv4', '127.0.0.1', '--enableIPv4', 'true', '--enableIPv6', 'false',
         '--listen', 'false', '--port', String(port), '--browserLaunchEnabled', 'false', '--heartbeatInterval', '0',
-    ], { cwd: sourceRoot, env: { ...process.env, NODE_ENV: 'test' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    ], { cwd: sourceRoot, env: { ...process.env, NODE_ENV: 'test', LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' }, stdio: ['ignore', 'pipe', 'pipe'] });
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');
     child.stdout.on('data', chunk => logs.push(chunk));
@@ -183,6 +183,14 @@ try {
     write('worlds', 'ignored.txt', 'ignored');
     write('worlds', 'long-s.j\u017fon', '{}');
     write('worlds', '.json', '{}');
+    // localeCompare, unlike code-point or case-folded order, places these punctuation,
+    // accents, and emoji together before/among the Latin entries.
+    for (const name of ['_draft', '-notes', '💬 Discuss', 'Écho', 'Ember', '世界']) {
+        write('worlds', name + '.json', '{}');
+        for (const directory of ['KoboldAI Settings', 'NovelAI Settings', 'OpenAI Settings', 'TextGen Settings']) {
+            write(directory, name + '.json', JSON.stringify({ marker: name }));
+        }
+    }
     write('themes', 'dark.json', '{ "name": "dark", "colors": ["black", "white"] }');
     write('themes', '.json', '{"name":"not a theme"}');
     write('themes', '\uE000.json', '{"name":"BMP private-use filename"}');
