@@ -439,3 +439,83 @@ func assertImageMetadataGetAddedTimestamps(t *testing.T, userRoot string, respon
 		}
 	}
 }
+
+// A gallery batch decodes images outside the user-content lock. Starting a
+// rename/delete/replace after decoding must not resurrect the old cache entry
+// when the batch eventually publishes. An unrelated image in the same batch
+// must still be cached.
+func TestImageMetadataPublishSkipsSourceChangedAfterDecode(t *testing.T) {
+	for _, operation := range []string{"rename", "delete", "atomic replacement with equal mtime and size"} {
+		t.Run(operation, func(t *testing.T) {
+			h := newFrontendAssetHarness(t)
+			userRoot := filepath.Join(h.dataRoot, "default-user")
+			makePending := func(name string) generatedImageMetadata {
+				t.Helper()
+				rel := "backgrounds/" + name
+				full := filepath.Join(userRoot, filepath.FromSlash(rel))
+				writeThumbnailSourcePNG(t, full)
+				metadata, info, _, err := generateImageMetadata(full, nodeString("bg"), nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return generatedImageMetadata{
+					path: rel, responsePaths: []string{rel}, metadata: metadata,
+					mtime: nodeStatMtimeMilliseconds(info.ModTime()), sourcePath: full, sourceInfo: info,
+				}
+			}
+			stale := makePending("before.png")
+			unchanged := makePending("unchanged.png")
+			switch operation {
+			case "rename":
+				if err := os.Rename(stale.sourcePath, filepath.Join(filepath.Dir(stale.sourcePath), "renamed.png")); err != nil {
+					t.Fatal(err)
+				}
+			case "delete":
+				if err := os.Remove(stale.sourcePath); err != nil {
+					t.Fatal(err)
+				}
+			default:
+				next := stale.sourcePath + ".next"
+				raw, err := os.ReadFile(stale.sourcePath)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(next, raw, 0o600); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Chtimes(next, stale.sourceInfo.ModTime(), stale.sourceInfo.ModTime()); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Rename(next, stale.sourcePath); err != nil { // same-size atomic replacement
+					t.Fatal(err)
+				}
+				replaced, err := os.Stat(stale.sourcePath)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if replaced.Size() != stale.sourceInfo.Size() || !replaced.ModTime().Equal(stale.sourceInfo.ModTime()) ||
+					os.SameFile(replaced, stale.sourceInfo) {
+					t.Fatal("fixture must replace the file identity without changing size or mtime")
+				}
+			}
+
+			persisted, err := persistGeneratedImageMetadata(h.dataRoot, "default-user", []generatedImageMetadata{stale, unchanged})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, exists := persisted[stale.path]; exists {
+				t.Fatalf("stale background metadata was published after %s", operation)
+			}
+			if _, exists := persisted[unchanged.path]; !exists {
+				t.Fatal("background unaffected by the operation was not cached")
+			}
+			index := readImageMetadataIndex(userRoot)
+			if _, exists, bad := imageMetadataAtPath(index, stale.path); exists || bad {
+				t.Fatalf("persisted metadata index resurrected %q or could not be read", stale.path)
+			}
+			if _, exists, bad := imageMetadataAtPath(index, unchanged.path); !exists || bad {
+				t.Fatalf("persisted metadata index missed %q", unchanged.path)
+			}
+		})
+	}
+}

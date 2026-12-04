@@ -30,27 +30,51 @@ type generatedImageMetadata struct {
 	responsePaths []string
 	mtime         float64
 	metadata      orderedNodeJSON
+	sourcePath    string
+	sourceInfo    os.FileInfo
 }
 
-func generateImageMetadata(filePath string, typeValue orderedNodeJSON, thumbnailDimensions map[string]any) (orderedNodeJSON, bool, error) {
-	buffer, err := os.ReadFile(filePath)
+func (update generatedImageMetadata) sourceStillCurrent() bool {
+	current, err := os.Stat(update.sourcePath)
+	return err == nil && update.sourceInfo != nil &&
+		os.SameFile(current, update.sourceInfo) &&
+		current.Size() == update.sourceInfo.Size() &&
+		current.ModTime().Equal(update.sourceInfo.ModTime())
+}
+
+func generateImageMetadata(filePath string, typeValue orderedNodeJSON, thumbnailDimensions map[string]any) (orderedNodeJSON, os.FileInfo, bool, error) {
+	file, err := os.Open(filePath)
 	if err != nil {
-		return orderedNodeJSON{}, false, err
+		return orderedNodeJSON{}, nil, false, err
 	}
+	// Take the identity from the same handle we read. On Windows a path
+	// stat can defer loading the ID until SameFile is called, too late to
+	// distinguish an atomic replacement at the same name.
+	fileStat, statErr := file.Stat()
+	var fileBytes bytes.Buffer
+	if statErr == nil {
+		if size := fileStat.Size(); size > 0 && size < int64(math.MaxInt)-512 {
+			fileBytes.Grow(int(size) + 512)
+		}
+		_, err = fileBytes.ReadFrom(file)
+	}
+	_ = file.Close()
+	if statErr != nil {
+		return orderedNodeJSON{}, nil, false, statErr
+	}
+	if err != nil {
+		return orderedNodeJSON{}, nil, false, err
+	}
+	buffer := fileBytes.Bytes()
 	config, format, err := image.DecodeConfig(bytes.NewReader(buffer))
 	if err != nil {
 		if recognizedUnsupportedImageFormat(buffer) {
-			return orderedNodeJSON{}, true, errImageMetadataFormatUnsupported
+			return orderedNodeJSON{}, nil, true, errImageMetadataFormatUnsupported
 		}
-		return orderedNodeJSON{}, false, err
+		return orderedNodeJSON{}, nil, false, err
 	}
 	if config.Width == 0 || config.Height == 0 {
-		return orderedNodeJSON{}, false, errors.New("could not determine image dimensions")
-	}
-
-	fileStat, err := os.Stat(filePath)
-	if err != nil {
-		return orderedNodeJSON{}, false, err
+		return orderedNodeJSON{}, nil, false, errors.New("could not determine image dimensions")
 	}
 	mtime := nodeStatMtimeMilliseconds(fileStat.ModTime())
 	addedTimestamp := math.Floor(mtime)
@@ -87,7 +111,7 @@ func generateImageMetadata(filePath string, typeValue orderedNodeJSON, thumbnail
 		{key: "addedTimestamp", value: orderedNodeJSON{kind: 'v', scalar: addedTimestamp}},
 		{key: "thumbnailResolution", value: orderedNodeJSON{kind: 'v', scalar: imageMetadataThumbnailResolution(typeValue, thumbnailDimensions)}},
 	}}
-	return metadata, false, nil
+	return metadata, fileStat, false, nil
 }
 
 // jimpCompatibleAverageColor follows the pinned Jimp resize-to-1x1 color path.
@@ -554,6 +578,11 @@ func persistGeneratedImageMetadata(dataRoot, handle string, pending []generatedI
 		}
 		modified := false
 		for _, update := range pending {
+			// Decoding runs outside the user-content lock. A rename, delete, or
+			// replace may already have committed by the time we obtain it.
+			if !update.sourceStillCurrent() {
+				continue
+			}
 			cached, hasCached, cacheError := imageMetadataAtPath(index, update.path)
 			if cacheError {
 				return nil, false, errors.New("image metadata index has no usable images collection")

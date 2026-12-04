@@ -91,7 +91,7 @@ func generateImageMetadataBatch(dataRoot, handle, userRoot string, relativePaths
 			continue
 		}
 
-		generated, unsupported, generationErr := generateImageMetadata(fullPath, typeValue, dimensions)
+		generated, sourceInfo, unsupported, generationErr := generateImageMetadata(fullPath, typeValue, dimensions)
 		if unsupported || generationErr != nil {
 			// The pinned batch endpoint skips files it cannot inspect. The caller
 			// returns the default false animation flag when no metadata is available.
@@ -105,17 +105,20 @@ func generateImageMetadataBatch(dataRoot, handle, userRoot string, relativePaths
 		if hasCachedEntry {
 			generated = preserveImageMetadataFolderIDs(generated, cachedEntry)
 		}
-		mtime := nodeStatMtimeMilliseconds(fileStat.ModTime())
+		mtime := nodeStatMtimeMilliseconds(sourceInfo.ModTime())
 		generated.setMember("mtime", orderedNodeJSON{kind: 'v', scalar: mtime})
 		results[relativePath] = generated
 		if pendingIndex, exists := pendingByPath[indexPath]; exists {
 			pending[pendingIndex].metadata = generated
 			pending[pendingIndex].mtime = mtime
+			pending[pendingIndex].sourcePath = fullPath
+			pending[pendingIndex].sourceInfo = sourceInfo
 			continue
 		}
 		pendingByPath[indexPath] = len(pending)
 		pending = append(pending, generatedImageMetadata{
 			path: indexPath, responsePaths: []string{relativePath}, mtime: mtime, metadata: generated,
+			sourcePath: fullPath, sourceInfo: sourceInfo,
 		})
 	}
 
@@ -126,11 +129,12 @@ func generateImageMetadataBatch(dataRoot, handle, userRoot string, relativePaths
 		}
 		for _, update := range pending {
 			metadata, exists := persisted[update.path]
-			if !exists {
-				return nil, errors.New("generated image metadata was not persisted")
-			}
 			for _, responsePath := range update.responsePaths {
-				results[responsePath] = metadata
+				if exists {
+					results[responsePath] = metadata
+				} else {
+					delete(results, responsePath)
+				}
 			}
 		}
 	}
