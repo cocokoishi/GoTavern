@@ -49,8 +49,9 @@ package server
 //     `loadUserMetadataCache` returns a COPY of the body so a caller cannot mutate cached state; the
 //     handler only writes that copy to the response. No lock is held while files are read or a response
 //     is serialized.
-//   - rebuild path: a miss executes the original, uncached code path (same reads, same error handling,
-//     same 500 for a missing directory) and then stores the body if the identity was stable.
+//   - rebuild path: when any directory identity changes, a miss runs the uncached aggregation (including
+//     the same 500 for a missing directory). If only settings.json changes, it can reuse the verified
+//     suffix and serialize just the new settings field, without re-reading and sorting presets.
 //   - failure fallback: if hashing or serialization fails there is simply no store; the response is the
 //     same one the uncached route produced. A body larger than the whole byte budget is never cached.
 //   - measured benefit: see the M5b report; on the CI-shape workload the settings aggregation drops from
@@ -87,6 +88,10 @@ var (
 type userMetadataCacheEntry struct {
 	identity [sha256.Size]byte
 	body     []byte
+	// Only settings carries a reusable, immutable suffix. It begins with
+	// the comma immediately after the JSON string field "settings".
+	settingsDirectories [sha256.Size]byte
+	settingsSuffix      int
 }
 
 var (
@@ -113,10 +118,28 @@ func loadUserMetadataCache(key string, identity [sha256.Size]byte) ([]byte, bool
 	return append([]byte(nil), entry.body...), true
 }
 
+// loadSettingsDirectorySuffix borrows cached bytes only for copying into a
+// new response. Entries and their backing slices are never modified, so an
+// eviction or replacement after the lock is released is safe.
+func loadSettingsDirectorySuffix(key string, directories [sha256.Size]byte) ([]byte, bool) {
+	userMetadataCacheMu.Lock()
+	entry, exists := userMetadataCache[key]
+	userMetadataCacheMu.Unlock()
+	if !exists || entry.settingsSuffix == 0 || entry.settingsDirectories != directories {
+		return nil, false
+	}
+	return entry.body[entry.settingsSuffix:], true
+}
+
 // storeUserMetadataCache inserts one body, evicting the whole map when either bound would be exceeded.
 // The body slice is retained as given and is treated as immutable from here on (the handler writes it
 // once and drops it); load returns copies, so no caller can mutate it afterwards.
 func storeUserMetadataCache(key string, identity [sha256.Size]byte, body []byte) {
+	storeUserMetadataEntry(key, userMetadataCacheEntry{identity: identity, body: body})
+}
+
+func storeUserMetadataEntry(key string, entry userMetadataCacheEntry) {
+	body := entry.body
 	if len(body) > userMetadataCacheBytesLimit {
 		return
 	}
@@ -129,7 +152,7 @@ func storeUserMetadataCache(key string, identity [sha256.Size]byte, body []byte)
 	if existing, exists := userMetadataCache[key]; exists {
 		userMetadataCacheBodyBytes -= len(existing.body)
 	}
-	userMetadataCache[key] = userMetadataCacheEntry{identity: identity, body: body}
+	userMetadataCache[key] = entry
 	userMetadataCacheBodyBytes += len(body)
 }
 
@@ -240,8 +263,25 @@ func (digest *metadataDigest) directoryEntryIdentity(entry fs.DirEntry, path str
 // so only the names are hashed there -- a world file's body edit does not change the settings body's
 // world-name list and must not cause a needless rebuild.
 func digestSettingsAggregation(directories startup.UserDirectories) [sha256.Size]byte {
-	digest := newMetadataDigest("settings-aggregation-v1")
-	digest.fileIdentity(filepath.Join(directories["root"], "settings.json"))
+	return combineSettingsDigests(digestSettingsFile(filepath.Join(directories["root"], "settings.json")), digestSettingsDirectories(directories, nil))
+}
+
+func digestSettingsFile(file string) [sha256.Size]byte {
+	digest := newMetadataDigest("settings-file-v1")
+	digest.fileIdentity(file)
+	return digest.sum()
+}
+
+func combineSettingsDigests(file, directories [sha256.Size]byte) [sha256.Size]byte {
+	var data [sha256.Size * 2]byte
+	copy(data[:sha256.Size], file[:])
+	copy(data[sha256.Size:], directories[:])
+	return sha256.Sum256(data[:])
+}
+
+func digestSettingsDirectories(directories startup.UserDirectories, optionsJSON []byte) [sha256.Size]byte {
+	digest := newMetadataDigest("settings-directories-v1")
+	digest.text(string(optionsJSON))
 	for _, key := range []string{"koboldAI_Settings", "novelAI_Settings", "openAI_Settings", "textGen_Settings"} {
 		digest.settingsJSONDirectory(key, directories[key])
 	}

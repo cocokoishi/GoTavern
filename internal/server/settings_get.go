@@ -17,28 +17,31 @@ import (
 	"github.com/cocokoishi/gotavern/internal/startup"
 )
 
-type settingsGetResponse struct {
-	Settings                       string                     `json:"settings"`
-	KoboldAISettings               []string                   `json:"koboldai_settings"`
-	KoboldAISettingNames           []string                   `json:"koboldai_setting_names"`
-	WorldNames                     []string                   `json:"world_names"`
-	NovelAISettings                []string                   `json:"novelai_settings"`
-	NovelAISettingNames            []string                   `json:"novelai_setting_names"`
-	OpenAISettings                 []string                   `json:"openai_settings"`
-	OpenAISettingNames             []string                   `json:"openai_setting_names"`
-	TextGenerationWebUIPresets     []string                   `json:"textgenerationwebui_presets"`
-	TextGenerationWebUIPresetNames []string                   `json:"textgenerationwebui_preset_names"`
-	Themes                         []json.RawMessage          `json:"themes"`
-	MovingUIPresets                []json.RawMessage          `json:"movingUIPresets"`
-	QuickReplyPresets              []json.RawMessage          `json:"quickReplyPresets"`
-	Instruct                       []json.RawMessage          `json:"instruct"`
-	Context                        []json.RawMessage          `json:"context"`
-	SysPrompt                      []json.RawMessage          `json:"sysprompt"`
-	Reasoning                      []json.RawMessage          `json:"reasoning"`
-	EnableExtensions               bool                       `json:"enable_extensions"`
-	EnableExtensionsAutoUpdate     bool                       `json:"enable_extensions_auto_update"`
-	EnableAccounts                 bool                       `json:"enable_accounts"`
-	RequestCompression             requestCompressionResponse `json:"request_compression"`
+type settingsDirectoryResponse struct {
+	KoboldAISettings               []string          `json:"koboldai_settings"`
+	KoboldAISettingNames           []string          `json:"koboldai_setting_names"`
+	WorldNames                     []string          `json:"world_names"`
+	NovelAISettings                []string          `json:"novelai_settings"`
+	NovelAISettingNames            []string          `json:"novelai_setting_names"`
+	OpenAISettings                 []string          `json:"openai_settings"`
+	OpenAISettingNames             []string          `json:"openai_setting_names"`
+	TextGenerationWebUIPresets     []string          `json:"textgenerationwebui_presets"`
+	TextGenerationWebUIPresetNames []string          `json:"textgenerationwebui_preset_names"`
+	Themes                         []json.RawMessage `json:"themes"`
+	MovingUIPresets                []json.RawMessage `json:"movingUIPresets"`
+	QuickReplyPresets              []json.RawMessage `json:"quickReplyPresets"`
+	Instruct                       []json.RawMessage `json:"instruct"`
+	Context                        []json.RawMessage `json:"context"`
+	SysPrompt                      []json.RawMessage `json:"sysprompt"`
+	Reasoning                      []json.RawMessage `json:"reasoning"`
+	settingsGetOptions
+}
+
+type settingsGetOptions struct {
+	EnableExtensions           bool                       `json:"enable_extensions"`
+	EnableExtensionsAutoUpdate bool                       `json:"enable_extensions_auto_update"`
+	EnableAccounts             bool                       `json:"enable_accounts"`
+	RequestCompression         requestCompressionResponse `json:"request_compression"`
 }
 
 type requestCompressionResponse struct {
@@ -58,70 +61,99 @@ func (runtime *accountRuntime) serveSettingsGet(w http.ResponseWriter, request *
 		httpx.WriteStatusText(w, http.StatusInternalServerError)
 		return
 	}
-	// IDENTITY-KEYED CACHE, see settings_cache.go for the §15.3 fields and the residual window. The digest
-	// is taken before the rebuild and re-taken after it; only a stable identity is stored, so a write that
-	// lands mid-rebuild can never be cached under the newer state.
-	cacheKey := userMetadataCacheKey("settings-get", runtime.options.DataRoot, account.string("handle"))
-	identity := digestSettingsAggregation(directories)
-	if body, hit := loadUserMetadataCache(cacheKey, identity); hit {
-		httpx.WriteJSONBytes(w, http.StatusOK, body)
-		return
-	}
-	response, err := runtime.buildSettingsGetResponse(directories)
-	if err != nil {
-		httpx.WriteStatusText(w, http.StatusInternalServerError)
-		return
-	}
-	// The body is produced by the SAME serializer the uncached route used (respondJSON called
-	// marshalNodeJSON), and it is written by httpx.WriteJSONBytes, whose headers are the ones respondJSON set.
-	// That is what makes a cache hit byte-identical to the uncached response, including the ETag.
-	body, err := marshalNodeJSON(response)
-	if err != nil {
-		httpx.WriteStatusText(w, http.StatusInternalServerError)
-		return
-	}
-	if digestSettingsAggregation(directories) == identity {
-		storeUserMetadataCache(cacheKey, identity, body)
-	}
-	httpx.WriteJSONBytes(w, http.StatusOK, body)
-}
-
-// buildSettingsGetResponse is the original aggregation, unchanged in read order and error handling so the
-// rebuild path behaves exactly like the uncached route (a missing settings.json or directory is still the
-// same 500).
-func (runtime *accountRuntime) buildSettingsGetResponse(directories startup.UserDirectories) (settingsGetResponse, error) {
-	settingsBytes, err := os.ReadFile(filepath.Join(directories["root"], "settings.json"))
-	if err != nil {
-		return settingsGetResponse{}, err
-	}
-	settingsBytes, err = decodeNodeUTF8(settingsBytes)
-	if err != nil {
-		return settingsGetResponse{}, err
-	}
-	response := settingsGetResponse{
-		Settings:   string(settingsBytes),
-		WorldNames: []string{},
-		Themes:     []json.RawMessage{}, MovingUIPresets: []json.RawMessage{}, QuickReplyPresets: []json.RawMessage{},
-		Instruct: []json.RawMessage{}, Context: []json.RawMessage{}, SysPrompt: []json.RawMessage{}, Reasoning: []json.RawMessage{},
+	// Fingerprint the directory inputs separately so frequently saved settings.json
+	// doesn't force a rescan and resort of every preset's contents.
+	options := settingsGetOptions{
 		EnableExtensions:           optionBooleanDefault(runtime.options.ExtensionsEnabled, true),
 		EnableExtensionsAutoUpdate: optionBooleanDefault(runtime.options.ExtensionsAutoUpdate, false),
 		EnableAccounts:             runtime.options.AccountsEnabled,
 		RequestCompression:         runtime.settingsRequestCompression(),
 	}
+	optionsJSON, err := marshalNodeJSON(options)
+	if err != nil {
+		httpx.WriteStatusText(w, http.StatusInternalServerError)
+		return
+	}
+	cacheKey := userMetadataCacheKey("settings-get", runtime.options.DataRoot, account.string("handle"))
+	settingsFile := filepath.Join(directories["root"], "settings.json")
+	fileID, dirsID := digestSettingsFile(settingsFile), digestSettingsDirectories(directories, optionsJSON)
+	identity := combineSettingsDigests(fileID, dirsID)
+	if body, hit := loadUserMetadataCache(cacheKey, identity); hit {
+		httpx.WriteJSONBytes(w, http.StatusOK, body)
+		return
+	}
+
+	settingsJSON, err := marshalSettingsFile(settingsFile)
+	if err != nil {
+		httpx.WriteStatusText(w, http.StatusInternalServerError)
+		return
+	}
+	suffix, reused := loadSettingsDirectorySuffix(cacheKey, dirsID)
+	if !reused {
+		response, err := buildSettingsGetDirectories(directories, options)
+		if err != nil {
+			httpx.WriteStatusText(w, http.StatusInternalServerError)
+			return
+		}
+		suffix, err = marshalNodeJSON(response)
+		if err != nil {
+			httpx.WriteStatusText(w, http.StatusInternalServerError)
+			return
+		}
+		suffix[0] = ',' // replace the directory object's opening brace
+	}
+	// Pinned Express orders the raw settings text first, then the directories
+	// and config fields. Encode both with the same non-HTML-escaping serializer
+	// and join them without parsing the cached suffix or retaining a second cache entry.
+	const prefix = `{"settings":`
+	offset := len(prefix) + len(settingsJSON)
+	body := make([]byte, 0, offset+len(suffix))
+	body = append(body, prefix...)
+	body = append(body, settingsJSON...)
+	body = append(body, suffix...)
+	// On suffix reuse we already have bytes for the exact earlier directory
+	// snapshot identified by dirsID. Store under that ID, never one sampled
+	// later. A subsequent directory change invalidates that ID on the next read.
+	// A freshly rebuilt suffix instead needs the before/after directory check.
+	if digestSettingsFile(settingsFile) == fileID && (reused || digestSettingsDirectories(directories, optionsJSON) == dirsID) {
+		storeUserMetadataEntry(cacheKey, userMetadataCacheEntry{
+			identity: identity, body: body, settingsDirectories: dirsID, settingsSuffix: offset,
+		})
+	}
+	httpx.WriteJSONBytes(w, http.StatusOK, body)
+}
+
+func marshalSettingsFile(path string) ([]byte, error) {
+	body, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	body, err = decodeNodeUTF8(body)
+	if err != nil {
+		return nil, err
+	}
+	return marshalNodeJSON(string(body))
+}
+
+// buildSettingsGetDirectories preserves the uncached directory read, merge
+// and field order, including each file family's skip and failure rules.
+func buildSettingsGetDirectories(directories startup.UserDirectories, options settingsGetOptions) (settingsDirectoryResponse, error) {
+	var err error
+	response := settingsDirectoryResponse{settingsGetOptions: options}
 	if response.KoboldAISettings, response.KoboldAISettingNames, err = readSettingsFiles(directories["koboldAI_Settings"], true); err != nil {
-		return settingsGetResponse{}, err
+		return settingsDirectoryResponse{}, err
 	}
 	if response.NovelAISettings, response.NovelAISettingNames, err = readSettingsFiles(directories["novelAI_Settings"], true); err != nil {
-		return settingsGetResponse{}, err
+		return settingsDirectoryResponse{}, err
 	}
 	if response.OpenAISettings, response.OpenAISettingNames, err = readSettingsFiles(directories["openAI_Settings"], true); err != nil {
-		return settingsGetResponse{}, err
+		return settingsDirectoryResponse{}, err
 	}
 	if response.TextGenerationWebUIPresets, response.TextGenerationWebUIPresetNames, err = readSettingsFiles(directories["textGen_Settings"], true); err != nil {
-		return settingsGetResponse{}, err
+		return settingsDirectoryResponse{}, err
 	}
 	if response.WorldNames, err = readWorldNames(directories["worlds"]); err != nil {
-		return settingsGetResponse{}, err
+		return settingsDirectoryResponse{}, err
 	}
 	for _, item := range []struct {
 		directory string
@@ -137,7 +169,7 @@ func (runtime *accountRuntime) buildSettingsGetResponse(directories startup.User
 	} {
 		*item.target, err = readAndParseSettingsDirectory(item.directory)
 		if err != nil {
-			return settingsGetResponse{}, err
+			return settingsDirectoryResponse{}, err
 		}
 	}
 	return response, nil
