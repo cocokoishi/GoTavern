@@ -11,6 +11,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import {
     bootSubject, stopSubject, provisionUsers, settingsBody, chatBody, verifyIsolation, verifyServedSettings,
 } from './m5-eight-users.mjs';
+import { observeSoakProgress } from './soak-continuity.mjs';
 
 const [binary, commit, output, argSeconds, profile, ...extra] = process.argv.slice(2);
 const seconds = Number(argSeconds);
@@ -127,7 +128,11 @@ try {
     report.startedAt = new Date(startWall).toISOString();
     report.status = 'running';
     await checkpoint();
-    while (performance.now() - start < seconds * 1000 || Date.now() - startWall < seconds * 1000) {
+    const durationMs = seconds * 1000;
+    const observe = label => observeSoakProgress({
+        start, startWall, last, now: performance.now(), wall: Date.now(), durationMs, label,
+    });
+    while (true) {
         const wave = report.waves + 1;
         const ops = await Promise.allSettled([
             ...handles.map(async handle => {
@@ -157,13 +162,9 @@ try {
             report.http += handles.length;
             report.diskClosures += handles.length;
         }
-        const now = performance.now();
-        const gap = (now - last) / 1000;
-        if (gap > 20 || Math.abs(Date.now() - startWall - (now - start)) > 20_000) {
-            throw Error(`workload continuity lost at wave ${wave} (gap ${gap.toFixed(2)}s)`);
-        }
-        report.maxGapSeconds = Math.max(report.maxGapSeconds, gap);
-        last = now;
+        const observation = observe(`wave ${wave}`);
+        report.maxGapSeconds = Math.max(report.maxGapSeconds, observation.gap / 1000);
+        last = start + observation.monotonicMs;
         report.waves = wave;
         if (wave === 1 || wave % 15 === 0) {
             const proc = await fs.readFile(`/proc/${subject.child.pid}/status`, 'utf8');
@@ -173,10 +174,13 @@ try {
             report.samples.push({ wave, pid: subject.child.pid, rssKiB, fds });
             await checkpoint();
         }
+        if (observation.complete) {
+            report.workSeconds = observation.monotonicMs / 1000;
+            report.workWallSeconds = observation.wallMs / 1000;
+            break;
+        }
         await sleep(600);
     }
-    report.workSeconds = (performance.now() - start) / 1e3;
-    report.workWallSeconds = (Date.now() - startWall) / 1e3;
     verifySource();
     if (qualification && Math.min(report.workSeconds, report.workWallSeconds) <= tenHoursSeconds) {
         throw Error('qualification recorded no more than 10 hours of workload');
@@ -192,6 +196,8 @@ try {
     await verifyServedSettings({ sessions, handles, lastMarkers });
     report.http += handles.length;
     report.diskClosures += handles.length;
+    const finalObservation = observe('finish');
+    report.maxGapSeconds = Math.max(report.maxGapSeconds, finalObservation.gap / 1000);
     if (subject.child.exitCode !== null) throw Error('subject exited before requested stop');
     const stop = await stopSubject(subject);
     if (stop.stopMode !== 'sigterm' || subject.child.exitCode !== 0) throw Error(`unclean stop: ${stop.stopMode}/${subject.child.exitCode}`);
