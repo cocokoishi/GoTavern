@@ -10,34 +10,16 @@ Stable releases provide three first-class paths:
 
 1. **One-line installer** (`install.sh` / `install.ps1`): downloads a prebuilt GitHub Release asset and verifies its checksum.
 2. **Manual GitHub Release download**: download the archive for the operating system/architecture, extract it, run `start.sh` / `Start.cmd` or the binary directly.
-3. **Container image**: the PUBLISH PATH IS EXECUTED and gated, but no release tag has published it. `docker.yml`
-pushes to `ghcr.io/cocokoishi/gotavern` on a `v*` tag push and on a
-`workflow_dispatch` with `push_image=true`, which publishes the named `image_tag` and never `latest`. Dispatch run
-39907882256 is green and its last steps are the ones that matter: it pushed, then PULLED the reference back and ran
-`assets verify` inside the pulled copy, which makes the registry bytes the subject rather than the local daemon. The
-gate is proved to fail when verification cannot follow a push: mutation runs 39908260013 and 39908470507 (tag
-`dispatch-mutation-verify`) fail the pull-back step with `manifest unknown`, and after the report step was tightened
-the second of them also refuses to report the tag as published. MEASURED: the publish path and its gate, on
-linux/amd64. **UPDATE 2026-11-09 (alpha.20):** the dated claims above that `v*` tags do not exist are superseded —
-tags through `v0.1.0-alpha.19` are published, each publishes its own `:v<tag>` image, and the published
-windows/arm64 archive was installed (pinned and unpinned), re-installed over user state, upgraded, rolled back and
-booted on the development host this round, with the tampered-archive refusal exercised too
-([`docs/alpha20/perf/installer-and-cli-verification.md`](alpha20/perf/installer-and-cli-verification.md)). Still not
-covered: a multi-architecture image index; `:latest` pointing at a STABLE tag (no stable tag exists yet, so the
-classifier's stable-only rule has never moved it); and Docker execution on this host (no daemon) — those remain
-CI-only rows.
+3. **Container image**: the release workflows publish versioned images to
+   `ghcr.io/cocokoishi/gotavern`. For a reproducible deployment, use an explicit published version tag.
 
-   **`:latest` moves only on a STABLE tag, and a prerelease is marked as one on GitHub.** Both decisions come from
-   `scripts/classify-version-tag.sh`, which `docker.yml` and `release.yml` both call: a tag that is exactly
-   `v<major>.<minor>.<patch>` is stable; anything else version-shaped (an `-alpha.1`/`-beta.2`/`-rc.1` suffix, or a
-   `+build` suffix) is a prerelease; and a name that is not a version tag at all is refused rather than guessed,
-   because the guess would decide whether real users receive it. So `v0.1.0-alpha.1` publishes
-   `:v0.1.0-alpha.1` and leaves `:latest` where it is, and its GitHub Release is created with
-   `--prerelease --latest=false` -- which is what keeps `releases/latest/download/...`, the URL both installers
-   fetch, pointing at a stable release. DERIVED-and-gated, not measured on a real tag: the rule is a script with a
-   table test (`scripts/test-classify-version-tag.sh`, run by the `verify` job) precisely because neither behaviour
-   can be observed without cutting a tag, and cutting one must never be an experiment. The step bodies themselves
-   were executed locally against seven ref shapes before this landed; the first real tag remains the confirmation.
+   **The stable channel controls `releases/latest` and the Docker `:latest` alias.**
+   Both workflows use [the same tag classifier](../scripts/classify-version-tag.sh). A plain
+   `v<major>.<minor>.<patch>` tag is stable, as is an exact version explicitly listed by that classifier.
+   Other version tags with an alpha, beta, release-candidate, or build suffix are prereleases.
+   For example, `v0.1.0-beta.1` is a prerelease and requires a version-pinned install;
+   `v0.1.0-beta.2` is listed for the stable channel. A channel decision does not publish an artifact:
+   the release workflow still requires the candidate's qualification evidence before publication.
 
 Building from source is a developer workflow and must never be required as an implicit fallback when a release asset is missing.
 
