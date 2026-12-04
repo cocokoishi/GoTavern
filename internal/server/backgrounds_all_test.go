@@ -2,8 +2,10 @@ package server
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -317,4 +319,118 @@ func assertBackgroundMetadataReadback(t *testing.T, got *httptest.ResponseRecord
 	if got.Code != want.Status || !reflect.DeepEqual(headers, want.Headers) || !reflect.DeepEqual(body, want.Body) {
 		t.Fatalf("Go image-metadata readback differs from pinned Node:\n status=%d want=%d\n headers=%#v want=%#v\n body=%#v want=%#v", got.Code, want.Status, headers, want.Headers, body, want.Body)
 	}
+}
+
+func waitBackgroundScanRefs(t *testing.T, gate *backgroundScanGate, root string, want int) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		gate.mu.Lock()
+		refs := 0
+		if entry := gate.entries[root]; entry != nil {
+			refs = entry.refs
+		}
+		gate.mu.Unlock()
+		if refs == want {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("background gate refs = %d, want %d", refs, want)
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
+func TestBackgroundScanGateSeparatesUsersAndReleasesCancelledWaiters(t *testing.T) {
+	var gate backgroundScanGate
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	release, err := gate.acquire(ctx, "account A")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	waiter, stopWaiting := context.WithCancel(ctx)
+	defer stopWaiting()
+	result := make(chan error, 1)
+	go func() {
+		done, err := gate.acquire(waiter, "account A")
+		if done != nil {
+			done()
+		}
+		result <- err
+	}()
+	waitBackgroundScanRefs(t, &gate, "account A", 2)
+	other, err := gate.acquire(ctx, "account B")
+	if err != nil {
+		t.Fatalf("a different account should proceed: %v", err)
+	}
+	other()
+	stopWaiting()
+	if err := <-result; !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled gallery request: %v", err)
+	}
+	waitBackgroundScanRefs(t, &gate, "account A", 1)
+	waitBackgroundScanRefs(t, &gate, "account B", 0)
+}
+
+func TestBackgroundGalleryUsesWarmCacheWithoutWaitingAndRelistsAfterColdWait(t *testing.T) {
+	server := newMetadataCacheTestServer(t)
+	root := server.directories["root"]
+	old := filepath.Join(server.directories["backgrounds"], "before.png")
+	newName := filepath.Join(server.directories["backgrounds"], "after.png")
+	writeThumbnailSourcePNG(t, old)
+	warm := server.request(t, http.MethodPost, "/api/backgrounds/all", map[string]any{})
+	if warm.Code != http.StatusOK || !strings.Contains(warm.Body.String(), "before.png") {
+		t.Fatalf("unable to warm gallery: %d, %s", warm.Code, warm.Body.String())
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	release, err := backgroundScans.acquire(ctx, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	released := false
+	defer func() {
+		if !released {
+			release()
+		}
+	}()
+	call := func() *httptest.ResponseRecorder {
+		request := httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/backgrounds/all", strings.NewReader("{}"))
+		request.Header.Set("Cookie", server.cookie)
+		request.Header.Set("X-CSRF-Token", server.token)
+		request.Header.Set("Content-Type", "application/json")
+		response := httptest.NewRecorder()
+		server.handler.ServeHTTP(response, request)
+		return response
+	}
+	again := call()
+	if again.Code != warm.Code || again.Body.String() != warm.Body.String() {
+		t.Fatalf("warm request waited for cold work or changed the payload: %d %s", again.Code, again.Body.String())
+	}
+
+	// Force a cold read while the gate is held. The filename changes only
+	// after that request committed to waiting, so its first snapshot is stale.
+	if err := os.Remove(filepath.Join(root, imageMetadataIndexFilename)); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan *httptest.ResponseRecorder, 1)
+	go func() { done <- call() }()
+	waitBackgroundScanRefs(t, &backgroundScans, root, 2)
+	if err := os.Rename(old, newName); err != nil {
+		t.Fatal(err)
+	}
+	release()
+	released = true
+	select {
+	case result := <-done:
+		body := result.Body.String()
+		if result.Code != http.StatusOK || !strings.Contains(body, "after.png") || strings.Contains(body, "before.png") {
+			t.Fatalf("cold waiter must list from disk again: %d %s", result.Code, body)
+		}
+	case <-ctx.Done():
+		t.Fatal("cold gallery request did not resume")
+	}
+	waitBackgroundScanRefs(t, &backgroundScans, root, 0)
 }
