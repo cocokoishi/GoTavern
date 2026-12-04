@@ -12,7 +12,7 @@ run-name: GoTavern CI probes=${{ github.event_name == 'workflow_dispatch' && (in
 
 on:
   push:
-    branches: [main]
+    branches: [main, beta2-qualification]
 
   # NO `pull_request` TRIGGER, DELIBERATELY. Since 2026-10-24 a task is one lane branch pushed once and
   # merged into `main` by the lead; there are no pull requests (AGENTS.md, "Working mode"). While this
@@ -46,7 +46,8 @@ permissions:
 # because its result can no longer change what ships; a run is never cancelled on a
 # pull request, where the individual commit is the thing under review.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # A qualification push must not cancel a formal dispatch on the same ref.
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
