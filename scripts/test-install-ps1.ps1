@@ -165,7 +165,9 @@ with socketserver.TCPServer(("127.0.0.1", 0), handler) as httpd:
         if ($LASTEXITCODE -eq 0) { $python = $candidate; break }
     }
     if (-not $python) { Fail 'no python/python3 on PATH; the loopback mirror needs one (the release qualification jobs use python too)' }
-    $script:MirrorProcess = Start-Process -FilePath $python -ArgumentList @('-u', $serveScript, $mirrorRoot, $portFile) -PassThru -RedirectStandardError $mirrorLog -RedirectStandardOutput (Join-Path $WorkRoot 'mirror.out') -WindowStyle Hidden
+    $windowStyle = @{}
+    if ($env:OS -eq 'Windows_NT') { $windowStyle.WindowStyle = 'Hidden' }
+    $script:MirrorProcess = Start-Process @windowStyle -FilePath $python -ArgumentList @('-u', $serveScript, $mirrorRoot, $portFile) -PassThru -RedirectStandardError $mirrorLog -RedirectStandardOutput (Join-Path $WorkRoot 'mirror.out')
     $mirrorPort = $null
     for ($attempt = 0; $attempt -lt 100; $attempt++) {
         if (Test-Path -LiteralPath $portFile) {
@@ -199,14 +201,14 @@ with socketserver.TCPServer(("127.0.0.1", 0), handler) as httpd:
     }
 
     function Assert-InstalledTree {
-        param([string]$Directory, [string]$Why)
-        foreach ($relative in @('gotavern.exe', 'Start.cmd', 'LICENSE', 'THIRD_PARTY_NOTICES.txt', 'BUILD-INFO.txt', 'src/tokenizers/llama.model')) {
+        param([string]$Directory, [string]$Why, [string]$Launcher = 'Start.cmd')
+        foreach ($relative in @('gotavern.exe', $Launcher, 'LICENSE', 'THIRD_PARTY_NOTICES.txt', 'BUILD-INFO.txt', 'src/tokenizers/llama.model')) {
             $path = Join-Path $Directory $relative
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { Fail "$Why`: expected $relative in $Directory" }
         }
-        $launcher = Get-Content -LiteralPath (Join-Path $Directory 'Start.cmd') -Raw
-        if ($launcher -notmatch [regex]::Escape('cd /d "%~dp0"')) { Fail "$Why`: Start.cmd does not cd to its own directory: $launcher" }
-        if ($launcher -notmatch [regex]::Escape('"%~dp0gotavern.exe"')) { Fail "$Why`: Start.cmd does not run gotavern.exe from its own directory: $launcher" }
+        $launcherBody = Get-Content -LiteralPath (Join-Path $Directory $Launcher) -Raw
+        if ($launcherBody -notmatch [regex]::Escape('cd /d "%~dp0"')) { Fail "$Why`: $Launcher does not cd to its own directory: $launcherBody" }
+        if ($launcherBody -notmatch [regex]::Escape('"%~dp0gotavern.exe"')) { Fail "$Why`: $Launcher does not run gotavern.exe from its own directory: $launcherBody" }
     }
 
     # ---- CASE A: no -InstallDir => the current working directory --------------------------
@@ -297,6 +299,73 @@ with socketserver.TCPServer(("127.0.0.1", 0), handler) as httpd:
         Fail "case D: a gotavern.exe was created beside the SCRIPT ($RepoRoot), so the default is \$PSScriptRoot rather than Get-Location"
     }
     Ok "case D: invoked by absolute path from $caseD, it installed into $caseD and nothing beside the script"
+
+    # ---- CASE E: preserve the user's Start.cmd and use the alternative on install and re-install ----
+    $caseE = Join-Path $WorkRoot 'case-e-preserved-launcher'
+    New-Item -ItemType Directory -Path $caseE -Force | Out-Null
+    $userLaunch = Join-Path $caseE 'Start.cmd'
+    Set-Content -LiteralPath $userLaunch -Value '@echo custom Node launcher' -Encoding Ascii
+    $userHash = Get-Sha256 $userLaunch
+    $e = Invoke-Installer -WorkingDirectory $caseE -Arguments @('-Version', $Tag) -LogName 'case-e-first.log'
+    if ($e.status -ne 0) { Fail 'case E: first install failed' @($e.log) }
+    if ((Get-Sha256 $userLaunch) -ne $userHash) { Fail 'case E: first install overwrote custom Start.cmd' @($e.log) }
+    $otherName = 'Start-GoTavern.cmd'
+    Assert-InstalledTree -Directory $caseE -Why 'case E' -Launcher $otherName
+    $otherLaunch = Join-Path $caseE $otherName
+    $otherHash = Get-Sha256 $otherLaunch
+    $e2 = Invoke-Installer -WorkingDirectory $caseE -Arguments @('-Version', $Tag) -LogName 'case-e-second.log'
+    if ($e2.status -ne 0) { Fail 'case E: re-install failed' @($e2.log) }
+    if ((Get-Sha256 $userLaunch) -ne $userHash -or (Get-Sha256 $otherLaunch) -ne $otherHash) {
+        Fail 'case E: re-install changed a launcher'
+    }
+    if ((Get-Content -LiteralPath $e2.log -Raw) -notmatch [regex]::Escape($otherLaunch)) {
+        Fail 'case E: re-install did not recommend the unchanged alternative launcher' @($e2.log)
+    }
+    Ok 'case E: first install and re-install preserve custom Start.cmd and use Start-GoTavern.cmd'
+
+    # ---- CASE F: neither occupied launcher name may be overwritten ----
+    Set-Content -LiteralPath $otherLaunch -Value '@echo separate user launcher' -Encoding Ascii
+    $otherHash = Get-Sha256 $otherLaunch
+    $f = Invoke-Installer -WorkingDirectory $caseE -Arguments @('-Version', $Tag) -LogName 'case-f.log'
+    if ($f.status -ne 0) { Fail 'case F: install failed with both launcher slots occupied' @($f.log) }
+    if ((Get-Sha256 $userLaunch) -ne $userHash -or (Get-Sha256 $otherLaunch) -ne $otherHash) {
+        Fail 'case F: one of the custom launchers was overwritten'
+    }
+    $fallback = Join-Path $caseE 'gotavern.exe'
+    if ((Get-Content -LiteralPath $f.log -Raw) -notmatch [regex]::Escape($fallback)) {
+        Fail 'case F: the summary does not recommend the direct binary' @($f.log)
+    }
+    Ok 'case F: preserved both custom launchers and recommended gotavern.exe'
+
+    # ---- CASE G: entries that are not ordinary files remain untouched ----
+    $caseG = Join-Path $WorkRoot 'case-g-launcher-directory'
+    $occupied = Join-Path $caseG 'Start.cmd'
+    New-Item -ItemType Directory -Path $occupied -Force | Out-Null
+    $g = Invoke-Installer -WorkingDirectory $caseG -Arguments @('-Version', $Tag) -LogName 'case-g.log'
+    if ($g.status -ne 0 -or -not (Test-Path -LiteralPath $occupied -PathType Container)) {
+        Fail 'case G: existing launcher-named directory did not survive' @($g.log)
+    }
+    Assert-InstalledTree -Directory $caseG -Why 'case G' -Launcher 'Start-GoTavern.cmd'
+    Ok 'case G: preserved the launcher-named directory'
+
+    # Unix symlinks need no special privileges. Windows local policy may prohibit
+    # file symlink creation, so the portable directory case covers that runner.
+    if ($env:OS -ne 'Windows_NT') {
+        $caseH = Join-Path $WorkRoot 'case-h-launcher-link'
+        New-Item -ItemType Directory -Path $caseH -Force | Out-Null
+        $linkTarget = Join-Path $WorkRoot 'custom-script.cmd'
+        Set-Content -LiteralPath $linkTarget -Value '@echo linked user launcher' -Encoding Ascii
+        $linkHash = Get-Sha256 $linkTarget
+        $link = Join-Path $caseH 'Start.cmd'
+        New-Item -ItemType SymbolicLink -Path $link -Target $linkTarget | Out-Null
+        $h = Invoke-Installer -WorkingDirectory $caseH -Arguments @('-Version', $Tag) -LogName 'case-h.log'
+        if ($h.status -ne 0 -or -not ((Get-Item -LiteralPath $link).Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            (Get-Sha256 $linkTarget) -ne $linkHash) {
+            Fail 'case H: existing launcher link or its target changed' @($h.log)
+        }
+        Assert-InstalledTree -Directory $caseH -Why 'case H' -Launcher 'Start-GoTavern.cmd'
+        Ok 'case H: preserved the launcher symlink and its target'
+    }
 
     # ---- the mirror was honoured, so no case reached github.com --------------------------
     $mirrorText = if (Test-Path -LiteralPath $mirrorLog) { Get-Content -LiteralPath $mirrorLog -Raw } else { '' }

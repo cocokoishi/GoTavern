@@ -105,6 +105,10 @@ a shared SillyTavern directory just to uninstall GoTavern.
 
 ### Windows PowerShell
 
+An existing custom `Start.cmd` is preserved; the installer uses `Start-GoTavern.cmd` instead.
+If both names are already occupied, run `gotavern.exe` directly. The installer prints the path to use.
+The stock SillyTavern `Start.bat` also remains untouched, so it can still launch Node after GoTavern is stopped.
+
 Install a published release into the directory you are in. As on Unix, pinning a version is recommended for a
 reproducible deployment or a rollback target; omitting the flag resolves `releases/latest`.
 
@@ -142,7 +146,7 @@ an existing `config.yaml` and `data\` survive both an install and an upgrade byt
 script by absolute path from another directory installs into that directory rather than beside the script.
 
 **Upgrading** is the same command re-run in the same directory. Only immutable release files
-(`gotavern.exe`, `Start.cmd`, `LICENSE`, notices, `BUILD-INFO.txt`, `src/tokenizers/`) are replaced;
+(`gotavern.exe`, `LICENSE`, notices, `BUILD-INFO.txt`, `src/tokenizers/`) are replaced;
 `config.yaml`, `data\`, `extensions\` and `certs\` are never deleted, never rewritten, and the target
 directory is never rebuilt.
 

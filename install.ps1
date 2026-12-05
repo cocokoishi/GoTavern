@@ -170,7 +170,37 @@ setlocal
 cd /d "%~dp0"
 "%~dp0gotavern.exe" %*
 '@
-    Set-Content -LiteralPath (Join-Path $InstallDir 'Start.cmd') -Value $launcher -Encoding Ascii
+    # Keep operator-owned launchers available for hand-back to Node. Reuse an
+    # exact previously generated launcher without rewriting it; do not follow links.
+    $startPath = $targetExe
+    $canonicalLauncher = $launcher.Replace("`r`n", "`n").TrimEnd([char[]]"`r`n")
+    $launcherBytes = [Text.Encoding]::ASCII.GetBytes($canonicalLauncher.Replace("`n", "`r`n") + "`r`n")
+    foreach ($launcherName in @('Start.cmd', 'Start-GoTavern.cmd')) {
+        $existing = @(Get-ChildItem -LiteralPath $InstallDir -Force |
+            Where-Object { $_.Name -ieq $launcherName })
+        if ($existing.Count -gt 0) {
+            if ($existing.Count -eq 1 -and $existing[0] -is [IO.FileInfo] -and
+                -not ($existing[0].Attributes -band [IO.FileAttributes]::ReparsePoint) -and $existing[0].Length -le 512) {
+                $old = [IO.File]::ReadAllText($existing[0].FullName).Replace("`r`n", "`n").TrimEnd([char[]]"`r`n")
+                if ($old -ceq $canonicalLauncher) {
+                    $startPath = $existing[0].FullName
+                    break
+                }
+            }
+            continue
+        }
+
+        $launcherPath = Join-Path $InstallDir $launcherName
+        # CreateNew refuses an existing file even if it appeared after the listing.
+        $stream = [IO.File]::Open($launcherPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+        try {
+            $stream.Write($launcherBytes, 0, $launcherBytes.Length)
+        } finally {
+            $stream.Dispose()
+        }
+        $startPath = $launcherPath
+        break
+    }
 
     foreach ($name in @('LICENSE', 'THIRD_PARTY_NOTICES.txt', 'BUILD-INFO.txt')) {
         $source = Join-Path $extracted $name
@@ -205,7 +235,7 @@ cd /d "%~dp0"
     Write-Host "  $InstallDir"
     Write-Host
     Write-Host 'Start GoTavern with:'
-    Write-Host "  $(Join-Path $InstallDir 'Start.cmd')"
+    Write-Host "  $startPath"
 
     # RUNTIME STATE IS NAMED, NOT SUMMARISED. "Existing runtime state was preserved" makes a reader check
     # the installer's code to learn what that means; naming the files that were found is the answer.
