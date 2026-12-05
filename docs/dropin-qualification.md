@@ -532,3 +532,31 @@ Green run: `GoTavern drop-in qualification` **41378406564** (success, head `31c2
 3/3 and **4/4 the Node-originated tree (account-enabled)** all pass; scenario 4 reports `restart became ready via
 /version answered 403`, `no pre-existing user file was modified or deleted by two boots and a restart`, and
 `scenario start-cmd/node-originated passed in 8s`.
+
+## Optional Linux mixed-account hand-back
+
+The repository also has a bounded integration probe for the same-directory swap under concurrent use.
+It creates a fresh synthetic installation with the pinned SillyTavern server, signs in to 32 separate
+accounts, and alternates the same directory between Node, GoTavern, Node, and GoTavern. It verifies
+complete settings, 128-message chats with swipe history, and world books with unknown fields,
+including same-named Unicode files in different accounts. GoTavern reads each write back during load,
+serves byte-checked GET, HEAD and Range responses for the stock frontend, stops cleanly, and lets
+pinned Node continue the histories. The driver then compares the persisted files and verifies that
+unrelated stock records did not change.
+
+On Linux, with Node 24, the Go toolchain, and the pinned SillyTavern checkout's dependencies installed:
+
+```sh
+scratch="$(mktemp -d)"
+CGO_ENABLED=0 go build -trimpath -o "$scratch/gotavern" ./cmd/gotavern
+node tools/qualify-node-stock-mixed.mjs --pinned ../SillyTavern \
+  --binary "$scratch/gotavern" --work "$scratch/mixed"
+```
+
+The binary must come from the current clean GoTavern revision; the driver checks its embedded Go
+build information and SHA-256. The work directory must not exist. It contains only data generated
+by the test, and the driver does not accept an existing user directory. Results are written to
+`mixed-roundtrip.json`. Use `--users 4 --waves 1` for a quick run. On a separate fresh work directory,
+add `--inject-disk-mismatch` to that short run to check that one deliberately corrupted synthetic
+world book produces a failing report. This is a local compatibility check, not a release gate,
+benchmark claim, long soak, or test of real user data.
