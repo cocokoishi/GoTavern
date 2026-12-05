@@ -93,12 +93,15 @@ normal invocation does not need it:
 sh install.sh --version v0.1.0-alpha.19 --dir "$HOME/servers/GoTavern"
 ```
 
-The contract is executed rather than asserted in prose: `scripts/test-install-sh.sh` runs four cases against
-a loopback mirror and a synthetic release — no `--dir` installs into the current working directory and creates
-nothing at the old default, `--dir` wins and leaves the working directory alone, an existing `config.yaml`
-and `data/` survive both an install and a re-install byte-for-byte, and invoking the script by absolute path
-from another directory installs into that directory rather than beside the script. Uninstall is a directory
-removal by the operator; the installer never deletes runtime state.
+The Unix installer never takes over an unrelated `start.sh`, including the existing SillyTavern
+launcher. When that name is taken, it uses `start-gotavern.sh`; if both names are occupied by
+unrelated files, it points directly to `gotavern`. Use the command printed by the installer to start
+GoTavern. Keep the original launcher so you can stop GoTavern and switch back to Node later.
+
+`scripts/test-install-sh.sh` verifies the working-directory default, the `--dir` override, preservation
+of config and data, and that install and re-install leave existing user launchers and launcher symlinks
+alone. Uninstall is a directory removal by the operator for a standalone installation; do not remove
+a shared SillyTavern directory just to uninstall GoTavern.
 
 ### Windows PowerShell
 
@@ -454,7 +457,7 @@ Re-running the installer against the same installation directory is the simple u
 An update may replace:
 
 - GoTavern executable;
-- immutable launcher/documentation files.
+- GoTavern-owned launcher/documentation files.
 
 It must preserve:
 
