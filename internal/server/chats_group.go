@@ -186,8 +186,16 @@ func (runtime *accountRuntime) serveChatsGroupSave(w http.ResponseWriter, reques
 		serveGroupSaveError(w, http.StatusInternalServerError)
 		return
 	}
-	err = replaceChatJSONL(runtime.options.DataRoot, account.string("handle"), relativePath, jsonlData, chat,
-		backups.settings.checkIntegrity && !pinnedBodyForceTruthy(input), "")
+	handle := account.string("handle")
+	// Pinned passes cardName=String(id), sharing the same ordering and throttle as solo saves.
+	err = backups.publishAndRecord(handle, id, directories["backups"], jsonlData, func() error {
+		writeErr := replaceChatJSONL(runtime.options.DataRoot, handle, relativePath, jsonlData, chat,
+			backups.settings.checkIntegrity && !pinnedBodyForceTruthy(input), "")
+		if writeErr == nil {
+			faultinject.Hit("chats.group.save.after-write")
+		}
+		return writeErr
+	})
 	if err == errChatIntegrityMismatch {
 		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "integrity"})
 		return
@@ -196,10 +204,6 @@ func (runtime *accountRuntime) serveChatsGroupSave(w http.ResponseWriter, reques
 		serveGroupSaveError(w, http.StatusInternalServerError)
 		return
 	}
-	faultinject.Hit("chats.group.save.after-write")
-	// Pinned passes cardName=String(id) to trySaveChat, so a group save schedules the
-	// same throttled backup as a 1:1 save, keyed by handle+" "+id.
-	backups.record(account.string("handle"), id, directories["backups"], jsonlData)
 	respondJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 

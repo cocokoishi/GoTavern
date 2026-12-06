@@ -232,24 +232,24 @@ func (runtime *accountRuntime) serveChatsSave(w http.ResponseWriter, request *ht
 			map[string]string{"error": "An error has occurred, see the console logs for more information."})
 		return
 	}
-	err = replaceChatJSONL(runtime.options.DataRoot, account.string("handle"), relativePath, jsonlData, chat,
-		backups.settings.checkIntegrity && !pinnedBodyForceTruthy(input), "chats.save.before-write")
+	handle := account.string("handle")
+	err = backups.publishAndRecord(handle, cardName, directories["backups"], jsonlData, func() error {
+		writeErr := replaceChatJSONL(runtime.options.DataRoot, handle, relativePath, jsonlData, chat,
+			backups.settings.checkIntegrity && !pinnedBodyForceTruthy(input), "chats.save.before-write")
+		if writeErr == nil {
+			faultinject.Hit("chats.save.after-write")
+		}
+		return writeErr
+	})
 	if err == errChatIntegrityMismatch {
 		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "integrity"})
 		return
-	}
-	if err == nil {
-		faultinject.Hit("chats.save.after-write")
 	}
 	if err != nil {
 		respondJSON(w, http.StatusInternalServerError,
 			map[string]string{"error": "An error has occurred, see the console logs for more information."})
 		return
 	}
-	// Pinned trySaveChat schedules the backup AFTER the write succeeds, so a failed
-	// write never produces one. record() swallows every backup error: the response
-	// below is the save's own outcome and must not depend on the backup.
-	backups.record(account.string("handle"), cardName, directories["backups"], jsonlData)
 	respondJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
