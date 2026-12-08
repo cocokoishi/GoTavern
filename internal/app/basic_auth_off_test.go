@@ -17,12 +17,13 @@ package app
 // `listen` half (or defaulted `basicAuthMode` to true) would have been caught by no named test -- it would have
 // appeared to the user as a password prompt on a configuration that never asked for one.
 //
-// The expectations are SOURCE-DERIVED from the pinned lines above, and labelled as such: a pinned oracle capture for
+// The expectations are SOURCE-DERIVED from the pinned lines above, and labelled as such: an active 1.19.0 oracle capture for
 // these two configurations does not exist, and constructing one would be a probe change rather than a test change.
 // What is executable here is GoTavern's own served status for the two configurations a user can have.
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net"
 	"net/http"
@@ -95,6 +96,27 @@ func startWithBasicAuthFlags(t *testing.T, listen, basicAuthMode bool) string {
 }
 
 func TestBasicAuthIsOffWhenTheConfigurationDidNotEnableIt(t *testing.T) {
+	var scoped struct {
+		Upstream     string
+		Observations map[string]map[string]struct {
+			Status    int
+			Type      string
+			Challenge *string
+		}
+	}
+	raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "1.19.1", "basic-auth-scope.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &scoped); err != nil {
+		t.Fatal(err)
+	}
+	ordinary, ok := scoped.Observations["node-off"]["ordinary"]
+	if scoped.Upstream != "82b64a45c34facbc98ff4b9f33c067d3ccab6a17" || !ok ||
+		ordinary.Status != http.StatusOK || ordinary.Type == "" || ordinary.Challenge != nil {
+		t.Fatal("missing or inconsistent stock 1.19.1 anonymous response")
+	}
+
 	client := &http.Client{Transport: &http.Transport{Proxy: nil}, Timeout: 20 * time.Second}
 	cases := []struct {
 		name          string
@@ -127,8 +149,22 @@ func TestBasicAuthIsOffWhenTheConfigurationDidNotEnableIt(t *testing.T) {
 				if err != nil {
 					t.Fatalf("%s: GET %s failed: %v", testCase.description, path, err)
 				}
-				body, _ := io.ReadAll(response.Body)
+				body, readErr := io.ReadAll(response.Body)
 				response.Body.Close()
+				if readErr != nil {
+					t.Fatalf("GET %s: reading response: %v", path, readErr)
+				}
+				// Captured on stock 1.19.1: disabling Basic Auth leaves the successful
+				// anonymous /version response without any authentication challenge.
+				if path == "/version" && testCase.listen && !testCase.basicAuthMode {
+					if response.StatusCode != ordinary.Status || response.Header.Get("Content-Type") != ordinary.Type {
+						t.Fatalf("anonymous /version = %d %q; stock 1.19.1 has %d %q",
+							response.StatusCode, response.Header.Get("Content-Type"), ordinary.Status, ordinary.Type)
+					}
+					if values := response.Header.Values("WWW-Authenticate"); len(values) != 0 {
+						t.Fatalf("anonymous /version unexpectedly advertised Basic Auth: %q", values)
+					}
+				}
 				if response.StatusCode == http.StatusUnauthorized {
 					t.Fatalf("%s: GET %s answered 401 without an Authorization header -- a configuration that did not enable basic auth is demanding a password (pinned would serve it: src/server-main.js:141-142)", testCase.description, path)
 				}
@@ -141,7 +177,7 @@ func TestBasicAuthIsOffWhenTheConfigurationDidNotEnableIt(t *testing.T) {
 }
 
 // The ON direction is already covered against recorded pinned responses by
-// TestStartGlobalBasicAuthMatchesPinnedNodeResponses. This test states the OFF direction, which no recorded fixture
+// TestStartGlobalBasicAuthMatchesPinnedNodeResponses. This test states the OFF direction, which no active 1.19.0 fixture
 // covers, so that the pair is complete in one place.
 func min(a, b int) int {
 	if a < b {

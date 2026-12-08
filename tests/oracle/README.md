@@ -175,3 +175,15 @@ flows through the existing local mock, not through the real provider. Record
 with `node tools/probe-horde.mjs <clean-1.19.1-source-with-locked-deps> "$PWD" 1.19.1`.
 The Go replay selects the evidence matching its compiled upstream pin;
 the previous capture remains unchanged.
+
+The scoped [`1.19.1/account-session-ordinary.json`](1.19.1/account-session-ordinary.json)
+records a sequential, synthetic account login from an empty data root, using
+only the server's own cookie and CSRF token. Re-record with
+`node tools/account-session-191/record.mjs <clean-1.19.1-release-checkout> <output-root>`.
+The replay keeps the broader historical account corpus and validates the
+currently compiled identity separately from the new Node capture.
+
+The scoped [`1.19.1/basic-auth-scope.json`](1.19.1/basic-auth-scope.json) captures
+ordinary loopback Basic Auth with synthetic credentials. The disabled-mode Go
+replay compares status, media type and absence of an authentication challenge,
+not the old Go version body against a different Node version.

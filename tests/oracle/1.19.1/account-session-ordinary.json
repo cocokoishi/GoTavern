@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "steps": {
+    "anonymousRoot": {
+      "status": 302,
+      "contentType": "text/plain; charset=utf-8",
+      "location": "/login",
+      "cookies": 0,
+      "bytes": 28,
+      "sha256": "34323d59838e183642b46e19edbd84f1c1311638b5d6bb78d6cfe54bc86255bf"
+    },
+    "anonymousVersion": {
+      "status": 403,
+      "contentType": "text/plain; charset=utf-8",
+      "location": "",
+      "cookies": 0,
+      "bytes": 9,
+      "sha256": "78342a0905a72ce44da083dcb5d23b8ea0c16992ba2a82eece97e033d76ba3d3"
+    },
+    "loginPage": {
+      "status": 200,
+      "contentType": "text/html; charset=UTF-8",
+      "location": "",
+      "cookies": 0,
+      "bytes": 4905,
+      "sha256": "54a8e183f52dac721f7252b38f8fdbd1c21bc26444c39378a9fb496112b20501"
+    },
+    "csrf": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "location": "",
+      "cookies": 2,
+      "tokenBytes": 64
+    },
+    "userList": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "location": "",
+      "cookies": 0,
+      "json": [
+        {
+          "handle": "default-user",
+          "name": "User",
+          "created": "<timestamp>",
+          "avatar": "/img/default-user.png",
+          "password": false
+        }
+      ]
+    },
+    "login": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "location": "",
+      "cookies": 2,
+      "bytes": 25,
+      "sha256": "e9c0b6e6cdb474814f0405012d190ebe37d81444661d4d0662a6b4419ce7abf0"
+    },
+    "signedInVersion": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "location": "",
+      "cookies": 0,
+      "json": {
+        "agent": "SillyTavern:1.19.1:Cohee#1207",
+        "pkgVersion": "1.19.1",
+        "gitRevision": "82b64a45c",
+        "gitBranch": "release",
+        "commitDate": "2026-11-19 23:08:08 +0100",
+        "isLatest": true
+      }
+    },
+    "ping": {
+      "status": 204,
+      "contentType": "",
+      "location": "",
+      "cookies": 0,
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}
