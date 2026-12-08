@@ -22,26 +22,40 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import http from 'node:http';
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import net from 'node:net';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+const PINNED_VERSION = process.argv[4] ?? '1.19.0';
+const pins = new Map([
+    ['1.19.0',['06bde939fb1e9c4c8d8641d810f0a916b5bce127','5ee4095a82d2b326e30290480b33529553cba60d2f418bc086ed3c08d874d888','sillytavern-1.19.0-user-avatar-data-url.json']],
+    ['1.19.1',['82b64a45c34facbc98ff4b9f33c067d3ccab6a17','a295d25687263c7807018119333eeb93d22c531f998a753a76f8613b09af1877','1.19.1/user-avatar-data-url.json']],
+]);
+assert(pins.has(PINNED_VERSION), 'unsupported avatar oracle version');
+const [PINNED_COMMIT, lock, outputName] = pins.get(PINNED_VERSION);
 // @gotavern-oracle: fixture=sillytavern-1.19.0-user-avatar-data-url.json label="persona-avatar data URL media type"
 const COOKIE_SECRET = 'gotavern-pinned-user-avatar-cookie-secret';
 
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const repositoryRoot = path.resolve(process.argv[3] ?? '');
-if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-user-avatar-data-url.mjs <pinned-source-clone> <gotavern-root>');
+if (!process.argv[2] || !process.argv[3] || process.argv.length > 5) {
+    console.error('usage: node tools/probe-user-avatar-data-url.mjs <pinned-source-clone> <output-root> [1.19.0|1.19.1]');
     process.exit(2);
 }
 if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim() !== PINNED_COMMIT) {
     throw new Error(`upstream checkout is not pinned at ${PINNED_COMMIT}`);
 }
+
+const git = (...args) => execFileSync('git', args, {cwd:sourceRoot, encoding:'utf8'}).trim();
+assert.equal(git('diff','--name-only','HEAD','--','src','public','package.json','package-lock.json'), '');
+assert.equal(JSON.parse(readFileSync(path.join(sourceRoot,'package.json'))).version, PINNED_VERSION);
+assert.equal(sha256(readFileSync(path.join(sourceRoot,'package-lock.json'))), lock);
+assert.equal(realpathSync(path.join(sourceRoot,'node_modules')), path.join(realpathSync(sourceRoot),'node_modules'));
+if (PINNED_VERSION === '1.19.1') assert.deepEqual(readdirSync(repositoryRoot), [], 'new capture needs empty output root');
 
 const runtimeRoot = mkdtempSync(path.join(os.tmpdir(), 'gotavern-user-avatar-'));
 const dataRoot = path.join(runtimeRoot, 'data');
@@ -61,6 +75,7 @@ function safeCleanup() {
 
 function rawRequest(origin, { method = 'GET', path: requestPath, headers = {}, body = null }) {
     const target = new URL(origin);
+    assert.equal(target.hostname, '127.0.0.1');
     return new Promise((resolve, reject) => {
         const request = http.request({
             host: target.hostname,
@@ -78,6 +93,7 @@ function rawRequest(origin, { method = 'GET', path: requestPath, headers = {}, b
                 body: Buffer.concat(chunks),
             }));
         });
+        request.setTimeout(10000, () => request.destroy(new Error('loopback request timed out')));
         request.on('error', reject);
         request.end(body === null ? undefined : body);
     });
@@ -105,7 +121,7 @@ async function waitForServer(origin) {
     const deadline = Date.now() + 180000;
     let lastError;
     while (Date.now() < deadline) {
-        if (child.exitCode !== null) throw new Error(`pinned server exited before readiness:\n${logs.join('').slice(-10000)}`);
+        if (child.exitCode !== null || child.signalCode !== null) throw new Error(`pinned server exited before readiness:\n${logs.join('').slice(-10000)}`);
         try {
             const result = await rawRequest(origin, { path: '/login?noauto=1' });
             if (result.status === 200 && String(result.headers['content-type'] ?? '').includes('text/html')) return;
@@ -119,13 +135,19 @@ async function waitForServer(origin) {
 }
 
 async function stopServer() {
-    if (!child || child.exitCode === null) return;
-    child.kill('SIGINT');
-    await Promise.race([
-        new Promise(resolve => child.once('exit', resolve)),
-        new Promise(resolve => setTimeout(resolve, 5000)),
-    ]);
-    if (child.exitCode === null) child.kill();
+    if (!child) return;
+    if (child.exitCode === null && child.signalCode === null) {
+        const exited = once(child, 'exit');
+        const timer = setTimeout(() => child.kill('SIGKILL'), 5000);
+        try {
+            child.kill('SIGINT');
+            await exited;
+        } finally { clearTimeout(timer); }
+    }
+    assert(child.exitCode !== null || child.signalCode !== null, 'stock child not reaped');
+    assert(child.exitCode === 0 || child.signalCode === 'SIGINT', 'stock child did not exit cleanly: ' + child.exitCode + '/' + child.signalCode);
+    console.log('stock child exited before cleanup: pid=' + child.pid + ', code=' + child.exitCode + ', signal=' + child.signalCode);
+    child = null;
 }
 
 async function choosePort() {
@@ -177,7 +199,11 @@ try {
     const port = await choosePort();
     const origin = `http://127.0.0.1:${port}`;
     writeFileSync(configPath, 'enableUserAccounts: true\nskipContentCheck: true\n');
+    // Stock is an HTTP server in this observation: it needs no outbound connections.
+    const offline = path.join(runtimeRoot, 'offline.cjs');
+    writeFileSync(offline, "require('node:net').Socket.prototype.connect = function () { throw new Error('outbound socket disabled in avatar capture'); };");
     child = spawn(process.execPath, [
+        '--require', offline,
         path.join(sourceRoot, 'server.js'),
         '--configPath', configPath, '--dataRoot', dataRoot,
         '--listenAddressIPv4', '127.0.0.1', '--enableIPv4', 'true', '--enableIPv6', 'false',
@@ -266,7 +292,8 @@ try {
         },
         responses,
     };
-    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-user-avatar-data-url.json');
+    await stopServer(); // Never emit a successful fixture while the server is still running.
+    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', outputName);
     mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(repositoryRoot, outputFile)} from pinned persona-avatar data URL behavior`);

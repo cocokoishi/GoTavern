@@ -1,0 +1,31 @@
+{
+  "version": "1.19.1",
+  "pin": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "scope": "four ordinary UI read aliases; direct stock Express dispatch; redirect not followed",
+  "results": [
+    {
+      "method": "POST",
+      "route": "/getcharacters",
+      "status": 308,
+      "location": "/api/characters/all"
+    },
+    {
+      "method": "POST",
+      "route": "/getchat",
+      "status": 308,
+      "location": "/api/chats/get"
+    },
+    {
+      "method": "POST",
+      "route": "/getgroups",
+      "status": 308,
+      "location": "/api/groups/all"
+    },
+    {
+      "method": "POST",
+      "route": "/getbackgrounds",
+      "status": 308,
+      "location": "/api/backgrounds/all"
+    }
+  ]
+}

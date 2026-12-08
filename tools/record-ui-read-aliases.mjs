@@ -1,0 +1,45 @@
+// Direct stock Express dispatch with a memory-only HTTP response. No browser, listener or redirect following.
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import net from 'node:net';
+import { Duplex } from 'node:stream';
+import { once } from 'node:events';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+const [dir,output]=process.argv.slice(2);
+const stock=path.resolve(dir), pin=execFileSync('git',['-C',stock,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+const version=({'06bde939fb1e9c4c8d8641d810f0a916b5bce127':'1.19.0','82b64a45c34facbc98ff4b9f33c067d3ccab6a17':'1.19.1'})[pin];
+assert.ok(version);
+let attempts=0;
+net.Server.prototype.listen=net.Socket.prototype.connect=()=>{attempts++;throw new Error('no network in redirect capture');};
+const require=createRequire(path.join(stock,'package.json'));
+assert.equal(require('./package.json').version,version);
+const {setConfigFilePath}=await import(pathToFileURL(path.join(stock,'src/util.js')));
+setConfigFilePath(path.join(stock,'default','config.yaml'));
+const { redirectDeprecatedEndpoints }=await import(pathToFileURL(path.join(stock,'src/server-startup.js')));
+const app=require('express')();
+redirectDeprecatedEndpoints(app);
+const results=[];
+for(const route of ['/getcharacters','/getchat','/getgroups','/getbackgrounds']){
+    const chunks=[];
+    const stream=new Duplex({read(){},write(chunk,encoding,cb){chunks.push(Buffer.from(chunk));cb();}});
+    const req=new http.IncomingMessage(stream);
+    req.method='POST';req.url=route;req.headers={accept:'text/plain'};
+    const res=new http.ServerResponse(req);
+    res.assignSocket(stream);
+    const finished=once(res,'finish');
+    app.handle(req,res);
+    await finished;
+    const wire=Buffer.concat(chunks).toString('utf8'), headers=wire.split('\r\n\r\n')[0].split('\r\n');
+    assert.match(headers[0],/^HTTP\/1\.1 308 /);
+    const location=headers.find(h=>/^Location:/i.test(h))?.slice('Location:'.length).trim();
+    assert.match(location,/^\/api\//);
+    results.push({method:req.method,route,status:res.statusCode,location});
+    stream.destroy();
+}
+assert.equal(attempts,0);
+mkdirSync(path.dirname(output),{recursive:true});
+writeFileSync(output,JSON.stringify({version,pin,scope:'four ordinary UI read aliases; direct stock Express dispatch; redirect not followed',results},null,2)+'\n');

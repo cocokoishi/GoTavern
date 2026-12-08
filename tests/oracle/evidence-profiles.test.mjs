@@ -42,9 +42,11 @@ test('evidence registry rejects historical rewrites, scoped drift, orphans and m
     assert.ok(errors.some(e => e.subject === 'account-session-ordinary.json' && e.message.startsWith('missing recorder')));
 });
 
-test('raw theme identity cannot attest a different pin, version, observation or recorder', () => {
+for (const [name, recorder] of [
+    ['theme-edit.json', 'tools/record-theme-edit.mjs'],
+    ['ui-read-aliases.json', 'tools/record-ui-read-aliases.mjs'],
+]) test(`raw ${name} identity cannot attest a different pin, version, observation or recorder`, () => {
     const version = '1.19.1', pin = '82b64a45c34facbc98ff4b9f33c067d3ccab6a17';
-    const name = 'theme-edit.json', recorder = 'tools/record-theme-edit.mjs';
     const matches = (n, r, raw) => matchesEvidenceIdentity(n, r, raw, version, pin);
     assert.equal(matches(name, recorder, { version, pin }), true);
     assert.equal(matches(name, recorder, { version: '1.19.0', pin }), false);
