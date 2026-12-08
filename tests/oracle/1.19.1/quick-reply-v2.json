@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "scope": "stock save/delete callbacks with current v2 payloads, not frontend set-list state",
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "steps": [
+    {
+      "route": "save",
+      "body": {
+        "version": 2,
+        "name": "Greetings",
+        "disableSend": true,
+        "placeBeforeInput": false,
+        "injectInput": false,
+        "color": "transparent",
+        "onlyBorderColor": false,
+        "qrList": [
+          {
+            "id": 1,
+            "label": "Hello",
+            "message": "Good morning!"
+          },
+          {
+            "id": 2,
+            "label": "Thanks",
+            "message": "Thank you ☕"
+          }
+        ],
+        "idIndex": 2
+      },
+      "status": 200,
+      "files": {
+        "Greetings": "{\n    \"version\": 2,\n    \"name\": \"Greetings\",\n    \"disableSend\": true,\n    \"placeBeforeInput\": false,\n    \"injectInput\": false,\n    \"color\": \"transparent\",\n    \"onlyBorderColor\": false,\n    \"qrList\": [\n        {\n            \"id\": 1,\n            \"label\": \"Hello\",\n            \"message\": \"Good morning!\"\n        },\n        {\n            \"id\": 2,\n            \"label\": \"Thanks\",\n            \"message\": \"Thank you ☕\"\n        }\n    ],\n    \"idIndex\": 2\n}",
+        "Daily Greetings": null
+      }
+    },
+    {
+      "route": "save",
+      "body": {
+        "version": 2,
+        "name": "Daily Greetings",
+        "disableSend": true,
+        "placeBeforeInput": false,
+        "injectInput": false,
+        "color": "transparent",
+        "onlyBorderColor": false,
+        "qrList": [
+          {
+            "id": 1,
+            "label": "Hello",
+            "message": "Good morning!"
+          },
+          {
+            "id": 2,
+            "label": "Thanks",
+            "message": "Thank you ☕"
+          }
+        ],
+        "idIndex": 2
+      },
+      "status": 200,
+      "files": {
+        "Greetings": "{\n    \"version\": 2,\n    \"name\": \"Greetings\",\n    \"disableSend\": true,\n    \"placeBeforeInput\": false,\n    \"injectInput\": false,\n    \"color\": \"transparent\",\n    \"onlyBorderColor\": false,\n    \"qrList\": [\n        {\n            \"id\": 1,\n            \"label\": \"Hello\",\n            \"message\": \"Good morning!\"\n        },\n        {\n            \"id\": 2,\n            \"label\": \"Thanks\",\n            \"message\": \"Thank you ☕\"\n        }\n    ],\n    \"idIndex\": 2\n}",
+        "Daily Greetings": "{\n    \"version\": 2,\n    \"name\": \"Daily Greetings\",\n    \"disableSend\": true,\n    \"placeBeforeInput\": false,\n    \"injectInput\": false,\n    \"color\": \"transparent\",\n    \"onlyBorderColor\": false,\n    \"qrList\": [\n        {\n            \"id\": 1,\n            \"label\": \"Hello\",\n            \"message\": \"Good morning!\"\n        },\n        {\n            \"id\": 2,\n            \"label\": \"Thanks\",\n            \"message\": \"Thank you ☕\"\n        }\n    ],\n    \"idIndex\": 2\n}"
+      }
+    },
+    {
+      "route": "save",
+      "body": {
+        "version": 2,
+        "name": "Daily Greetings",
+        "disableSend": true,
+        "placeBeforeInput": false,
+        "injectInput": false,
+        "color": "transparent",
+        "onlyBorderColor": false,
+        "qrList": [
+          {
+            "id": 2,
+            "label": "Thanks",
+            "message": "谢谢你！"
+          },
+          {
+            "id": 1,
+            "label": "Hello",
+            "message": "Good morning!"
+          }
+        ],
+        "idIndex": 2
+      },
+      "status": 200,
+      "files": {
+        "Greetings": "{\n    \"version\": 2,\n    \"name\": \"Greetings\",\n    \"disableSend\": true,\n    \"placeBeforeInput\": false,\n    \"injectInput\": false,\n    \"color\": \"transparent\",\n    \"onlyBorderColor\": false,\n    \"qrList\": [\n        {\n            \"id\": 1,\n            \"label\": \"Hello\",\n            \"message\": \"Good morning!\"\n        },\n        {\n            \"id\": 2,\n            \"label\": \"Thanks\",\n            \"message\": \"Thank you ☕\"\n        }\n    ],\n    \"idIndex\": 2\n}",
+        "Daily Greetings": "{\n    \"version\": 2,\n    \"name\": \"Daily Greetings\",\n    \"disableSend\": true,\n    \"placeBeforeInput\": false,\n    \"injectInput\": false,\n    \"color\": \"transparent\",\n    \"onlyBorderColor\": false,\n    \"qrList\": [\n        {\n            \"id\": 2,\n            \"label\": \"Thanks\",\n            \"message\": \"谢谢你！\"\n        },\n        {\n            \"id\": 1,\n            \"label\": \"Hello\",\n            \"message\": \"Good morning!\"\n        }\n    ],\n    \"idIndex\": 2\n}"
+      }
+    },
+    {
+      "route": "delete",
+      "body": {
+        "version": 2,
+        "name": "Daily Greetings",
+        "disableSend": true,
+        "placeBeforeInput": false,
+        "injectInput": false,
+        "color": "transparent",
+        "onlyBorderColor": false,
+        "qrList": [
+          {
+            "id": 2,
+            "label": "Thanks",
+            "message": "谢谢你！"
+          },
+          {
+            "id": 1,
+            "label": "Hello",
+            "message": "Good morning!"
+          }
+        ],
+        "idIndex": 2
+      },
+      "status": 200,
+      "files": {
+        "Greetings": "{\n    \"version\": 2,\n    \"name\": \"Greetings\",\n    \"disableSend\": true,\n    \"placeBeforeInput\": false,\n    \"injectInput\": false,\n    \"color\": \"transparent\",\n    \"onlyBorderColor\": false,\n    \"qrList\": [\n        {\n            \"id\": 1,\n            \"label\": \"Hello\",\n            \"message\": \"Good morning!\"\n        },\n        {\n            \"id\": 2,\n            \"label\": \"Thanks\",\n            \"message\": \"Thank you ☕\"\n        }\n    ],\n    \"idIndex\": 2\n}",
+        "Daily Greetings": null
+      }
+    }
+  ]
+}
