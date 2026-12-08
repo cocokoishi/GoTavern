@@ -14,9 +14,22 @@ import (
 
 // These are independent stock captures, not copies of the broad historical save/get oracle.
 func TestOrdinaryChatRoundTripAndJSONL(t *testing.T) {
+	replayOrdinaryChatJSONL(t, "chats-ordinary.json")
+}
+
+// The parent preserves checkpoint and branch links; the snapshot preserves its own
+// integrity marker and selected swipe. This does not drive the browser or follow links.
+func TestOrdinaryChatBranchRecordPersistence(t *testing.T) {
+	for _, scene := range []string{"branch-parent", "branch-snapshot"} {
+		t.Run(scene, func(t *testing.T) { replayOrdinaryChatJSONL(t, "chat-"+scene+".json") })
+	}
+}
+
+func replayOrdinaryChatJSONL(t *testing.T, fixture string) {
+	t.Helper()
 	for version, commit := range map[string]string{"1.19.0": "06bde939fb1e9c4c8d8641d810f0a916b5bce127", "1.19.1": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"} {
 		t.Run(version, func(t *testing.T) {
-			raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", version, "chats-ordinary.json"))
+			raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", version, fixture))
 			if err != nil {
 				t.Fatal(err)
 			}

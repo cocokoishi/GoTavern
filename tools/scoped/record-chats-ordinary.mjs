@@ -1,5 +1,5 @@
 // Ordinary, local-only stock Node capture; no invalid inputs or provider calls.
-// Usage: node tools/scoped/record-chats-ordinary.mjs SOURCE OUTPUT_JSON
+// Usage: node tools/scoped/record-chats-ordinary.mjs SOURCE OUTPUT_JSON [branch-parent|branch-snapshot]
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { lstatSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -9,8 +9,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-const [checkout, output] = process.argv.slice(2);
-if (!checkout || !output || process.argv.length !== 4) throw Error('expected source and output');
+const [checkout, output, scene = 'ordinary'] = process.argv.slice(2);
+if (!checkout || !output || process.argv.length > 5 || !['ordinary','branch-parent','branch-snapshot'].includes(scene))
+    throw Error('expected source, output and optionally branch-parent or branch-snapshot');
 const source = realpathSync(checkout);
 const version = JSON.parse(readFileSync(path.join(source, 'package.json'))).version;
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], {cwd: source, encoding:'utf8'}).trim();
@@ -41,7 +42,20 @@ try {
     const cookie=session.headers.getSetCookie().map(c=>c.split(';',1)[0]).join('; ');
     const headers={'Content-Type':'application/json','X-CSRF-Token':token,Cookie:cookie};
     const ref={avatar_url:'Alice.png',file_name:'afternoon'};
-    const turns=[{name:'User',is_user:true,mes:'下午好 ☕'},{name:'Alice',is_user:false,mes:'你好！\n要来杯茶吗？'}];
+    // Two independent persisted payloads from the branch/checkpoint wire contract.
+    // This exercises save/get, not execution of bookmarks.js or cross-file navigation.
+    const records = {
+        ordinary: [{name:'User',is_user:true,mes:'下午好 ☕'},{name:'Alice',is_user:false,mes:'你好！\n要来杯茶吗？'}],
+        'branch-parent': [
+            {user_name:'User',character_name:'Alice',chat_metadata:{integrity:'0bd1ee6e-2ed7-43c4-801d-62f3bae30167'}},
+            {name:'Alice',is_user:false,mes:'Tea?',swipe_id:0,swipes:['Tea?','第二个选项 ☕'],extra:{branches:['Branch 1'],bookmark_link:'Checkpoint 1'}},
+        ],
+        'branch-snapshot': [
+            {user_name:'User',character_name:'Alice',chat_metadata:{main_chat:'afternoon',integrity:'47ce1750-fc29-4ef2-a8f2-c5ed1573b84e'}},
+            {name:'Alice',is_user:false,mes:'第二个选项 ☕',swipe_id:1,swipes:['Tea?','第二个选项 ☕'],swipe_info:[{extra:{}},{extra:{display_text:'第二个选项 ☕'}}]},
+        ],
+    };
+    const turns=records[scene];
     const saved=JSON.stringify({...ref,chat:turns}), loaded=JSON.stringify(ref);
     const request=async (route,body)=>{
         const r=await fetch(base+route,{method:'POST',headers,body,redirect:'manual',signal:AbortSignal.timeout(10000)});

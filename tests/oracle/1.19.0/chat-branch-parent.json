@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "requests": {
+    "save": "{\"avatar_url\":\"Alice.png\",\"file_name\":\"afternoon\",\"chat\":[{\"user_name\":\"User\",\"character_name\":\"Alice\",\"chat_metadata\":{\"integrity\":\"0bd1ee6e-2ed7-43c4-801d-62f3bae30167\"}},{\"name\":\"Alice\",\"is_user\":false,\"mes\":\"Tea?\",\"swipe_id\":0,\"swipes\":[\"Tea?\",\"第二个选项 ☕\"],\"extra\":{\"branches\":[\"Branch 1\"],\"bookmark_link\":\"Checkpoint 1\"}}]}",
+    "get": "{\"avatar_url\":\"Alice.png\",\"file_name\":\"afternoon\"}"
+  },
+  "responses": {
+    "save": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "{\"ok\":true}"
+    },
+    "get": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "[{\"user_name\":\"User\",\"character_name\":\"Alice\",\"chat_metadata\":{\"integrity\":\"0bd1ee6e-2ed7-43c4-801d-62f3bae30167\"}},{\"name\":\"Alice\",\"is_user\":false,\"mes\":\"Tea?\",\"swipe_id\":0,\"swipes\":[\"Tea?\",\"第二个选项 ☕\"],\"extra\":{\"branches\":[\"Branch 1\"],\"bookmark_link\":\"Checkpoint 1\"}}]"
+    }
+  },
+  "jsonl": {
+    "body": "{\"user_name\":\"User\",\"character_name\":\"Alice\",\"chat_metadata\":{\"integrity\":\"0bd1ee6e-2ed7-43c4-801d-62f3bae30167\"}}\n{\"name\":\"Alice\",\"is_user\":false,\"mes\":\"Tea?\",\"swipe_id\":0,\"swipes\":[\"Tea?\",\"第二个选项 ☕\"],\"extra\":{\"branches\":[\"Branch 1\"],\"bookmark_link\":\"Checkpoint 1\"}}",
+    "bytes": 278,
+    "sha256": "9ea64bd21a1127516d9ced6c27263a906b4ca93191cc6aed57cc8d626526d306"
+  }
+}

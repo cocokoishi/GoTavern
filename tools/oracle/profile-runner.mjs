@@ -19,8 +19,9 @@ export function plan(version, names) {
         if (name === 'version-wire' || name === 'app-basic-auth' || name === 'group-lifecycle') return {
             name, recorder: 'tools/record-' + name + '.mjs', file: version + '/' + name + '.json', outputFile: true, args: [],
         };
-        if (name === 'chats-ordinary') return {
-            name, recorder: 'tools/scoped/record-chats-ordinary.mjs', file: version + '/' + name + '.json', outputFile: true, args: [],
+        if (['chats-ordinary','chat-branch-parent','chat-branch-snapshot'].includes(name)) return {
+            name, recorder: 'tools/scoped/record-chats-ordinary.mjs', file: version + '/' + name + '.json', outputFile: true,
+            args: name === 'chats-ordinary' ? [] : [name.slice('chat-'.length)],
         };
         const portable = {
             'access-log-normal': 'tools/record-access-log-normal.mjs',

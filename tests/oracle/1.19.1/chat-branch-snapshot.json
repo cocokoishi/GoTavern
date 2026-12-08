@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "requests": {
+    "save": "{\"avatar_url\":\"Alice.png\",\"file_name\":\"afternoon\",\"chat\":[{\"user_name\":\"User\",\"character_name\":\"Alice\",\"chat_metadata\":{\"main_chat\":\"afternoon\",\"integrity\":\"47ce1750-fc29-4ef2-a8f2-c5ed1573b84e\"}},{\"name\":\"Alice\",\"is_user\":false,\"mes\":\"第二个选项 ☕\",\"swipe_id\":1,\"swipes\":[\"Tea?\",\"第二个选项 ☕\"],\"swipe_info\":[{\"extra\":{}},{\"extra\":{\"display_text\":\"第二个选项 ☕\"}}]}]}",
+    "get": "{\"avatar_url\":\"Alice.png\",\"file_name\":\"afternoon\"}"
+  },
+  "responses": {
+    "save": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "{\"ok\":true}"
+    },
+    "get": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "[{\"user_name\":\"User\",\"character_name\":\"Alice\",\"chat_metadata\":{\"main_chat\":\"afternoon\",\"integrity\":\"47ce1750-fc29-4ef2-a8f2-c5ed1573b84e\"}},{\"name\":\"Alice\",\"is_user\":false,\"mes\":\"第二个选项 ☕\",\"swipe_id\":1,\"swipes\":[\"Tea?\",\"第二个选项 ☕\"],\"swipe_info\":[{\"extra\":{}},{\"extra\":{\"display_text\":\"第二个选项 ☕\"}}]}]"
+    }
+  },
+  "jsonl": {
+    "body": "{\"user_name\":\"User\",\"character_name\":\"Alice\",\"chat_metadata\":{\"main_chat\":\"afternoon\",\"integrity\":\"47ce1750-fc29-4ef2-a8f2-c5ed1573b84e\"}}\n{\"name\":\"Alice\",\"is_user\":false,\"mes\":\"第二个选项 ☕\",\"swipe_id\":1,\"swipes\":[\"Tea?\",\"第二个选项 ☕\"],\"swipe_info\":[{\"extra\":{}},{\"extra\":{\"display_text\":\"第二个选项 ☕\"}}]}",
+    "bytes": 329,
+    "sha256": "93612b32a01d7567d7cccd1c5ea424cbf096de2f43054422f9a972cd230f9dea"
+  }
+}
