@@ -16,6 +16,10 @@ import (
 )
 
 type freshStartFixture struct {
+	Baseline struct {
+		Version string `json:"version"`
+		Commit  string `json:"commit"`
+	} `json:"baseline"`
 	HTTP struct {
 		Responses map[string]nodeResponse `json:"responses"`
 	} `json:"http"`
@@ -53,7 +57,12 @@ type nodeResponse struct {
 
 func readFreshStartFixture(t *testing.T) freshStartFixture {
 	t.Helper()
-	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-fresh-start.json"))
+	return readFreshStartFixtureAt(t, "sillytavern-1.19.0-fresh-start.json")
+}
+
+func readFreshStartFixtureAt(t *testing.T, name string) freshStartFixture {
+	t.Helper()
+	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", filepath.FromSlash(name)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,29 +117,46 @@ func TestPinnedNodeHTTPOracle(t *testing.T) {
 	fixture := readFreshStartFixture(t)
 	handler := NewHTTPHandler()
 
-	for _, requestPath := range []string{"/", "/lib.js", "/__gotavern_missing_route__"} {
-		t.Run(requestPath, func(t *testing.T) {
-			request := httptest.NewRequest(http.MethodGet, requestPath, nil)
-			response := httptest.NewRecorder()
-			handler.ServeHTTP(response, request)
+	// The neutral static responses can already be checked against both real
+	// versions without claiming that Go currently reports the 1.19.1 identity.
+	scoped := readFreshStartFixtureAt(t, "1.19.1/fresh-start.json")
+	if scoped.Baseline.Version != "1.19.1" || scoped.Baseline.Commit != "82b64a45c34facbc98ff4b9f33c067d3ccab6a17" {
+		t.Fatalf("wrong scoped Node fixture: %+v", scoped.Baseline)
+	}
+	for _, test := range []struct {
+		name   string
+		sample freshStartFixture
+	}{
+		{"SillyTavern-1.19.0", fixture},
+		{"SillyTavern-1.19.1", scoped},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			sample := test.sample
+			for _, requestPath := range []string{"/", "/lib.js", "/__gotavern_missing_route__"} {
+				t.Run(requestPath, func(t *testing.T) {
+					request := httptest.NewRequest(http.MethodGet, requestPath, nil)
+					response := httptest.NewRecorder()
+					handler.ServeHTTP(response, request)
 
-			expected := fixture.HTTP.Responses[requestPath]
-			if response.Code != expected.Status {
-				t.Fatalf("status: got %d, Node oracle has %d", response.Code, expected.Status)
-			}
-			if expected.Headers != nil {
-				assertPinnedHeaders(t, response.Header(), expected.Headers)
-			}
-			if contentType := response.Header().Get("Content-Type"); contentType != expected.ContentType {
-				t.Fatalf("Content-Type: got %q, Node oracle has %q", contentType, expected.ContentType)
-			}
-			body := response.Body.Bytes()
-			if len(body) != expected.Bytes {
-				t.Fatalf("body size: got %d bytes, Node oracle has %d", len(body), expected.Bytes)
-			}
-			digest := sha256.Sum256(body)
-			if got := hex.EncodeToString(digest[:]); got != expected.SHA256 {
-				t.Fatalf("body SHA-256: got %s, Node oracle has %s", got, expected.SHA256)
+					expected := sample.HTTP.Responses[requestPath]
+					if response.Code != expected.Status {
+						t.Fatalf("status: got %d, Node oracle has %d", response.Code, expected.Status)
+					}
+					if expected.Headers != nil {
+						assertPinnedHeaders(t, response.Header(), expected.Headers)
+					}
+					if contentType := response.Header().Get("Content-Type"); contentType != expected.ContentType {
+						t.Fatalf("Content-Type: got %q, Node oracle has %q", contentType, expected.ContentType)
+					}
+					body := response.Body.Bytes()
+					if len(body) != expected.Bytes {
+						t.Fatalf("body size: got %d bytes, Node oracle has %d", len(body), expected.Bytes)
+					}
+					digest := sha256.Sum256(body)
+					if got := hex.EncodeToString(digest[:]); got != expected.SHA256 {
+						t.Fatalf("body SHA-256: got %s, Node oracle has %s", got, expected.SHA256)
+					}
+				})
 			}
 		})
 	}

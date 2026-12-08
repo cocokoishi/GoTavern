@@ -161,3 +161,11 @@ config-init recorder into a clean `82b64a45` checkout with its locked Node
 dependencies installed, then run
 `node /path/to/SillyTavern/.gotavern-probe-config-init.mjs /path/to/SillyTavern "$PWD" 1.19.1`.
 This does not switch the active product pin.
+
+The scoped [`1.19.1/fresh-start.json`](1.19.1/fresh-start.json) capture comes from
+separate empty data roots and the named upstream `release` checkout at
+`82b64a45`. Run
+`node tools/probe-node-reference.mjs <clean-1.19.1-release-checkout> "$PWD" fresh-start-1.19.1`
+after installing the checkout's locked dependencies in place and verifying
+the generated `lib.js`. Go compares the neutral static routes to both captures;
+`/version` still follows the active pin until the full migration.

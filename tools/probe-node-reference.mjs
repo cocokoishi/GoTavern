@@ -11,8 +11,10 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+const requestedMode = process.argv[4] ?? 'fresh-start';
+const scoped191 = requestedMode === 'fresh-start-1.19.1';
+const PINNED_COMMIT = scoped191 ? '82b64a45c34facbc98ff4b9f33c067d3ccab6a17' : '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
+const PINNED_VERSION = scoped191 ? '1.19.1' : '1.19.0';
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-fresh-start.json label="fresh-start"
@@ -31,14 +33,20 @@ const PINNED_GIT_ENVIRONMENT = {
 };
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const outputRoot = path.resolve(process.argv[3] ?? '');
-const probeMode = process.argv[4] ?? 'fresh-start';
-if (!process.argv[2] || !process.argv[3] || !['fresh-start', 'custom-404'].includes(probeMode)) {
-    console.error('usage: node tools/probe-node-reference.mjs <pinned-source-clone> <gotavern-root> [fresh-start|custom-404]');
+const probeMode = scoped191 ? 'fresh-start' : requestedMode;
+if (!process.argv[2] || !process.argv[3] || !['fresh-start', 'custom-404'].includes(probeMode) || process.argv.length > 5) {
+    console.error('usage: node tools/probe-node-reference.mjs <pinned-source-clone> <gotavern-root> [fresh-start|custom-404|fresh-start-1.19.1]');
     process.exit(2);
 }
 
 const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim();
 if (sourceCommit !== PINNED_COMMIT) throw new Error(`upstream checkout is ${sourceCommit}; expected ${PINNED_COMMIT}`);
+if (scoped191) {
+    const git = (...args) => execFileSync('git', args, { cwd: sourceRoot, encoding: 'utf8' }).trim();
+    if (git('status', '--porcelain', '--untracked-files=no') || git('rev-parse', '--abbrev-ref', 'HEAD') !== 'release') {
+        throw new Error('the 1.19.1 capture needs a clean upstream checkout on branch release');
+    }
+}
 
 const sourceRequire = createRequire(path.join(sourceRoot, 'server.js'));
 const ipMatching = sourceRequire('ip-matching');
@@ -426,9 +434,10 @@ try {
             },
         }
         : freshStartFixture;
-    const outputFile = path.join(outputDirectory, probeMode === 'custom-404'
-        ? 'sillytavern-1.19.0-custom-404.json'
-        : 'sillytavern-1.19.0-fresh-start.json');
+    const outputFile = path.join(outputDirectory, scoped191 ? '1.19.1/fresh-start.json'
+        : probeMode === 'custom-404' ? 'sillytavern-1.19.0-custom-404.json'
+            : 'sillytavern-1.19.0-fresh-start.json');
+    mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(outputRoot, outputFile)} from the pinned Node server`);
 } finally {
