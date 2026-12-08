@@ -469,6 +469,11 @@ func mapCharXAssetsForStorage(assets []charXAsset) []charXAsset {
 // persistCharXAssets mirrors src/charx.js persistCharXAssets, including the
 // swallowed per-asset failures (pinned warns and continues).
 func (runtime *accountRuntime) persistCharXAssets(account *storedAccount, directories map[string]string, characterFolder string, assets []charXAsset, buffers map[string][]byte) {
+	// Upstream skips auxiliary writes unless the destination is already a usable folder name.
+	if len(assets) == 0 || characterFolder == "" || startup.SanitizeUserFilename(characterFolder) != characterFolder {
+		return
+	}
+
 	for _, asset := range assets {
 		body, ok := buffers[asset.zipPath]
 		if !ok {
