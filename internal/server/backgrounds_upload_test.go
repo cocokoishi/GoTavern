@@ -62,7 +62,17 @@ type backgroundsUploadFixture struct {
 }
 
 func TestPinnedNodeBackgroundUpload(t *testing.T) {
-	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-backgrounds-upload.json"))
+	for _, pin := range []struct{ version, commit, file string }{
+		{"1.19.0", "06bde939fb1e9c4c8d8641d810f0a916b5bce127", "sillytavern-1.19.0-backgrounds-upload.json"},
+		{"1.19.1", "82b64a45c34facbc98ff4b9f33c067d3ccab6a17", "1.19.1/backgrounds-upload.json"},
+	} {
+		t.Run(pin.version, func(t *testing.T) { replayPinnedBackgroundUpload(t, pin.version, pin.commit, pin.file) })
+	}
+}
+
+func replayPinnedBackgroundUpload(t *testing.T, version, commit, file string) {
+	t.Helper()
+	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +80,7 @@ func TestPinnedNodeBackgroundUpload(t *testing.T) {
 	if err := json.Unmarshal(fixtureBytes, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.Baseline.Version != version || fixture.Baseline.Commit != commit {
 		t.Fatalf("backgrounds/upload oracle baseline = %+v", fixture.Baseline)
 	}
 	if fixture.Inputs.CookieSecret == "" || fixture.Inputs.ImageBytes == "" || fixture.Inputs.InitialBackgroundBytes == "" || fixture.Inputs.InitialIndex == "" {
@@ -237,6 +247,12 @@ func TestPinnedNodeBackgroundUpload(t *testing.T) {
 	if backgroundUploadPathExists(filepath.Join(backgroundsRoot, "adventureland.png")) != fixture.State.AfterNodeUploads.SanitizedExists ||
 		backgroundUploadPathExists(filepath.Join(backgroundsRoot, "森の背景.png")) != fixture.State.AfterNodeUploads.UnicodeExists {
 		t.Fatal("sanitized or Unicode upload path state differs from pinned Node")
+	}
+
+	for _, name := range []string{"adventureland.png", "森の背景.png"} {
+		if got := readUploadBase64(t, filepath.Join(backgroundsRoot, name)); got != fixture.Inputs.ImageBytes {
+			t.Errorf("upload %q changed input bytes: got %q", name, got)
+		}
 	}
 
 	if err := os.Mkdir(filepath.Join(thumbnailRoot, "thumbnail-fail.png"), 0o755); err != nil {

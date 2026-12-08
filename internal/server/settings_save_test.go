@@ -47,7 +47,17 @@ type settingsSaveBackupFile struct {
 }
 
 func TestPinnedNodeSettingsSave(t *testing.T) {
-	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-settings-save.json"))
+	for _, pin := range []struct{ version, commit, file string }{
+		{"1.19.0", "06bde939fb1e9c4c8d8641d810f0a916b5bce127", "sillytavern-1.19.0-settings-save.json"},
+		{"1.19.1", "82b64a45c34facbc98ff4b9f33c067d3ccab6a17", "1.19.1/settings-save.json"},
+	} {
+		t.Run(pin.version, func(t *testing.T) { replaySettingsSave(t, pin.version, pin.commit, pin.file) })
+	}
+}
+
+func replaySettingsSave(t *testing.T, version, commit, file string) {
+	t.Helper()
+	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +65,7 @@ func TestPinnedNodeSettingsSave(t *testing.T) {
 	if err := json.Unmarshal(fixtureBytes, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.Baseline.Version != version || fixture.Baseline.Commit != commit {
 		t.Fatalf("settings-save oracle baseline = %+v", fixture.Baseline)
 	}
 	if fixture.Inputs.CookieSecret == "" || fixture.Inputs.FirstRequestBody == "" || fixture.Inputs.SecondRequestBody == "" {
@@ -109,10 +119,11 @@ func TestPinnedNodeSettingsSave(t *testing.T) {
 		t.Fatal(err)
 	}
 	retention := float64(2)
-	handler := NewHTTPHandlerWithOptions(HTTPHandlerOptions{
+	options := HTTPHandlerOptions{
 		InstallRoot: installRoot, DataRoot: dataRoot, CookieSecret: fixture.Inputs.CookieSecret,
 		AccountsEnabled: true, SettingsBackupRetention: &retention,
-	})
+	}
+	handler := NewHTTPHandlerWithOptions(options)
 	serve := func(method, route, cookie, token string, body []byte) *httptest.ResponseRecorder {
 		t.Helper()
 		request := httptest.NewRequest(method, route, bytes.NewReader(body))
@@ -188,6 +199,14 @@ func TestPinnedNodeSettingsSave(t *testing.T) {
 	}
 	if !reflect.DeepEqual(backupsAfterSecond, fixture.State.BackupsAfterSecond) {
 		t.Fatalf("snapshots after second save = %+v; pinned Node has %+v", backupsAfterSecond, fixture.State.BackupsAfterSecond)
+	}
+
+	// A fresh handler must reopen the same data, not serve a cached/stale first save.
+	handler = NewHTTPHandlerWithOptions(options)
+	reopened := serve(http.MethodPost, "/api/settings/get", sessionCookie, csrf.Token, []byte("{}"))
+	var aggregate struct{ Settings string }
+	if err := json.Unmarshal(reopened.Body.Bytes(), &aggregate); reopened.Code != http.StatusOK || err != nil || aggregate.Settings != fixture.State.SettingsAfterSecond {
+		t.Fatalf("fresh handler settings/get: status=%d parse=%v settings=%q want=%q", reopened.Code, err, aggregate.Settings, fixture.State.SettingsAfterSecond)
 	}
 
 	for label, got := range responses {

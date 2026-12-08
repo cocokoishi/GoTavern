@@ -39,6 +39,9 @@ export function plan(version, names) {
         if (Object.hasOwn(portable, name)) return {
             name, recorder: portable[name], file: version + '/' + name + '.json', outputFile: true, args: [],
         };
+        if (name === 'sprites-delete-ordinary') return {
+            name, recorder: 'tools/record-sprites-delete-ordinary.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
+        };
         if (name === 'byaf-icons') return {
             name, recorder: 'tools/probe-characters-import.mjs', file: version + '/byaf-icons.json', args: ['--byaf-icons-' + version],
         };
@@ -53,10 +56,10 @@ export function plan(version, names) {
             file: version === '1.19.1' ? '1.19.1/' + name + '.json' : 'sillytavern-1.19.0-' + name + '.json',
             args: [version], useGoSource: true,
         };
-        if (['character-disk-cache', 'settings-get', 'backgrounds-all'].includes(name)) return {
+        if (['character-disk-cache', 'settings-get', 'settings-save', 'backgrounds-all', 'backgrounds-upload'].includes(name)) return {
             name, recorder: 'tools/probe-' + name + '.mjs',
             file: version === '1.19.1' ? '1.19.1/' + name + '.json' : 'sillytavern-1.19.0-' + name + '.json',
-            args: [version], ...(name === 'backgrounds-all' ? { useGoSource: true } : {}),
+            args: [version], ...((name.startsWith('backgrounds-') || name === 'settings-save') ? { useGoSource: true } : {}),
         };
         if (name === 'config-init') return { name, recorder: 'tools/probe-config-init.mjs', file: version === '1.19.0' ? 'sillytavern-1.19.0-config-init.json' : '1.19.1/config-init.json', args: [version] };
         if (name === 'account-session-ordinary' && version === '1.19.1') return { name, recorder: 'tools/account-session-191/record.mjs', file: '1.19.1/account-session-ordinary.json', args: [] };

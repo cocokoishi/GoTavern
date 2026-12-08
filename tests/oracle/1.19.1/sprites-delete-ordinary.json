@@ -1,0 +1,107 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "seeds": [
+    [
+      "Aster/Joy.png",
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII="
+    ],
+    [
+      "Aster/Joy.gif",
+      "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+    ],
+    [
+      "Aster/Joy-1.png",
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII="
+    ],
+    [
+      "Aster/Winter/Joy.gif",
+      "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+    ],
+    [
+      "Aster/Winter/Snow.png",
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII="
+    ],
+    [
+      "Birch/Joy.png",
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII="
+    ]
+  ],
+  "before": {
+    "Aster": "directory",
+    "Aster/Joy-1.png": "6b1048f8a6d40bac0b2954c18fefa40c4ea7a96120fc2e54b7317c0e43c2bbec",
+    "Aster/Joy.gif": "ef1955ae757c8b966c83248350331bd3a30f658ced11f387f8ebf05ab3368629",
+    "Aster/Joy.png": "6b1048f8a6d40bac0b2954c18fefa40c4ea7a96120fc2e54b7317c0e43c2bbec",
+    "Aster/Winter": "directory",
+    "Aster/Winter/Joy.gif": "ef1955ae757c8b966c83248350331bd3a30f658ced11f387f8ebf05ab3368629",
+    "Aster/Winter/Snow.png": "6b1048f8a6d40bac0b2954c18fefa40c4ea7a96120fc2e54b7317c0e43c2bbec",
+    "Birch": "directory",
+    "Birch/Joy.png": "6b1048f8a6d40bac0b2954c18fefa40c4ea7a96120fc2e54b7317c0e43c2bbec"
+  },
+  "steps": [
+    {
+      "body": {
+        "name": "Aster",
+        "label": "Joy"
+      },
+      "status": 200,
+      "tree": {
+        "Aster": "directory",
+        "Aster/Joy-1.png": "6b1048f8a6d40bac0b2954c18fefa40c4ea7a96120fc2e54b7317c0e43c2bbec",
+        "Aster/Winter": "directory",
+        "Aster/Winter/Joy.gif": "ef1955ae757c8b966c83248350331bd3a30f658ced11f387f8ebf05ab3368629",
+        "Aster/Winter/Snow.png": "6b1048f8a6d40bac0b2954c18fefa40c4ea7a96120fc2e54b7317c0e43c2bbec",
+        "Birch": "directory",
+        "Birch/Joy.png": "6b1048f8a6d40bac0b2954c18fefa40c4ea7a96120fc2e54b7317c0e43c2bbec"
+      }
+    },
+    {
+      "body": {
+        "name": "Aster",
+        "label": "Joy"
+      },
+      "status": 200,
+      "tree": {
+        "Aster": "directory",
+        "Aster/Joy-1.png": "6b1048f8a6d40bac0b2954c18fefa40c4ea7a96120fc2e54b7317c0e43c2bbec",
+        "Aster/Winter": "directory",
+        "Aster/Winter/Joy.gif": "ef1955ae757c8b966c83248350331bd3a30f658ced11f387f8ebf05ab3368629",
+        "Aster/Winter/Snow.png": "6b1048f8a6d40bac0b2954c18fefa40c4ea7a96120fc2e54b7317c0e43c2bbec",
+        "Birch": "directory",
+        "Birch/Joy.png": "6b1048f8a6d40bac0b2954c18fefa40c4ea7a96120fc2e54b7317c0e43c2bbec"
+      }
+    },
+    {
+      "body": {
+        "name": "Aster/Winter",
+        "label": "Snow",
+        "spriteName": "Joy"
+      },
+      "status": 200,
+      "tree": {
+        "Aster": "directory",
+        "Aster/Joy-1.png": "6b1048f8a6d40bac0b2954c18fefa40c4ea7a96120fc2e54b7317c0e43c2bbec",
+        "Aster/Winter": "directory",
+        "Aster/Winter/Snow.png": "6b1048f8a6d40bac0b2954c18fefa40c4ea7a96120fc2e54b7317c0e43c2bbec",
+        "Birch": "directory",
+        "Birch/Joy.png": "6b1048f8a6d40bac0b2954c18fefa40c4ea7a96120fc2e54b7317c0e43c2bbec"
+      }
+    },
+    {
+      "body": {
+        "name": "Aster/Winter",
+        "label": "Snow"
+      },
+      "status": 200,
+      "tree": {
+        "Aster": "directory",
+        "Aster/Joy-1.png": "6b1048f8a6d40bac0b2954c18fefa40c4ea7a96120fc2e54b7317c0e43c2bbec",
+        "Aster/Winter": "directory",
+        "Birch": "directory",
+        "Birch/Joy.png": "6b1048f8a6d40bac0b2954c18fefa40c4ea7a96120fc2e54b7317c0e43c2bbec"
+      }
+    }
+  ]
+}
