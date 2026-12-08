@@ -20,9 +20,11 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
+import { readUpstreamPin } from '../lib/upstream-pin.mjs';
 
-export const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-export const PINNED_VERSION = '1.19.0';
+// Capture and qualification must agree with the release binary's source pin.
+const repositoryRoot = path.resolve(import.meta.dirname, '../..');
+export const { commit: PINNED_COMMIT, version: PINNED_VERSION } = readUpstreamPin(repositoryRoot);
 
 // The user the pinned server CREATES through its own admin API. It is not `default-user`: a second account is a
 // real `/api/users/create` mutation, it makes the tree a multi-user tree, and it proves the data root is not
