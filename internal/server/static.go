@@ -67,6 +67,7 @@ import (
 	"html"
 	"io"
 	"io/fs"
+	"math"
 	"net/http"
 	"os"
 	"path"
@@ -83,6 +84,24 @@ import (
 // the file size and its modification time in milliseconds, both in hex.
 func pinnedStaticETag(size int64, modTime time.Time) string {
 	return "W/\"" + strconv.FormatInt(size, 16) + "-" + strconv.FormatInt(modTime.UnixMilli(), 16) + "\""
+}
+
+// Node fs.Stats builds Date(Math.round(sec * 1000 + nsec / 1e6)).
+// Its weak ETag and HTTP date both come from that Date, including rounding
+// over a second boundary. Do not truncate the Go file's timestamp.
+func setPinnedStatValidators(h http.Header, size int64, t time.Time) {
+	ms := float64(t.Unix())*1000 + float64(t.Nanosecond())/1e6
+	floor := math.Floor(ms)
+	if ms-floor >= 0.5 {
+		floor++
+	} // Math.round ties toward +infinity.
+	stamp := time.UnixMilli(int64(floor))
+	if h.Get("Last-Modified") == "" {
+		h.Set("Last-Modified", stamp.UTC().Format(http.TimeFormat))
+	}
+	if h.Get("ETag") == "" {
+		h.Set("ETag", pinnedStaticETag(size, stamp))
+	}
 }
 
 // pinnedSendHtmlDocument reproduces send()'s createHtmlDocument.
@@ -359,12 +378,7 @@ func sendPinnedFrontendStaticBytes(w http.ResponseWriter, r *http.Request, name 
 		header.Set("ETag", file.etag)
 	}
 	if file.hasModTime {
-		if header.Get("Last-Modified") == "" {
-			header.Set("Last-Modified", file.modTime.UTC().Format(http.TimeFormat))
-		}
-		if header.Get("ETag") == "" {
-			header.Set("ETag", pinnedStaticETag(size, file.modTime))
-		}
+		setPinnedStatValidators(header, size, file.modTime)
 	}
 	if header.Get("Content-Type") == "" {
 		header.Set("Content-Type", pinnedMimeV1ContentType(name))

@@ -1,0 +1,59 @@
+{
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "seeds": {
+    "chat_birch_20200101-000000.jsonl": {
+      "body": "{\"user_name\":\"User\",\"character_name\":\"Birch\",\"chat_metadata\":{}}\n{\"name\":\"Birch\",\"mes\":\"Archived 0\"}",
+      "mtime": 1600000000
+    },
+    "chat_alice_20200101-000000.jsonl": {
+      "body": "{\"user_name\":\"User\",\"character_name\":\"Alice\",\"chat_metadata\":{}}\n{\"name\":\"Alice\",\"mes\":\"Archived 0\"}",
+      "mtime": 1600000001
+    },
+    "chat_alice_20200101-000001.jsonl": {
+      "body": "{\"user_name\":\"User\",\"character_name\":\"Alice\",\"chat_metadata\":{}}\n{\"name\":\"Alice\",\"mes\":\"Archived 1\"}",
+      "mtime": 1600000002
+    },
+    "chat_birch_20200101-000001.jsonl": {
+      "body": "{\"user_name\":\"User\",\"character_name\":\"Birch\",\"chat_metadata\":{}}\n{\"name\":\"Birch\",\"mes\":\"Archived 1\"}",
+      "mtime": 1600000003
+    },
+    "manual-note.txt": {
+      "body": "Synthetic note.\n",
+      "mtime": 1600000000
+    }
+  },
+  "before": {
+    "chat_alice_20200101-000000.jsonl": "57dcc87f11a0a0ec9f7525065df1eacdc7328e1a302312461036b0ec6ed49dfe",
+    "chat_alice_20200101-000001.jsonl": "03ca6a904bc412a5a76d0739057d720bdc0fa2773f67cfcef2a752ceb2ed4d95",
+    "chat_birch_20200101-000000.jsonl": "a143d3ef9c373c40c3e1859721d323218ef717d494099252ef9aea388d087091",
+    "chat_birch_20200101-000001.jsonl": "34d1d9f753cde9356fa06e3418c56c518013793842ffd49baf860063ecb2ac91",
+    "manual-note.txt": "4157540c50a21d8eccdd85cc071e37f2b23dd35525473b1b671044125dd44f42"
+  },
+  "steps": [
+    {
+      "card": "Alice",
+      "message": "Hello from Alice",
+      "backups": {
+        "chat_alice_20200101-000001.jsonl": "03ca6a904bc412a5a76d0739057d720bdc0fa2773f67cfcef2a752ceb2ed4d95",
+        "chat_alice_NEW.jsonl": "8f58fe36d942d17db2f5051c81ca7c1954f9663e01aca7d643cc8b1a3d5fea58",
+        "chat_birch_20200101-000001.jsonl": "34d1d9f753cde9356fa06e3418c56c518013793842ffd49baf860063ecb2ac91",
+        "manual-note.txt": "4157540c50a21d8eccdd85cc071e37f2b23dd35525473b1b671044125dd44f42"
+      },
+      "saved": "8f58fe36d942d17db2f5051c81ca7c1954f9663e01aca7d643cc8b1a3d5fea58"
+    },
+    {
+      "card": "Birch",
+      "message": "Hello from Birch",
+      "backups": {
+        "chat_alice_NEW.jsonl": "8f58fe36d942d17db2f5051c81ca7c1954f9663e01aca7d643cc8b1a3d5fea58",
+        "chat_birch_20200101-000001.jsonl": "34d1d9f753cde9356fa06e3418c56c518013793842ffd49baf860063ecb2ac91",
+        "chat_birch_NEW.jsonl": "0a4d49c7893ad42ba94ec23b056e3a5a37b9c3f1b77c7da3124e2bd1b792311b",
+        "manual-note.txt": "4157540c50a21d8eccdd85cc071e37f2b23dd35525473b1b671044125dd44f42"
+      },
+      "saved": "0a4d49c7893ad42ba94ec23b056e3a5a37b9c3f1b77c7da3124e2bd1b792311b"
+    }
+  ]
+}

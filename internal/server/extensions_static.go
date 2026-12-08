@@ -203,12 +203,7 @@ func sendPinnedExtensionBytes(w http.ResponseWriter, r *http.Request, target str
 	if header.Get("Cache-Control") == "" {
 		header.Set("Cache-Control", "public, max-age=0")
 	}
-	if header.Get("Last-Modified") == "" {
-		header.Set("Last-Modified", info.ModTime().UTC().Format(http.TimeFormat))
-	}
-	if header.Get("ETag") == "" {
-		header.Set("ETag", fmt.Sprintf("W/\"%x-%x\"", size, info.ModTime().UnixMilli()))
-	}
+	setPinnedStatValidators(header, size, info.ModTime())
 	// type()
 	if header.Get("Content-Type") == "" {
 		header.Set("Content-Type", pinnedMimeV1ContentType(target))

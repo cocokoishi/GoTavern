@@ -1,0 +1,201 @@
+{
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "steps": [
+    {
+      "microseconds": 123250,
+      "css": "body{color:red}\n",
+      "cases": [
+        {
+          "name": "fresh",
+          "request": {},
+          "status": 200,
+          "body": "body{color:red}\n",
+          "headers": {
+            "etag": "W/\"10-18bcfe5687b\"",
+            "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT",
+            "cache-control": "public, max-age=0",
+            "content-type": "text/css; charset=UTF-8",
+            "content-length": "16"
+          }
+        },
+        {
+          "name": "own tag",
+          "request": {
+            "If-None-Match": "W/\"10-18bcfe5687b\""
+          },
+          "status": 304,
+          "body": "",
+          "headers": {
+            "etag": "W/\"10-18bcfe5687b\"",
+            "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT",
+            "cache-control": "public, max-age=0"
+          }
+        },
+        {
+          "name": "own date",
+          "request": {
+            "If-Modified-Since": "Tue, 14 Nov 2023 22:13:20 GMT"
+          },
+          "status": 304,
+          "body": "",
+          "headers": {
+            "etag": "W/\"10-18bcfe5687b\"",
+            "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT",
+            "cache-control": "public, max-age=0"
+          }
+        }
+      ]
+    },
+    {
+      "microseconds": 123750,
+      "css": "body{color:tan}\n",
+      "cases": [
+        {
+          "name": "fresh",
+          "request": {},
+          "status": 200,
+          "body": "body{color:tan}\n",
+          "headers": {
+            "etag": "W/\"10-18bcfe5687c\"",
+            "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT",
+            "cache-control": "public, max-age=0",
+            "content-type": "text/css; charset=UTF-8",
+            "content-length": "16"
+          }
+        },
+        {
+          "name": "own tag",
+          "request": {
+            "If-None-Match": "W/\"10-18bcfe5687c\""
+          },
+          "status": 304,
+          "body": "",
+          "headers": {
+            "etag": "W/\"10-18bcfe5687c\"",
+            "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT",
+            "cache-control": "public, max-age=0"
+          }
+        },
+        {
+          "name": "own date",
+          "request": {
+            "If-Modified-Since": "Tue, 14 Nov 2023 22:13:20 GMT"
+          },
+          "status": 304,
+          "body": "",
+          "headers": {
+            "etag": "W/\"10-18bcfe5687c\"",
+            "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT",
+            "cache-control": "public, max-age=0"
+          }
+        },
+        {
+          "name": "previous tag",
+          "request": {
+            "If-None-Match": "W/\"10-18bcfe5687b\""
+          },
+          "status": 200,
+          "body": "body{color:tan}\n",
+          "headers": {
+            "etag": "W/\"10-18bcfe5687c\"",
+            "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT",
+            "cache-control": "public, max-age=0",
+            "content-type": "text/css; charset=UTF-8",
+            "content-length": "16"
+          }
+        },
+        {
+          "name": "previous date",
+          "request": {
+            "If-Modified-Since": "Tue, 14 Nov 2023 22:13:20 GMT"
+          },
+          "status": 304,
+          "body": "",
+          "headers": {
+            "etag": "W/\"10-18bcfe5687c\"",
+            "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT",
+            "cache-control": "public, max-age=0"
+          }
+        }
+      ]
+    },
+    {
+      "microseconds": 999750,
+      "css": "body{color:navy}\n",
+      "cases": [
+        {
+          "name": "fresh",
+          "request": {},
+          "status": 200,
+          "body": "body{color:navy}\n",
+          "headers": {
+            "etag": "W/\"11-18bcfe56be8\"",
+            "last-modified": "Tue, 14 Nov 2023 22:13:21 GMT",
+            "cache-control": "public, max-age=0",
+            "content-type": "text/css; charset=UTF-8",
+            "content-length": "17"
+          }
+        },
+        {
+          "name": "own tag",
+          "request": {
+            "If-None-Match": "W/\"11-18bcfe56be8\""
+          },
+          "status": 304,
+          "body": "",
+          "headers": {
+            "etag": "W/\"11-18bcfe56be8\"",
+            "last-modified": "Tue, 14 Nov 2023 22:13:21 GMT",
+            "cache-control": "public, max-age=0"
+          }
+        },
+        {
+          "name": "own date",
+          "request": {
+            "If-Modified-Since": "Tue, 14 Nov 2023 22:13:21 GMT"
+          },
+          "status": 304,
+          "body": "",
+          "headers": {
+            "etag": "W/\"11-18bcfe56be8\"",
+            "last-modified": "Tue, 14 Nov 2023 22:13:21 GMT",
+            "cache-control": "public, max-age=0"
+          }
+        },
+        {
+          "name": "previous tag",
+          "request": {
+            "If-None-Match": "W/\"10-18bcfe5687c\""
+          },
+          "status": 200,
+          "body": "body{color:navy}\n",
+          "headers": {
+            "etag": "W/\"11-18bcfe56be8\"",
+            "last-modified": "Tue, 14 Nov 2023 22:13:21 GMT",
+            "cache-control": "public, max-age=0",
+            "content-type": "text/css; charset=UTF-8",
+            "content-length": "17"
+          }
+        },
+        {
+          "name": "previous date",
+          "request": {
+            "If-Modified-Since": "Tue, 14 Nov 2023 22:13:20 GMT"
+          },
+          "status": 200,
+          "body": "body{color:navy}\n",
+          "headers": {
+            "etag": "W/\"11-18bcfe56be8\"",
+            "last-modified": "Tue, 14 Nov 2023 22:13:21 GMT",
+            "cache-control": "public, max-age=0",
+            "content-type": "text/css; charset=UTF-8",
+            "content-length": "17"
+          }
+        }
+      ]
+    }
+  ]
+}

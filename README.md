@@ -24,7 +24,7 @@ Copy-Item $env:TEMP\gotavern-beta1\src\tokenizers\* <your-sillytavern-folder>\sr
 cd <your-sillytavern-folder>; .\gotavern.exe
 ```
 
-GoTavern replaces the **server process**, not `server.js`. It serves its embedded, pinned frontend, not local frontend patches. Run `./gotavern assets verify` (Windows: `.\gotavern.exe assets verify`); it must report the installed tokenizer directory. No Node.js or Go is needed for the Go server. It cannot run arbitrary Node server plugins, including plugin-dependent features of some [browser extensions](docs/extension-route-coverage.md).
+GoTavern replaces the **server process**, not `server.js`. It serves ordinary files from the installation's `public/` before falling back to the embedded frontend; `GET /lib.js` uses the embedded bundle. Local frontend patches are not guaranteed to work. Run `./gotavern assets verify` (Windows: `.\gotavern.exe assets verify`); it must report the installed tokenizer directory. No Node.js or Go is needed for the Go server. It cannot run arbitrary Node server plugins, including plugin-dependent features of some [browser extensions](docs/extension-route-coverage.md).
 
 **Service managers:** in standalone mode relative config paths start at the working directory; relative runtime data paths start at the executable’s directory. Launch in the stock folder as above, or pass both absolute paths:
 
