@@ -1,0 +1,145 @@
+{
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "assetPath": "/scripts/chats.js",
+  "modifiedSeconds": 1700000000,
+  "cases": [
+    {
+      "name": "full",
+      "method": "GET",
+      "headers": {},
+      "response": {
+        "status": 200,
+        "bytes": 87164,
+        "sha256": "2b870d44c55f99c622b5afcd7b1fd563219b9444bc70e8653611327d6e7f7be6",
+        "headers": {
+          "accept-ranges": "bytes",
+          "cache-control": "public, max-age=0",
+          "content-type": "application/javascript; charset=UTF-8",
+          "content-length": "87164",
+          "etag": "W/\"1547c-18bcfe56800\"",
+          "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT"
+        }
+      }
+    },
+    {
+      "name": "head",
+      "method": "HEAD",
+      "headers": {},
+      "response": {
+        "status": 200,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "headers": {
+          "accept-ranges": "bytes",
+          "cache-control": "public, max-age=0",
+          "content-type": "application/javascript; charset=UTF-8",
+          "content-length": "87164",
+          "etag": "W/\"1547c-18bcfe56800\"",
+          "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT"
+        }
+      }
+    },
+    {
+      "name": "tag-hit",
+      "method": "GET",
+      "headers": {
+        "If-None-Match": "W/\"1547c-18bcfe56800\""
+      },
+      "response": {
+        "status": 304,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "headers": {
+          "accept-ranges": "bytes",
+          "cache-control": "public, max-age=0",
+          "etag": "W/\"1547c-18bcfe56800\"",
+          "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT"
+        }
+      }
+    },
+    {
+      "name": "tag-miss",
+      "method": "GET",
+      "headers": {
+        "If-None-Match": "\"another-version\""
+      },
+      "response": {
+        "status": 200,
+        "bytes": 87164,
+        "sha256": "2b870d44c55f99c622b5afcd7b1fd563219b9444bc70e8653611327d6e7f7be6",
+        "headers": {
+          "accept-ranges": "bytes",
+          "cache-control": "public, max-age=0",
+          "content-type": "application/javascript; charset=UTF-8",
+          "content-length": "87164",
+          "etag": "W/\"1547c-18bcfe56800\"",
+          "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT"
+        }
+      }
+    },
+    {
+      "name": "head-date-hit",
+      "method": "HEAD",
+      "headers": {
+        "If-Modified-Since": "Tue, 14 Nov 2023 22:13:20 GMT"
+      },
+      "response": {
+        "status": 304,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "headers": {
+          "accept-ranges": "bytes",
+          "cache-control": "public, max-age=0",
+          "etag": "W/\"1547c-18bcfe56800\"",
+          "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT"
+        }
+      }
+    },
+    {
+      "name": "range-current-date",
+      "method": "GET",
+      "headers": {
+        "Range": "bytes=0-7",
+        "If-Range": "Tue, 14 Nov 2023 22:13:20 GMT"
+      },
+      "response": {
+        "status": 206,
+        "bytes": 8,
+        "sha256": "5d63508832cb83f5f91e673e765ab5f1b8e4795df980cb7cf6c863863da44b76",
+        "headers": {
+          "accept-ranges": "bytes",
+          "cache-control": "public, max-age=0",
+          "content-type": "application/javascript; charset=UTF-8",
+          "content-length": "8",
+          "content-range": "bytes 0-7/87164",
+          "etag": "W/\"1547c-18bcfe56800\"",
+          "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT"
+        }
+      }
+    },
+    {
+      "name": "range-older-date",
+      "method": "GET",
+      "headers": {
+        "Range": "bytes=0-7",
+        "If-Range": "Thu, 01 Jan 1970 00:00:00 GMT"
+      },
+      "response": {
+        "status": 200,
+        "bytes": 87164,
+        "sha256": "2b870d44c55f99c622b5afcd7b1fd563219b9444bc70e8653611327d6e7f7be6",
+        "headers": {
+          "accept-ranges": "bytes",
+          "cache-control": "public, max-age=0",
+          "content-type": "application/javascript; charset=UTF-8",
+          "content-length": "87164",
+          "etag": "W/\"1547c-18bcfe56800\"",
+          "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT"
+        }
+      }
+    }
+  ]
+}

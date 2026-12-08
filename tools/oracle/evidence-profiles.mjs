@@ -16,6 +16,10 @@ const captures = [
     ['account-session-ordinary.json', '28469b95bacc43425d6635c0250cb1747b5dbd3e83ab7ed51720283175db4acd', 'tools/account-session-191/record.mjs'],
     ['account-session.json', 'd21794511ecff0244a5a20247186cf1918e2ae2aad00e5cf39e46ce9f38881c9', 'tools/probe-account-session.mjs'],
     ['ui-read-aliases.json', 'b1c8ee801678e986f0077640b383831509ad9d8417a3e1332aeb027876f5f22e', 'tools/record-ui-read-aliases.mjs'],
+    ['chats-static-validators.json', '4111b2568a5f1b47d25f3f73720b754ab252b7aae49c902321c72b600de0b305', 'tools/record-chats-static-validators.mjs'],
+    ['context-restore.json', '4d6577a9385337f22aaa38032dbae1de5c790895d427ddd9a23d46a1976f2a14', 'tools/scoped/record-context-restore.mjs'],
+    ['extensions-discovery.json', 'f12fb40202e61a3a2db9fafb9af526b6700eec77509a881c0256f2c011d955e6', 'tools/probe-extensions-discovery.mjs'],
+    ['sentencepiece-ordinary.json', '6d1d443aacf026e0a95831db80c1a84f53c2dd073338e70df7e151572621c6ca', 'tools/record-sentencepiece-ordinary.mjs'],
     ['backgrounds-ordinary.json', 'e10d7a2ededbca8337060300bfd2ecf71c1e81e4c342cf6c235f010289c0b381', 'tools/record-backgrounds-ordinary.mjs'],
     ['quick-replies-ordinary.json', '903919ebe918d036655588f271b4a4d6d59ca7e5dd4c97e8300b712c18ae74a0', 'tools/scoped/record-quick-replies-ordinary.mjs'],
     ['chat-backup-retrieval.json', '520fcf0c1c53b17871fe40533f215d4bfdfe5aa922d511dd68c08e44dcdf77a2', 'tools/record-chat-backup-retrieval.mjs'],
@@ -65,6 +69,9 @@ const captures = [
 const scopedProfiles = [
     { version: historicalVersion, upstream: '06bde939fb1e9c4c8d8641d810f0a916b5bce127', captures: [
         ['ui-read-aliases.json', 'c75adc5c93640fe4f4bae0ed8fa5fd3908ea662c7de2d1038ee71ef06d2514d0', 'tools/record-ui-read-aliases.mjs'],
+        ['chats-static-validators.json', '896440ffb4c5cc36368f2732a3b73ce7b8c9a156216108e1bb890f346f7eb99b', 'tools/record-chats-static-validators.mjs'],
+        ['context-restore.json', 'a38d30a75c153a0039eff0c69bf25b291a3c04b28f344ae773a215e27e00bbfd', 'tools/scoped/record-context-restore.mjs'],
+        ['sentencepiece-ordinary.json', 'ec2aa6e8a55123622e38e2e1272835204422b0513414d1cc475982b97aea0958', 'tools/record-sentencepiece-ordinary.mjs'],
         ['backgrounds-ordinary.json', 'deb2974d00580b98b0a40cb389c1a41bf578f1ce21fa531ee463bb7835fe99cc', 'tools/record-backgrounds-ordinary.mjs'],
         ['quick-replies-ordinary.json', '19ca979149903dfd1a8ee43548f0d878ceccbe01433991a2020864cd934f684c', 'tools/scoped/record-quick-replies-ordinary.mjs'],
         ['chat-backup-retrieval.json', 'bf633dd7efb4cd436869cf988fbef729d3ae4d77b27145179553e7d146b95112', 'tools/record-chat-backup-retrieval.mjs'],

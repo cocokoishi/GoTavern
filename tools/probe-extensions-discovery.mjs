@@ -44,8 +44,12 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+const PINNED_VERSION = process.argv[4] ?? '1.19.0';
+const PINNED_COMMIT = new Map([
+    ['1.19.0', '06bde939fb1e9c4c8d8641d810f0a916b5bce127'],
+    ['1.19.1', '82b64a45c34facbc98ff4b9f33c067d3ccab6a17'],
+]).get(PINNED_VERSION);
+if (!PINNED_COMMIT) throw new Error('unsupported extension discovery version');
 // @gotavern-oracle: fixture=sillytavern-1.19.0-extensions-discovery.json label="built-in extension discovery on a fresh install"
 const COOKIE_SECRET = 'gotavern-pinned-extensions-discovery-cookie-secret';
 const CONFIG = 'enableUserAccounts: true\nskipContentCheck: true\nextensions:\n  enabled: true\n';
@@ -55,7 +59,7 @@ const GLOBAL_ROOT_PLACEHOLDER = '.gitkeep';
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const repositoryRoot = path.resolve(process.argv[3] ?? '');
 if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-extensions-discovery.mjs <pinned-source-clone> <gotavern-root>');
+    console.error('usage: node tools/probe-extensions-discovery.mjs <pinned-source-clone> <gotavern-root> [1.19.0|1.19.1]');
     process.exit(2);
 }
 if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim() !== PINNED_COMMIT) {
@@ -430,7 +434,7 @@ try {
         staticFiles,
         extra,
     };
-    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-extensions-discovery.json');
+    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', PINNED_VERSION === '1.19.0' ? 'sillytavern-1.19.0-extensions-discovery.json' : '1.19.1/extensions-discovery.json');
     mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(repositoryRoot, outputFile)} from pinned built-in extension discovery (${systemNames.length} system extensions, ${extra.systemFileCount} files)`);

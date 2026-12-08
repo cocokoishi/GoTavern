@@ -1,0 +1,123 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "modelSHA256": "9e556afd44213b6bd1be2b850ebbbd98f5481437a8021afaf58ee7fb1818d347",
+  "cases": [
+    {
+      "text": "春天来了。",
+      "encode": {
+        "ids": [
+          29871,
+          31031,
+          30408,
+          30805,
+          30743,
+          30267
+        ],
+        "count": 6,
+        "chunks": [
+          "▁",
+          "春",
+          "天",
+          "来",
+          "了",
+          "。"
+        ]
+      },
+      "decode": {
+        "text": "春天来了。",
+        "chunks": [
+          "",
+          "春",
+          "天",
+          "来",
+          "了",
+          "。"
+        ]
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "春天来了。"
+        }
+      ],
+      "count": {
+        "token_count": 8
+      }
+    },
+    {
+      "text": "Café au lait",
+      "encode": {
+        "ids": [
+          315,
+          28059,
+          782,
+          425,
+          277
+        ],
+        "count": 5,
+        "chunks": [
+          "▁C",
+          "afé",
+          "▁au",
+          "▁la",
+          "it"
+        ]
+      },
+      "decode": {
+        "text": "Caféaulait",
+        "chunks": [
+          "C",
+          "afé",
+          "au",
+          "la",
+          "it"
+        ]
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Café au lait"
+        }
+      ],
+      "count": {
+        "token_count": 8
+      }
+    },
+    {
+      "text": "Hello world!",
+      "encode": {
+        "ids": [
+          15043,
+          3186,
+          29991
+        ],
+        "count": 3,
+        "chunks": [
+          "▁Hello",
+          "▁world",
+          "!"
+        ]
+      },
+      "decode": {
+        "text": "Helloworld!",
+        "chunks": [
+          "Hello",
+          "world",
+          "!"
+        ]
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Hello world!"
+        }
+      ],
+      "count": {
+        "token_count": 6
+      }
+    }
+  ]
+}

@@ -88,7 +88,17 @@ type extensionsDiscoveryFixture struct {
 
 func loadExtensionsDiscoveryFixture(t *testing.T) extensionsDiscoveryFixture {
 	t.Helper()
-	body, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-extensions-discovery.json"))
+	// These digests describe the frontend compiled into this particular binary.
+	var filename string
+	switch {
+	case upstream.SillyTavernVersion == "1.19.0" && upstream.SillyTavernCommit == "06bde939fb1e9c4c8d8641d810f0a916b5bce127":
+		filename = "sillytavern-1.19.0-extensions-discovery.json"
+	case upstream.SillyTavernVersion == "1.19.1" && upstream.SillyTavernCommit == "82b64a45c34facbc98ff4b9f33c067d3ccab6a17":
+		filename = "1.19.1/extensions-discovery.json"
+	default:
+		t.Fatalf("no verified extension discovery capture for %s at %s", upstream.SillyTavernVersion, upstream.SillyTavernCommit)
+	}
+	body, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", filename))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +106,7 @@ func loadExtensionsDiscoveryFixture(t *testing.T) extensionsDiscoveryFixture {
 	if err := json.Unmarshal(body, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.Baseline.Version != upstream.SillyTavernVersion || fixture.Baseline.Commit != upstream.SillyTavernCommit {
 		t.Fatalf("extensions discovery oracle baseline = %+v", fixture.Baseline)
 	}
 	// A fixture without a system list would let every comparison below pass by
