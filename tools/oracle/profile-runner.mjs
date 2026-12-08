@@ -39,7 +39,7 @@ export function plan(version, names) {
         if (Object.hasOwn(portable, name)) return {
             name, recorder: portable[name], file: version + '/' + name + '.json', outputFile: true, args: [],
         };
-        if (['sprites-delete-ordinary', 'character-duplicate-ordinary', 'reasoning-recreate', 'background-rename-conflict', 'theme-selection', 'admin-delete-lifecycle'].includes(name)) return {
+        if (['sprites-delete-ordinary', 'character-duplicate-ordinary', 'reasoning-recreate', 'background-rename-conflict', 'theme-selection', 'admin-delete-lifecycle', 'lib-method-validators'].includes(name)) return {
             name, recorder: 'tools/' + (['reasoning-recreate', 'background-rename-conflict', 'admin-delete-lifecycle'].includes(name) ? 'scoped/' : '') + 'record-' + name + '.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
         };
         if (name === 'byaf-icons') return {

@@ -1,0 +1,85 @@
+{
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "publicSha256": "df877daae2d037af354ceaa47a2f17ceedd43f697502a1241e757a831bc33a7e",
+  "cases": [
+    {
+      "method": "GET",
+      "validator": "none",
+      "status": 200,
+      "length": "1947206",
+      "headers": {
+        "cache-control": "public, max-age=0",
+        "accept-ranges": "bytes",
+        "content-type": "application/javascript; charset=UTF-8"
+      },
+      "bodyBytes": 1947206,
+      "bodySha256": "2d5fb1eedcbefe7062421e8ca54b90a23312f64df8d480c16538714c5157e0bf"
+    },
+    {
+      "method": "HEAD",
+      "validator": "none",
+      "status": 200,
+      "length": "3085",
+      "headers": {
+        "cache-control": "public, max-age=0",
+        "accept-ranges": "bytes",
+        "content-type": "application/javascript; charset=UTF-8"
+      },
+      "bodyBytes": 0,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "HEAD",
+      "validator": "head",
+      "status": 304,
+      "length": null,
+      "headers": {
+        "cache-control": "public, max-age=0",
+        "accept-ranges": "bytes"
+      },
+      "bodyBytes": 0,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "HEAD",
+      "validator": "get",
+      "status": 200,
+      "length": "3085",
+      "headers": {
+        "cache-control": "public, max-age=0",
+        "accept-ranges": "bytes",
+        "content-type": "application/javascript; charset=UTF-8"
+      },
+      "bodyBytes": 0,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "GET",
+      "validator": "get",
+      "status": 304,
+      "length": null,
+      "headers": {
+        "cache-control": "public, max-age=0",
+        "accept-ranges": "bytes"
+      },
+      "bodyBytes": 0,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "GET",
+      "validator": "head",
+      "status": 200,
+      "length": "1947206",
+      "headers": {
+        "cache-control": "public, max-age=0",
+        "accept-ranges": "bytes",
+        "content-type": "application/javascript; charset=UTF-8"
+      },
+      "bodyBytes": 1947206,
+      "bodySha256": "2d5fb1eedcbefe7062421e8ca54b90a23312f64df8d480c16538714c5157e0bf"
+    }
+  ]
+}

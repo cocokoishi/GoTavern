@@ -55,13 +55,14 @@ package server
 //     only on disk under public/ is answered 403 to an unauthenticated request
 //     where pinned answers 200 with its bytes. Closing that needs the gate to
 //     consult <InstallRoot>/public as well, which is outside this domain's files.
-//   - /lib.js keeps its existing preference for the embedded generated bundle;
-//     the pinned middleware would serve public/lib.js from disk. Unprobed.
+//   - GET /lib.js uses the generated bundle. Its portable ETag is content-based,
+//     unlike Node’s filesystem-dependent validator. HEAD uses public/lib.js.
 //   - A malformed percent escape is rejected by net/http before the handler; a
 //     literal ".." segment is cleaned by ServeMux into a redirect where Node
 //     reaches send's own rejection.
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"html"
 	"io"
@@ -72,6 +73,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/cocokoishi/gotavern/upstream"
@@ -119,6 +121,7 @@ type frontendStaticFile struct {
 	read        func() ([]byte, error)
 	modTime     time.Time
 	hasModTime  bool
+	etag        string
 	isDirectory bool
 }
 
@@ -166,7 +169,7 @@ func pinnedFrontendStaticServes(options HTTPHandlerOptions, r *http.Request) boo
 	if pinnedContainsDotFile(parts) && strings.HasPrefix(parts[len(parts)-1], ".") {
 		return false
 	}
-	file, ok := readPinnedFrontendStaticFile(options, clean)
+	file, ok := readPinnedFrontendStaticFile(options, r.Method, clean)
 	if !ok {
 		return false
 	}
@@ -176,7 +179,7 @@ func pinnedFrontendStaticServes(options HTTPHandlerOptions, r *http.Request) boo
 	if !strings.HasSuffix(r.URL.Path, "/") {
 		return true
 	}
-	index, ok := readPinnedFrontendStaticFile(options, path.Join(clean, "index.html"))
+	index, ok := readPinnedFrontendStaticFile(options, r.Method, path.Join(clean, "index.html"))
 	return ok && !index.isDirectory
 }
 
@@ -212,7 +215,7 @@ func servePinnedFrontendStatic(w http.ResponseWriter, r *http.Request, notFoundP
 		serveNotFound(w, r, notFoundPage)
 		return
 	}
-	file, ok := readPinnedFrontendStaticFile(options, clean)
+	file, ok := readPinnedFrontendStaticFile(options, r.Method, clean)
 	if !ok {
 		serveNotFound(w, r, notFoundPage)
 		return
@@ -226,7 +229,7 @@ func servePinnedFrontendStatic(w http.ResponseWriter, r *http.Request, notFoundP
 			return
 		}
 		indexName := path.Join(clean, "index.html")
-		index, ok := readPinnedFrontendStaticFile(options, indexName)
+		index, ok := readPinnedFrontendStaticFile(options, r.Method, indexName)
 		if !ok || index.isDirectory {
 			serveNotFound(w, r, notFoundPage)
 			return
@@ -239,6 +242,21 @@ func servePinnedFrontendStatic(w http.ResponseWriter, r *http.Request, notFoundP
 	sendPinnedFrontendStaticBytes(w, r, clean, file)
 }
 
+// The embedded webpack output has no filesystem mtime. Give it a stable weak
+// content validator rather than inventing a date or rehashing it on each load.
+var generatedLibETag = sync.OnceValue(func() string {
+	reader, err := upstream.Assets.Open("generated/lib.js")
+	if err != nil {
+		return ""
+	}
+	defer reader.Close()
+	hash := sha256.New()
+	if _, err := io.Copy(hash, reader); err != nil {
+		return ""
+	}
+	return fmt.Sprintf(`W/"sha256-%x"`, hash.Sum(nil))
+})
+
 // readPinnedFrontendStaticFile resolves one asset. The pinned middleware reads
 // <serverDirectory>/public from disk; GoTavern reads <InstallRoot>/public first
 // so a real deployment keeps the pinned validators, and falls back to the
@@ -246,9 +264,9 @@ func servePinnedFrontendStatic(w http.ResponseWriter, r *http.Request, notFoundP
 // tree has.
 //
 // ONE EXCEPTION, and it is measured rather than assumed: /lib.js comes from the
-// GENERATED bundle, never from a disk public/lib.js. The pinned server mounts the
+// GENERATED bundle for GET. HEAD falls through to public/lib.js. The pinned server mounts the
 // webpack middleware ahead of express.static (server-main.js:240), so its own
-// public/lib.js -- a 3,085-byte placeholder -- is never the file a browser gets;
+// public/lib.js -- a 3,085-byte placeholder -- is not the bundle a browser GETs;
 // the real one is the ~1.9 MB generated bundle. A release stages public/** beside
 // the binary, so this function used to find that placeholder first and return it.
 //
@@ -258,11 +276,12 @@ func servePinnedFrontendStatic(w http.ResponseWriter, r *http.Request, notFoundP
 // drive reached settingsReady against the pinned server. A 200 with the wrong BYTES
 // is worse than a 404 -- nothing reports it, and every extension probe fails later
 // with no explanation. The check therefore runs BEFORE the disk lookup.
-func readPinnedFrontendStaticFile(options HTTPHandlerOptions, clean string) (frontendStaticFile, bool) {
-	if clean == "lib.js" {
+func readPinnedFrontendStaticFile(options HTTPHandlerOptions, method, clean string) (frontendStaticFile, bool) {
+	if method == http.MethodGet && clean == "lib.js" {
 		if info, err := fs.Stat(upstream.Assets, "generated/lib.js"); err == nil && !info.IsDir() {
 			return frontendStaticFile{
 				size: info.Size(),
+				etag: generatedLibETag(),
 				open: func() (io.ReadSeekCloser, error) { return openEmbeddedAsset("generated/lib.js") },
 				read: func() ([]byte, error) { return upstream.Assets.ReadFile("generated/lib.js") },
 			}, true
@@ -325,6 +344,9 @@ func sendPinnedFrontendStaticBytes(w http.ResponseWriter, r *http.Request, name 
 	}
 	if header.Get("Cache-Control") == "" {
 		header.Set("Cache-Control", "public, max-age=0")
+	}
+	if file.etag != "" && header.Get("ETag") == "" {
+		header.Set("ETag", file.etag)
 	}
 	if file.hasModTime {
 		if header.Get("Last-Modified") == "" {
