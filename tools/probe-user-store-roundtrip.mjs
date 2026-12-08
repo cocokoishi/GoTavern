@@ -6,13 +6,17 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash, scryptSync } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, realpathSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+const PINNED_VERSION = process.argv[4] ?? '1.19.0';
+const PINNED_COMMIT = new Map([
+    ['1.19.0','06bde939fb1e9c4c8d8641d810f0a916b5bce127'],
+    ['1.19.1','82b64a45c34facbc98ff4b9f33c067d3ccab6a17'],
+]).get(PINNED_VERSION);
+assert.ok(PINNED_COMMIT, 'unsupported stock version');
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-user-storage-roundtrip.json label="user-store round-trip"
@@ -21,10 +25,25 @@ const CREATE_PASSWORD = 'account-create-roundtrip-password';
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const repositoryRoot = path.resolve(process.argv[3] ?? '');
 if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-user-store-roundtrip.mjs <pinned-source-clone> <gotavern-root>');
+    console.error('usage: node tools/probe-user-store-roundtrip.mjs <pinned-source-clone> <output-root> [1.19.0|1.19.1 <Go-source-root>] (without explicit profile, output root is the Go source)');
     process.exit(2);
 }
 
+const goSource = process.argv[5] ? realpathSync(process.argv[5]) : repositoryRoot;
+if (process.argv[4]) {
+    assert.ok(process.argv[5], 'explicit version requires Go source separate from output');
+    assert.notEqual(realpathSync(repositoryRoot), goSource);
+    assert.deepEqual(readdirSync(repositoryRoot), []);
+}
+const git = (...args) => execFileSync('git', args, {cwd:sourceRoot,encoding:'utf8'}).trim();
+assert.equal(git('rev-parse','HEAD'),PINNED_COMMIT);
+assert.equal(git('status','--porcelain','--untracked-files=no','--','src','package.json','package-lock.json'),'');
+assert.equal(JSON.parse(readFileSync(path.join(sourceRoot,'package.json'))).version,PINNED_VERSION);
+const installed = path.join(sourceRoot,'node_modules','node-persist');
+assert.equal(realpathSync(installed),path.join(realpathSync(sourceRoot),'node_modules','node-persist'));
+const lock=JSON.parse(readFileSync(path.join(sourceRoot,'package-lock.json')));
+assert.equal(lock.packages['node_modules/node-persist'].version,'4.0.4');
+assert.equal(JSON.parse(readFileSync(path.join(installed,'package.json'))).version,'4.0.4');
 const requireFromPinned = createRequire(path.join(sourceRoot, 'package.json'));
 const storage = requireFromPinned('node-persist');
 const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'gotavern-user-store-roundtrip-'));
@@ -43,7 +62,7 @@ async function initStorage(dataRoot) {
 
 function runGoInitializer(dataRoot) {
     const output = execFileSync('go', ['run', './tools/user-store-fixture', dataRoot], {
-        cwd: repositoryRoot,
+        cwd: goSource,
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -52,7 +71,7 @@ function runGoInitializer(dataRoot) {
 
 function runGoRecoveryUpdater(dataRoot) {
     const output = execFileSync('go', ['run', './tools/user-store-recovery-fixture', dataRoot], {
-        cwd: repositoryRoot,
+        cwd: goSource,
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -61,7 +80,7 @@ function runGoRecoveryUpdater(dataRoot) {
 
 function runGoAvatarWriter(dataRoot) {
     const output = execFileSync('go', ['run', './tools/user-store-avatar-fixture', dataRoot], {
-        cwd: repositoryRoot,
+        cwd: goSource,
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -70,7 +89,7 @@ function runGoAvatarWriter(dataRoot) {
 
 function runGoAccountCreate(dataRoot, installRoot) {
     const output = execFileSync('go', ['run', './tools/account-create-roundtrip', dataRoot, installRoot], {
-        cwd: repositoryRoot,
+        cwd: goSource,
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -285,7 +304,8 @@ try {
     };
     const outputDirectory = path.join(repositoryRoot, 'tests', 'oracle');
     mkdirSync(outputDirectory, { recursive: true });
-    const outputFile = path.join(outputDirectory, 'sillytavern-1.19.0-user-storage-roundtrip.json');
+    const outputFile = path.join(outputDirectory, PINNED_VERSION === '1.19.0' ? 'sillytavern-1.19.0-user-storage-roundtrip.json' : '1.19.1/user-storage-roundtrip.json');
+    mkdirSync(path.dirname(outputFile), {recursive:true});
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(repositoryRoot, outputFile)} after Node→Go→Node account-store checks`);
 } finally {

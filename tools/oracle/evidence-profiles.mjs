@@ -10,6 +10,7 @@ const version = '1.19.1';
 const upstream = '82b64a45c34facbc98ff4b9f33c067d3ccab6a17';
 // filename, observed-byte digest, recorder (null = external observation; no committed recorder).
 const captures = [
+    ['user-storage-roundtrip.json', 'f7258709edf3add63a415e94add9f51fda449b431eafea7234dfce908f79bd98', 'tools/probe-user-store-roundtrip.mjs'],
     ['redirect-aliases.json', '3aa98568c369c30e3a8bffdc5a8ea9b37a931d1bf22c6f414e12b3d2a7a65d81', 'tools/probe-redirect-aliases.mjs'],
     ['commandline-paths.json', 'a5236b225c7e11e665abd9fea5d859d9d3eafc4a0f27821fffcaf4e0e2087dee', 'tools/probe-commandline-paths.mjs'],
     ['public-overrides-migration.json', '3507b34664e432df9dadf5abcdcfc86dd0251eef2fbee9c15f2a6ae5f46106be', 'tools/probe-public-overrides-migration.mjs'],

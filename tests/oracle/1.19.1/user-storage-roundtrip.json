@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "probe": "node-persist account-store Node-to-Go-to-Node round trip",
+  "implementation": "pinned node-persist@4.0.4",
+  "scenarios": {
+    "nodeWritten": {
+      "nodeCreatedUserRecordPreserved": true,
+      "nodeCreatedAvatarRecordPreserved": true,
+      "goObservedHandles": [
+        "roundtrip"
+      ],
+      "nodeReadBackUser": {
+        "handle": "roundtrip",
+        "name": "Node-created account",
+        "created": 1700000000000,
+        "password": "pinned-test-hash",
+        "admin": false,
+        "enabled": true,
+        "salt": "pinned-test-salt",
+        "unknownField": {
+          "preserve": [
+            "existing",
+            7,
+            true
+          ]
+        }
+      },
+      "nodeReadBackAvatar": "data:image/png;base64,AA==",
+      "defaultUserAdded": false
+    },
+    "goRecoveryUpdate": {
+      "nodeReadGoRecoveredUser": {
+        "admin": false,
+        "created": "<timestamp>",
+        "enabled": true,
+        "handle": "recovery-roundtrip",
+        "name": "Recovery round-trip account",
+        "password": "<64-byte-scrypt-base64>",
+        "salt": "<16-byte-base64>",
+        "unknownField": {
+          "preserve": [
+            "node-go-node",
+            23,
+            true
+          ]
+        }
+      },
+      "nodeReadHashMatchesPinnedScrypt": true,
+      "unknownFieldsPreserved": true
+    },
+    "goAvatarSet": {
+      "nodeReadGoCreatedAvatar": "data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+      "nodeObservesGoRemovedUserRecord": true,
+      "recordKeys": [
+        "key",
+        "value"
+      ],
+      "ttlPresent": false,
+      "recordPath": "_storage/d01294ae102639e5aeb77ab67c8212bb1c9f295d379d601624a5d16741c79820"
+    },
+    "goWritten": {
+      "goObservedHandles": [
+        "default-user"
+      ],
+      "nodeReadGoCreatedUser": {
+        "handle": "default-user",
+        "name": "User",
+        "created": "<timestamp>",
+        "password": "",
+        "admin": true,
+        "enabled": true,
+        "salt": ""
+      },
+      "nodePersistKeys": [
+        "key",
+        "value"
+      ],
+      "ttlPresent": false,
+      "recordPath": "_storage/3a5bb37ab86ac047d8ef481ee2e7bd3683d694ff8502a7cfe6951af849015dcc"
+    },
+    "goAccountCreate": {
+      "nodeAdminRecordPreserved": true,
+      "nodeAdminUnknownFieldReadBack": {
+        "preserve": "node-go-node"
+      },
+      "nodeReadGoCreatedAccount": {
+        "handle": "go-roundtrip",
+        "name": "Go-created account",
+        "created": "<timestamp>",
+        "password": "<64-byte-scrypt-base64>",
+        "salt": "<16-byte-base64>",
+        "admin": false,
+        "enabled": true
+      },
+      "nodeReadGoCreatedPasswordMatchesPinnedScrypt": true,
+      "nodePersistKeys": [
+        "key",
+        "value"
+      ],
+      "ttlPresent": false,
+      "recordPath": "_storage/629aaee5f56af14d0229374977b11e9bd0050c35771e520604e57aa0122d1b3a"
+    }
+  }
+}
