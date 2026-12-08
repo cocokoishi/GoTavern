@@ -149,6 +149,27 @@ const CHAT_FILES = {
         body: jsonl([HEADER, { name: 'Alice', is_user: false, send_date: '2024-06-02T00:00:00.000Z', mes: 'a different topic' }, { name: 'Alice', is_user: true, send_date: '2024-06-03T00:00:00.000Z', mes: LONG_MESSAGE }]),
         mtime: NEWEST_MTIME_MS - 1000,
     },
+    // The Unicode-only directory has no card, so it does not change the recent-chat fixtures.
+    'Unicode/greek-case.jsonl': {
+        body: jsonl([HEADER, { name: 'Unicode', is_user: true, send_date: '2024-06-11T00:00:00.000Z', mes: 'ΟΣ' }]),
+        mtime: NEWEST_MTIME_MS - 10000,
+    },
+    'Unicode/bmp-exact.jsonl': {
+        body: jsonl([HEADER, { name: 'Unicode', is_user: true, send_date: '2024-06-07T00:00:00.000Z', mes: '猫'.repeat(400) }]),
+        mtime: NEWEST_MTIME_MS - 6000,
+    },
+    'Unicode/bmp-over.jsonl': {
+        body: jsonl([HEADER, { name: 'Unicode', is_user: true, send_date: '2024-06-08T00:00:00.000Z', mes: '猫' + '界'.repeat(400) }]),
+        mtime: NEWEST_MTIME_MS - 7000,
+    },
+    'Unicode/astral-whole.jsonl': {
+        body: jsonl([HEADER, { name: 'Unicode', is_user: true, send_date: '2024-06-09T00:00:00.000Z', mes: 'old😀' + 'x'.repeat(398) }]),
+        mtime: NEWEST_MTIME_MS - 8000,
+    },
+    'Unicode/astral-split.jsonl': {
+        body: jsonl([HEADER, { name: 'Unicode', is_user: true, send_date: '2024-06-10T00:00:00.000Z', mes: 'old😀' + 'x'.repeat(399) }]),
+        mtime: NEWEST_MTIME_MS - 9000,
+    },
     'Alice/notes.txt': { body: 'ignored because the extension is not .jsonl', mtime: NEWEST_MTIME_MS - 2000 },
     'Bob/chat-three.jsonl': {
         body: jsonl([HEADER, { name: 'Bob', is_user: false, send_date: '2024-06-04T00:00:00.000Z', mes: 'bob says hello' }]),
@@ -160,12 +181,22 @@ const CHAT_FILES = {
     },
 };
 const GROUP_CHAT_FILES = {
+    '731.jsonl': {
+        body: jsonl([HEADER, { name: 'Numeric', is_user: true, send_date: '2024-06-12T00:00:00.000Z', mes: 'numeric group transcript' }]),
+        mtime: NEWEST_MTIME_MS - 11000,
+    },
+    'typed-string.jsonl': {
+        body: jsonl([HEADER, { name: 'String', is_user: true, send_date: '2024-06-13T00:00:00.000Z', mes: 'string group transcript' }]),
+        mtime: NEWEST_MTIME_MS - 12000,
+    },
     'group-chat-a.jsonl': {
         body: jsonl([HEADER, { name: 'Alice', is_user: true, send_date: '2024-06-06T00:00:00.000Z', mes: 'group chat message' }]),
         mtime: NEWEST_MTIME_MS - 5000,
     },
 };
 const GROUP_FILES = {
+    'a-string-typed.json': JSON.stringify({ id: '412', chats: ['typed-string'], members: [] }),
+    'b-numeric-typed.json': JSON.stringify({ id: 412, chats: [731], members: [] }),
     'search-group.json': JSON.stringify({ id: 'seed-group-search', name: 'Search Group', chats: ['group-chat-a'], members: [] }, null, 4),
     'no-chats-group.json': JSON.stringify({ id: 'seed-group-no-chats', name: 'No Chats', members: [] }, null, 4),
 };
@@ -268,8 +299,22 @@ try {
     await runScenario('searchMixedCase', '/api/chats/search', json({ avatar_url: 'Alice.png', query: '  HELLO   World  ' }));
     await runScenario('searchNoMatch', '/api/chats/search', json({ avatar_url: 'Alice.png', query: 'zzzznope' }));
     await runScenario('searchFileNameOnly', '/api/chats/search', json({ avatar_url: 'Alice.png', query: 'chat-two' }));
+    for (const name of ['bmp-exact', 'bmp-over', 'astral-whole', 'astral-split']) {
+        await runScenario(`searchUnicodePreview-${name}`, '/api/chats/search', json({ avatar_url: 'Unicode.png', query: name }));
+    }
+    await runScenario('searchGreekFinalSigma', '/api/chats/search', json({ avatar_url: 'Unicode.png', query: 'ος' }));
+    await runScenario('searchBOMSeparatesTerms', '/api/chats/search', json({ avatar_url: 'Alice.png', query: 'hello\ufeffworld' }));
+    await runScenario('searchNELDoesNotSeparateTerms', '/api/chats/search', json({ avatar_url: 'Alice.png', query: 'hello\u0085world' }));
     await runScenario('searchMissingDirectory', '/api/chats/search', json({ avatar_url: 'Nope.png', query: 'x' }));
     await runScenario('searchGroup', '/api/chats/search', json({ group_id: 'seed-group-search', query: 'group' }));
+    await runScenario('searchLegacyNumericGroup', '/api/chats/search', json({ group_id: 412 }));
+    await runScenario('searchStringGroupRetainsItsType', '/api/chats/search', json({ group_id: '412' }));
+    await runScenario('searchTruthyNumericQuery', '/api/chats/search', json({ avatar_url: 'Alice.png', query: 42 }));
+    await runScenario('searchTruthyArrayQuery', '/api/chats/search', json({ avatar_url: 'Alice.png', query: [] }));
+    await runScenario('searchZeroQueryIsAbsent', '/api/chats/search', json({ avatar_url: 'Alice.png', query: 0 }));
+    await runScenario('searchRejectsQueryAfterLookingUpAvatar', '/api/chats/search', json({ avatar_url: 'Nope.png', query: 42 }));
+    await runScenario('searchMissingAvatar', '/api/chats/search', json({ query: 'root' }));
+    await runScenario('searchNumericAvatar', '/api/chats/search', json({ avatar_url: 7 }));
     await runScenario('searchGroupNoQuery', '/api/chats/search', json({ group_id: 'seed-group-search' }));
     await runScenario('searchGroupMissing', '/api/chats/search', json({ group_id: 'nope' }));
     await runScenario('searchGroupWithoutChats', '/api/chats/search', json({ group_id: 'seed-group-no-chats' }));
@@ -284,13 +329,38 @@ try {
         max: 100, pinned: [{ file_name: 'group-chat-a.jsonl', group: 'seed-group-search' }],
     }));
     await runScenario('recentMaxOne', '/api/chats/recent', json({ max: 1 }));
+    await runScenario('recentMaxHexText', '/api/chats/recent', json({ max: '0x2' }));
+    await runScenario('recentMaxDecimalPrefix', '/api/chats/recent', json({ max: '2 chats' }));
+    await runScenario('recentMaxExponentText', '/api/chats/recent', json({ max: '2e2' }));
+    await runScenario('recentMaxNegative', '/api/chats/recent', json({ max: -1 }));
+    await runScenario('recentMaxInvalidWithPin', '/api/chats/recent', json({ max: 'invalid', pinned: [{ file_name: 'group-chat-a.jsonl', group: 'seed-group-search' }] }));
     await runScenario('recentMaxZero', '/api/chats/recent', json({ max: 0 }));
     await runScenario('recentPinnedNotArray', '/api/chats/recent', json({ max: 100, pinned: 'not an array' }));
+
+    const malformed = Buffer.from([0xff, 0xe2, 0x82, 0x41, 0xed, 0xa0, 0x80]);
+    const legacyChat = Buffer.concat([
+        Buffer.from('{"user_name":"unused","chat_metadata":{"legacy":"'), malformed,
+        Buffer.from('"}}\r\n{"name":"Legacy","mes":"legacy '), malformed, Buffer.from('"}\n'),
+    ]);
+    const legacyMtime = NEWEST_MTIME_MS + 15000;
+    const legacySolo = path.join(userRoot, 'chats', 'Alice', 'legacy-utf8.jsonl');
+    const legacyGroup = path.join(userRoot, 'group chats', 'legacy-utf8.jsonl');
+    for (const file of [legacySolo, legacyGroup]) {
+        writeFileSync(file, legacyChat);
+        utimesSync(file, new Date(legacyMtime), new Date(legacyMtime));
+    }
+    await runScenario('legacyUtf8Get', '/api/chats/get', json({ avatar_url: 'Alice.png', file_name: 'legacy-utf8' }));
+    await runScenario('legacyUtf8GroupGet', '/api/chats/group/get', json({ id: 'legacy-utf8' }));
+    await runScenario('legacyUtf8Search', '/api/chats/search', json({ avatar_url: 'Alice.png', query: malformed.toString('utf8') }));
+    await runScenario('legacyUtf8Recent', '/api/chats/recent', json({ max: 1, metadata: true }));
+    for (const file of [legacySolo, legacyGroup]) {
+        if (!readFileSync(file).equals(legacyChat)) throw Error('pinned read altered the raw chat');
+    }
 
     const fixture = {
         schemaVersion: 1,
         baseline: { version: PINNED_VERSION, commit: PINNED_COMMIT },
-        probe: 'pinned /api/chats/search and /api/chats/recent',
+        probe: 'pinned /api/chats/search and /api/chats/recent, plus legacy UTF-8 chat reads',
         normalization: [
             'The /search result array is recorded sorted by file_name because it comes from fs.readdirSync, whose order differs between NTFS and ext4 and is not part of the route contract.',
             'The /recent result array is recorded in the order the route returned it: it is ordered by mtime descending with pinned entries first, and every seeded chat file has a distinct mtime, so the order is deterministic and is asserted rather than sorted away.',
@@ -300,6 +370,7 @@ try {
         inputs: {
             cookieSecret: COOKIE_SECRET,
             newestMtimeMs: NEWEST_MTIME_MS,
+            legacyUtf8: { bytesHex: legacyChat.toString('hex'), mtime: legacyMtime },
             chatFiles: Object.fromEntries(Object.entries(CHAT_FILES).map(([key, seed]) => [key, { body: seed.body, mtime: seed.mtime }])),
             groupChatFiles: Object.fromEntries(Object.entries(GROUP_CHAT_FILES).map(([key, seed]) => [key, { body: seed.body, mtime: seed.mtime }])),
             groupFiles: GROUP_FILES,

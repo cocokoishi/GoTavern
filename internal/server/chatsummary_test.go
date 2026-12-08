@@ -261,27 +261,51 @@ func TestChatSummaryMatchesLegacyMatcherSemantics(t *testing.T) {
 	dir := t.TempDir()
 	path := writeChatFile(t, dir, "matcher.jsonl", content)
 
-	matchers := map[string]func([]string) bool{
+	queries := map[string]*chatSearchQuery{
 		"none":         nil,
-		"never":        pinnedSearchMatcher([]string{"fragment-that-never-appears"}),
-		"emptyQuery":   pinnedSearchMatcher(nil),
-		"secondLine":   pinnedSearchMatcher([]string{"beta"}),
-		"firstLine":    pinnedSearchMatcher([]string{"alpha"}),
-		"allFragments": pinnedSearchMatcher([]string{"alpha", "gamma"}),
+		"never":        {fragments: []string{"fragment-that-never-appears"}},
+		"emptyQuery":   {},
+		"secondLine":   {fragments: []string{"beta"}},
+		"firstLine":    {fragments: []string{"alpha"}},
+		"allFragments": {fragments: []string{"alpha", "gamma"}},
+		"missingLast":  {fragments: []string{"alpha", "does-not-exist"}},
+		"duplicate":    {fragments: []string{"alpha", "gamma", "alpha"}},
 	}
-	for name, matcher := range matchers {
+	for name, query := range queries {
+		var matcher func([]string) bool
+		if query != nil {
+			matcher = pinnedSearchMatcher(query.fragments)
+		}
 		for _, withMetadata := range []bool{false, true} {
 			want, err := legacyPinnedChatInfo(path, nil, withMetadata, matcher)
 			if err != nil {
 				t.Fatalf("%s: legacy pinnedChatInfo: %v", name, err)
 			}
-			got, err := pinnedChatInfo(path, nil, withMetadata, matcher)
+			got, err := pinnedChatInfo(path, nil, withMetadata, query)
 			if err != nil {
 				t.Fatalf("%s: pinnedChatInfo: %v", name, err)
 			}
 			if got, want := mustMarshalSummary(t, got), mustMarshalSummary(t, want); got != want {
 				t.Fatalf("%s withMetadata=%v matcher result differs from the pre-change implementation:\n got: %s\nwant: %s", name, withMetadata, got, want)
 			}
+		}
+	}
+}
+
+func TestChatSearchOutstandingTermsArePrivateToEachFile(t *testing.T) {
+	dir := t.TempDir()
+	const header = `{"chat_metadata":{}}` + "\n"
+	alpha := writeChatFile(t, dir, "only-alpha.jsonl", header+`{"name":"A","mes":"ALPHA"}`)
+	beta := writeChatFile(t, dir, "only-beta.jsonl", header+`{"name":"B","mes":"BETA"}`)
+	both := writeChatFile(t, dir, "both.jsonl", header+`{"name":"A","mes":"ALPHA"}`+"\n"+`{"name":"B","mes":"BETA"}`)
+	query := &chatSearchQuery{fragments: []string{"alpha", "beta"}}
+	for _, item := range []struct {
+		path string
+		want bool
+	}{{alpha, false}, {beta, false}, {both, true}, {alpha, false}} {
+		info, err := pinnedChatInfo(item.path, nil, false, query)
+		if err != nil || jsTruthy(nodeGet(info, "match")) != item.want {
+			t.Fatalf("%s: match = %v, want %v, error: %v", item.path, jsTruthy(nodeGet(info, "match")), item.want, err)
 		}
 	}
 }

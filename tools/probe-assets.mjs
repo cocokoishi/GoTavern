@@ -156,6 +156,9 @@ function seedFixture() {
     } else {
         seedFile('backups/chat_2024-01-01T00-00-00.jsonl', '{"user_name":"u"}\n{"mes":"hi"}\n');
         seedFile('backups/chat_alpha.jsonl', '{"user_name":"u"}\n{"mes":"a"}\n{"mes":"b"}\n');
+        seedFile('backups/chat_旅行🌙.jsonl', '{"user_name":"u"}\n{"mes":"moon"}\n');
+        seedFile('backups/chat_café.jsonl', '{"user_name":"u"}\n{"mes":"coffee"}\n');
+        seedFile('backups/chat_100%20 + notes.jsonl', '{"user_name":"u"}\n{"mes":"notes"}\n');
         seedFile('backups/chat_empty.jsonl', '');
         seedFile('backups/other.jsonl', '{}\n');
         seedFile('backups/note.txt', 'note');
@@ -354,6 +357,9 @@ async function backupsScenarios(origin, auth) {
         state[name] = { backups: snapshotTree(path.join(userRoot, 'backups')) };
     };
     await step('backups.download.ok', 'download', { name: 'chat_alpha.jsonl' });
+    await step('backups.download.unicode', 'download', { name: 'chat_旅行🌙.jsonl' });
+    await step('backups.download.latin1', 'download', { name: 'chat_café.jsonl' });
+    await step('backups.download.percent', 'download', { name: 'chat_100%20 + notes.jsonl' });
     await step('backups.download.empty', 'download', { name: 'chat_empty.jsonl' });
     await step('backups.download.nonPrefix', 'download', { name: 'other.jsonl' });
     await step('backups.download.missing', 'download', { name: 'chat_missing.jsonl' });

@@ -821,6 +821,61 @@ func TestChatBackupRestartRetentionCountsPreexistingFiles(t *testing.T) {
 // Concurrency
 // ---------------------------------------------------------------------------
 
+// backupOrderClock observes registration without sleeping or modifying the
+// request handler's scheduler.
+type backupOrderClock struct {
+	chatBackupClock
+	check func()
+}
+
+func (clock backupOrderClock) Now() time.Time {
+	clock.check()
+	return clock.chatBackupClock.Now()
+}
+
+func TestChatBackupPublicationAndRegistrationShareTheSaveLock(t *testing.T) {
+	manager, clock, directory := newChatBackupTestManager(t, chatBackupSettings{
+		enabled: true, maxTotalBackups: -1, numberOfBackups: 2, throttleInterval: time.Second,
+	})
+	const handle, card = "default-user", "Alice"
+	lock := manager.saveLock(handle, card)
+	checkHeld := func() {
+		if lock.TryLock() {
+			lock.Unlock()
+			t.Error("another save could publish before this backup was registered")
+		}
+	}
+	published, recorded := false, false
+	manager.clock = backupOrderClock{chatBackupClock: clock, check: func() {
+		checkHeld()
+		if !published {
+			t.Error("backup registered before publication")
+		}
+		recorded = true
+	}}
+	if err := manager.publishAndRecord(handle, card, directory, "latest", func() error {
+		checkHeld()
+		published = true
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !published || !recorded {
+		t.Fatalf("published=%v recorded=%v", published, recorded)
+	}
+	if !lock.TryLock() {
+		t.Fatal("save lock was not released")
+	}
+	lock.Unlock()
+	recorded = false
+	wantErr := fmt.Errorf("fixture permanent write error")
+	if err := manager.publishAndRecord(handle, card, directory, "failed", func() error {
+		return wantErr
+	}); err != wantErr || recorded {
+		t.Fatalf("publish failure got err=%v recorded=%v", err, recorded)
+	}
+}
+
 func TestChatBackupConcurrentSavesStayCompleteAndBounded(t *testing.T) {
 	harness := newChatBackupTestHarness(t, "", "")
 	const writers = 8
@@ -856,6 +911,18 @@ func TestChatBackupConcurrentSavesStayCompleteAndBounded(t *testing.T) {
 	files := harness.backupFiles("default-user")
 	if len(files) == 0 || len(files) > 2 {
 		t.Fatalf("N concurrent saves produced %d backups (%v); pinned's throttle allows one leading + one trailing per window", len(files), files)
+	}
+	chatPath := harness.chatFilePath("default-user", chatBackupTestCard, "chat")
+	latestLive, err := os.ReadFile(chatPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	latestBackup, err := os.ReadFile(filepath.Join(harness.directories["default-user"]["backups"], files[len(files)-1]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(latestLive) != string(latestBackup) {
+		t.Fatalf("the last flushed backup captured a superseded version; live=%q backup=%q", latestLive, latestBackup)
 	}
 	known := make(map[string]bool, writers)
 	for _, body := range bodies {

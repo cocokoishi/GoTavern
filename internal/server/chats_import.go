@@ -72,10 +72,21 @@ func (runtime *accountRuntime) serveChatsImport(w http.ResponseWriter, request *
 		return
 	}
 	format, _ := nodeGet(input, "file_type").stringValue()
-	contents, err := os.ReadFile(parsed.stagedPath)
+	rawContents, err := os.ReadFile(parsed.stagedPath)
 	if err != nil {
 		respondCharacterJSON(w, http.StatusOK, errorTrueObject())
 		return
+	}
+	// The pinned importer reads UTF-8 text before conversion or flattening.
+	// Its unchanged JSONL branch still copies the original staged bytes.
+	contents, err := decodeNodeUTF8(rawContents)
+	if err != nil {
+		respondCharacterJSON(w, http.StatusOK, errorTrueObject())
+		return
+	}
+
+	importName := func(timestamp time.Time) string {
+		return characterName + " - " + humanizedDateTime(timestamp) + " imported.jsonl"
 	}
 
 	switch format {
@@ -89,12 +100,12 @@ func (runtime *accountRuntime) serveChatsImport(w http.ResponseWriter, request *
 		}
 		fileNames := make([]orderedNodeJSON, 0, len(imported))
 		for _, chat := range imported {
-			fileName := characterName + " - " + humanizedDateTime(time.Now()) + " imported.jsonl"
-			fileNames = append(fileNames, nodeString(fileName))
-			if err := runtime.writeImportedChat(account, directories, filepath.Join(directoryPath, fileName), []byte(chat)); err != nil {
+			fileName, err := runtime.createImportedChat(account, directories, directoryPath, []byte(chat), time.Now(), importName)
+			if err != nil {
 				respondCharacterJSON(w, http.StatusOK, errorTrueObject())
 				return
 			}
+			fileNames = append(fileNames, nodeString(fileName))
 			faultinject.Hit("chats.import.after-write")
 		}
 		response := nodeObject()
@@ -107,14 +118,12 @@ func (runtime *accountRuntime) serveChatsImport(w http.ResponseWriter, request *
 			respondCharacterJSON(w, http.StatusOK, errorTrueObject())
 			return
 		}
-		fileName := characterName + " - " + humanizedDateTime(time.Now()) + " imported.jsonl"
-		target := filepath.Join(directoryPath, fileName)
+		body := rawContents
 		if imported.flattened {
-			if err := runtime.writeImportedChat(account, directories, target, []byte(imported.body)); err != nil {
-				respondCharacterJSON(w, http.StatusOK, errorTrueObject())
-				return
-			}
-		} else if err := runtime.copyImportedChat(account, directories, target, parsed.stagedPath); err != nil {
+			body = []byte(imported.body)
+		}
+		fileName, err := runtime.createImportedChat(account, directories, directoryPath, body, time.Now(), importName)
+		if err != nil {
 			respondCharacterJSON(w, http.StatusOK, errorTrueObject())
 			return
 		}
@@ -150,22 +159,23 @@ func pinnedImportName(input orderedNodeJSON, key, fallback string) (string, bool
 	return sanitized, true
 }
 
-func (runtime *accountRuntime) writeImportedChat(account *storedAccount, directories map[string]string, target string, body []byte) error {
-	relativePath, err := filepath.Rel(directories["root"], target)
+// createImportedChat preserves the pinned filename form and first timestamp.
+// Imports create a new chat, so a collision must never replace an earlier
+// successful import. Resolve occupied names in one transaction under the
+// user content lock, including across GoTavern processes on the same data root.
+func (runtime *accountRuntime) createImportedChat(account *storedAccount, directories map[string]string, directory string, body []byte, timestamp time.Time, nameAt func(time.Time) string) (string, error) {
+	const maxCandidates = 4096
+	var name string
+	err := startup.CreateUniqueUserContentFile(runtime.options.DataRoot, account.string("handle"), maxCandidates,
+		func(index int) (string, []byte, error) {
+			name = nameAt(timestamp.Add(time.Duration(index) * time.Millisecond))
+			relative, err := filepath.Rel(directories["root"], filepath.Join(directory, name))
+			return relative, body, err
+		})
 	if err != nil {
-		return err
+		return "", err
 	}
-	return startup.UpdateUserContentFile(runtime.options.DataRoot, account.string("handle"), relativePath, func([]byte) ([]byte, error) {
-		return body, nil
-	})
-}
-
-func (runtime *accountRuntime) copyImportedChat(account *storedAccount, directories map[string]string, target, source string) error {
-	body, err := os.ReadFile(source)
-	if err != nil {
-		return err
-	}
-	return runtime.writeImportedChat(account, directories, target, body)
+	return name, nil
 }
 
 // pinnedImportJSON ports the format dispatch of the pinned json branch and

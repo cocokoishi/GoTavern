@@ -562,15 +562,30 @@ func TestLongLivedCorpus(t *testing.T) {
 			}
 		}
 
-		// (3f) THE VISUAL/ASSET SURFACES the pinned frontend builds, on names with spaces/#/%/unicode, so URL
-		// escaping and the static mounts are exercised by the corpus rather than by ASCII-only fixtures.
+		// (3f) Request every full-size card image. The first card only tests
+		// spaces and punctuation, not the planted CJK, emoji and literal '%'
+		// names. Pinned Express decodes the mounted path twice and returns
+		// 500 for the literal percent card; do not reproduce that broken image.
+		for _, card := range manifest.Surfaces.Characters {
+			name := filepath.Base(card.Avatar)
+			status, header, payload := client.get(t, "/characters/"+url.PathEscape(name))
+			want, err := os.ReadFile(filepath.Join(corpusRoot, filepath.FromSlash(card.Avatar)))
+			if err != nil {
+				t.Fatalf("read corpus avatar %q: %v", name, err)
+			}
+			if status != http.StatusOK || !strings.HasPrefix(header.Get("Content-Type"), "image/") ||
+				!bytes.Equal([]byte(payload), want) {
+				t.Errorf("avatar %q: HTTP %d (%s), %d bytes; want original image (%d bytes)",
+					name, status, header.Get("Content-Type"), len(payload), len(want))
+			}
+		}
+		// Also cover each of the other mounted visual asset families.
 		first := manifest.Surfaces.Characters[0]
 		avatarName := filepath.Base(first.Avatar)
 		for _, probe := range []struct {
 			name string
 			path string
 		}{
-			{"character-image", "/characters/" + url.PathEscape(avatarName)},
 			{"character-thumbnail", "/thumbnail?type=avatar&file=" + url.QueryEscape(avatarName)},
 			{"persona-avatar", "/User%20Avatars/user-default.png"},
 			{"background", "/backgrounds/" + url.PathEscape(manifest.Surfaces.Backgrounds[0].Name)},

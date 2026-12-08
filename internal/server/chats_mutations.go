@@ -274,21 +274,24 @@ func (runtime *accountRuntime) serveChatsExport(w http.ResponseWriter, request *
 	}
 
 	format, _ := pinnedStringValue(input, "format")
-	if format == "jsonl" {
-		rawFile, err := os.ReadFile(filename)
-		if err != nil {
+	body, err := os.ReadFile(filename)
+	if err == nil {
+		// Node exports a UTF-8 string (including for JSONL), not the raw
+		// bytes. Repair malformed text in the response, never on disk.
+		body, err = decodeNodeUTF8(body)
+	}
+	if err != nil {
+		if format == "jsonl" {
 			respondJSON(w, http.StatusInternalServerError, map[string]string{
 				"message": "Could not read JSONL file to export. Source chat file: " + filename + ".",
 			})
-			return
+		} else {
+			httpx.WriteStatusText(w, http.StatusBadRequest)
 		}
-		respondCharacterJSON(w, http.StatusOK, exportMessage(exportFileName, string(rawFile)))
 		return
 	}
-
-	body, err := os.ReadFile(filename)
-	if err != nil {
-		httpx.WriteStatusText(w, http.StatusBadRequest)
+	if format == "jsonl" {
+		respondCharacterJSON(w, http.StatusOK, exportMessage(exportFileName, string(body)))
 		return
 	}
 	var buffer strings.Builder

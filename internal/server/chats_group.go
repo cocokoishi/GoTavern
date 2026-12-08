@@ -179,43 +179,31 @@ func (runtime *accountRuntime) serveChatsGroupSave(w http.ResponseWriter, reques
 		}
 		lines = append(lines, string(encoded))
 	}
-	// Pinned /group/save is the SAME trySaveChat path: the integrity check runs
-	// before the write and a mismatch answers 400 {"error":"integrity"}.
 	jsonlData := strings.Join(lines, "\n")
 	backups := runtime.backups()
-	if backups.settings.checkIntegrity && !pinnedBodyForceTruthy(input) {
-		if slug, hasIntegrity := pinnedIntegritySlug(chat); hasIntegrity {
-			matches, integrityErr := pinnedChatIntegrityMatches(chatFilePath, slug)
-			if integrityErr != nil {
-				serveGroupSaveError(w, http.StatusInternalServerError)
-				return
-			}
-			if !matches {
-				respondJSON(w, http.StatusBadRequest, map[string]string{"error": "integrity"})
-				return
-			}
-		}
-	}
-	// tryWriteFileSync creates the parent directory recursively before writing.
-	if err := os.MkdirAll(filepath.Dir(chatFilePath), 0o777); err != nil {
-		serveGroupSaveError(w, http.StatusInternalServerError)
-		return
-	}
 	relativePath, err := filepath.Rel(directories["root"], chatFilePath)
 	if err != nil {
 		serveGroupSaveError(w, http.StatusInternalServerError)
 		return
 	}
-	if err := startup.UpdateUserContentFile(runtime.options.DataRoot, account.string("handle"), relativePath, func([]byte) ([]byte, error) {
-		return []byte(jsonlData), nil
-	}); err != nil {
+	handle := account.string("handle")
+	// Pinned passes cardName=String(id), sharing the same ordering and throttle as solo saves.
+	err = backups.publishAndRecord(handle, id, directories["backups"], jsonlData, func() error {
+		writeErr := replaceChatJSONL(runtime.options.DataRoot, handle, relativePath, jsonlData, chat,
+			backups.settings.checkIntegrity && !pinnedBodyForceTruthy(input), "")
+		if writeErr == nil {
+			faultinject.Hit("chats.group.save.after-write")
+		}
+		return writeErr
+	})
+	if err == errChatIntegrityMismatch {
+		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "integrity"})
+		return
+	}
+	if err != nil {
 		serveGroupSaveError(w, http.StatusInternalServerError)
 		return
 	}
-	faultinject.Hit("chats.group.save.after-write")
-	// Pinned passes cardName=String(id) to trySaveChat, so a group save schedules the
-	// same throttled backup as a 1:1 save, keyed by handle+" "+id.
-	backups.record(account.string("handle"), id, directories["backups"], jsonlData)
 	respondJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -248,19 +236,14 @@ func (runtime *accountRuntime) serveChatsGroupImport(w http.ResponseWriter, requ
 		respondJSON(w, http.StatusOK, map[string]bool{"error": true})
 		return
 	}
-	chatName := humanizedDateTime(time.Now())
-	target := filepath.Join(directories["groupChats"], chatName+".jsonl")
-	relativePath, err := filepath.Rel(directories["root"], target)
+	fileName, err := runtime.createImportedChat(account, directories, directories["groupChats"], body, time.Now(), func(timestamp time.Time) string {
+		return humanizedDateTime(timestamp) + ".jsonl"
+	})
 	if err != nil {
 		respondJSON(w, http.StatusOK, map[string]bool{"error": true})
 		return
 	}
-	if err := startup.UpdateUserContentFile(runtime.options.DataRoot, account.string("handle"), relativePath, func([]byte) ([]byte, error) {
-		return body, nil
-	}); err != nil {
-		respondJSON(w, http.StatusOK, map[string]bool{"error": true})
-		return
-	}
+	chatName := strings.TrimSuffix(fileName, ".jsonl")
 	removeStagedCharacterUpload(parsed.stagedPath)
 	faultinject.Hit("chats.group.import.after-write")
 	respondCharacterJSON(w, http.StatusOK, func() orderedNodeJSON {

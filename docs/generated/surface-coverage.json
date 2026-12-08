@@ -8,7 +8,7 @@
   "sources": {
     "pinnedInventoryRows": 342,
     "pinnedRedirectAliases": 50,
-    "goRegistrationFiles": 192,
+    "goRegistrationFiles": 195,
     "goRegistrations": 424,
     "frontendFiles": 68,
     "startupObservedRequests": 229,
@@ -9419,7 +9419,7 @@
       "path": "/api/volcengine/generate-voice",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/volcengine.go:73"
+      "evidence": "internal/server/volcengine.go:70"
     },
     {
       "pattern": "/api/worldinfo/delete",
@@ -9427,7 +9427,7 @@
       "path": "/api/worldinfo/delete",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/worldinfo.go:70"
+      "evidence": "internal/server/worldinfo.go:69"
     },
     {
       "pattern": "/api/worldinfo/edit",
@@ -9435,7 +9435,7 @@
       "path": "/api/worldinfo/edit",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/worldinfo.go:72"
+      "evidence": "internal/server/worldinfo.go:71"
     },
     {
       "pattern": "/api/worldinfo/get",
@@ -9443,7 +9443,7 @@
       "path": "/api/worldinfo/get",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/worldinfo.go:69"
+      "evidence": "internal/server/worldinfo.go:68"
     },
     {
       "pattern": "/api/worldinfo/import",
@@ -9451,7 +9451,7 @@
       "path": "/api/worldinfo/import",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/worldinfo.go:71"
+      "evidence": "internal/server/worldinfo.go:70"
     },
     {
       "pattern": "/api/worldinfo/list",
@@ -9459,7 +9459,7 @@
       "path": "/api/worldinfo/list",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/worldinfo.go:68"
+      "evidence": "internal/server/worldinfo.go:67"
     },
     {
       "pattern": "/assets/{rest...}",

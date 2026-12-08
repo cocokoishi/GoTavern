@@ -15,6 +15,11 @@
   "inputs": {
     "cookieSecret": "gotavern-pinned-worldinfo-cookie-secret",
     "seededWorlds": {
+      "_draft.json": "{\"entries\":{}}",
+      "-notes.JSON": "{\"entries\":{}}",
+      "💬 Discuss.json": "{\"entries\":{}}",
+      "Écho.json": "{\"entries\":{}}",
+      "世界.json": "{\"entries\":{}}",
       "Zulu.json": "{\"name\":\"Zulu World\",\"entries\":{}}",
       "alpha.json": "{\n  \"name\": \"Alpha World\",\n  \"entries\": { \"0\": { \"uid\": 0, \"key\": [\"alpha\"], \"content\": \"alpha content\" } },\n  \"extensions\": { \"marker\": \"alpha\", \"nested\": { \"keep\": true } },\n  \"probeUnknownTopLevel\": { \"keep\": [1, 2, 3] }\n}\n",
       "boolean.json": "true",
@@ -24,12 +29,15 @@
       "echo.json": "[1,2,3]",
       "foxtrot.JSON": "{\"name\":\"Foxtrot Upper\",\"entries\":{}}",
       "golf.txt": "{\"entries\":{}}",
+      "long-s.jſon": "{\"entries\":{}}",
+      ".json": "{\"entries\":{}}",
       "invalid-number.json": "5",
       "nothing.json": "null",
       "numeric.json": "404",
       "textual.json": "\"just a string\""
     },
     "seededDirectory": "hotel.json",
+    "malformedLegacyHex": "7b22656e7472696573223a7b7d2c226e616d65223a22ffe28241eda080222c22657874656e73696f6e73223a7b226b656570223a747275657d7d",
     "editCreated": "{\"name\":\"edited\",\"data\":{\"entries\":{\"0\":{\"uid\":0,\"content\":\"edited content\"}},\"probeUnknownTopLevel\":{\"keep\":\"edit\"}}}",
     "editNumericKeys": "{\"name\":\"keyorder\",\"data\":{\"entries\":{\"2\":{\"uid\":2},\"10\":{\"uid\":10}}}}",
     "editOverwrite": "{\"name\":\"bravo\",\"data\":{\"entries\":{\"0\":{\"uid\":0,\"replaced\":true}}}}",
@@ -39,6 +47,14 @@
         "fields": [],
         "file": null,
         "body": "{}"
+      },
+      "importMalformedUtf8": {
+        "fields": [],
+        "file": {
+          "filename": "malformed-import.json",
+          "contentHex": "7b22656e7472696573223a7b7d2c226e616d65223a22ffe28241eda080222c22657874656e73696f6e73223a7b226b656570223a747275657d7d"
+        },
+        "body": null
       },
       "importValid": {
         "fields": [],
@@ -149,11 +165,11 @@
     "listMain": {
       "status": 200,
       "headers": {
-        "content-length": "711",
+        "content-length": "986",
         "content-type": "application/json; charset=utf-8",
         "cross-origin-opener-policy": "same-origin",
         "cross-origin-resource-policy": "same-origin",
-        "etag": "W/\"2c7-aRjB267QqQAVgSczvoJm0DN5Xw0\"",
+        "etag": "W/\"3da-AAUgAmDUMBg9kwmEmcxFBEwvf2c\"",
         "origin-agent-cluster": "?1",
         "referrer-policy": "no-referrer",
         "strict-transport-security": "max-age=31536000; includeSubDomains",
@@ -166,6 +182,21 @@
         "x-xss-protection": "0"
       },
       "body": [
+        {
+          "file_id": "_draft",
+          "name": "_draft",
+          "extensions": {}
+        },
+        {
+          "file_id": "-notes",
+          "name": "-notes",
+          "extensions": {}
+        },
+        {
+          "file_id": "💬 Discuss",
+          "name": "💬 Discuss",
+          "extensions": {}
+        },
         {
           "file_id": "alpha",
           "name": "Alpha World",
@@ -205,6 +236,11 @@
           "extensions": {}
         },
         {
+          "file_id": "Écho",
+          "name": "Écho",
+          "extensions": {}
+        },
+        {
           "file_id": "foxtrot",
           "name": "Foxtrot Upper",
           "extensions": {}
@@ -232,6 +268,11 @@
         {
           "file_id": "Zulu",
           "name": "Zulu World",
+          "extensions": {}
+        },
+        {
+          "file_id": "世界",
+          "name": "世界",
           "extensions": {}
         }
       ]
@@ -277,6 +318,155 @@
         "x-xss-protection": "0"
       },
       "body": null
+    },
+    "listMalformedUtf8": {
+      "status": 200,
+      "headers": {
+        "content-length": "1070",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"42e-F7h58fRkowwDKZovMnU2stxRzYA\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": [
+        {
+          "file_id": "_draft",
+          "name": "_draft",
+          "extensions": {}
+        },
+        {
+          "file_id": "-notes",
+          "name": "-notes",
+          "extensions": {}
+        },
+        {
+          "file_id": "💬 Discuss",
+          "name": "💬 Discuss",
+          "extensions": {}
+        },
+        {
+          "file_id": "alpha",
+          "name": "Alpha World",
+          "extensions": {
+            "marker": "alpha",
+            "nested": {
+              "keep": true
+            }
+          }
+        },
+        {
+          "file_id": "boolean",
+          "name": "boolean",
+          "extensions": {}
+        },
+        {
+          "file_id": "bravo",
+          "name": "bravo",
+          "extensions": [
+            1,
+            2
+          ]
+        },
+        {
+          "file_id": "charlie",
+          "name": "charlie",
+          "extensions": {}
+        },
+        {
+          "file_id": "delta",
+          "name": "delta",
+          "extensions": {}
+        },
+        {
+          "file_id": "echo",
+          "name": "echo",
+          "extensions": {}
+        },
+        {
+          "file_id": "Écho",
+          "name": "Écho",
+          "extensions": {}
+        },
+        {
+          "file_id": "foxtrot",
+          "name": "Foxtrot Upper",
+          "extensions": {}
+        },
+        {
+          "file_id": "invalid-number",
+          "name": "invalid-number",
+          "extensions": {}
+        },
+        {
+          "file_id": "malformed-legacy",
+          "name": "��A���",
+          "extensions": {
+            "keep": true
+          }
+        },
+        {
+          "file_id": "nothing",
+          "name": "nothing",
+          "extensions": {}
+        },
+        {
+          "file_id": "numeric",
+          "name": "numeric",
+          "extensions": {}
+        },
+        {
+          "file_id": "textual",
+          "name": "textual",
+          "extensions": {}
+        },
+        {
+          "file_id": "Zulu",
+          "name": "Zulu World",
+          "extensions": {}
+        },
+        {
+          "file_id": "世界",
+          "name": "世界",
+          "extensions": {}
+        }
+      ]
+    },
+    "getMalformedUtf8": {
+      "status": 200,
+      "headers": {
+        "content-length": "67",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"43-VaVW88lS6+HJ6GmfOf9yOyjGA3M\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "entries": {},
+        "name": "��A���",
+        "extensions": {
+          "keep": true
+        }
+      }
     },
     "getAlpha": {
       "status": 200,
@@ -976,6 +1166,29 @@
       },
       "body": "Bad Request"
     },
+    "importMalformedUtf8": {
+      "status": 200,
+      "headers": {
+        "content-length": "27",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"1b-45Nc18Ou7B5I8fv6tmbm38C9ouw\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "name": "malformed-import"
+      }
+    },
     "importValid": {
       "status": 200,
       "headers": {
@@ -1421,6 +1634,16 @@
   "state": {
     "worldsAfterEdits": [
       {
+        "name": "-notes.JSON",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
+      },
+      {
+        "name": ".json",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
+      },
+      {
         "name": "123.json",
         "kind": "file",
         "content": "{\n    \"entries\": {}\n}"
@@ -1429,6 +1652,11 @@
         "name": "Zulu.json",
         "kind": "file",
         "content": "{\"name\":\"Zulu World\",\"entries\":{}}"
+      },
+      {
+        "name": "_draft.json",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
       },
       {
         "name": "ab.json",
@@ -1496,6 +1724,11 @@
         "content": "{\n    \"entries\": {\n        \"2\": {\n            \"uid\": 2\n        },\n        \"10\": {\n            \"uid\": 10\n        }\n    }\n}"
       },
       {
+        "name": "long-s.jſon",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
+      },
+      {
         "name": "nothing.json",
         "kind": "file",
         "content": "null"
@@ -1514,10 +1747,30 @@
         "name": "x.json",
         "kind": "file",
         "content": "[]"
+      },
+      {
+        "name": "Écho.json",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
+      },
+      {
+        "name": "世界.json",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
+      },
+      {
+        "name": "💬 Discuss.json",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
       }
     ],
     "worldsAfterImports": [
       {
+        "name": "-notes.JSON",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
+      },
+      {
         "name": ".json",
         "kind": "file",
         "content": "{\"entries\":{}}"
@@ -1531,6 +1784,11 @@
         "name": "Zulu.json",
         "kind": "file",
         "content": "{\"name\":\"Zulu World\",\"entries\":{}}"
+      },
+      {
+        "name": "_draft.json",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
       },
       {
         "name": "ab.json",
@@ -1623,6 +1881,16 @@
         "content": "{\n    \"entries\": {\n        \"2\": {\n            \"uid\": 2\n        },\n        \"10\": {\n            \"uid\": 10\n        }\n    }\n}"
       },
       {
+        "name": "long-s.jſon",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
+      },
+      {
+        "name": "malformed-import.json",
+        "kind": "file",
+        "content": "{\"entries\":{},\"name\":\"��A���\",\"extensions\":{\"keep\":true}}"
+      },
+      {
         "name": "my.world.json",
         "kind": "file",
         "content": "{\"entries\":{}}"
@@ -1651,9 +1919,29 @@
         "name": "x.json",
         "kind": "file",
         "content": "[]"
+      },
+      {
+        "name": "Écho.json",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
+      },
+      {
+        "name": "世界.json",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
+      },
+      {
+        "name": "💬 Discuss.json",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
       }
     ],
     "worldsAfterDeletes": [
+      {
+        "name": "-notes.JSON",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
+      },
       {
         "name": ".json",
         "kind": "file",
@@ -1668,6 +1956,11 @@
         "name": "Zulu.json",
         "kind": "file",
         "content": "{\"name\":\"Zulu World\",\"entries\":{}}"
+      },
+      {
+        "name": "_draft.json",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
       },
       {
         "name": "ab.json",
@@ -1750,6 +2043,16 @@
         "content": "{\n    \"entries\": {\n        \"2\": {\n            \"uid\": 2\n        },\n        \"10\": {\n            \"uid\": 10\n        }\n    }\n}"
       },
       {
+        "name": "long-s.jſon",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
+      },
+      {
+        "name": "malformed-import.json",
+        "kind": "file",
+        "content": "{\"entries\":{},\"name\":\"��A���\",\"extensions\":{\"keep\":true}}"
+      },
+      {
         "name": "my.world.json",
         "kind": "file",
         "content": "{\"entries\":{}}"
@@ -1778,10 +2081,26 @@
         "name": "x.json",
         "kind": "file",
         "content": "[]"
+      },
+      {
+        "name": "Écho.json",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
+      },
+      {
+        "name": "世界.json",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
+      },
+      {
+        "name": "💬 Discuss.json",
+        "kind": "file",
+        "content": "{\"entries\":{}}"
       }
     ],
     "uploadsAfterImport": {
       "importNoFile": 0,
+      "importMalformedUtf8": 0,
       "importValid": 0,
       "importDottedName": 0,
       "importSlashName": 0,
@@ -1794,6 +2113,8 @@
       "importConvertedDataInvalid": 2,
       "importEmptyConvertedData": 2
     },
+    "malformedReadUnchanged": true,
+    "malformedImportedHex": "7b22656e7472696573223a7b7d2c226e616d65223a22efbfbdefbfbd41efbfbdefbfbdefbfbd222c22657874656e73696f6e73223a7b226b656570223a747275657d7d",
     "accountRecordUnchanged": true
   },
   "roundTrip": {

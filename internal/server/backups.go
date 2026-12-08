@@ -118,7 +118,7 @@ func (runtime *accountRuntime) serveBackupsChatDownload(w http.ResponseWriter, r
 		return
 	}
 	name := filepath.Base(filePath)
-	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	w.Header().Set("Content-Disposition", pinnedChatBackupAttachment(name))
 	sendPinnedFrontendStaticBytes(w, request, name, frontendStaticFile{
 		size:       info.Size(),
 		open:       func() (io.ReadSeekCloser, error) { return os.Open(filePath) },
@@ -126,4 +126,59 @@ func (runtime *accountRuntime) serveBackupsChatDownload(w http.ResponseWriter, r
 		modTime:    info.ModTime(),
 		hasModTime: true,
 	})
+}
+
+// Express res.download uses content-disposition@0.5.4. Its quoted
+// fallback is sent as Latin-1 bytes, while filename* preserves the original
+// UTF-8 name. JS replaces each unsupported UTF-16 code unit separately,
+// so astral characters occupy two question marks in the fallback.
+func pinnedChatBackupAttachment(name string) string {
+	var fallback strings.Builder
+	fallback.Grow(len(name))
+	replaced := false
+	for _, ch := range name {
+		if ch >= 0x20 && ch <= 0x7e || ch >= 0xa0 && ch <= 0xff {
+			fallback.WriteByte(byte(ch))
+		} else {
+			replaced = true
+			fallback.WriteByte('?')
+			if ch > 0xffff {
+				fallback.WriteByte('?')
+			}
+		}
+	}
+	header := backupAttachmentHeader(fallback.String())
+	// A literal %XX also needs filename* so agents do not mistake the
+	// quoted fallback for a percent-encoded name.
+	if !replaced && !hasDispositionHexEscape(name) {
+		return header
+	}
+	var extended strings.Builder
+	extended.WriteString(header)
+	extended.WriteString("; filename*=UTF-8''")
+	const hex = "0123456789ABCDEF"
+	for i := 0; i < len(name); i++ {
+		b := name[i]
+		if 'a' <= b && b <= 'z' || 'A' <= b && b <= 'Z' || '0' <= b && b <= '9' ||
+			strings.ContainsRune("-_.!~", rune(b)) {
+			extended.WriteByte(b)
+		} else {
+			extended.WriteByte('%')
+			extended.WriteByte(hex[b>>4])
+			extended.WriteByte(hex[b&15])
+		}
+	}
+	return extended.String()
+}
+
+func hasDispositionHexEscape(name string) bool {
+	isHex := func(b byte) bool {
+		return '0' <= b && b <= '9' || 'a' <= b && b <= 'f' || 'A' <= b && b <= 'F'
+	}
+	for i := 0; i+2 < len(name); i++ {
+		if name[i] == '%' && isHex(name[i+1]) && isHex(name[i+2]) {
+			return true
+		}
+	}
+	return false
 }

@@ -137,7 +137,7 @@ try {
         'server.js', '--configPath', configPath, '--dataRoot', dataRoot,
         '--listenAddressIPv4', '127.0.0.1', '--enableIPv4', 'true', '--enableIPv6', 'false',
         '--listen', 'false', '--port', String(port), '--browserLaunchEnabled', 'false', '--heartbeatInterval', '0',
-    ], { cwd: sourceRoot, env: { ...process.env, NODE_ENV: 'test' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    ], { cwd: sourceRoot, env: { ...process.env, NODE_ENV: 'test', LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' }, stdio: ['ignore', 'pipe', 'pipe'] });
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');
     child.stdout.on('data', chunk => logs.push(chunk));
@@ -172,6 +172,7 @@ try {
     write('', 'settings.json', '{"settings":"exact raw settings","unknown":{"keep":true}}\n');
     write('OpenAI Settings', 'alpha.json', '{\n  "marker": "openai alpha",\n  "nested": { "value": 1 }\n}\n');
     write('OpenAI Settings', 'beta.json', '{"marker":"openai beta"}');
+    write('OpenAI Settings', '.json', '{"marker":"not a preset"}');
     write('OpenAI Settings', 'invalid.json', '{not valid json');
     write('OpenAI Settings', 'ignored.JSON', '{"marker":"uppercase extension"}');
     write('NovelAI Settings', 'novel.json', '{"marker":"novel preset"}');
@@ -180,7 +181,20 @@ try {
     write('worlds', 'alpha.json', 'not parsed by settings/get');
     write('worlds', 'beta.JSON', 'also not parsed');
     write('worlds', 'ignored.txt', 'ignored');
+    write('worlds', 'long-s.j\u017fon', '{}');
+    write('worlds', '.json', '{}');
+    // localeCompare, unlike code-point or case-folded order, places these punctuation,
+    // accents, and emoji together before/among the Latin entries.
+    for (const name of ['_draft', '-notes', '💬 Discuss', 'Écho', 'Ember', '世界']) {
+        write('worlds', name + '.json', '{}');
+        for (const directory of ['KoboldAI Settings', 'NovelAI Settings', 'OpenAI Settings', 'TextGen Settings']) {
+            write(directory, name + '.json', JSON.stringify({ marker: name }));
+        }
+    }
     write('themes', 'dark.json', '{ "name": "dark", "colors": ["black", "white"] }');
+    write('themes', '.json', '{"name":"not a theme"}');
+    write('themes', '\uE000.json', '{"name":"BMP private-use filename"}');
+    write('themes', '\u{1F4AC}.json', '{"name":"astral filename"}');
     write('themes', 'invalid.json', '{bad');
     write('themes', 'ignored.JSON', '{"name":"ignored"}');
     write('movingUI', 'layout.json', '{"layout":"compact"}');
@@ -214,6 +228,14 @@ try {
     const userTreeAfter = directorySnapshot(userRoot);
     const accountRecordUnchanged = accountRecordBefore.equals(readFileSync(accountRecordPath));
     const filesystemUnchanged = JSON.stringify(userTreeBefore) === JSON.stringify(userTreeAfter);
+    const malformed = Buffer.from([0xff, 0xff, 0xe2, 0x82, 0x41, 0xed, 0xa0, 0x80]);
+    const wrapped = Buffer.concat([Buffer.from('{"text":"'), malformed, Buffer.from('"}')]);
+    write('', 'settings.json', wrapped);
+    write('OpenAI Settings', 'malformed-bytes.json', wrapped);
+    write('themes', 'malformed-bytes.json', wrapped);
+    const malformedTreeBefore = directorySnapshot(userRoot);
+    const malformedUtf8 = capture(await post());
+    const malformedFilesUnchanged = JSON.stringify(malformedTreeBefore) === JSON.stringify(directorySnapshot(userRoot));
     rmSync(path.join(userRoot, 'settings.json'));
     const missingSettings = capture(await post());
     await stopServer();
@@ -223,8 +245,8 @@ try {
         baseline: { version: PINNED_VERSION, commit: PINNED_COMMIT },
         probe: 'pinned private settings aggregation, preset parsing/order, and request-compression configuration',
         inputs: { cookieSecret: COOKIE_SECRET },
-        responses: { unauthorized, settings, missingSettings },
-        state: { filesystemUnchanged, accountRecordUnchanged },
+        responses: { unauthorized, settings, malformedUtf8, missingSettings },
+        state: { filesystemUnchanged, accountRecordUnchanged, malformedFilesUnchanged },
     };
     const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-settings-get.json');
     mkdirSync(path.dirname(outputFile), { recursive: true });

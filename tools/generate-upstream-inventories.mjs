@@ -6,15 +6,19 @@ import { createRequire } from 'node:module';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
+import { readUpstreamPin } from './lib/upstream-pin.mjs';
 
-const PINNED_VERSION = '1.19.0';
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const outputRoot = path.resolve(process.argv[3] ?? '');
 if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/generate-upstream-inventories.mjs <pinned-source> <gotavern-root>');
+    console.error('usage: node tools/generate-upstream-inventories.mjs <pinned-source> <gotavern-root> [pin-root]');
     process.exit(2);
 }
+// The generator copies this script into the npm worktree and passes the
+// original repo as the pin root. Standalone runs read this tool's own repo.
+const pinRoot = process.argv[4] ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const { version: PINNED_VERSION, commit: PINNED_COMMIT } = readUpstreamPin(pinRoot);
 const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim();
 if (sourceCommit !== PINNED_COMMIT) throw new Error(`upstream checkout is ${sourceCommit}; expected ${PINNED_COMMIT}`);
 const sourceChanges = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: sourceRoot, encoding: 'utf8' });

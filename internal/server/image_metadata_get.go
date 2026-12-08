@@ -68,7 +68,7 @@ func (runtimeServer *accountRuntime) serveImageMetadataGet(w http.ResponseWriter
 			return
 		}
 		typeValue, _ := input.member("type")
-		generated, unsupported, generationErr := generateImageMetadata(fullPath, typeValue, runtimeServer.options.ImageMetadataThumbnailDimensions)
+		generated, sourceInfo, unsupported, generationErr := generateImageMetadata(fullPath, typeValue, runtimeServer.options.ImageMetadataThumbnailDimensions)
 		if unsupported {
 			respondJSON(w, http.StatusNotImplemented, map[string]string{"error": imageMetadataGenerationUnsupportedMessage})
 			return
@@ -80,7 +80,8 @@ func (runtimeServer *accountRuntime) serveImageMetadataGet(w http.ResponseWriter
 		indexPath := nodeImageMetadataIndexPath(relativePath)
 		pending := []generatedImageMetadata{{
 			path: indexPath, responsePaths: []string{relativePath},
-			mtime: nodeStatMtimeMilliseconds(stat.ModTime()), metadata: generated,
+			mtime: nodeStatMtimeMilliseconds(sourceInfo.ModTime()), metadata: generated,
+			sourcePath: fullPath, sourceInfo: sourceInfo,
 		}}
 		generatedResults, persistErr := persistGeneratedImageMetadata(runtimeServer.options.DataRoot, account.string("handle"), pending)
 		if persistErr != nil {
@@ -144,7 +145,7 @@ func (runtimeServer *accountRuntime) serveImageMetadataGet(w http.ResponseWriter
 			}
 			continue
 		}
-		generated, unsupported, generationErr := generateImageMetadata(fullPath, typeValue, runtimeServer.options.ImageMetadataThumbnailDimensions)
+		generated, sourceInfo, unsupported, generationErr := generateImageMetadata(fullPath, typeValue, runtimeServer.options.ImageMetadataThumbnailDimensions)
 		if unsupported {
 			pathValues[relativePath] = imageMetadataErrorValue(imageMetadataGenerationUnsupportedMessage)
 			continue
@@ -161,7 +162,7 @@ func (runtimeServer *accountRuntime) serveImageMetadataGet(w http.ResponseWriter
 		if hasCachedEntry {
 			generated = preserveImageMetadataFolderIDs(generated, cachedEntry)
 		}
-		mtime := nodeStatMtimeMilliseconds(stat.ModTime())
+		mtime := nodeStatMtimeMilliseconds(sourceInfo.ModTime())
 		generated.setMember("mtime", orderedNodeJSON{kind: 'v', scalar: mtime})
 		if !setImageMetadataAtPath(&workingIndex, indexPath, generated) {
 			pathValues[relativePath] = imageMetadataErrorValue("File not found or could not process.")
@@ -171,12 +172,15 @@ func (runtimeServer *accountRuntime) serveImageMetadataGet(w http.ResponseWriter
 		if pendingIndex, exists := pendingByPath[indexPath]; exists {
 			pending[pendingIndex].metadata = generated
 			pending[pendingIndex].mtime = mtime
+			pending[pendingIndex].sourcePath = fullPath
+			pending[pendingIndex].sourceInfo = sourceInfo
 			pending[pendingIndex].responsePaths = append(pending[pendingIndex].responsePaths, relativePath)
 			continue
 		}
 		pendingByPath[indexPath] = len(pending)
 		pending = append(pending, generatedImageMetadata{
 			path: indexPath, responsePaths: []string{relativePath}, mtime: mtime, metadata: generated,
+			sourcePath: fullPath, sourceInfo: sourceInfo,
 		})
 	}
 	if len(pending) > 0 {
@@ -188,8 +192,7 @@ func (runtimeServer *accountRuntime) serveImageMetadataGet(w http.ResponseWriter
 		for _, update := range pending {
 			metadata, exists := generatedResults[update.path]
 			if !exists {
-				respondJSON(w, http.StatusInternalServerError, map[string]string{"error": "Internal server error."})
-				return
+				metadata = imageMetadataErrorValue("File not found or could not process.")
 			}
 			for _, responsePath := range update.responsePaths {
 				pathValues[responsePath] = metadata

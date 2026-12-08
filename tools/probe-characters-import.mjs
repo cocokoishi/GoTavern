@@ -11,20 +11,27 @@ import process from 'node:process';
 import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+// Keep the existing declaration on the historical pin; the repeat capture
+// is a separate ordinary 1.19.1 contract during the platform-wide migration.
+const charxRepeat = process.argv[4] === '--charx-repeat-1.19.1';
+const PINNED_COMMIT = charxRepeat ? '82b64a45c34facbc98ff4b9f33c067d3ccab6a17' : '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
+const PINNED_VERSION = charxRepeat ? '1.19.1' : '1.19.0';
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-characters-import.json label="character import"
 const COOKIE_SECRET = 'gotavern-pinned-characters-import-cookie-secret';
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const repositoryRoot = path.resolve(process.argv[3] ?? '');
-if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-characters-import.mjs <pinned-source-clone-with-dependencies> <gotavern-root>');
+if (!process.argv[2] || !process.argv[3] || (process.argv[4] && !charxRepeat) || process.argv.length > 5) {
+    console.error('usage: node tools/probe-characters-import.mjs <pinned-source-clone-with-dependencies> <gotavern-root> [--charx-repeat-1.19.1]');
     process.exit(2);
 }
 if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim() !== PINNED_COMMIT) {
     throw new Error('upstream checkout is not pinned at ' + PINNED_COMMIT);
+}
+
+if (charxRepeat && execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: sourceRoot, encoding: 'utf8' }).trim()) {
+    throw new Error('refusing to record a modified upstream checkout');
 }
 
 const { PNG } = createRequire(path.join(sourceRoot, 'package.json'))('pngjs');
@@ -777,161 +784,207 @@ try {
         };
     };
 
-    const jsonFile = (body, filename) => ({ field: 'avatar', filename, bytes: Buffer.from(body, 'utf8') });
-
-    await runScenario('importJSONv2', '/api/characters/import', {
-        fields: [['file_type', 'json']], file: jsonFile(JSON.stringify(specV2Card('Imported V2')), 'v2.json'),
-    }, { normalizeCreateDate: true });
-    await runScenario('importJSONv1', '/api/characters/import', {
-        fields: [['file_type', 'json']], file: jsonFile(JSON.stringify(V1_CARD), 'v1.json'),
-    }, { normalizeCreateDate: true });
-    await runScenario('importJSONGradio', '/api/characters/import', {
-        fields: [['file_type', 'json']], file: jsonFile(JSON.stringify(GRADIO_CARD), 'gradio.json'),
-    }, { normalizeCreateDate: true });
-    await runScenario('importJSONPreserved', '/api/characters/import', {
-        fields: [['file_type', 'json'], ['preserved_name', 'Preserved.json']], file: jsonFile(JSON.stringify(specV2Card('Preserved Source')), 'v2.json'),
-    }, { normalizeCreateDate: true });
-    await runScenario('importJSONInvalid', '/api/characters/import', {
-        fields: [['file_type', 'json']], file: jsonFile('this is not json', 'broken.json'),
-    });
-    await runScenario('importJSONNoName', '/api/characters/import', {
-        fields: [['file_type', 'json']], file: jsonFile(JSON.stringify({ description: 'no name' }), 'nameless.json'),
-    });
-    await runScenario('importPNGv2', '/api/characters/import', {
-        fields: [['file_type', 'png']], file: { field: 'avatar', filename: 'card.png', bytes: charaPng(JSON.stringify(specV2Card('Imported PNG'))) },
-    }, { normalizeCreateDate: true });
-    await runScenario('importPNGv1', '/api/characters/import', {
-        fields: [['file_type', 'png']], file: { field: 'avatar', filename: 'card.png', bytes: charaPng(JSON.stringify(V1_CARD)) },
-    }, { normalizeCreateDate: true });
-    await runScenario('importYaml', '/api/characters/import', {
-        fields: [['file_type', 'yaml']], file: jsonFile(YAML_DOCUMENT, 'card.yaml'),
-    }, { normalizeCreateDate: true });
-    await runScenario('importUnsupportedFormat', '/api/characters/import', {
-        fields: [['file_type', 'charx']], file: jsonFile('PK', 'card.charx'),
-    });
-    await runScenario('importMissingFile', '/api/characters/import', { json: JSON.stringify({ file_type: 'json' }) });
-
-    await runScenario('editAvatarSuccess', '/api/characters/edit-avatar', {
-        fields: [['avatar_url', 'EditTarget.png']],
-        file: { field: 'avatar', filename: 'new.png', bytes: UPLOAD_PNG },
-    });
-    await runScenario('editAvatarNoFile', '/api/characters/edit-avatar', { fields: [['avatar_url', 'EditTarget.png']] });
-    await runScenario('editAvatarMissingAvatarUrl', '/api/characters/edit-avatar', {
-        file: { field: 'avatar', filename: 'new.png', bytes: UPLOAD_PNG },
-    });
-    await runScenario('editAvatarMissingCharacter', '/api/characters/edit-avatar', {
-        fields: [['avatar_url', 'Nope.png']],
-        file: { field: 'avatar', filename: 'new.png', bytes: UPLOAD_PNG },
-    });
-    await runScenario('editAvatarBadCard', '/api/characters/edit-avatar', {
-        fields: [['avatar_url', 'NotACard.png']],
-        file: { field: 'avatar', filename: 'new.png', bytes: UPLOAD_PNG },
-    });
-
-    // ---- Avatar crop/resize probed against the pinned geometry -------------
-    // The `crop` query is what the frontend sends from the avatar cropper
-    // (public/script.js sends tryParse(request.query.crop) through this route).
-    // want_resize=true is the 512x768 branch; the sampled colours prove cover
-    // (border cropped away -> red) rather than stretch (border kept -> white).
-    const cropResizeQuery = '?crop=' + encodeURIComponent(JSON.stringify({ x: 0, y: 0, width: 8, height: 8, want_resize: true }));
-    await runScenario('editAvatarCropResize', '/api/characters/edit-avatar' + cropResizeQuery, {
-        fields: [['avatar_url', 'CropTarget.png']],
-        file: { field: 'avatar', filename: 'crop.png', bytes: cropProbePng() },
-    }, { omitDigestFor: ['CropTarget.png'] });
-    omitDigestCards.push('CropTarget.png');
-    const cropFixedQuery = '?crop=' + encodeURIComponent(JSON.stringify({ x: 2, y: 2, width: 4, height: 4, want_resize: false }));
-    await runScenario('editAvatarCropNoResize', '/api/characters/edit-avatar' + cropFixedQuery, {
-        fields: [['avatar_url', 'CropTargetFixed.png']],
-        file: { field: 'avatar', filename: 'crop-fixed.png', bytes: cropProbePng() },
-    });
-    await runScenario('editAvatarCropMalformedQuery', '/api/characters/edit-avatar?crop=not-json', {
-        fields: [['avatar_url', 'EditTarget.png']],
-        file: { field: 'avatar', filename: 'new.png', bytes: UPLOAD_PNG },
-    });
-
-    // ---- CharX (ZIP) -------------------------------------------------------
-    await runScenario('importCharX', '/api/characters/import', {
-        fields: [['file_type', 'charx']], file: { field: 'avatar', filename: 'hero.charx', bytes: CHARX_ARCHIVE },
-    });
-    const CHARX_NO_AVATAR = buildZip([
-        { name: 'card.json', data: Buffer.from(JSON.stringify({ spec: 'chara_card_v3', spec_version: '3.0', data: { name: 'CharX No Avatar', description: 'no icon' } })) },
-    ]);
-    await runScenario('importCharXNoAvatar', '/api/characters/import', {
-        fields: [['file_type', 'charx']], file: { field: 'avatar', filename: 'no-avatar.charx', bytes: CHARX_NO_AVATAR },
-    });
-    await runScenario('importCharXNoCardJSON', '/api/characters/import', {
-        fields: [['file_type', 'charx']], file: { field: 'avatar', filename: 'broken.charx', bytes: CHARX_NO_CARD_ARCHIVE },
-    });
-    await runScenario('importCharXMissingSpec', '/api/characters/import', {
-        fields: [['file_type', 'charx']], file: { field: 'avatar', filename: 'no-spec.charx', bytes: CHARX_NO_SPEC_ARCHIVE },
-    });
-    await runScenario('importCharXTruncated', '/api/characters/import', {
-        fields: [['file_type', 'charx']], file: { field: 'avatar', filename: 'truncated.charx', bytes: CHARX_TRUNCATED },
-    });
-    await runScenario('importCharXWrongBytes', '/api/characters/import', {
-        fields: [['file_type', 'charx']], file: { field: 'avatar', filename: 'wrong.charx', bytes: Buffer.from('PK not really a zip') },
-    });
-    await runScenario('importCharXOversizedAsset', '/api/characters/import', {
-        fields: [['file_type', 'charx']], file: { field: 'avatar', filename: 'oversized.charx', bytes: CHARX_OVERSIZED_ARCHIVE },
-    });
-
-    // ---- BYAF (ZIP) --------------------------------------------------------
-    await runScenario('importByaf', '/api/characters/import', {
-        fields: [['file_type', 'byaf']], file: { field: 'avatar', filename: 'hero.byaf', bytes: BYAF_ARCHIVE },
-    });
-    await runScenario('importByafMinimal', '/api/characters/import', {
-        fields: [['file_type', 'byaf']], file: { field: 'avatar', filename: 'minimal.byaf', bytes: BYAF_MINIMAL_ARCHIVE },
-    });
-    await runScenario('importByafNoManifest', '/api/characters/import', {
-        fields: [['file_type', 'byaf']], file: { field: 'avatar', filename: 'no-manifest.byaf', bytes: BYAF_NO_MANIFEST_ARCHIVE },
-    });
-    await runScenario('importByafEmptyCharacters', '/api/characters/import', {
-        fields: [['file_type', 'byaf']], file: { field: 'avatar', filename: 'empty.byaf', bytes: BYAF_EMPTY_CHARACTERS_ARCHIVE },
-    });
-    await runScenario('importByafTruncated', '/api/characters/import', {
-        fields: [['file_type', 'byaf']], file: { field: 'avatar', filename: 'truncated.byaf', bytes: BYAF_ARCHIVE.subarray(0, Math.floor(BYAF_ARCHIVE.length / 2)) },
-    });
-
-    // ---- RisuAI (the JSON and PNG spec branches plus sprite side effects) ---
-    await runScenario('importRisuJSON', '/api/characters/import', {
-        fields: [['file_type', 'json']], file: jsonFile(RISU_JSON.toString('utf8'), 'risu.json'),
-    });
-    await runScenario('importRisuPNG', '/api/characters/import', {
-        fields: [['file_type', 'png']], file: { field: 'avatar', filename: 'risu.png', bytes: RISU_PNG },
-    });
-
-    const fixture = {
-        schemaVersion: 1,
-        baseline: { version: PINNED_VERSION, commit: PINNED_COMMIT },
-        probe: 'pinned POST /api/characters/import and /api/characters/edit-avatar',
-        normalization: [
-            'Card `chat` values embed humanizedDateTime(), which is normalized to <humanizedDateTime>.',
-            '`create_date` values that the import routes generate are normalized to <isoDate>.',
-            'PNG bytes are compared by decoded chara JSON, dimensions and an RGBA pixel digest because pinned writeCharacterData re-encodes through Jimp.',
-            'Card pixel DIGESTS are omitted for the want_resize crop scenario (omitDigestFor) because the codec is a deliberate divergence; its geometry is proven by sampled colours at cover-vs-stretch discriminating points instead.',
-            '`userTree` records the whole user tree the import formats touch (character cards and their subfolders, chats/, user/images/), with generated timestamps normalized; aux asset bytes are compared by sha256.',
-        ],
-        inputs: {
-            cookieSecret: COOKIE_SECRET,
-            fixedMtimeMs: 1700000500000,
-            existingCards: EXISTING_CARDS.map(card => ({ file: card.file, bytesHex: card.bytes.toString('hex') })),
-        },
-        scenarioOrder: Object.keys(scenarios),
-        scenarios,
-    };
-
-    for (const scenario of Object.values(scenarios)) {
-        if (scenario.response.headers['content-encoding'] === 'gzip') {
-            scenario.response.headers['content-length'] = '<derived-from-uncompressed-body>';
+    if (charxRepeat) {
+        const firstPath = path.join(charactersRoot, 'CharX Hero.png');
+        const secondPath = path.join(charactersRoot, 'CharX Hero1.png');
+        const replacement = tinyPng(130);
+        const changed = { ...CHARX_ASSETS, 'assets/sprite/happy.png': replacement };
+        const updatedArchive = buildZip([
+            { name: 'card.json', data: Buffer.from(JSON.stringify(charxCard('CharX Hero'))) },
+            ...Object.entries(changed).map(([name, data]) => ({ name, data })),
+        ]);
+        const upload = (name, bytes) => runScenario(name, '/api/characters/import', {
+            fields: [['file_type', 'charx']],
+            file: { field: 'avatar', filename: 'hero.charx', bytes },
+        });
+        await upload('first', CHARX_ARCHIVE);
+        const oldCard = sha256(readFileSync(firstPath));
+        await upload('second', updatedArchive);
+        const firstCardUnchanged = oldCard === sha256(readFileSync(firstPath));
+        const assets = name => scenarios[name].userTree
+            .filter(entry => entry.kind === 'file' && entry.path.includes('/CharX Hero'))
+            .map(({ path, sha256 }) => ({ path, sha256 }));
+        const fixture = {
+            schemaVersion: 1,
+            baseline: { version: PINNED_VERSION, commit: PINNED_COMMIT },
+            responses: ['first', 'second'].map(name => ({
+                status: scenarios[name].response.status,
+                fileName: scenarios[name].response.body.file_name,
+            })),
+            assetsBefore: assets('first'),
+            assetsAfter: assets('second'),
+            firstCardUnchanged,
+            cardNames: [firstPath, secondPath].map(filename => JSON.parse(readPngCard(readFileSync(filename))).data.name),
+        };
+        if (!firstCardUnchanged || fixture.responses.some(response => response.status !== 200)) {
+            throw new Error('ordinary repeated CharX import did not complete cleanly');
         }
+        const outputFile = path.join(repositoryRoot, 'tests', 'oracle', '1.19.1', 'charx-repeat.json');
+        mkdirSync(path.dirname(outputFile), { recursive: true });
+        writeFileSync(outputFile, JSON.stringify(fixture, null, 2) + '\n');
+        console.log('Wrote ' + path.relative(repositoryRoot, outputFile));
+        // The finally block still shuts down the synthetic server.
+    } else {
+        await recordOriginalImportScenarios();
     }
 
-    assertRecordedBodiesMatchTheirJSON(fixture);
+    async function recordOriginalImportScenarios() {
+        const jsonFile = (body, filename) => ({ field: 'avatar', filename, bytes: Buffer.from(body, 'utf8') });
 
-    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-characters-import.json');
-    mkdirSync(path.dirname(outputFile), { recursive: true });
-    writeFileSync(outputFile, JSON.stringify(fixture, null, 2) + '\n');
-    console.log('Wrote tests/oracle/sillytavern-1.19.0-characters-import.json from pinned behavior');
+        await runScenario('importJSONv2', '/api/characters/import', {
+            fields: [['file_type', 'json']], file: jsonFile(JSON.stringify(specV2Card('Imported V2')), 'v2.json'),
+        }, { normalizeCreateDate: true });
+        await runScenario('importJSONv1', '/api/characters/import', {
+            fields: [['file_type', 'json']], file: jsonFile(JSON.stringify(V1_CARD), 'v1.json'),
+        }, { normalizeCreateDate: true });
+        await runScenario('importJSONGradio', '/api/characters/import', {
+            fields: [['file_type', 'json']], file: jsonFile(JSON.stringify(GRADIO_CARD), 'gradio.json'),
+        }, { normalizeCreateDate: true });
+        await runScenario('importJSONPreserved', '/api/characters/import', {
+            fields: [['file_type', 'json'], ['preserved_name', 'Preserved.json']], file: jsonFile(JSON.stringify(specV2Card('Preserved Source')), 'v2.json'),
+        }, { normalizeCreateDate: true });
+        await runScenario('importJSONInvalid', '/api/characters/import', {
+            fields: [['file_type', 'json']], file: jsonFile('this is not json', 'broken.json'),
+        });
+        await runScenario('importJSONNoName', '/api/characters/import', {
+            fields: [['file_type', 'json']], file: jsonFile(JSON.stringify({ description: 'no name' }), 'nameless.json'),
+        });
+        await runScenario('importPNGv2', '/api/characters/import', {
+            fields: [['file_type', 'png']], file: { field: 'avatar', filename: 'card.png', bytes: charaPng(JSON.stringify(specV2Card('Imported PNG'))) },
+        }, { normalizeCreateDate: true });
+        await runScenario('importPNGv1', '/api/characters/import', {
+            fields: [['file_type', 'png']], file: { field: 'avatar', filename: 'card.png', bytes: charaPng(JSON.stringify(V1_CARD)) },
+        }, { normalizeCreateDate: true });
+        await runScenario('importYaml', '/api/characters/import', {
+            fields: [['file_type', 'yaml']], file: jsonFile(YAML_DOCUMENT, 'card.yaml'),
+        }, { normalizeCreateDate: true });
+        await runScenario('importUnsupportedFormat', '/api/characters/import', {
+            fields: [['file_type', 'charx']], file: jsonFile('PK', 'card.charx'),
+        });
+        await runScenario('importMissingFile', '/api/characters/import', { json: JSON.stringify({ file_type: 'json' }) });
+
+        await runScenario('editAvatarSuccess', '/api/characters/edit-avatar', {
+            fields: [['avatar_url', 'EditTarget.png']],
+            file: { field: 'avatar', filename: 'new.png', bytes: UPLOAD_PNG },
+        });
+        await runScenario('editAvatarNoFile', '/api/characters/edit-avatar', { fields: [['avatar_url', 'EditTarget.png']] });
+        await runScenario('editAvatarMissingAvatarUrl', '/api/characters/edit-avatar', {
+            file: { field: 'avatar', filename: 'new.png', bytes: UPLOAD_PNG },
+        });
+        await runScenario('editAvatarMissingCharacter', '/api/characters/edit-avatar', {
+            fields: [['avatar_url', 'Nope.png']],
+            file: { field: 'avatar', filename: 'new.png', bytes: UPLOAD_PNG },
+        });
+        await runScenario('editAvatarBadCard', '/api/characters/edit-avatar', {
+            fields: [['avatar_url', 'NotACard.png']],
+            file: { field: 'avatar', filename: 'new.png', bytes: UPLOAD_PNG },
+        });
+
+        // ---- Avatar crop/resize probed against the pinned geometry -------------
+        // The `crop` query is what the frontend sends from the avatar cropper
+        // (public/script.js sends tryParse(request.query.crop) through this route).
+        // want_resize=true is the 512x768 branch; the sampled colours prove cover
+        // (border cropped away -> red) rather than stretch (border kept -> white).
+        const cropResizeQuery = '?crop=' + encodeURIComponent(JSON.stringify({ x: 0, y: 0, width: 8, height: 8, want_resize: true }));
+        await runScenario('editAvatarCropResize', '/api/characters/edit-avatar' + cropResizeQuery, {
+            fields: [['avatar_url', 'CropTarget.png']],
+            file: { field: 'avatar', filename: 'crop.png', bytes: cropProbePng() },
+        }, { omitDigestFor: ['CropTarget.png'] });
+        omitDigestCards.push('CropTarget.png');
+        const cropFixedQuery = '?crop=' + encodeURIComponent(JSON.stringify({ x: 2, y: 2, width: 4, height: 4, want_resize: false }));
+        await runScenario('editAvatarCropNoResize', '/api/characters/edit-avatar' + cropFixedQuery, {
+            fields: [['avatar_url', 'CropTargetFixed.png']],
+            file: { field: 'avatar', filename: 'crop-fixed.png', bytes: cropProbePng() },
+        });
+        await runScenario('editAvatarCropMalformedQuery', '/api/characters/edit-avatar?crop=not-json', {
+            fields: [['avatar_url', 'EditTarget.png']],
+            file: { field: 'avatar', filename: 'new.png', bytes: UPLOAD_PNG },
+        });
+
+        // ---- CharX (ZIP) -------------------------------------------------------
+        await runScenario('importCharX', '/api/characters/import', {
+            fields: [['file_type', 'charx']], file: { field: 'avatar', filename: 'hero.charx', bytes: CHARX_ARCHIVE },
+        });
+        const CHARX_NO_AVATAR = buildZip([
+            { name: 'card.json', data: Buffer.from(JSON.stringify({ spec: 'chara_card_v3', spec_version: '3.0', data: { name: 'CharX No Avatar', description: 'no icon' } })) },
+        ]);
+        await runScenario('importCharXNoAvatar', '/api/characters/import', {
+            fields: [['file_type', 'charx']], file: { field: 'avatar', filename: 'no-avatar.charx', bytes: CHARX_NO_AVATAR },
+        });
+        await runScenario('importCharXNoCardJSON', '/api/characters/import', {
+            fields: [['file_type', 'charx']], file: { field: 'avatar', filename: 'broken.charx', bytes: CHARX_NO_CARD_ARCHIVE },
+        });
+        await runScenario('importCharXMissingSpec', '/api/characters/import', {
+            fields: [['file_type', 'charx']], file: { field: 'avatar', filename: 'no-spec.charx', bytes: CHARX_NO_SPEC_ARCHIVE },
+        });
+        await runScenario('importCharXTruncated', '/api/characters/import', {
+            fields: [['file_type', 'charx']], file: { field: 'avatar', filename: 'truncated.charx', bytes: CHARX_TRUNCATED },
+        });
+        await runScenario('importCharXWrongBytes', '/api/characters/import', {
+            fields: [['file_type', 'charx']], file: { field: 'avatar', filename: 'wrong.charx', bytes: Buffer.from('PK not really a zip') },
+        });
+        await runScenario('importCharXOversizedAsset', '/api/characters/import', {
+            fields: [['file_type', 'charx']], file: { field: 'avatar', filename: 'oversized.charx', bytes: CHARX_OVERSIZED_ARCHIVE },
+        });
+
+        // ---- BYAF (ZIP) --------------------------------------------------------
+        await runScenario('importByaf', '/api/characters/import', {
+            fields: [['file_type', 'byaf']], file: { field: 'avatar', filename: 'hero.byaf', bytes: BYAF_ARCHIVE },
+        });
+        await runScenario('importByafMinimal', '/api/characters/import', {
+            fields: [['file_type', 'byaf']], file: { field: 'avatar', filename: 'minimal.byaf', bytes: BYAF_MINIMAL_ARCHIVE },
+        });
+        await runScenario('importByafNoManifest', '/api/characters/import', {
+            fields: [['file_type', 'byaf']], file: { field: 'avatar', filename: 'no-manifest.byaf', bytes: BYAF_NO_MANIFEST_ARCHIVE },
+        });
+        await runScenario('importByafEmptyCharacters', '/api/characters/import', {
+            fields: [['file_type', 'byaf']], file: { field: 'avatar', filename: 'empty.byaf', bytes: BYAF_EMPTY_CHARACTERS_ARCHIVE },
+        });
+        await runScenario('importByafTruncated', '/api/characters/import', {
+            fields: [['file_type', 'byaf']], file: { field: 'avatar', filename: 'truncated.byaf', bytes: BYAF_ARCHIVE.subarray(0, Math.floor(BYAF_ARCHIVE.length / 2)) },
+        });
+
+        // ---- RisuAI (the JSON and PNG spec branches plus sprite side effects) ---
+        await runScenario('importRisuJSON', '/api/characters/import', {
+            fields: [['file_type', 'json']], file: jsonFile(RISU_JSON.toString('utf8'), 'risu.json'),
+        });
+        await runScenario('importRisuPNG', '/api/characters/import', {
+            fields: [['file_type', 'png']], file: { field: 'avatar', filename: 'risu.png', bytes: RISU_PNG },
+        });
+
+        const fixture = {
+            schemaVersion: 1,
+            baseline: { version: PINNED_VERSION, commit: PINNED_COMMIT },
+            probe: 'pinned POST /api/characters/import and /api/characters/edit-avatar',
+            normalization: [
+                'Card `chat` values embed humanizedDateTime(), which is normalized to <humanizedDateTime>.',
+                '`create_date` values that the import routes generate are normalized to <isoDate>.',
+                'PNG bytes are compared by decoded chara JSON, dimensions and an RGBA pixel digest because pinned writeCharacterData re-encodes through Jimp.',
+                'Card pixel DIGESTS are omitted for the want_resize crop scenario (omitDigestFor) because the codec is a deliberate divergence; its geometry is proven by sampled colours at cover-vs-stretch discriminating points instead.',
+                '`userTree` records the whole user tree the import formats touch (character cards and their subfolders, chats/, user/images/), with generated timestamps normalized; aux asset bytes are compared by sha256.',
+            ],
+            inputs: {
+                cookieSecret: COOKIE_SECRET,
+                fixedMtimeMs: 1700000500000,
+                existingCards: EXISTING_CARDS.map(card => ({ file: card.file, bytesHex: card.bytes.toString('hex') })),
+            },
+            scenarioOrder: Object.keys(scenarios),
+            scenarios,
+        };
+
+        for (const scenario of Object.values(scenarios)) {
+            if (scenario.response.headers['content-encoding'] === 'gzip') {
+                scenario.response.headers['content-length'] = '<derived-from-uncompressed-body>';
+            }
+        }
+
+        assertRecordedBodiesMatchTheirJSON(fixture);
+
+        const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-characters-import.json');
+        mkdirSync(path.dirname(outputFile), { recursive: true });
+        writeFileSync(outputFile, JSON.stringify(fixture, null, 2) + '\n');
+        console.log('Wrote tests/oracle/sillytavern-1.19.0-characters-import.json from pinned behavior');
+    }
 } catch (error) {
     console.error(error);
     process.exitCode = 1;

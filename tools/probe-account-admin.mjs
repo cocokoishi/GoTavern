@@ -10,20 +10,30 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+// Keep the existing manifest's 1.19.0 run reproducible. The newer scoped
+// capture is selected explicitly while the full browser/Oracle pin is moved.
+const baselines = {
+    '1.19.0': { commit: '06bde939fb1e9c4c8d8641d810f0a916b5bce127', fixture: 'sillytavern-1.19.0-account-admin.json' },
+    '1.19.1': { commit: '82b64a45c34facbc98ff4b9f33c067d3ccab6a17', fixture: '1.19.1/account-admin.json' },
+};
+const PINNED_VERSION = process.argv[4] ?? '1.19.0';
+const baseline = Object.hasOwn(baselines, PINNED_VERSION) ? baselines[PINNED_VERSION] : null;
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-account-admin.json label="account-admin"
 const COOKIE_SECRET = 'gotavern-pinned-account-admin-probe-secret';
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const repositoryRoot = path.resolve(process.argv[3] ?? '');
-if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-account-admin.mjs <pinned-source-clone> <gotavern-root>');
+if (!process.argv[2] || !process.argv[3] || !baseline || process.argv.length > 5) {
+    console.error('usage: node tools/probe-account-admin.mjs <pinned-source-clone> <gotavern-root> [1.19.0|1.19.1]');
     process.exit(2);
 }
+const PINNED_COMMIT = baseline.commit;
 if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim() !== PINNED_COMMIT) {
     throw new Error(`upstream checkout is not pinned at ${PINNED_COMMIT}`);
+}
+if (execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: sourceRoot, encoding: 'utf8' }).trim()) {
+    throw new Error('refusing to record a modified upstream checkout');
 }
 
 const runtimeRoot = mkdtempSync(path.join(os.tmpdir(), 'gotavern-account-admin-oracle-'));
@@ -198,6 +208,9 @@ try {
         defaultDelete: capture(await post('delete', secondAdminCookie, { handle: 'default-user' })),
         unknownDelete: capture(await post('delete', adminCookie, { handle: 'missing-user' })),
         deleteRetain: capture(await post('delete', adminCookie, { handle: 'retain-user' })),
+        ...(PINNED_VERSION === '1.19.1' ? {
+            deleteAlreadyRetained: capture(await post('delete', secondAdminCookie, { handle: 'retain-user', purge: false })),
+        } : {}),
         deletePurge: capture(await post('delete', adminCookie, { handle: 'purge-user', purge: true })),
         usersAfterDeletes: capture(await post('get', adminCookie)),
     };
@@ -233,7 +246,7 @@ try {
     if (fixture.persisted.retainRecordExists || fixture.persisted.purgeRecordExists || fixture.persisted.retainDirectoryExists !== true || fixture.persisted.purgeDirectoryExists !== false) {
         throw new Error(`pinned delete persistence mismatch: ${JSON.stringify(fixture.persisted)}`);
     }
-    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-account-admin.json');
+    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', baseline.fixture);
     mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(repositoryRoot, outputFile)} from pinned account admin routes`);

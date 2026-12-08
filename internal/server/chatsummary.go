@@ -197,6 +197,17 @@ func newChatSummaryData(pathToFile string, summary chatSummary) orderedNodeJSON 
 	return chatData
 }
 
+// Node readline converts the bytes to UTF-8 text before handing off a line.
+// Keep scanning by bytes for size and line counts, and decode only the lines
+// that need JSON parsing. A line terminator cannot split a valid UTF-8 sequence.
+func decodeChatSummaryJSONLine(line []byte) (orderedNodeJSON, error) {
+	decoded, err := decodeNodeUTF8(line)
+	if err != nil {
+		return orderedNodeJSON{}, err
+	}
+	return decodeOrderedNodeJSON(decoded)
+}
+
 // applyChatSummaryMetadata ports `if (withMetadata && itemCounter === 0) { tryParse(line);
 // if (_.isObjectLike(jsonData.chat_metadata)) chatData.chat_metadata = ... }`: only the FIRST line is examined,
 // a line that does not decode contributes nothing, and the metadata must be an object or an array.
@@ -204,7 +215,7 @@ func applyChatSummaryMetadata(chatData *orderedNodeJSON, summary chatSummary) {
 	if len(summary.firstLine) == 0 {
 		return
 	}
-	parsed, err := decodeOrderedNodeJSON(summary.firstLine)
+	parsed, err := decodeChatSummaryJSONLine(summary.firstLine)
 	if err != nil {
 		return
 	}
@@ -222,7 +233,7 @@ func finishChatSummary(chatData *orderedNodeJSON, summary chatSummary) bool {
 		// was truncated after the stat or holds a single empty line, and the empty-chat placeholders stand.
 		return false
 	}
-	parsed, err := decodeOrderedNodeJSON(summary.lastLine)
+	parsed, err := decodeChatSummaryJSONLine(summary.lastLine)
 	valid := err == nil && jsTruthy(parsed) &&
 		(jsTruthy(nodeGet(parsed, "name")) || jsTruthy(nodeGet(parsed, "character_name")) || jsTruthy(nodeGet(parsed, "chat_metadata")))
 	if valid {

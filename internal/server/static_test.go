@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -382,6 +383,58 @@ func TestPinnedNodeFrontendStaticMiddleware(t *testing.T) {
 			t.Errorf("the test did not record the divergent observation %q", label)
 		}
 	}
+	// A browser can resume an interrupted download after the operator updates public/.
+	// Observed with both 1.19.0 and 1.19.1's compression() + express.static(public):
+	// stale validators restart with all NEW bytes, current ones serve just the suffix.
+	// Same length rules out an implementation which validates on length alone.
+	t.Run("resume after same-size install asset replacement", func(t *testing.T) {
+		const route = "/resume-probe.js"
+		target := filepath.Join(installRoot, "public", "resume-probe.js")
+		write := func(contents string, seconds int64) {
+			t.Helper()
+			if err := os.WriteFile(target, []byte(contents), 0600); err != nil {
+				t.Fatal(err)
+			}
+			stamp := time.Unix(seconds, 0)
+			if err := os.Chtimes(target, stamp, stamp); err != nil {
+				t.Fatal(err)
+			}
+		}
+		check := func(t *testing.T, response *httptest.ResponseRecorder, status int, body, etag, modified, contentRange string) {
+			t.Helper()
+			if response.Code != status || response.Body.String() != body {
+				t.Fatalf("got %d %q, want %d %q", response.Code, response.Body.String(), status, body)
+			}
+			for k, v := range map[string]string{"ETag": etag, "Last-Modified": modified, "Content-Range": contentRange, "Content-Length": strconv.Itoa(len(body))} {
+				if got := response.Result().Header.Get(k); got != v {
+					t.Errorf("%s = %q, want %q", k, got, v)
+				}
+			}
+		}
+		write("abcd1234", 1700000000)
+		old := get(route, nil)
+		check(t, old, 200, "abcd1234", `W/"8-18bcfe56800"`, "Tue, 14 Nov 2023 22:13:20 GMT", "")
+		write("ABCD5678", 1700000060)
+		const newTag, newDate = `W/"8-18bcfe65260"`, "Tue, 14 Nov 2023 22:14:20 GMT"
+		current := get(route, nil)
+		check(t, current, 200, "ABCD5678", newTag, newDate, "")
+		for _, tc := range []struct {
+			name, validator string
+			status          int
+			body, rng       string
+		}{
+			{"old tag", old.Header().Get("ETag"), 200, "ABCD5678", ""},
+			{"old date", old.Header().Get("Last-Modified"), 200, "ABCD5678", ""},
+			{"new tag", current.Header().Get("ETag"), 206, "5678", "bytes 4-7/8"},
+			{"new date", current.Header().Get("Last-Modified"), 206, "5678", "bytes 4-7/8"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				res := get(route, map[string]string{"Range": "bytes=4-", "If-Range": tc.validator})
+				check(t, res, tc.status, tc.body, newTag, newDate, tc.rng)
+			})
+		}
+	})
+
 }
 
 // frontendStaticGlobalDirectory reads the seeded global extension directory name

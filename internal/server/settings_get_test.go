@@ -24,8 +24,9 @@ type settingsGetFixture struct {
 	} `json:"inputs"`
 	Responses map[string]accountMutationResponseFixture `json:"responses"`
 	State     struct {
-		FilesystemUnchanged    bool `json:"filesystemUnchanged"`
-		AccountRecordUnchanged bool `json:"accountRecordUnchanged"`
+		FilesystemUnchanged     bool `json:"filesystemUnchanged"`
+		AccountRecordUnchanged  bool `json:"accountRecordUnchanged"`
+		MalformedFilesUnchanged bool `json:"malformedFilesUnchanged"`
 	} `json:"state"`
 }
 
@@ -87,6 +88,7 @@ func TestPinnedNodeSettingsGetAggregation(t *testing.T) {
 	}
 	write("openAI_Settings", "alpha.json", "{\n  \"marker\": \"openai alpha\",\n  \"nested\": { \"value\": 1 }\n}\n")
 	write("openAI_Settings", "beta.json", `{"marker":"openai beta"}`)
+	write("openAI_Settings", ".json", `{"marker":"not a preset"}`)
 	write("openAI_Settings", "invalid.json", "{not valid json")
 	write("openAI_Settings", "ignored.JSON", `{"marker":"uppercase extension"}`)
 	write("novelAI_Settings", "novel.json", `{"marker":"novel preset"}`)
@@ -95,7 +97,22 @@ func TestPinnedNodeSettingsGetAggregation(t *testing.T) {
 	write("worlds", "alpha.json", "not parsed by settings/get")
 	write("worlds", "beta.JSON", "also not parsed")
 	write("worlds", "ignored.txt", "ignored")
+	write("worlds", "long-s.j\u017fon", "{}")
+	write("worlds", ".json", "{}")
+	for _, name := range []string{"_draft", "-notes", "💬 Discuss", "Écho", "Ember", "世界"} {
+		write("worlds", name+".json", "{}")
+		for _, directory := range []string{"koboldAI_Settings", "novelAI_Settings", "openAI_Settings", "textGen_Settings"} {
+			body, err := json.Marshal(map[string]string{"marker": name})
+			if err != nil {
+				t.Fatal(err)
+			}
+			write(directory, name+".json", string(body))
+		}
+	}
 	write("themes", "dark.json", `{ "name": "dark", "colors": ["black", "white"] }`)
+	write("themes", ".json", `{"name":"not a theme"}`)
+	write("themes", "\uE000.json", `{"name":"BMP private-use filename"}`)
+	write("themes", "\U0001F4AC.json", `{"name":"astral filename"}`)
 	write("themes", "invalid.json", "{bad")
 	write("themes", "ignored.JSON", `{"name":"ignored"}`)
 	write("movingUI", "layout.json", `{"layout":"compact"}`)
@@ -172,6 +189,15 @@ func TestPinnedNodeSettingsGetAggregation(t *testing.T) {
 	}
 	userTreeAfter := accountCreateSnapshot(t, directories["root"])
 	filesystemUnchanged := reflect.DeepEqual(userTreeBefore, userTreeAfter)
+	malformed := "{\"text\":\"\xff\xff\xe2\x82A\xed\xa0\x80\"}"
+	write("root", "settings.json", malformed)
+	write("openAI_Settings", "malformed-bytes.json", malformed)
+	write("themes", "malformed-bytes.json", malformed)
+	malformedTreeBefore := accountCreateSnapshot(t, directories["root"])
+	responses["malformedUtf8"] = serve(http.MethodPost, "/api/settings/get", sessionCookie, csrf.Token, map[string]any{})
+	if !fixture.State.MalformedFilesUnchanged || !reflect.DeepEqual(malformedTreeBefore, accountCreateSnapshot(t, directories["root"])) {
+		t.Fatal("settings/get must not rewrite files with malformed UTF-8")
+	}
 	if err := os.Remove(filepath.Join(directories["root"], "settings.json")); err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +230,7 @@ func assertSettingsGetResponse(t *testing.T, label string, got *httptest.Respons
 	}
 	gotHeaders := stableAccountBackupHeaders(got.Header())
 	wantHeaders := cloneStringMap(want.Headers)
-	if label == "settings" {
+	if label == "settings" || label == "malformedUtf8" {
 		// The pinned server compresses this JSON response. Go response
 		// compression remains a separately inventoried middleware gap.
 		delete(gotHeaders, "content-length")

@@ -156,6 +156,17 @@ async function stopGoServer() {
     if (goChild.exitCode === null) goChild.kill();
 }
 
+async function waitForGoOrigin() {
+    const deadline = Date.now() + 180000;
+    while (Date.now() < deadline) {
+        if (goChild.exitCode !== null || goChild.signalCode !== null) break;
+        const ready = goLogs.join('').match(/^image-metadata-ready (127\.0\.0\.1:[1-9][0-9]{0,4})$/m);
+        if (ready) return 'http://' + ready[1];
+        await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    throw new Error('GoTavern image-metadata probe did not announce its listener:\n' + goLogs.join('').slice(-10000));
+}
+
 async function waitForServer(origin, processRef = child, output = logs, label = 'pinned Node server') {
     const deadline = Date.now() + 180000;
     let lastError;
@@ -425,18 +436,34 @@ try {
     writeFileSync(goRoundTripPath, Buffer.from(generatedFiles['backgrounds/pixels.png'], 'base64'));
     utimesSync(goRoundTripPath, fixedDate, fixedDate);
     writeFileSync(indexPath, goRoundTripInput.index);
-    const goPort = await choosePort();
-    goServerOrigin = 'http://127.0.0.1:' + goPort;
-    goChild = spawn('go', ['run', './tools/image-metadata-roundtrip', dataRoot, String(goPort), JSON.stringify(THUMBNAIL_DIMENSIONS)], {
+    // The Go helper compiles before it binds. It must reserve its own port,
+    // otherwise a concurrent oracle process can answer our readiness request.
+    goChild = spawn('go', ['run', './tools/image-metadata-roundtrip', dataRoot, '0', JSON.stringify(THUMBNAIL_DIMENSIONS)], {
         cwd: repositoryRoot, stdio: ['ignore', 'pipe', 'pipe'],
     });
     goChild.stdout.setEncoding('utf8');
     goChild.stderr.setEncoding('utf8');
     goChild.stdout.on('data', chunk => goLogs.push(chunk));
     goChild.stderr.on('data', chunk => goLogs.push(chunk));
+    goServerOrigin = await waitForGoOrigin();
     await waitForServer(goServerOrigin, goChild, goLogs, 'GoTavern image-metadata probe server');
+    // This test transfers the on-disk index, not an HTTP session. Each backend
+    // must authenticate normally; the pinned session stays with the pinned server.
+    const goCSRF = await request(goServerOrigin + '/csrf-token');
+    const goToken = goCSRF.body?.token;
+    const goCSRFSession = cookieHeader(cookiesFrom(goCSRF.response));
+    if (goCSRF.response.status !== 200 || !goToken || !goCSRFSession) {
+        throw new Error('GoTavern did not establish its own CSRF session: ' + goCSRF.response.status);
+    }
+    const goLogin = await request(goServerOrigin + '/api/users/login', 'POST', {
+        Cookie: goCSRFSession, 'Content-Type': 'application/json', 'X-CSRF-Token': goToken,
+    }, JSON.stringify({ handle: 'default-user', password: '' }));
+    const goSession = cookieHeader(cookiesFrom(goLogin.response));
+    if (goLogin.response.status !== 200 || !goSession) {
+        throw new Error('GoTavern could not log in independently: ' + goLogin.response.status);
+    }
     const goResponse = normalizeResponseAddedTimestamps(capture(await request(goServerOrigin + route, 'POST', {
-        Cookie: sessionCookie, 'Content-Type': 'application/json', 'X-CSRF-Token': token,
+        Cookie: goSession, 'Content-Type': 'application/json', 'X-CSRF-Token': goToken,
     }, JSON.stringify(goRoundTripInput.body))), goRoundTripInput.generatedPaths);
     if (goResponse.status !== 200) {
         throw new Error('GoTavern generated image metadata returned ' + goResponse.status + ': ' + JSON.stringify(goResponse.body) + '\n' + goLogs.join('').slice(-10000));

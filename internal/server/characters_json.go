@@ -11,6 +11,7 @@ package server
 
 import (
 	"bytes"
+	"encoding/binary"
 	"io"
 	"strconv"
 	"strings"
@@ -261,6 +262,12 @@ func writeCharacterJSON(body *bytes.Buffer, value orderedNodeJSON) error {
 		body.WriteByte(']')
 	case 's':
 		writeCharacterJSONString(body, value.scalar.(string))
+	case nodeChatPreviewSplitKind:
+		// JSON.stringify escapes the lone low surrogate left at the cut.
+		preview := value.scalar.(chatPreviewSplit)
+		body.WriteString(`"...\u`)
+		body.WriteString(strconv.FormatUint(uint64(preview.low), 16))
+		body.Write(appendCharacterJSONString(nil, preview.tail)[1:])
 	case 'h':
 		unit := value.scalar.(uint16)
 		hex := strconv.FormatUint(uint64(unit), 16)
@@ -295,6 +302,13 @@ func writeCharacterJSONString(body *bytes.Buffer, value string) {
 	body.WriteByte('"')
 	start := 0
 	for index := 0; index < len(value); index++ {
+		// Card descriptions and json_data contain long literal ASCII runs.
+		// Skip eight bytes only if NONE needs special treatment; all other
+		// bytes are still encoded by the exact Node string path below.
+		if len(value)-index >= 8 && characterJSONLiteralWord(binary.LittleEndian.Uint64([]byte(value[index:index+8]))) {
+			index += 7
+			continue
+		}
 		character := value[index]
 		if character < utf8.RuneSelf {
 			if character >= 0x20 && character != '"' && character != '\\' {
@@ -336,6 +350,23 @@ func writeCharacterJSONString(body *bytes.Buffer, value string) {
 	}
 	body.WriteString(value[start:])
 	body.WriteByte('"')
+}
+
+// characterJSONLiteralWord reports whether all eight bytes are ASCII and need
+// no JSON escaping. Once the high bits are clear, adding 0x60 to each byte
+// cannot carry into an adjacent lane, and leaves its high bit clear exactly
+// when the byte is a C0 control. XOR maps quotes and backslashes to zero.
+func characterJSONLiteralWord(word uint64) bool {
+	const high = 0x8080808080808080
+	if word&high != 0 || ((word+0x6060606060606060)&high) != high {
+		return false
+	}
+	return !characterJSONWordHasZeroByte(word^0x2222222222222222) &&
+		!characterJSONWordHasZeroByte(word^0x5c5c5c5c5c5c5c5c)
+}
+
+func characterJSONWordHasZeroByte(word uint64) bool {
+	return (word-0x0101010101010101)&^word&0x8080808080808080 != 0
 }
 
 // deepMerge mirrors the pinned util.js deepMerge: plain objects merge

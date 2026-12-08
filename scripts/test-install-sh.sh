@@ -1,5 +1,5 @@
 #!/bin/sh
-# Test install.sh's INSTALL LOCATION contract, with no network and no real release.
+# Test install.sh's location, state and launcher contract using a local synthetic release.
 #
 # WHY THIS EXISTS. The Unix installer used to default to $HOME/GoTavern, so `mkdir GoTavern && cd GoTavern`
 # followed by the documented piped install put the files somewhere the user was not looking. The contract that
@@ -222,6 +222,52 @@ REPO_EXE_AFTER=0
 [ -e "$REPO_ROOT/gotavern" ] && REPO_EXE_AFTER=1
 [ "$REPO_EXE_BEFORE" = "$REPO_EXE_AFTER" ] || fail "case D: a gotavern binary was created beside the SCRIPT ($REPO_ROOT), so the default is the script's location rather than the working directory"
 ok "case D: invoked by absolute path from $CASE_D, it installed into $CASE_D and nothing beside the script"
+
+# ---- CASE E: installing into a Node tree must not overwrite its launcher ----------------------------
+CASE_E="$WORK_ROOT/case-e-node-tree"
+mkdir -p "$CASE_E"
+cat > "$WORK_ROOT/node-start.sh" <<'EOF'
+#!/bin/sh
+cd "$(dirname "$0")"
+exec node server.js "$@"
+EOF
+cp "$WORK_ROOT/node-start.sh" "$CASE_E/start.sh"
+chmod 0755 "$CASE_E/start.sh"
+printf 'synthetic Node server\n' > "$CASE_E/server.js"
+for pass in first again; do
+    log="$WORK_ROOT/case-e-$pass.log"
+    run_installer "$CASE_E" "$log" --version "$TAG" || fail "case E: $pass installation failed" "$log"
+    cmp -s "$WORK_ROOT/node-start.sh" "$CASE_E/start.sh" || fail "case E: $pass installation overwrote the Node launcher" "$log"
+    [ -x "$CASE_E/start.sh" ] || fail "case E: $pass installation changed the original launcher's mode"
+    [ -x "$CASE_E/start-gotavern.sh" ] || fail "case E: $pass installation did not create the alternate Go launcher"
+    grep -q 'exec "\$SCRIPT_DIR/gotavern"' "$CASE_E/start-gotavern.sh" || fail 'case E: alternate launcher does not run GoTavern'
+    grep -qxF "$CASE_E/start-gotavern.sh" "$log" || fail 'case E: summary does not name the alternate launcher' "$log"
+done
+ok "case E: install and re-install kept the Node launcher and printed the separate Go launcher"
+
+# ---- CASE F: neither name can replace a user's own script -------------------------------------------
+CASE_F="$WORK_ROOT/case-f-custom"
+mkdir -p "$CASE_F"
+cp "$WORK_ROOT/node-start.sh" "$CASE_F/start.sh"
+printf 'user launcher, not a GoTavern-generated file\n' > "$WORK_ROOT/alternate-user"
+cp "$WORK_ROOT/alternate-user" "$CASE_F/start-gotavern.sh"
+run_installer "$CASE_F" "$WORK_ROOT/case-f.log" --version "$TAG" || fail 'case F: install with two user scripts failed'
+cmp -s "$WORK_ROOT/node-start.sh" "$CASE_F/start.sh" || fail 'case F: installation overwrote start.sh'
+cmp -s "$WORK_ROOT/alternate-user" "$CASE_F/start-gotavern.sh" || fail 'case F: installation overwrote start-gotavern.sh'
+[ -x "$CASE_F/gotavern" ] || fail 'case F: the binary itself was not installed'
+grep -qxF "$CASE_F/gotavern" "$WORK_ROOT/case-f.log" || fail 'case F: summary does not point to the installed binary'
+ok 'case F: both user scripts survived and the summary points directly to GoTavern'
+
+# Some Windows development checkouts cannot create symbolic links. Exercise this branch on hosts that can.
+CASE_G="$WORK_ROOT/case-g-symlink"
+mkdir -p "$CASE_G"
+if ln -s "$WORK_ROOT/node-start.sh" "$CASE_G/start.sh" 2>/dev/null; then
+    run_installer "$CASE_G" "$WORK_ROOT/case-g.log" --version "$TAG" || fail 'case G: install with a symlink failed'
+    [ -L "$CASE_G/start.sh" ] || fail 'case G: installation replaced the existing symlink'
+    grep -q 'exec node server.js' "$WORK_ROOT/node-start.sh" || fail 'case G: installation wrote through the symlink'
+    [ -x "$CASE_G/start-gotavern.sh" ] || fail 'case G: alternate launcher missing'
+    ok 'case G: existing launcher symlink and its target were not touched'
+fi
 
 # ---- the mirror was honoured, so no case reached github.com ------------------------------------------
 MIRROR_TEXT=$(cat "$MIRROR_LOG" 2>/dev/null || true)

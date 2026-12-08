@@ -94,6 +94,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
+import { pathToFileURL } from 'node:url';
 
 const SURFACE = 'm5-eight-users';
 const SCHEMA_VERSION = 1;
@@ -745,8 +746,12 @@ async function bootSubject({ binary, workRoot, loadLabel }) {
         '--listenAddressIPv4', '127.0.0.1',
         '--heartbeatInterval', '0',
     ], { cwd: path.dirname(dataRoot), env: { ...process.env, GODEBUG: 'gctrace=1' }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
-    child.stdout.on('data', chunk => logs.push(chunk.toString('utf8')));
-    child.stderr.on('data', chunk => logs.push(chunk.toString('utf8')));
+    const appendLog = chunk => {
+        logs.push(chunk.toString('utf8'));
+        if (logs.length > 256) logs.shift();
+    };
+    child.stdout.on('data', appendLog);
+    child.stderr.on('data', appendLog);
     child.m5Logs = logs;
     child.m5SpawnedAt = Date.now();
     let ready;
@@ -1260,7 +1265,9 @@ async function main() {
 }
 
 
-main().catch(error => {
+export { bootSubject, stopSubject, provisionUsers, settingsBody, chatBody, verifyIsolation, verifyServedSettings };
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main().catch(error => {
     process.stderr.write(`m5-eight-users: UNCAUGHT ${error?.stack ?? error}\n`);
     process.exitCode = 1;
 });

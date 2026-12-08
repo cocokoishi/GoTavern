@@ -30,10 +30,9 @@
 #   cwd-root      CWD = the tree. config.yaml and data/ resolve inside the tree. This is the documented
 #                 "put the binary in your SillyTavern directory" path, and it is the one that must see
 #                 the user's existing characters, chats and settings.
-#   foreign-cwd   binary in the tree, CWD somewhere else. Pinned SillyTavern resolves `config.yaml`
-#                 against CWD (`server.js`), so this layout is EXPECTED to start a fresh runtime under
-#                 the foreign directory. The assertion is therefore not "it reads the tree's data" but
-#                 "it still becomes ready, and it does NOT write into the tree it was not pointed at".
+#   foreign-cwd   binary in the tree, CWD empty and elsewhere. GoTavern must use the installation
+#                 tree (not start a fresh server in the working directory). This is not a claim
+#                 about how pinned Node resolves its config from a foreign directory.
 #
 # WHAT THIS DOES NOT COVER, stated here so a green is not read as more:
 #   - the Windows archive and `Start.cmd`: THIS script and its step stay Linux-only, and the Windows half
@@ -50,7 +49,7 @@
 #     `src/tokenizers`, and whether that is the archive's tree or the stock tree is a packaging question
 #     this script REPORTS (see the layout report) rather than asserts.
 #
-# Usage: scripts/qualify-dropin.sh --archive <path> --layout cwd-root|foreign-cwd [--port N] [--tree DIR] [--skip-api-smoke] [--keep]
+# Usage: scripts/qualify-dropin.sh --archive <path> --layout cwd-root|foreign-cwd [--port N] [--tree DIR] [--node-stock-report FILE | --skip-api-smoke] [--keep]
 # Requirements: sh, python3 (index parse), curl, jq, git, find, sha256sum, ss (optional).
 
 set -eu
@@ -67,6 +66,7 @@ READINESS_BOUND=30
 SHUTDOWN_BOUND=20
 CONFIG_MODE="full"
 SKIP_API_SMOKE=0
+NODE_STOCK_REPORT=""
 
 while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -75,6 +75,7 @@ while [ "$#" -gt 0 ]; do
         --port)    [ "$#" -ge 2 ] || { echo "error: --port needs a value" >&2; exit 2; }; PORT=$2; shift 2 ;;
         --config)  [ "$#" -ge 2 ] || { echo "error: --config needs full or minimal" >&2; exit 2; }; CONFIG_MODE=$2; shift 2 ;;
         --tree)    [ "$#" -ge 2 ] || { echo "error: --tree needs a path" >&2; exit 2; }; TREE_INPUT=$2; shift 2 ;;
+        --node-stock-report) [ "$#" -ge 2 ] || { echo "error: --node-stock-report needs a path" >&2; exit 2; }; NODE_STOCK_REPORT=$2; shift 2 ;;
         --skip-api-smoke) SKIP_API_SMOKE=1; shift ;;
         --keep)    KEEP=1; shift ;;
         *) echo "error: unknown argument: $1" >&2; exit 2 ;;
@@ -94,6 +95,10 @@ case "$LAYOUT" in
     *) echo "error: unsupported layout '$LAYOUT' (this script runs cwd-root and foreign-cwd)" >&2; exit 2 ;;
 esac
 [ -s "$ARCHIVE" ] || { echo "FAIL: archive not found or empty: $ARCHIVE" >&2; exit 1; }
+if [ -n "$NODE_STOCK_REPORT" ]; then
+    [ -n "$TREE_INPUT" ] && [ -s "$NODE_STOCK_REPORT" ] && [ "$CONFIG_MODE" = full ] && [ "$SKIP_API_SMOKE" = 0 ] ||
+        { echo "error: --node-stock-report requires --tree, its report, full config, and active API smoke" >&2; exit 2; }
+fi
 
 WORK="$REPO_ROOT/.dropin-work/$LAYOUT"
 LOG="$WORK/server.log"
@@ -239,6 +244,9 @@ echo "run directory (CWD): $RUN_DIR"
 # --- 4/5. boot, with a bounded readiness POLL and a diagnosis on timeout ---------------------
 BIN="$TREE/gotavern"
 server_pid=""
+# A failed assertion after readiness (including a bad oracle fixture) must not leave
+# a packaged server running. Clear the PID when we have reaped it.
+trap 'if [ -n "$server_pid" ]; then kill -TERM "$server_pid" 2>/dev/null || true; fi' EXIT
 
 start_server() {
     : > "$LOG"
@@ -376,7 +384,15 @@ boot1_stage_lines=$(stage_line_count "$LOG")
 echo "startup stage lines in the boot-1 log: ${boot1_stage_lines:-0} (requested with GOTAVERN_STARTUP_TRACE=1; the tracer prints only stages slower than 200 ms by default)"
 
 # --- 6. API smoke, through the browser's real CSRF handshake --------------------------------
-if [ "$SKIP_API_SMOKE" = "1" ]; then
+node_stock_smoke() {
+    proof=$(timeout 25 node "$REPO_ROOT/tools/node-stock-tree/check-dropin.mjs" "$BASE" "$TREE" "$NODE_STOCK_REPORT") ||
+        { dump_context; fail "authenticated Node stock HTTP checks failed ($1, $LAYOUT)"; }
+    ok "$1, authenticated Node stock: $proof"
+}
+
+if [ -n "$NODE_STOCK_REPORT" ]; then
+    node_stock_smoke boot
+elif [ "$SKIP_API_SMOKE" = "1" ]; then
     # A NAMED, NARROWER SCENARIO. The Node-originated tree has user accounts enabled, so the anonymous API smoke
     # this script runs against the derived trees does not apply; the scenario still asserts the packaged binary
     # BOOTS the real tree, stays ready, creates nothing undeclared and survives a restart. The account-enabled
@@ -459,6 +475,7 @@ while [ "$i" -lt $((SHUTDOWN_BOUND * 4)) ]; do
     i=$((i + 1))
 done
 [ "$stopped" -eq 1 ] || { kill -9 "$server_pid" 2>/dev/null || true; dump_context; fail "the server did not exit within ${SHUTDOWN_BOUND}s of SIGTERM"; }
+server_pid=""
 ok "stopped gracefully in $(( $(date +%s) - shutdown_start ))s"
 
 echo "--- boot 2 (restart, same tree) ---"
@@ -471,7 +488,9 @@ if [ "$ready_status" -ne 0 ]; then
 fi
 ok "restart became ready via ${READY_SIGNAL}"
 
-if [ "$SKIP_API_SMOKE" = "1" ]; then
+if [ -n "$NODE_STOCK_REPORT" ]; then
+    node_stock_smoke restart
+elif [ "$SKIP_API_SMOKE" = "1" ]; then
     echo "restart chat read: SKIPPED by --skip-api-smoke (same reason as the API smoke)"
 else
 curl -sS -c "$COOKIES" -b "$COOKIES" -o "$WORK/csrf2.json" "$BASE/csrf-token" >/dev/null 2>&1 || true
@@ -488,6 +507,7 @@ kill -TERM "$server_pid" 2>/dev/null || true
 i=0
 while [ "$i" -lt $((SHUTDOWN_BOUND * 4)) ]; do kill -0 "$server_pid" 2>/dev/null || break; sleep 0.25; i=$((i + 1)); done
 kill -9 "$server_pid" 2>/dev/null || true
+server_pid=""
 
 # --- mutation of the SEEDED USER DATA -------------------------------------------------------
 # THE PRECISE CLAIM, because the first version of this check was wrong. It filtered a hand-written
@@ -568,10 +588,14 @@ else
     # rather than assumed.
     echo "--- foreign CWD contents after the run ---"
     find "$RUN_DIR" -maxdepth 2 -mindepth 1 -printf '  %y %p\n' | LC_ALL=C sort | head -40
+    if [ -n "$NODE_STOCK_REPORT" ]; then
+        [ -z "$(find "$RUN_DIR" -mindepth 1 -print -quit)" ] || fail "foreign working directory became a second runtime tree"
+        ok "foreign working directory stayed empty"
+    fi
 
     echo "user data under the tree: $(wc -l < "$WORK/data.before") files before, $(wc -l < "$WORK/data.after") after"
     if diff -u "$WORK/data.before" "$WORK/data.after" > "$WORK/data.diff"; then
-        ok "the tree's data root is byte-identical: this runtime root was NOT the one used"
+        ok "the tree's data root is byte-identical after both starts"
     else
         # A `-` line (other than the `---` header) is a pre-existing file that changed or vanished; an
         # `+` line alone is a creation, which the diff above lists by name.
@@ -582,7 +606,7 @@ else
         if [ "${removed_lines:-0}" -gt 0 ]; then
             fail "under a foreign CWD the boot changed or removed ${removed_lines} pre-existing file(s) in the tree's data root"
         fi
-        ok "under a foreign CWD the runtime used the TREE as its root (the API returned the tree's character and chat) and only CREATED runtime files there, listed above"
+        ok "under a foreign CWD only runtime files were CREATED in the tree's data root, listed above"
     fi
 fi
 

@@ -146,12 +146,12 @@ func BenchmarkChatSummaryLargeRecent(b *testing.B) {
 // line is decoded and passed to the matcher.
 func BenchmarkChatSummaryLargeSearch(b *testing.B) {
 	path, size := benchmarkChatFixture(b)
-	matcher := pinnedSearchMatcher([]string{"fragment-that-never-appears"})
+	query := &chatSearchQuery{fragments: []string{"fragment-that-never-appears"}}
 	b.SetBytes(size)
 	b.ReportAllocs()
 	b.ResetTimer()
 	for iteration := 0; iteration < b.N; iteration++ {
-		info, err := pinnedChatInfo(path, nil, false, matcher)
+		info, err := pinnedChatInfo(path, nil, false, query)
 		if err != nil || !jsTruthy(nodeGet(info, "file_name")) {
 			b.Fatalf("pinnedChatInfo: %v", err)
 		}

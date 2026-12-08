@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -47,8 +48,16 @@ func main() {
 			_ = running.Shutdown(ctx)
 		}()
 	})
-	running = &http.Server{Addr: "127.0.0.1:" + os.Args[2], Handler: mux}
-	if err := running.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+	running = &http.Server{Handler: mux}
+	listener, err := net.Listen("tcp4", "127.0.0.1:"+os.Args[2])
+	if err != nil {
+		fatal(err)
+	}
+	if os.Args[2] == "0" {
+		// Publish the actual address only after this child owns the listener.
+		fmt.Println("image-metadata-ready " + listener.Addr().String())
+	}
+	if err := running.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		fatal(err)
 	}
 }

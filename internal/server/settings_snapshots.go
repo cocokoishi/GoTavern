@@ -2,11 +2,11 @@ package server
 
 import (
 	"encoding/json"
-	"github.com/cocokoishi/gotavern/internal/httpx"
 	"net/http"
 	goruntime "runtime"
 	"strings"
 
+	"github.com/cocokoishi/gotavern/internal/httpx"
 	"github.com/cocokoishi/gotavern/internal/startup"
 )
 
@@ -45,7 +45,13 @@ func (runtime *accountRuntime) serveSettingsLoadSnapshot(w http.ResponseWriter, 
 		httpx.WriteStatusText(w, http.StatusNotFound)
 		return
 	}
-	respondText(w, http.StatusOK, "text/html; charset=utf-8", strings.ToValidUTF8(string(body), "\uFFFD"))
+	// Decode the preview only: the restore endpoint copies the saved bytes.
+	body, err = decodeNodeUTF8(body)
+	if err != nil {
+		httpx.WriteStatusText(w, http.StatusInternalServerError)
+		return
+	}
+	respondText(w, http.StatusOK, "text/html; charset=utf-8", string(body))
 }
 
 func (runtime *accountRuntime) serveSettingsMakeSnapshot(w http.ResponseWriter, request *http.Request) {

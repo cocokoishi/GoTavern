@@ -39,7 +39,6 @@ package server
 
 import (
 	"bytes"
-	"github.com/cocokoishi/gotavern/internal/httpx"
 	"image"
 	"image/jpeg"
 	"image/png"
@@ -52,6 +51,7 @@ import (
 	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
 
+	"github.com/cocokoishi/gotavern/internal/httpx"
 	"github.com/cocokoishi/gotavern/internal/startup"
 )
 
@@ -288,37 +288,37 @@ func (runtime *accountRuntime) generateThumbnail(originalPath, cachePath, typeVa
 	}
 
 	width, height := thumbnailDimensionsFor(runtime.options.ImageMetadataThumbnailDimensions, typeValue)
-	var destination *image.RGBA
+	sampleRect := sourceBounds
 	if typeValue == "bg" {
 		// Pinned keeps the configured pixel AREA at the source's aspect ratio:
 		//   w = round(sqrt(area * ratio)), h = round(sqrt(area / ratio))
 		ratio := float64(sourceWidth) / float64(sourceHeight)
 		area := float64(width * height)
-		targetWidth := int(math.Round(math.Sqrt(area * ratio)))
-		targetHeight := int(math.Round(math.Sqrt(area / ratio)))
-		if targetWidth < 1 {
-			targetWidth = 1
-		}
-		if targetHeight < 1 {
-			targetHeight = 1
-		}
-		destination = image.NewRGBA(image.Rect(0, 0, targetWidth, targetHeight))
-		draw.BiLinear.Scale(destination, destination.Bounds(), source, sourceBounds, draw.Over, nil)
+		width = max(1, int(math.Round(math.Sqrt(area*ratio))))
+		height = max(1, int(math.Round(math.Sqrt(area/ratio))))
 	} else {
 		// avatar/persona COVER to exactly the configured size: centre crop the source to the target
 		// aspect ratio, then scale it to the target.
-		destination = image.NewRGBA(image.Rect(0, 0, width, height))
-		coverRect := thumbnailCoverRect(sourceBounds, width, height)
-		draw.BiLinear.Scale(destination, destination.Bounds(), source, coverRect, draw.Over, nil)
+		sampleRect = thumbnailCoverRect(sourceBounds, width, height)
 	}
 
+	bounds := image.Rect(0, 0, width, height)
 	var encoded bytes.Buffer
 	if settings.PNGFormat {
+		destination := image.NewRGBA(bounds)
+		draw.BiLinear.Scale(destination, bounds, source, sampleRect, draw.Over, nil)
 		if err := png.Encode(&encoded, destination); err != nil {
 			return false
 		}
-	} else if err := jpeg.Encode(&encoded, destination, &jpeg.Options{Quality: settings.Quality}); err != nil {
-		return false
+	} else {
+		// Pinned Jimp retains straight RGB when it composites over a transparent
+		// background for its JPEG encoder. Dropping the alpha of a premultiplied
+		// RGBA would instead darken every partially transparent pixel.
+		destination := image.NewNRGBA(bounds)
+		draw.BiLinear.Scale(destination, bounds, source, sampleRect, draw.Over, nil)
+		if err := jpeg.Encode(&encoded, thumbnailJPEGColors(destination), &jpeg.Options{Quality: settings.Quality}); err != nil {
+			return false
+		}
 	}
 
 	if err := os.MkdirAll(filepath.Dir(cachePath), 0o777); err != nil {
@@ -329,6 +329,24 @@ func (runtime *accountRuntime) generateThumbnail(originalPath, cachePath, typeVa
 		return false
 	}
 	return true
+}
+
+func thumbnailJPEGColors(destination *image.NRGBA) *image.RGBA {
+	for y := destination.Rect.Min.Y; y < destination.Rect.Max.Y; y++ {
+		row := destination.PixOffset(destination.Rect.Min.X, y)
+		end := row + destination.Rect.Dx()*4
+		for i := row; i < end; i += 4 {
+			if destination.Pix[i+3] == 0 {
+				// A fully transparent pixel is black after Jimp's composite,
+				// even if invisible RGB channels were present in the source.
+				destination.Pix[i], destination.Pix[i+1], destination.Pix[i+2] = 0, 0, 0
+			}
+			destination.Pix[i+3] = 255
+		}
+	}
+	// With alpha now opaque, straight and premultiplied storage are identical.
+	// Reuse it so the JPEG encoder can write through its concrete RGBA fast path.
+	return &image.RGBA{Pix: destination.Pix, Stride: destination.Stride, Rect: destination.Rect}
 }
 
 // thumbnailCoverRect is Jimp's `cover`: the centred sub-rectangle of the source whose aspect ratio

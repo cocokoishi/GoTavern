@@ -23,10 +23,10 @@ import (
 )
 
 const (
-	upstreamAgent      = "SillyTavern:1.19.0:Cohee#1207"
-	upstreamRevision   = "06bde939f"
-	upstreamBranch     = "release"
-	upstreamCommitDate = "2026-09-14 21:01:34 +0200"
+	upstreamAgent      = upstream.SillyTavernAgent
+	upstreamRevision   = upstream.SillyTavernRevision
+	upstreamBranch     = upstream.SillyTavernBranch
+	upstreamCommitDate = upstream.SillyTavernCommitDate
 )
 
 type versionResponse struct {
@@ -796,7 +796,7 @@ func serveVersion(w http.ResponseWriter, r *http.Request) {
 		GitRevision: upstreamRevision,
 		GitBranch:   upstreamBranch,
 		CommitDate:  upstreamCommitDate,
-		IsLatest:    true,
+		IsLatest:    upstream.SillyTavernIsLatest,
 	})
 	if err != nil {
 		http.Error(w, "version response unavailable", http.StatusInternalServerError)

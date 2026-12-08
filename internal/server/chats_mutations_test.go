@@ -42,10 +42,11 @@ type chatsMutationsFixture struct {
 		Commit  string `json:"commit"`
 	} `json:"baseline"`
 	Inputs struct {
-		CookieSecret   string                              `json:"cookieSecret"`
-		NewestMtimeMs  float64                             `json:"newestMtimeMs"`
-		ChatFiles      map[string]chatsMutationFileFixture `json:"chatFiles"`
-		GroupChatFiles map[string]chatsMutationFileFixture `json:"groupChatFiles"`
+		CookieSecret     string                              `json:"cookieSecret"`
+		MalformedChatHex string                              `json:"malformedChatHex"`
+		NewestMtimeMs    float64                             `json:"newestMtimeMs"`
+		ChatFiles        map[string]chatsMutationFileFixture `json:"chatFiles"`
+		GroupChatFiles   map[string]chatsMutationFileFixture `json:"groupChatFiles"`
 	} `json:"inputs"`
 	ScenarioOrder []string                                `json:"scenarioOrder"`
 	Scenarios     map[string]chatsMutationScenarioFixture `json:"scenarios"`
@@ -157,6 +158,15 @@ func TestPinnedNodeChatsMutations(t *testing.T) {
 			t.Fatalf("chats mutations oracle has no %q scenario", name)
 		}
 		t.Run(name, func(t *testing.T) {
+			if name == "exportMalformedJsonl" {
+				raw, err := hex.DecodeString(fixture.Inputs.MalformedChatHex)
+				if err != nil || len(raw) == 0 {
+					t.Fatalf("missing legacy chat fixture: %v", err)
+				}
+				if err := os.WriteFile(filepath.Join(directories["chats"], "CharA", "legacy-utf8.jsonl"), raw, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
 			var response *httptest.ResponseRecorder
 			if scenario.Multipart != nil {
 				body, contentType := buildChatsMultipart(t, scenario)

@@ -60,6 +60,7 @@ package server
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"hash/maphash"
 	"math"
 	"os"
 	"path/filepath"
@@ -140,8 +141,9 @@ type chatBackupManager struct {
 	settings chatBackupSettings
 	clock    chatBackupClock
 
-	mu      sync.Mutex
-	entries map[string]*chatBackupEntry
+	saveLocks [64]sync.Mutex
+	mu        sync.Mutex
+	entries   map[string]*chatBackupEntry
 }
 
 // chatBackupManagers is the set of live managers in this process. It exists solely
@@ -182,6 +184,31 @@ func FlushChatBackups() {
 		}
 		return true
 	})
+}
+
+var chatBackupSaveSeed = maphash.MakeSeed()
+
+// publishAndRecord preserves Node's ordering: no second save for the same
+// backup key may publish between the first save's write and registration.
+// Separate striped locks keep backup I/O out of the shared data-root lock
+// and avoid growing another per-chat map.
+func (manager *chatBackupManager) publishAndRecord(handle, cardName, directory, data string, publish func() error) error {
+	if !manager.settings.enabled {
+		return publish()
+	}
+	lock := manager.saveLock(handle, cardName)
+	lock.Lock()
+	defer lock.Unlock()
+	if err := publish(); err != nil {
+		return err
+	}
+	manager.record(handle, cardName, directory, data)
+	return nil
+}
+
+func (manager *chatBackupManager) saveLock(handle, cardName string) *sync.Mutex {
+	key := handle + " " + cardName
+	return &manager.saveLocks[maphash.String(chatBackupSaveSeed, key)%uint64(len(manager.saveLocks))]
 }
 
 // record mirrors `getBackupFunction(handle, cardName)(directory, cardName, data)`.

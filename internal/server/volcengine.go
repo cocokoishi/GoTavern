@@ -43,10 +43,7 @@ package server
 // pinned fallback.
 
 import (
-	"math"
-	"math/big"
 	"net/http"
-	"strconv"
 	"strings"
 )
 
@@ -90,66 +87,6 @@ func volcengineEndpoint() string {
 // reproducible across runtimes; the tests assert the status, the content type and the prefix.
 func volcengineFailure(w http.ResponseWriter, detail string) {
 	respondText(w, http.StatusInternalServerError, "text/html; charset=utf-8", "TTS Generation Failed: "+detail)
-}
-
-// volcengineParseInt is `Number.parseInt(value)` with an undefined radix, the only form the pinned
-// route uses: ToString the value, trim JavaScript whitespace, take an optional sign, then the hex
-// digits after a `0x`/`0X` prefix or the leading decimal digits, and report NaN when no digit
-// follows. JSON.stringify renders NaN as null, which is why an unparseable `speed` is observable in
-// the provider request body.
-func volcengineParseInt(value orderedNodeJSON) float64 {
-	text, err := characterString(value)
-	if err != nil {
-		return math.NaN()
-	}
-	digits := sdTrimJavaScriptSpace(text)
-	sign := 1.0
-	if strings.HasPrefix(digits, "+") {
-		digits = digits[1:]
-	} else if strings.HasPrefix(digits, "-") {
-		sign = -1
-		digits = digits[1:]
-	}
-	base := 10
-	if len(digits) > 1 && digits[0] == '0' && (digits[1] == 'x' || digits[1] == 'X') {
-		base = 16
-		digits = digits[2:]
-	}
-	end := 0
-	for end < len(digits) && volcengineIsDigit(digits[end], base) {
-		end++
-	}
-	if end == 0 {
-		return math.NaN()
-	}
-	if base == 16 {
-		// The hex path goes through big.Int because parseInt does not overflow at 2^64: it keeps
-		// accumulating and rounds to the nearest double.
-		integer, ok := new(big.Int).SetString(digits[:end], 16)
-		if !ok {
-			return math.NaN()
-		}
-		approximate, _ := new(big.Float).SetInt(integer).Float64()
-		return sign * approximate
-	}
-	number, parseErr := strconv.ParseFloat(digits[:end], 64)
-	if parseErr != nil {
-		return math.NaN()
-	}
-	return sign * number
-}
-
-func volcengineIsDigit(character byte, base int) bool {
-	switch {
-	case character >= '0' && character <= '9':
-		return true
-	case base == 16 && character >= 'a' && character <= 'f':
-		return true
-	case base == 16 && character >= 'A' && character <= 'F':
-		return true
-	default:
-		return false
-	}
 }
 
 // volcengineTextDecoder is TextDecoder's default (non-fatal) UTF-8 decode, which replaces malformed
@@ -293,7 +230,7 @@ func (runtime *accountRuntime) serveVolcengineGenerateVoice(w http.ResponseWrite
 	}
 	audioParams := nodeObject()
 	audioParams.setMember("format", nodeString("mp3"))
-	audioParams.setMember("speech_rate", nodeNumber(volcengineParseInt(speed)))
+	audioParams.setMember("speech_rate", nodeNumber(parseJavaScriptInt(speed)))
 	reqParams := nodeObject()
 	reqParams.setMember("text", text)
 	reqParams.setMember("speaker", speaker)

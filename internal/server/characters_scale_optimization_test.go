@@ -180,3 +180,66 @@ func TestCharactersAllSymlinkedCardTracksTheTargetThroughTheStatFallback(t *test
 		t.Fatalf("after the target changed, the symlinked card and its target disagree")
 	}
 }
+
+// Put each possible byte in each lane (and on either side of a block
+// boundary), surrounded by text long enough to take the bulk-scan path.
+func TestCharacterJSONStringBulkASCIIIsByteExact(t *testing.T) {
+	for offset := 0; offset < 24; offset++ {
+		for value := 0; value < 256; value++ {
+			padded := bytes.Repeat([]byte("A"), 48)
+			padded[offset] = byte(value)
+			raw := string(padded)
+			want, err := marshalNodeJSONString(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got bytes.Buffer
+			writeCharacterJSONString(&got, raw)
+			if !bytes.Equal(got.Bytes(), want) {
+				t.Fatalf("offset %d, byte 0x%02x: got %q, want %q", offset, value, got.Bytes(), want)
+			}
+		}
+	}
+	for _, text := range []string{"羊", "🌊", "\u2028", "\u2029", "é", "\\u2028"} {
+		for offset := 0; offset < 16; offset++ {
+			raw := string(bytes.Repeat([]byte{'b'}, offset)) + text + "abcdefghijklmnopqrstuvwxyz"
+			want, err := marshalNodeJSONString(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got bytes.Buffer
+			writeCharacterJSONString(&got, raw)
+			if !bytes.Equal(got.Bytes(), want) {
+				t.Fatalf("offset %d, input %q: got %q, want %q", offset, raw, got.Bytes(), want)
+			}
+		}
+	}
+}
+
+// Both input paths use the same decoder, including token ordering, duplicate
+// fields, JS numbers, and rejection of trailing JSON. Exercise inputs straddling
+// the decoder buffer boundary so the string reader is not tested only at EOF.
+func TestOrderedNodeJSONTextReaderIsByteExact(t *testing.T) {
+	for _, raw := range []string{
+		`{"2":2,"z":false,"1":1,"z":null,"s":"猫😀","escaped":"\ud83d\ude00","nested":[-0,1e400,{"a":true}]}`,
+		`{"z":"` + strings.Repeat("猫😀", 8192) + `","end":null}   `,
+		`{"left":1} {"trailing":2}`,
+		`["unclosed"`,
+		`"str" !`,
+		"\x00",
+	} {
+		want, oldErr := decodeOrderedNodeJSON([]byte(raw))
+		got, err := decodeOrderedNodeJSONString(raw)
+		if (oldErr == nil) != (err == nil) {
+			t.Fatalf("input of %d bytes: byte reader error %v, string reader error %v", len(raw), oldErr, err)
+		}
+		if err != nil {
+			continue
+		}
+		wantBytes, oldErr := marshalCharacterJSON(want)
+		gotBytes, err := marshalCharacterJSON(got)
+		if oldErr != nil || err != nil || !bytes.Equal(wantBytes, gotBytes) {
+			t.Fatalf("input of %d bytes: decoded bodies differ (byte reader %v, string reader %v)", len(raw), oldErr, err)
+		}
+	}
+}

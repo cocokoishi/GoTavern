@@ -385,6 +385,22 @@ try {
         multipartDescription: { field: 'avatar', filename: 'imported.jsonl', bytesHex: importBody.toString('hex') },
     });
 
+    // Both export formats read text through Node's UTF-8 decoder. Exporting
+    // a legacy file must not rewrite the original bytes.
+    const malformedChat = Buffer.concat([
+        Buffer.from('{"user_name":"unused"}\r\n{"name":"Legacy","mes":"'),
+        Buffer.from([0xff, 0xe2, 0x82, 0x41, 0xed, 0xa0, 0x80]),
+        Buffer.from('"}\n'),
+    ]);
+    const malformedPath = path.join(chatsRoot, 'CharA', 'legacy-utf8.jsonl');
+    writeFileSync(malformedPath, malformedChat);
+    for (const [label, format] of [['exportMalformedJsonl', 'jsonl'], ['exportMalformedText', 'text']]) {
+        await runScenario(label, '/api/chats/export', json({
+            avatar_url: 'CharA.png', file: 'legacy-utf8.jsonl', format, exportfilename: 'legacy.' + format,
+        }));
+    }
+    if (!readFileSync(malformedPath).equals(malformedChat)) throw Error('pinned export altered the chat on disk');
+
     const fixture = {
         schemaVersion: 1,
         baseline: { version: PINNED_VERSION, commit: PINNED_COMMIT },
@@ -399,6 +415,7 @@ try {
         inputs: {
             cookieSecret: COOKIE_SECRET,
             newestMtimeMs: NEWEST_MTIME_MS,
+            malformedChatHex: malformedChat.toString('hex'),
             chatFiles: Object.fromEntries(Object.entries(SEEDED_CHAT_FILES).map(([key, seed]) => [key, { body: seed.body, mtime: seed.mtime }])),
             groupChatFiles: Object.fromEntries(Object.entries(SEEDED_GROUP_CHAT_FILES).map(([key, seed]) => [key, { body: seed.body, mtime: seed.mtime }])),
         },

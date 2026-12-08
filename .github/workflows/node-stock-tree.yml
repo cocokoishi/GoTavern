@@ -41,6 +41,7 @@ on:
   push:
     branches:
       - main
+      - beta2-qualification
       # Lanes push early so the gate can be OBSERVED RED on a mutation before it judges anything.
       - 'lane/**'
   workflow_dispatch:
@@ -63,6 +64,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          # The binary this job builds is the subject under test; the module cache is only speed.
+          cache: true
+
+      - name: Build and verify the release-shaped GoTavern binary
+        env:
+          CGO_ENABLED: '0'
+        run: |
+          set -euo pipefail
+          subject="$RUNNER_TEMP/node-stock-tree/subject"
+          mkdir -p "$subject/src"
+          commit="$(git rev-parse HEAD)"
+          test "$commit" = "$GITHUB_SHA"
+          go build -trimpath -ldflags="-s -w -X main.version=oracle-${commit:0:12}" \
+            -o "$subject/gotavern" ./cmd/gotavern
+          cp -R upstream/tokenizers "$subject/src/tokenizers"
+          go version -m "$subject/gotavern" > "$subject/build-info.txt"
+          grep -qF "vcs.revision=$commit" "$subject/build-info.txt"
+          grep -qF 'vcs.modified=false' "$subject/build-info.txt"
+          "$subject/gotavern" assets verify
+          sha256sum "$subject/gotavern" | cut -d' ' -f1 > "$subject/binary.sha256"
+
       - name: Check out the pinned SillyTavern oracle
         # ONE place for the pin (asserted against upstream/SILLYTAVERN_COMMIT by the action itself). A
         # hand-transcribed SHA in five workflows is how a baseline drifts.
@@ -73,12 +98,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24.19.0
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          # The binary this job builds is the subject under test; the module cache is only speed.
-          cache: true
 
       - name: Compute the pinned dependency identity
         id: pinned
@@ -130,15 +149,15 @@ jobs:
             console.log("manifest files:", manifest.entries.length);
           ' "$work/generated/report.json" "$work/generated/manifest.json"
 
-      - name: Node -> Go -> Node round trip
-        # The exact script a developer runs. It builds the Go binary itself, boots it on the recorded tree,
-        # drives the mutations, hands the SAME tree to pinned Node, and boots GoTavern once more. The report it
-        # writes is the artifact this job exists to upload.
+      - name: Node -> Go -> Node -> Go round trip
+        # Boot the exact binary verified above, mutate the Node-originated tree, then hand the
+        # SAME tree back to pinned Node. GoTavern boots again and reads the continuation.
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/node-stock-tree"
           bash scripts/qualify-node-stock-tree.sh \
             --pinned .reference/SillyTavern \
+            --gotavern "$work/subject/gotavern" \
             --tree "$work/generated/tree" \
             --manifest "$work/generated/manifest.json" \
             --tree-report "$work/generated/report.json" \
@@ -180,10 +199,10 @@ jobs:
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/node-stock-tree"
-          node - "$work/generated/report.json" "$work/generated/manifest.json" "$work/roundtrip/report.json" "$work/release-evidence.json" <<'JS'
+          node - "$work/generated/report.json" "$work/generated/manifest.json" "$work/roundtrip/report.json" "$work/release-evidence.json" "$work/subject/binary.sha256" <<'JS'
           const fs = require('node:fs');
           const crypto = require('node:crypto');
-          const [treeReportPath, manifestPath, roundTripPath, outPath] = process.argv.slice(2);
+          const [treeReportPath, manifestPath, roundTripPath, outPath, binaryDigestPath] = process.argv.slice(2);
           const treeReport = JSON.parse(fs.readFileSync(treeReportPath, 'utf8'));
           const roundTrip = JSON.parse(fs.readFileSync(roundTripPath, 'utf8'));
           const manifestBytes = fs.readFileSync(manifestPath);
@@ -193,6 +212,8 @@ jobs:
           if (roundTrip.ok !== true) throw new Error(`the round-trip report is not ok (failure: ${roundTrip.failure ?? 'none'})`);
           const treeSha256 = String(treeReport.tree?.sha256 ?? '');
           if (!/^[0-9a-f]{64}$/.test(treeSha256)) throw new Error(`the tree report carries no sha256 (${JSON.stringify(treeReport.tree?.sha256)})`);
+          const binarySha256 = fs.readFileSync(binaryDigestPath, 'utf8').trim();
+          if (!/^[0-9a-f]{64}$/.test(binarySha256)) throw new Error('the measured binary digest is not a sha256');
           const evidence = {
             schemaVersion: 1,
             kind: 'gotavern-node-stock-tree-evidence',
@@ -204,6 +225,7 @@ jobs:
             ok: true,
             roundTripOk: true,
             pinnedCommit: pinned,
+            binarySha256,
             treeSha256,
             normalisedTreeSha256: treeReport.tree?.normalisedSha256 ?? null,
             treeFiles: treeReport.tree?.fileCount ?? null,
@@ -233,5 +255,6 @@ jobs:
             ${{ runner.temp }}/node-stock-tree/generated/report.json
             ${{ runner.temp }}/node-stock-tree/generated/manifest.json
             ${{ runner.temp }}/node-stock-tree/roundtrip/report.json
+            ${{ runner.temp }}/node-stock-tree/subject/build-info.txt
             ${{ runner.temp }}/node-stock-tree/release-evidence.json
           retention-days: 30

@@ -14,45 +14,54 @@ package server
 
 import (
 	"encoding/json"
-	"github.com/cocokoishi/gotavern/internal/httpx"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"strings"
+	"unicode/utf16"
+	"unicode/utf8"
+
+	"github.com/cocokoishi/gotavern/internal/httpx"
+	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
 )
 
-// pinnedChatInfo ports chats.js getChatInfo, including the additionalData spread and the optional match
-// function.
-//
-// The file read is scanChatSummary (chatsummary.go), shared with /api/characters/chats -- there is ONE
-// implementation of pinned's readline semantics, not two. The matcher keeps pinned's exact semantics: it is
-// called with the accumulated decoded `mes` texts of the lines seen so far (from the second line on), a line
-// that fails to parse contributes nothing to that buffer but still counts towards the item counter, and the
-// matcher is not called again after it has returned true.
-func pinnedChatInfo(pathToFile string, additionalData *orderedNodeJSON, withMetadata bool, matcher func([]string) bool) (orderedNodeJSON, error) {
-	hasMatcher := matcher != nil
+// The file read is scanChatSummary (chatsummary.go), shared with /api/characters/chats.
+// Pinned asks whether every fragment exists somewhere in messages seen so far. Once a fragment matches,
+// it cannot become unmatched. Track only the outstanding terms instead of retaining and rescanning old text.
+type chatSearchQuery struct {
+	fragments []string
+}
+
+// pinnedChatInfo ports chats.js getChatInfo, including the additionalData spread and optional search.
+func pinnedChatInfo(pathToFile string, additionalData *orderedNodeJSON, withMetadata bool, query *chatSearchQuery) (orderedNodeJSON, error) {
 	hasAnyMatch := false
-	matchBuffer := make([]string, 0, 8)
 	var onLine func(lineIndex int, line []byte)
-	if hasMatcher {
+	if query != nil {
+		// This is private to one file: different chats cannot satisfy each other's terms.
+		pending := append([]string(nil), query.fragments...)
 		onLine = func(lineIndex int, line []byte) {
-			// pinned: `if (hasMatcher && !hasAnyMatch && itemCounter > 0)` -- itemCounter is the line index
-			// before the increment, so the metadata line is skipped and scanning stops feeding after a match.
 			if hasAnyMatch || lineIndex == 0 {
 				return
 			}
-			parsed, err := decodeOrderedNodeJSON(line)
+			parsed, err := decodeChatSummaryJSONLine(line)
 			if err != nil {
 				return
 			}
-			message, _ := nodeGet(parsed, "mes").stringValue()
-			matchBuffer = append(matchBuffer, message)
-			if matcher(matchBuffer) {
-				hasAnyMatch = true
-				matchBuffer = matchBuffer[:0]
+			if len(pending) != 0 {
+				message, _ := nodeGet(parsed, "mes").stringValue()
+				lower := chatSearchLower(message)
+				unmatched := pending[:0]
+				for _, fragment := range pending {
+					if !strings.Contains(lower, fragment) {
+						unmatched = append(unmatched, fragment)
+					}
+				}
+				pending = unmatched
 			}
+			hasAnyMatch = len(pending) == 0
 		}
 	}
 
@@ -76,21 +85,43 @@ func pinnedChatInfo(pathToFile string, additionalData *orderedNodeJSON, withMeta
 	if finishChatSummary(&chatData, summary) {
 		// pinned assigns `match` only inside the last-line handler; the empty-chat and empty-last-line returns
 		// above leave it false, even when no matcher is in play.
-		chatData.setMember("match", nodeBool(!hasMatcher || hasAnyMatch))
+		chatData.setMember("match", nodeBool(query == nil || hasAnyMatch))
 	}
 	return chatData, nil
 }
 
-// pinnedPreviewMessage ports chats.js getPreviewMessage.
-func pinnedPreviewMessage(lastMessage string) string {
-	const strlen = 400
-	if lastMessage == "" {
-		return ""
+// Pinned's substring counts UTF-16 code units, not UTF-8 bytes or runes.
+const nodeChatPreviewSplitKind = 'p'
+
+type chatPreviewSplit struct {
+	low  uint16
+	tail string
+}
+
+func pinnedPreviewMessage(lastMessage string) orderedNodeJSON {
+	const maxUnits = 400
+	if len(lastMessage) <= maxUnits {
+		return nodeString(lastMessage)
 	}
-	if len(lastMessage) > strlen {
-		return "..." + lastMessage[len(lastMessage)-strlen:]
+	start, units := len(lastMessage), 0
+	for start > 0 {
+		if units == maxUnits {
+			return nodeString("..." + lastMessage[start:])
+		}
+		r, width := utf8.DecodeLastRuneInString(lastMessage[:start])
+		if r > 0xffff {
+			if units == maxUnits-1 {
+				_, low := utf16.EncodeRune(r)
+				return orderedNodeJSON{kind: nodeChatPreviewSplitKind, scalar: chatPreviewSplit{
+					low: uint16(low), tail: lastMessage[start:],
+				}}
+			}
+			units++
+		}
+		start -= width
+		units++
 	}
-	return lastMessage
+	return nodeString(lastMessage)
 }
 
 // pinnedSearchMatcher ports the /search hasTextMatch closure.
@@ -102,7 +133,7 @@ func pinnedSearchMatcher(fragments []string) func([]string) bool {
 		for _, fragment := range fragments {
 			found := false
 			for _, text := range texts {
-				if strings.Contains(strings.ToLower(text), fragment) {
+				if strings.Contains(chatSearchLower(text), fragment) {
 					found = true
 					break
 				}
@@ -115,22 +146,16 @@ func pinnedSearchMatcher(fragments []string) func([]string) bool {
 	}
 }
 
-// pinnedSearchFragments ports `query ? query.trim().toLowerCase().split(/\s+/).filter(x => x) : []`.
-func pinnedSearchFragments(query orderedNodeJSON) []string {
-	if !jsTruthy(query) {
-		return nil
-	}
-	text, err := characterString(query)
-	if err != nil {
-		return nil
-	}
-	fragments := make([]string, 0, 4)
-	for _, part := range strings.Fields(strings.ToLower(strings.TrimSpace(text))) {
-		if part != "" {
-			fragments = append(fragments, part)
+// String.prototype.toLowerCase applies full Unicode mappings, including contextual
+// final sigma and the multi-code-point lowercase of dotted I. Plain strings.ToLower
+// only applies one-rune mappings. Keep the cheaper ASCII path for common histories.
+func chatSearchLower(text string) string {
+	for i := range len(text) {
+		if text[i] >= utf8.RuneSelf {
+			return cases.Lower(language.Und).String(text)
 		}
 	}
-	return fragments
+	return strings.ToLower(text)
 }
 
 func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *http.Request) {
@@ -154,19 +179,9 @@ func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *
 		respondJSON(w, http.StatusInternalServerError, map[string]string{"error": "Search failed"})
 		return
 	}
-	query := orderedNodeJSON{kind: 'u'}
-	if raw, exists := input["query"]; exists {
-		if value, err := decodeOrderedNodeJSON(raw); err == nil {
-			query = value
-		}
-	}
-	fragments := pinnedSearchFragments(query)
-	hasTextMatch := pinnedSearchMatcher(fragments)
-
 	chatFiles := make([]string, 0, 8)
 	groupID := mustDecodeMember(input, "group_id")
 	if jsTruthy(groupID) {
-		groupIDText, _ := characterString(groupID)
 		groupFiles, err := os.ReadDir(directories["groups"])
 		if err != nil {
 			groupFiles = nil
@@ -185,7 +200,7 @@ func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *
 			if err != nil {
 				continue
 			}
-			if id, _ := nodeGet(parsed, "id").stringValue(); id == groupIDText {
+			if jsStrictEquals(nodeGet(parsed, "id"), groupID) {
 				targetGroup = parsed
 				found = true
 				break
@@ -201,7 +216,7 @@ func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *
 			return
 		}
 		for _, chat := range chats.array {
-			chatID, ok := chat.stringValue()
+			chatID, ok := pinnedGroupChatReference(chat)
 			if !ok {
 				continue
 			}
@@ -211,7 +226,11 @@ func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *
 			}
 		}
 	} else {
-		avatarURL, _ := pinnedStringValue(input, "avatar_url")
+		avatarURL, validAvatar := mustDecodeMember(input, "avatar_url").stringValue()
+		if !validAvatar {
+			respondJSON(w, http.StatusInternalServerError, map[string]string{"error": "Search failed"})
+			return
+		}
 		characterName := pinnedReplaceFirst(avatarURL, ".png", "")
 		directoryPath := filepath.Join(directories["chats"], characterName)
 		entries, err := os.ReadDir(directoryPath)
@@ -227,13 +246,25 @@ func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *
 		}
 	}
 
+	// Pinned resolves the group/character directory before calling query.trim().
+	// A falsy value means no query; a truthy non-string fails rather than being stringified.
+	query := mustDecodeMember(input, "query")
+	var fragments []string
+	var searchQuery *chatSearchQuery
+	if jsTruthy(query) {
+		text, validQuery := query.stringValue()
+		if !validQuery {
+			respondJSON(w, http.StatusInternalServerError, map[string]string{"error": "Search failed"})
+			return
+		}
+		fragments = strings.FieldsFunc(chatSearchLower(text), isECMAScriptWhitespace)
+		searchQuery = &chatSearchQuery{fragments: fragments}
+	}
+	hasTextMatch := pinnedSearchMatcher(fragments)
+
 	results := make([]orderedNodeJSON, 0, len(chatFiles))
 	for _, chatFile := range chatFiles {
-		var matcher func([]string) bool
-		if jsTruthy(query) {
-			matcher = hasTextMatch
-		}
-		chatInfo, err := pinnedChatInfo(chatFile, nil, false, matcher)
+		chatInfo, err := pinnedChatInfo(chatFile, nil, false, searchQuery)
 		if err != nil {
 			respondJSON(w, http.StatusInternalServerError, map[string]string{"error": "Search failed"})
 			return
@@ -254,11 +285,21 @@ func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *
 			result.setMember("file_size", nodeGet(chatInfo, "file_size"))
 			result.setMember("message_count", nodeNumber(chatItems))
 			result.setMember("last_mes", nodeGet(chatInfo, "last_mes"))
-			result.setMember("preview_message", nodeString(pinnedPreviewMessage(message)))
+			result.setMember("preview_message", pinnedPreviewMessage(message))
 			results = append(results, result)
 		}
 	}
 	respondCharacterJSON(w, http.StatusOK, nodeArray(results...))
+}
+
+// Old group documents can store chat IDs as JSON numbers. Pinned reads those through a
+// template literal, so 731 refers to 731.jsonl just as the string "731" does.
+func pinnedGroupChatReference(value orderedNodeJSON) (string, bool) {
+	if value.kind == 'v' {
+		text, err := characterString(value)
+		return text, err == nil
+	}
+	return value.stringValue()
 }
 
 // mustDecodeMember decodes one request member, returning undefined when absent.
@@ -367,7 +408,7 @@ func (runtime *accountRuntime) serveChatsRecent(w http.ResponseWriter, request *
 				continue
 			}
 			for _, chat := range chats.array {
-				chatID, ok := chat.stringValue()
+				chatID, ok := pinnedGroupChatReference(chat)
 				if !ok {
 					continue
 				}
@@ -423,28 +464,18 @@ func (runtime *accountRuntime) serveChatsRecent(w http.ResponseWriter, request *
 	}
 	sortRecentChats(collected, isPinned)
 
-	limit := float64(9007199254740991)
-	if raw, exists := input["max"]; exists {
-		value, err := decodeOrderedNodeJSON(raw)
-		if err != nil || value.kind == 'u' || value.kind == 'n' {
-			limit = 9007199254740991
-		} else {
-			text, err := characterString(value)
-			if err != nil {
-				limit = 9007199254740991
-			} else {
-				parsed, err := strconv.ParseFloat(strings.TrimSpace(strings.SplitN(text, ".", 2)[0]), 64)
-				if err != nil || !jsTruthyNumber(parsed) {
-					limit = 0
-				} else {
-					limit = parsed
-				}
-			}
-		}
+	// Pinned calls parseInt before adding the pin count; NaN propagates into
+	// Array.slice as zero. Negative end indices count from the back.
+	max := mustDecodeMember(input, "max")
+	limit := float64(len(collected))
+	if !max.isUndefined() && !max.isNull() {
+		limit = parseJavaScriptInt(max) + float64(len(pinnedChats.array))
 	}
-	limit += float64(len(pinnedChats.array))
-	if limit < 0 {
+	switch {
+	case math.IsNaN(limit):
 		limit = 0
+	case limit < 0:
+		limit = math.Max(0, float64(len(collected))+limit)
 	}
 	if limit < float64(len(collected)) {
 		collected = collected[:int(limit)]
@@ -497,9 +528,4 @@ func jsStrictEquals(left, right orderedNodeJSON) bool {
 	default:
 		return false
 	}
-}
-
-// jsTruthyNumber reports whether a parsed number survives JavaScript truthiness.
-func jsTruthyNumber(value float64) bool {
-	return value != 0 && value == value
 }

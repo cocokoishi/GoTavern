@@ -9,19 +9,21 @@ package server
 //    marker and the Go test asserts the pinned derivation instead.
 //  - /all iterates fs.readdirSync, whose order differs between NTFS and ext4, so
 //    the recorded array is compared sorted.
-//  - /create uses String(Date.now()) as the group id and file name, which the
-//    oracle records as a marker.
+//  - /create starts from String(Date.now()) as the group id and file name,
+//    which the oracle records as a marker. An occupied millisecond is skipped
+//    rather than overwriting an existing group.
 
 import (
-	"github.com/cocokoishi/gotavern/internal/httpx"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/cocokoishi/gotavern/internal/httpx"
 	"github.com/cocokoishi/gotavern/internal/startup"
 )
 
@@ -156,7 +158,34 @@ func (runtime *accountRuntime) serveGroupsCreate(w http.ResponseWriter, request 
 	}
 	pinnedWarnOnGroupMetadata(&body)
 
-	id := javascriptNumberString(float64(time.Now().UnixMilli()))
+	groupsRoot := directories["groups"]
+	if err := os.MkdirAll(groupsRoot, 0o777); err != nil {
+		httpx.WriteStatusText(w, http.StatusInternalServerError)
+		return
+	}
+	groupsRelative, err := filepath.Rel(directories["root"], groupsRoot)
+	if err != nil {
+		httpx.WriteStatusText(w, http.StatusInternalServerError)
+		return
+	}
+	firstID := time.Now().UnixMilli()
+	var groupMetadata orderedNodeJSON
+	const maxIDCandidates = 256
+	err = startup.CreateUniqueUserContentFile(runtime.options.DataRoot, account.string("handle"), maxIDCandidates,
+		func(offset int) (string, []byte, error) {
+			id := strconv.FormatInt(firstID+int64(offset), 10)
+			groupMetadata = groupMetadataForCreate(body, id)
+			fileData, err := marshalCharacterJSONIndent(groupMetadata)
+			return filepath.Join(groupsRelative, id+".json"), fileData, err
+		})
+	if err != nil {
+		httpx.WriteStatusText(w, http.StatusInternalServerError)
+		return
+	}
+	respondCharacterJSON(w, http.StatusOK, groupMetadata)
+}
+
+func groupMetadataForCreate(body orderedNodeJSON, id string) orderedNodeJSON {
 	groupMetadata := nodeObject()
 	groupMetadata.setMember("id", nodeString(id))
 	groupMetadata.setMember("name", nodeDefaulted(nodeGet(body, "name"), nodeString("New Group")))
@@ -172,32 +201,7 @@ func (runtime *accountRuntime) serveGroupsCreate(w http.ResponseWriter, request 
 	groupMetadata.setMember("auto_mode_delay", nodeDefaulted(nodeGet(body, "auto_mode_delay"), nodeNumber(5)))
 	groupMetadata.setMember("generation_mode_join_prefix", nodeDefaulted(nodeGet(body, "generation_mode_join_prefix"), nodeString("")))
 	groupMetadata.setMember("generation_mode_join_suffix", nodeDefaulted(nodeGet(body, "generation_mode_join_suffix"), nodeString("")))
-
-	groupsRoot := directories["groups"]
-	if _, err := os.Stat(groupsRoot); err != nil {
-		if err := os.Mkdir(groupsRoot, 0o777); err != nil {
-			httpx.WriteStatusText(w, http.StatusInternalServerError)
-			return
-		}
-	}
-	fileData, err := marshalCharacterJSONIndent(groupMetadata)
-	if err != nil {
-		httpx.WriteStatusText(w, http.StatusInternalServerError)
-		return
-	}
-	pathToFile := filepath.Join(groupsRoot, startup.SanitizeUserFilename(id+".json"))
-	relativePath, err := filepath.Rel(directories["root"], pathToFile)
-	if err != nil {
-		httpx.WriteStatusText(w, http.StatusInternalServerError)
-		return
-	}
-	if err := startup.UpdateUserContentFile(runtime.options.DataRoot, account.string("handle"), relativePath, func([]byte) ([]byte, error) {
-		return fileData, nil
-	}); err != nil {
-		httpx.WriteStatusText(w, http.StatusInternalServerError)
-		return
-	}
-	respondCharacterJSON(w, http.StatusOK, groupMetadata)
+	return groupMetadata
 }
 
 // readOrderedRequestBody reads a JSON request body while preserving member

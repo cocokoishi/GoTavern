@@ -127,6 +127,67 @@ func TestA20ChatIntegrityRequiresConfirmationForACorruptFirstLine(t *testing.T) 
 	}
 }
 
+// A pinned 1.19.0 HTTP probe captured the same branches on solo and group
+// saves: the incomplete E2 82 prefix inside a JSON string is read as ONE
+// replacement character, and a genuinely different slug still refuses.
+func TestPinnedChatIntegrityLegacyUTF8(t *testing.T) {
+	for _, group := range []bool{false, true} {
+		kind := "solo"
+		if group {
+			kind = "group"
+		}
+		t.Run(kind, func(t *testing.T) {
+			for _, row := range []struct {
+				name    string
+				oldSlug string
+				newSlug string
+				status  int
+			}{
+				{"ordinary-match", "abc", "abc", http.StatusOK},
+				{"ordinary-mismatch", "abc", "def", http.StatusBadRequest},
+				{"single-invalid-byte", "\xc3", "\ufffd", http.StatusOK},
+				{"incomplete-sequence", "\xe2\x82", "\ufffd", http.StatusOK},
+				{"genuine-mismatch-after-decoding", "\xe2\x82", "different", http.StatusBadRequest},
+			} {
+				t.Run(row.name, func(t *testing.T) {
+					const handle = "default-user"
+					const name = "legacy-utf8-integrity"
+					harness := newChatBackupTestHarness(t, "", "", handle)
+					old := a20IntegrityChatBody(`"`+row.oldSlug+`"`, "old")
+					chat := a20IntegrityChatRequest(`"`+row.newSlug+`"`, "new")
+					var file string
+					var response *httptest.ResponseRecorder
+					if group {
+						file = filepath.Join(harness.directories[handle]["groupChats"], name+".jsonl")
+						if err := os.WriteFile(file, []byte(old), 0o666); err != nil {
+							t.Fatal(err)
+						}
+						response = a20GroupSave(harness, name, chat, "")
+					} else {
+						file = a20StoreChatFile(t, harness, handle, chatBackupTestCard, name, old)
+						response = harness.save(handle, chatBackupTestCard, name, chat)
+					}
+					if response.Code != row.status {
+						t.Fatalf("status = %d, pinned status = %d (body %q)", response.Code, row.status, response.Body.String())
+					}
+					want := old
+					if row.status == http.StatusOK {
+						want = a20IntegrityChatBody(`"`+row.newSlug+`"`, "new")
+					} else {
+						a20AssertErrorBody(t, response, row.status, "integrity")
+						if len(harness.backupFiles(handle)) != 0 {
+							t.Fatal("refused save created a backup")
+						}
+					}
+					if got := a20ReadFile(t, file); got != want {
+						t.Fatalf("persisted bytes = %q, want %q", got, want)
+					}
+				})
+			}
+		})
+	}
+}
+
 func TestA20ChatIntegrityForceUsesJavaScriptTruthiness(t *testing.T) {
 	rows := []struct {
 		name      string

@@ -170,6 +170,9 @@ func seedPinnedBackupsTree(t *testing.T, dataRoot string) {
 	}
 	seedUserDataFile(t, dataRoot, "backups/chat_2024-01-01T00-00-00.jsonl", "{\"user_name\":\"u\"}\n{\"mes\":\"hi\"}\n")
 	seedUserDataFile(t, dataRoot, "backups/chat_alpha.jsonl", "{\"user_name\":\"u\"}\n{\"mes\":\"a\"}\n{\"mes\":\"b\"}\n")
+	seedUserDataFile(t, dataRoot, "backups/chat_旅行🌙.jsonl", "{\"user_name\":\"u\"}\n{\"mes\":\"moon\"}\n")
+	seedUserDataFile(t, dataRoot, "backups/chat_café.jsonl", "{\"user_name\":\"u\"}\n{\"mes\":\"coffee\"}\n")
+	seedUserDataFile(t, dataRoot, "backups/chat_100%20 + notes.jsonl", "{\"user_name\":\"u\"}\n{\"mes\":\"notes\"}\n")
 	seedUserDataFile(t, dataRoot, "backups/chat_empty.jsonl", "")
 	seedUserDataFile(t, dataRoot, "backups/other.jsonl", "{}\n")
 	seedUserDataFile(t, dataRoot, "backups/note.txt", "note")
@@ -391,7 +394,13 @@ func compareUserDataResponse(t *testing.T, step userDataStep, recorder *httptest
 	if compared["contentLength"] {
 		compareOptionalHeader(t, step.Name, "content-length", step.Response.ContentLength, recorder.Header().Get("Content-Length"))
 	}
-	compareOptionalHeader(t, step.Name, "content-disposition", step.Response.ContentDisposition, recorder.Header().Get("Content-Disposition"))
+	// Node fetch exposes HTTP header octets as Latin-1 code points. Decode the
+	// Go header's wire bytes for comparison with the pinned capture.
+	var disposition strings.Builder
+	for _, octet := range []byte(recorder.Header().Get("Content-Disposition")) {
+		disposition.WriteRune(rune(octet))
+	}
+	compareOptionalHeader(t, step.Name, "content-disposition", step.Response.ContentDisposition, disposition.String())
 	if step.Response.Etag != nil && *step.Response.Etag != "" && recorder.Header().Get("ETag") == "" {
 		t.Fatalf("%s: the replay sent no ETag although pinned Node did", step.Name)
 	}

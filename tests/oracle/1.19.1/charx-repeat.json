@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "responses": [
+    {
+      "status": 200,
+      "fileName": "CharX Hero"
+    },
+    {
+      "status": 200,
+      "fileName": "CharX Hero1"
+    }
+  ],
+  "assetsBefore": [
+    {
+      "path": "characters/CharX Hero/backgrounds/bg_1.png",
+      "sha256": "8075c8dbb2150dece7850e15c49d28c72c3e034a3ed5f9410c028c53d1f591ae"
+    },
+    {
+      "path": "characters/CharX Hero/happy.png",
+      "sha256": "e9e72ed1b935dd8917bea2438006c4f03ca729a2c7e876c41294a14311c0242e"
+    },
+    {
+      "path": "characters/CharX Hero/sad-face.png",
+      "sha256": "751a96b9bda4d8aceeae6fd9d2af3f07923bac1e91f8fdc267fe5b6ae498d4d7"
+    },
+    {
+      "path": "user/images/CharX Hero/note_image.png",
+      "sha256": "dccd6223e4d756022ba9970a3cc681aaa12ad5695afed68bcec99b89f9008e52"
+    }
+  ],
+  "assetsAfter": [
+    {
+      "path": "characters/CharX Hero/backgrounds/bg_1.png",
+      "sha256": "8075c8dbb2150dece7850e15c49d28c72c3e034a3ed5f9410c028c53d1f591ae"
+    },
+    {
+      "path": "characters/CharX Hero/happy.png",
+      "sha256": "f6316c7962f62f67664f361a1e935ac31df33492efcedc5ae77fd7c7872c50a2"
+    },
+    {
+      "path": "characters/CharX Hero/sad-face.png",
+      "sha256": "751a96b9bda4d8aceeae6fd9d2af3f07923bac1e91f8fdc267fe5b6ae498d4d7"
+    },
+    {
+      "path": "user/images/CharX Hero/note_image.png",
+      "sha256": "dccd6223e4d756022ba9970a3cc681aaa12ad5695afed68bcec99b89f9008e52"
+    }
+  ],
+  "firstCardUnchanged": true,
+  "cardNames": [
+    "CharX Hero",
+    "CharX Hero"
+  ]
+}

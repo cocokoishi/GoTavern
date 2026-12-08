@@ -36,6 +36,8 @@ type settingsSnapshotsFixture struct {
 			Bytes  int64  `json:"bytes"`
 		} `json:"initialSettings"`
 		SeededBackups                 []settingsSnapshotDigest  `json:"seededBackups"`
+		MalformedSnapshotHex          string                    `json:"malformedSnapshotHex"`
+		AfterRestoreMalformed         settingsSnapshotFileState `json:"afterRestoreMalformed"`
 		AfterRestoreOlder             settingsSnapshotFileState `json:"afterRestoreOlder"`
 		BackupsAfterRestore           []settingsSnapshotDigest  `json:"backupsAfterRestore"`
 		BackupsAfterMake              []settingsSnapshotDigest  `json:"backupsAfterMake"`
@@ -262,6 +264,20 @@ func TestPinnedNodeSettingsSnapshotRoutes(t *testing.T) {
 	afterMissingSource := snapshotSettingsBackups(t, backupsRoot)
 	if !reflect.DeepEqual(beforeMissingSource, afterMissingSource) || !reflect.DeepEqual(afterMissingSource, fixture.Filesystem.BackupsAfterMissingSourceMake.After) || !reflect.DeepEqual(beforeMissingSource, fixture.Filesystem.BackupsAfterMissingSourceMake.Before) {
 		t.Fatalf("missing-settings manual backup changed snapshots: before=%+v after=%+v pinned=%+v", beforeMissingSource, afterMissingSource, fixture.Filesystem.BackupsAfterMissingSourceMake)
+	}
+	malformed, err := hex.DecodeString(fixture.Filesystem.MalformedSnapshotHex)
+	if err != nil || len(malformed) == 0 {
+		t.Fatalf("malformed snapshot fixture has no usable seed: %v", err)
+	}
+	const malformedName = "settings_default-user_malformed.json"
+	if err := os.WriteFile(filepath.Join(backupsRoot, malformedName), malformed, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	responses["loadMalformed"] = captureSettingsSnapshotResponse(post("load-snapshot", adminCookie, map[string]string{"name": malformedName}), false)
+	responses["restoreMalformed"] = captureSettingsSnapshotResponse(post("restore-snapshot", adminCookie, map[string]string{"name": malformedName}), false)
+	restoredMalformed := mustReadSettingsSnapshot(t, settingsPath)
+	if !bytes.Equal(restoredMalformed, malformed) || summarizeSettingsSnapshotFile(t, restoredMalformed).SHA256 != fixture.Filesystem.AfterRestoreMalformed.SHA256 {
+		t.Fatal("restoring the malformed snapshot did not preserve pinned raw bytes")
 	}
 	accountRecordAfter, err := os.ReadFile(accountRecordPath)
 	if err != nil {

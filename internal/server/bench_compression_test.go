@@ -12,21 +12,23 @@ package server
 // load: 229", 223 GET + 6 POST). The test refuses to run if the document no longer lists 229 rows, so the
 // workload cannot silently shrink.
 //
-// The test asserts the OBSERVABLE, not a wall-clock budget: every compressed asset decodes to the identity
-// bytes, the page-load wire total shrinks materially, a non-compressible image stays identity, and the decoded
-// page load is byte-identical. The benchmarks record wire bytes/op and allocations/op so a regression is
+// The test asserts the OBSERVABLE, not a wall-clock budget: every gzip response decodes successfully,
+// the page-load wire total shrinks materially, a non-compressible image stays identity, and selected release assets
+// match their exact pinned bytes. The benchmarks record wire bytes/op and allocations/op so a regression is
 // visible as a number.
 
 import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -195,23 +197,90 @@ func TestPageLoadCompressionReducesWireBytesTransparently(t *testing.T) {
 	if gzipWire*2 >= identityWire {
 		t.Fatalf("the compressed page load saved less than 50%% (%d wire vs %d identity): expected the static assets to compress materially", gzipWire, identityWire)
 	}
-	t.Logf("229-request page load: identity wire %d bytes -> gzip wire %d bytes (%.1f%% saved), %d responses compressed, decoded bytes identical (%d)",
+	t.Logf("229-request page load: identity wire %d bytes -> gzip wire %d bytes (%.1f%% saved), %d responses compressed, decoded byte totals equal (%d)",
 		identityWire, gzipWire, 100*(1-float64(gzipWire)/float64(identityWire)), compressed, gzipDecoded)
 
-	// A binary asset must stay identity: pinned's filter is compressible(Content-Type).
-	server := httptest.NewServer(handler)
-	defer server.Close()
-	client := &http.Client{Transport: &http.Transport{DisableCompression: true}}
-	request, _ := http.NewRequest(http.MethodGet, server.URL+"/img/default-expressions/admiration.png", nil)
-	request.Header.Set("Accept-Encoding", "gzip, deflate")
-	response, err := client.Do(request)
-	if err != nil {
-		t.Fatal(err)
-	}
-	io.Copy(io.Discard, response.Body)
-	response.Body.Close()
-	if encoding := response.Header.Get("Content-Encoding"); encoding != "" {
-		t.Fatalf("image/png was compressed (content-encoding %q); pinned's compressible filter excludes it", encoding)
+	// The totals above cannot distinguish equal-length substitutions. Check individual
+	// release assets against the pinned bytes on disk, NOT a second HTTP response.
+	// Observed on the 1.19.0 checkout with its own compression() + express.static(public)
+	// stack: JS negotiates gzip; PNG stays identity. Both honor HEAD, ranges and If-None-Match:*.
+	// Use the vendored asset bytes rather than pinning a particular length across frontend updates.
+	for _, asset := range []struct {
+		path, mime string
+		text       bool
+	}{
+		{"/scripts/chats.js", "application/javascript; charset=UTF-8", true},
+		{"/img/default-expressions/admiration.png", "image/png", false},
+	} {
+		want, err := os.ReadFile(filepath.Join("..", "..", "upstream", "public", asset.path[1:]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tc := range []struct {
+			name, method, ae, rang string
+			status                 int
+			start, end             int
+			conditional            bool
+		}{
+			{"identity", "GET", "identity", "", 200, 0, len(want), false},
+			{"gzip", "GET", "gzip", "", 200, 0, len(want), false},
+			{"gzip-disabled", "GET", "gzip;q=0, identity", "", 200, 0, len(want), false},
+			{"head", "HEAD", "identity", "", 200, 0, len(want), false},
+			{"first-byte", "GET", "identity", "bytes=0-0", 206, 0, 1, false},
+			{"suffix", "GET", "identity", "bytes=-9", 206, len(want) - 9, len(want), false},
+			{"head-range", "HEAD", "identity", "bytes=10-19", 206, 10, 20, false},
+			{"already-cached", "GET", "identity", "", 304, 0, 0, true},
+		} {
+			t.Run(asset.path[1:]+"/"+tc.name, func(t *testing.T) {
+				req := httptest.NewRequest(tc.method, asset.path, nil)
+				req.Header.Set("Accept-Encoding", tc.ae)
+				if tc.rang != "" {
+					req.Header.Set("Range", tc.rang)
+				}
+				if tc.conditional {
+					req.Header.Set("If-None-Match", "*")
+				}
+				rec := httptest.NewRecorder()
+				handler.ServeHTTP(rec, req)
+				if rec.Code != tc.status {
+					t.Fatalf("status %d, want %d", rec.Code, tc.status)
+				}
+				raw := rec.Body.Bytes()
+				mime, clen, crange, enc := asset.mime, strconv.Itoa(tc.end-tc.start), "", ""
+				if tc.status == 206 {
+					crange = fmt.Sprintf("bytes %d-%d/%d", tc.start, tc.end-1, len(want))
+				}
+				expected := want[tc.start:tc.end]
+				if tc.method == "HEAD" || tc.status == 304 {
+					expected = nil
+				}
+				if tc.status == 304 {
+					mime, clen = "", ""
+				}
+				if tc.ae == "gzip" && asset.text {
+					enc, clen = "gzip", ""
+				}
+				for key, val := range map[string]string{"Content-Encoding": enc, "Content-Type": mime, "Content-Length": clen, "Content-Range": crange, "Accept-Ranges": "bytes", "Cache-Control": "public, max-age=0"} {
+					if got := rec.Result().Header.Get(key); got != val {
+						t.Errorf("%s = %q; want %q", key, got, val)
+					}
+				}
+				if enc == "gzip" {
+					r, err := gzip.NewReader(bytes.NewReader(raw))
+					if err != nil {
+						t.Fatal(err)
+					}
+					defer r.Close()
+					raw, err = io.ReadAll(r)
+					if err != nil {
+						t.Fatal(err)
+					}
+				}
+				if !bytes.Equal(raw, expected) {
+					t.Fatalf("decoded asset differs from pinned bytes (got %d bytes, want %d)", len(raw), len(expected))
+				}
+			})
+		}
 	}
 }
 

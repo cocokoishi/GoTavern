@@ -46,7 +46,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 
 	"github.com/cocokoishi/gotavern/internal/startup"
@@ -114,23 +113,16 @@ func pinnedWorldInfoFilename(value orderedNodeJSON) (string, bool) {
 	return startup.SanitizeUserFilename(text + ".json"), true
 }
 
+// isWorldJSONFilename follows the pinned path.extname(name).toLowerCase()
+// comparison. Unicode case folding is broader than lowercasing: it accepts
+// a long s in ".jſon", whereas SillyTavern excludes that file.
+func isWorldJSONFilename(name string) bool {
+	return strings.ToLower(nodePathExt(name)) == ".json"
+}
+
 // nodePathName mirrors Node's path.parse(name).name for a single path segment.
 func nodePathName(name string) string {
 	return strings.TrimSuffix(name, nodePathExt(name))
-}
-
-// localeCompareLess approximates the pinned `a.localeCompare(b)` ordering that
-// src/endpoints/worldinfo.js:44 applies to world file names. Node collates with
-// the host's default ICU locale, which Go does not implement; this is the same
-// case-insensitive-then-byte approximation the settings aggregation already
-// uses. The oracle fixture only seeds lower-case ASCII names, so the recorded
-// order does not depend on the host collation.
-func localeCompareLess(left, right string) bool {
-	leftFolded, rightFolded := strings.ToLower(left), strings.ToLower(right)
-	if leftFolded == rightFolded {
-		return left < right
-	}
-	return leftFolded < rightFolded
 }
 
 // respondWorldInfoSend reproduces Express res.send(JSON.parse(text)) for a world
@@ -206,11 +198,19 @@ func readWorldInfoRouteFile(directories startup.UserDirectories, name orderedNod
 	if err != nil {
 		return orderedNodeJSON{}, 0, false
 	}
-	parsed, err := decodeOrderedNodeJSON(contents)
+	parsed, err := decodeWorldInfoFileJSON(contents)
 	if err != nil {
 		return orderedNodeJSON{}, 0, false
 	}
 	return parsed, len(contents), true
+}
+
+func decodeWorldInfoFileJSON(contents []byte) (orderedNodeJSON, error) {
+	decoded, err := decodeNodeUTF8(contents)
+	if err != nil {
+		return orderedNodeJSON{}, err
+	}
+	return decodeOrderedNodeJSON(decoded)
 }
 
 func worldInfoDummyOrNull(allowDummy bool) orderedNodeJSON {
@@ -273,12 +273,12 @@ func buildWorldInfoList(worldsDirectory string) (orderedNodeJSON, error) {
 		if !entry.Type().IsRegular() {
 			continue
 		}
-		if !strings.EqualFold(nodePathExt(entry.Name()), ".json") {
+		if !isWorldJSONFilename(entry.Name()) {
 			continue
 		}
 		names = append(names, entry.Name())
 	}
-	sort.SliceStable(names, func(left, right int) bool { return localeCompareLess(names[left], names[right]) })
+	sortPinnedLocaleFilenames(names)
 
 	data := orderedNodeJSON{kind: 'a', array: make([]orderedNodeJSON, 0, len(names))}
 	for _, name := range names {
@@ -289,7 +289,7 @@ func buildWorldInfoList(worldsDirectory string) (orderedNodeJSON, error) {
 		if err != nil {
 			continue
 		}
-		parsed, err := decodeOrderedNodeJSON(contents)
+		parsed, err := decodeWorldInfoFileJSON(contents)
 		if err != nil {
 			parsed = nodeObject()
 		}
@@ -422,7 +422,13 @@ func (runtime *accountRuntime) serveWorldInfoImport(w http.ResponseWriter, reque
 			httpx.WriteStatusText(w, http.StatusInternalServerError)
 			return
 		}
-		fileContents = contents
+		fileContents, readErr = decodeNodeUTF8(contents)
+		if readErr != nil {
+			httpx.WriteStatusText(w, http.StatusInternalServerError)
+			return
+		}
+		// Pinned imports write the decoded string back as UTF-8 instead of
+		// copying the upload's malformed bytes into worlds/.
 		removeStagedCharacterUpload(parsed.stagedPath)
 	}
 	// Pinned `'entries' in worldContent`: a scalar or null throws, an array

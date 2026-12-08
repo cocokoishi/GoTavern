@@ -113,3 +113,15 @@ Artifacts are written to the gitignored `tests/perf/out/a15/*.json`. The alpha.1
 release archive with its sha256 verified against `checksums.txt`, never a local rebuild of the tag. The method,
 the noise discipline (a run is published only with `--load-label` naming a quiet host) and the arm64/amd64
 pairing rule are in `docs/perf-baseline.md` §10.
+### Beta 2 mixed soak
+
+`node tests/perf/beta2-recovery-soak.mjs BINARY COMMIT NEW_REPORT SECONDS [--qualification]`
+runs the eight-session loopback workload against a locally built Linux binary. Put the
+Go build toolchain on `PATH`, use a clean checkout of the specified commit, and pass
+a new report filename. The harness checks embedded Go Git build metadata, exact
+binary hashes before and after the workload, and the checkout. A short smoke can
+pass but never sets `qualifiedSoak`. Use `--qualification` and request at least
+108,000 seconds (30 hours). Both the monotonic and wall clocks must reach the
+threshold during one uninterrupted workload on the final commit. Shorter or
+separate runs are not cumulative. Browser, cross-platform and release CI
+requirements are separate.

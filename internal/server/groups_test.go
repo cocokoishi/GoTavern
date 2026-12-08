@@ -5,6 +5,7 @@ package server
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -139,28 +140,13 @@ func TestPinnedNodeGroups(t *testing.T) {
 	}
 	sessionCookie := cookiesFrom(login)
 
-	// /api/groups/create derives the id and file name from Date.now(), so two
-	// creates inside one millisecond collide on a single file name. Wait for the
-	// clock to pass the previous generated id before each create so the test
-	// produces the same number of files as the oracle on any host. This is a
-	// timing dependence: without it the tree depends on how fast the requests
-	// happened to run.
-	lastGeneratedID := int64(0)
 	for _, name := range fixture.ScenarioOrder {
 		scenario, exists := fixture.Scenarios[name]
 		if !exists {
 			t.Fatalf("groups oracle has no %q scenario", name)
 		}
 		t.Run(name, func(t *testing.T) {
-			if scenario.Route == "/api/groups/create" {
-				for time.Now().UnixMilli() <= lastGeneratedID {
-					time.Sleep(time.Millisecond)
-				}
-			}
 			response := serve(http.MethodPost, scenario.Route, sessionCookie, csrf.Token, "application/json", scenario.Request)
-			if generated := generatedGroupID(response.Body.Bytes()); generated > lastGeneratedID {
-				lastGeneratedID = generated
-			}
 			if strings.Contains(scenario.Response.BodyText, "<birthtimeMs>") {
 				assertGroupsBirthtimeDerivation(t, name, response, fixture.Inputs.GroupFileMtimeMs)
 			}
@@ -170,6 +156,63 @@ func TestPinnedNodeGroups(t *testing.T) {
 			assertGroupsTree(t, name+" groups", snapshotChatsTree(t, directories["groups"]), scenario.Groups)
 		})
 	}
+	t.Run("concurrent-creations-do-not-overwrite-a-group", func(t *testing.T) {
+		const total = 48
+		type result struct {
+			name     string
+			response *httptest.ResponseRecorder
+		}
+		start := make(chan struct{})
+		results := make(chan result, total)
+		for i := range total {
+			name := fmt.Sprintf("Concurrent group %02d", i)
+			go func() {
+				<-start
+				body := fmt.Sprintf(`{"name":%q}`, name)
+				results <- result{name, serve(http.MethodPost, "/api/groups/create", sessionCookie, csrf.Token, "application/json", body)}
+			}()
+		}
+		close(start)
+		observed := make(map[int64]string, total)
+		for range total {
+			got := <-results
+			if got.response.Code != http.StatusOK {
+				t.Errorf("create %q: status %d, body %s", got.name, got.response.Code, got.response.Body)
+				continue
+			}
+			id := generatedGroupID(got.response.Body.Bytes())
+			if id == 0 {
+				t.Errorf("create %q did not return a decimal millisecond group id: %s", got.name, got.response.Body)
+				continue
+			}
+			if previous, found := observed[id]; found {
+				t.Errorf("duplicate group id %d claimed by %q and %q", id, previous, got.name)
+			}
+			observed[id] = got.name
+			var metadata struct {
+				ID     string   `json:"id"`
+				Name   string   `json:"name"`
+				ChatID string   `json:"chat_id"`
+				Chats  []string `json:"chats"`
+			}
+			payload, err := os.ReadFile(filepath.Join(directories["groups"], fmt.Sprintf("%d.json", id)))
+			if err != nil {
+				t.Errorf("group %q was not persisted: %v", got.name, err)
+				continue
+			}
+			if err := json.Unmarshal(payload, &metadata); err != nil {
+				t.Errorf("group %q's stored payload could not be decoded: %v", got.name, err)
+				continue
+			}
+			if metadata.Name != got.name || metadata.ID != strconv.FormatInt(id, 10) ||
+				metadata.ChatID != metadata.ID || len(metadata.Chats) != 1 || metadata.Chats[0] != metadata.ID {
+				t.Errorf("group %q does not own its stored bytes and default chat: %s", got.name, payload)
+			}
+		}
+		if len(observed) != total {
+			t.Fatalf("retained %d distinct ids for %d successful-create requests", len(observed), total)
+		}
+	})
 }
 
 // generatedGroupID returns the 13-digit id a /api/groups/create response

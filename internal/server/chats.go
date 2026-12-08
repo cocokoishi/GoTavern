@@ -23,8 +23,8 @@ import (
 // with exactly the bytes that were written, and flushed on graceful shutdown like
 // pinned's process 'exit' handler.
 //
-// The pinned checkChatIntegrity (400 {"error":"integrity"} unless body.force) is
-// still a recorded gap. See docs/compat-matrix.md and the chat-backup report.
+// The pinned checkChatIntegrity (400 {"error":"integrity"} on mismatch unless
+// body.force) runs before saving. See chats_integrity.go.
 
 func registerChatRoutes(mux *http.ServeMux, accounts *accountRuntime, notFoundPage []byte, options HTTPHandlerOptions) {
 	// The pinned module reads backups.chat.* once at load time, so this manager is
@@ -124,6 +124,9 @@ func pinnedReplaceFirst(value, old, replacement string) string {
 // instead of failing the read.
 func pinnedChatData(chatFilePath string) []orderedNodeJSON {
 	body, err := os.ReadFile(chatFilePath)
+	if err == nil {
+		body, err = decodeNodeUTF8(body)
+	}
 	if err != nil || len(body) == 0 {
 		return []orderedNodeJSON{}
 	}
@@ -221,54 +224,32 @@ func (runtime *accountRuntime) serveChatsSave(w http.ResponseWriter, request *ht
 		}
 		lines = append(lines, string(encoded))
 	}
-	// tryWriteFileSync creates the parent directory recursively before writing.
-	// The pinned integrity check runs BEFORE the write (trySaveChat lines 532-543),
-	// so a mismatch must leave the existing file byte-identical.
+	// Backup the exact JSONL published by the atomic save.
 	jsonlData := strings.Join(lines, "\n")
-	if backups.settings.checkIntegrity && !pinnedBodyForceTruthy(input) {
-		if slug, hasIntegrity := pinnedIntegritySlug(chat); hasIntegrity {
-			matches, integrityErr := pinnedChatIntegrityMatches(chatFilePath, slug)
-			if integrityErr != nil {
-				respondJSON(w, http.StatusInternalServerError,
-					map[string]string{"error": "An error has occurred, see the console logs for more information."})
-				return
-			}
-			if !matches {
-				respondJSON(w, http.StatusBadRequest, map[string]string{"error": "integrity"})
-				return
-			}
-		}
-	}
-	if err := os.MkdirAll(filepath.Dir(chatFilePath), 0o777); err != nil {
-		respondJSON(w, http.StatusInternalServerError,
-			map[string]string{"error": "An error has occurred, see the console logs for more information."})
-		return
-	}
 	relativePath, err := filepath.Rel(directories["root"], chatFilePath)
 	if err != nil {
 		respondJSON(w, http.StatusInternalServerError,
 			map[string]string{"error": "An error has occurred, see the console logs for more information."})
 		return
 	}
-	faultinject.Hit("chats.save.before-write")
-	// The backup body is the exact jsonlData trySaveChat hands to writeFileAtomic:
-	// JSON.stringify per message joined with '\n', no trailing newline.
-	err = startup.UpdateUserContentFile(runtime.options.DataRoot, account.string("handle"), relativePath,
-		func([]byte) ([]byte, error) {
-			return []byte(jsonlData), nil
-		})
-	if err == nil {
-		faultinject.Hit("chats.save.after-write")
+	handle := account.string("handle")
+	err = backups.publishAndRecord(handle, cardName, directories["backups"], jsonlData, func() error {
+		writeErr := replaceChatJSONL(runtime.options.DataRoot, handle, relativePath, jsonlData, chat,
+			backups.settings.checkIntegrity && !pinnedBodyForceTruthy(input), "chats.save.before-write")
+		if writeErr == nil {
+			faultinject.Hit("chats.save.after-write")
+		}
+		return writeErr
+	})
+	if err == errChatIntegrityMismatch {
+		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "integrity"})
+		return
 	}
 	if err != nil {
 		respondJSON(w, http.StatusInternalServerError,
 			map[string]string{"error": "An error has occurred, see the console logs for more information."})
 		return
 	}
-	// Pinned trySaveChat schedules the backup AFTER the write succeeds, so a failed
-	// write never produces one. record() swallows every backup error: the response
-	// below is the save's own outcome and must not depend on the backup.
-	backups.record(account.string("handle"), cardName, directories["backups"], jsonlData)
 	respondJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 

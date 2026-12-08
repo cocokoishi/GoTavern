@@ -57,18 +57,19 @@ runs:
         fi
 
         fetch_into() {
+          # Both attempts start from the workflow workspace. Changing cwd
+          # here nests the second checkout under the first relative DEST.
           rm -rf "$DEST"
           mkdir -p "$DEST"
-          cd "$DEST"
-          git init --quiet
-          git remote add origin https://github.com/SillyTavern/SillyTavern
+          git -C "$DEST" init --quiet
+          git -C "$DEST" remote add origin https://github.com/SillyTavern/SillyTavern
         }
 
         fetch_into
         fetched=""
         # 1) THE ADVERTISED REF. A transport that works even when the server will not serve a raw SHA.
-        if git fetch --quiet --depth=1 origin refs/heads/release:refs/remotes/origin/release 2>/dev/null; then
-          fetched="$(git rev-parse refs/remotes/origin/release)"
+        if git -C "$DEST" fetch --quiet --depth=1 origin refs/heads/release:refs/remotes/origin/release 2>/dev/null; then
+          fetched="$(git -C "$DEST" rev-parse refs/remotes/origin/release)"
           echo "oracle: upstream refs/heads/release -> ${fetched}"
         else
           echo "oracle: upstream refs/heads/release could not be fetched; falling back to the pinned commit"
@@ -81,11 +82,11 @@ runs:
             echo "oracle: refs/heads/release is ${fetched}, not the pinned ${PINNED_COMMIT}; trying the commit"
           fi
           fetch_into
-          if ! git fetch --quiet --depth=1 origin "$PINNED_COMMIT" 2>/dev/null; then
+          if ! git -C "$DEST" fetch --quiet --depth=1 origin "$PINNED_COMMIT" 2>/dev/null; then
             echo "::error::the pinned oracle commit ${PINNED_COMMIT} could not be fetched from upstream refs/heads/release (${fetched:-unavailable}) or by SHA. Refusing to run against a different SillyTavern baseline."
             exit 1
           fi
-          fetched="$(git rev-parse FETCH_HEAD)"
+          fetched="$(git -C "$DEST" rev-parse FETCH_HEAD)"
         fi
 
         # 3) THE ASSERTION. A ref is a transport; the SHA is the identity.
@@ -94,6 +95,10 @@ runs:
           exit 1
         fi
 
-        git checkout --quiet --detach "$PINNED_COMMIT"
-        test "$(git rev-parse HEAD)" = "$PINNED_COMMIT"
+        git -C "$DEST" checkout --quiet --detach "$PINNED_COMMIT"
+        test "$(git -C "$DEST" rev-parse HEAD)" = "$PINNED_COMMIT"
+        if [ ! -s "$DEST/package.json" ] || [ ! -s "$DEST/package-lock.json" ]; then
+          echo "::error::the pinned checkout at $DEST is missing package.json or package-lock.json"
+          exit 1
+        fi
         echo "oracle: checked out ${PINNED_COMMIT} (asserted; ${DEST})"

@@ -36,8 +36,9 @@ type chatsImportScenarioFixture struct {
 		Filename string      `json:"filename"`
 		BytesHex string      `json:"bytesHex"`
 	} `json:"multipart"`
-	Response characterResponseFixture `json:"response"`
-	Chats    []chatsTreeEntry         `json:"chats"`
+	Response   characterResponseFixture `json:"response"`
+	FileSHA256 string                   `json:"fileSha256"`
+	Chats      []chatsTreeEntry         `json:"chats"`
 }
 
 type chatsImportFixture struct {
@@ -173,6 +174,22 @@ func TestPinnedNodeChatsImport(t *testing.T) {
 			copy := *response
 			copy.Body = bytes.NewBuffer(normalizeChatsImportJSON(response.Body.Bytes()))
 			assertCharacterResponse(t, name, &copy, scenario.Response)
+			if scenario.FileSHA256 != "" {
+				var result struct {
+					FileNames []string `json:"fileNames"`
+				}
+				if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil || len(result.FileNames) != 1 {
+					t.Fatalf("expected one generated import file: %s (%v)", response.Body.String(), err)
+				}
+				raw, err := os.ReadFile(filepath.Join(directories["chats"], "Alice", result.FileNames[0]))
+				if err != nil {
+					t.Fatal(err)
+				}
+				hash := sha256.Sum256(raw)
+				if got := hex.EncodeToString(hash[:]); got != scenario.FileSHA256 {
+					t.Errorf("stored raw SHA-256 = %s; pinned wants %s", got, scenario.FileSHA256)
+				}
+			}
 			assertChatsImportTree(t, name+" chats", snapshotChatsImportTree(t, directories["chats"]), scenario.Chats)
 		})
 	}
@@ -306,7 +323,11 @@ func snapshotChatsImportTree(t *testing.T, root string) []chatsTreeEntry {
 			if err != nil {
 				t.Fatal(err)
 			}
-			normalized := isoDatePattern.ReplaceAllString(humanizedDateTimePattern.ReplaceAllString(string(body), "<humanizedDateTime>"), "<isoDate>")
+			decoded, err := decodeNodeUTF8(body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			normalized := isoDatePattern.ReplaceAllString(humanizedDateTimePattern.ReplaceAllString(string(decoded), "<humanizedDateTime>"), "<isoDate>")
 			digest := sha256.Sum256([]byte(normalized))
 			entries = append(entries, chatsTreeEntry{
 				Path: relative, Kind: "file", SHA256: hex.EncodeToString(digest[:]), Bytes: len(body),

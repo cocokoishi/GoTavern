@@ -37,13 +37,15 @@ function argumentValue(name, fallback = null) {
     return index === -1 ? fallback : process.argv[index + 1];
 }
 
-const dataRoot = path.resolve(argumentValue('--data-root') ?? '');
+const dataRootArgument = argumentValue('--data-root');
 const reportPath = argumentValue('--report', path.join(repositoryRoot, 'tests', 'browser', 'character-create-probe.json'));
 const selfTest = process.argv.includes('--self-test');
-if (!dataRoot) {
+if (!dataRootArgument || dataRootArgument.startsWith('--')) {
     console.error('usage: node character-create-probe.mjs --data-root <empty data root> [--report <path>] [--self-test]');
     process.exit(2);
 }
+
+const dataRoot = path.resolve(dataRootArgument);
 
 const NAME = 'Probe Created';
 const DESCRIPTION = 'probe created description';
@@ -141,6 +143,9 @@ let browser = null;
 let server = null;
 try {
     await fs.mkdir(dataRoot, { recursive: true });
+    if ((await fs.readdir(dataRoot)).length) {
+        throw new Error('--data-root must be empty; refusing to write fixtures over existing data');
+    }
     report.config = await seedLegConfig(dataRoot);
     const port = await freePort();
     const boot = await bootSubject({ argv: process.argv.slice(2), dataRoot, port, external: Boolean(process.env.PROBE_BASE_URL) });

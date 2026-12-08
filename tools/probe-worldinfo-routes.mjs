@@ -251,12 +251,14 @@ async function verifyRoundTrip(origin, sessionCookie, token, worldsRoot) {
     };
 }
 
-// Seeded worlds. Every JSON name is ASCII and differs from its neighbours in the
-// first character, so the pinned localeCompare() sort order is the same under
-// any host collation. `Zulu.json` is deliberately upper-case: localeCompare puts
-// it after `textual`, while a byte-wise sort would put it first, so the recorded
-// order can actually discriminate the pinned collation from a plain byte sort.
+// Pin English Intl collation for these contrasting punctuation, emoji and
+// accented filenames; plain UTF-8 ordering or lowercasing puts them elsewhere.
 const SEEDED_WORLDS = {
+    '_draft.json': '{"entries":{}}',
+    '-notes.JSON': '{"entries":{}}',
+    '💬 Discuss.json': '{"entries":{}}',
+    'Écho.json': '{"entries":{}}',
+    '世界.json': '{"entries":{}}',
     'Zulu.json': '{"name":"Zulu World","entries":{}}',
     'alpha.json': '{\n  "name": "Alpha World",\n  "entries": { "0": { "uid": 0, "key": ["alpha"], "content": "alpha content" } },\n  "extensions": { "marker": "alpha", "nested": { "keep": true } },\n  "probeUnknownTopLevel": { "keep": [1, 2, 3] }\n}\n',
     'boolean.json': 'true',
@@ -266,6 +268,8 @@ const SEEDED_WORLDS = {
     'echo.json': '[1,2,3]',
     'foxtrot.JSON': '{"name":"Foxtrot Upper","entries":{}}',
     'golf.txt': '{"entries":{}}',
+    'long-s.j\u017fon': '{"entries":{}}',
+    '.json': '{"entries":{}}',
     'invalid-number.json': '5',
     'nothing.json': 'null',
     'numeric.json': '404',
@@ -288,7 +292,7 @@ try {
         'server.js', '--configPath', configPath, '--dataRoot', dataRoot,
         '--listenAddressIPv4', '127.0.0.1', '--enableIPv4', 'true', '--enableIPv6', 'false',
         '--listen', 'false', '--port', String(port), '--browserLaunchEnabled', 'false', '--heartbeatInterval', '0',
-    ], { cwd: sourceRoot, env: { ...process.env, NODE_ENV: 'test' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    ], { cwd: sourceRoot, env: { ...process.env, NODE_ENV: 'test', LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' }, stdio: ['ignore', 'pipe', 'pipe'] });
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');
     child.stdout.on('data', chunk => logs.push(chunk));
@@ -333,6 +337,19 @@ try {
     record('listMain', await post('list', json({})));
     record('listWrongMethod', await request(`${origin}/api/worldinfo/list`, 'GET', { Cookie: sessionCookie }));
     record('listWrongMethodHead', await request(`${origin}/api/worldinfo/list`, 'HEAD', { Cookie: sessionCookie }));
+
+    // The file remains byte-identical after reading; the response follows
+    // Node's UTF-8 replacement semantics for each malformed subpart.
+    const malformedBytes = Buffer.concat([
+        Buffer.from('{"entries":{},"name":"'), Buffer.from([0xff, 0xe2, 0x82, 0x41, 0xed, 0xa0, 0x80]),
+        Buffer.from('","extensions":{"keep":true}}'),
+    ]);
+    const malformedFile = path.join(worldsRoot, 'malformed-legacy.json');
+    writeFileSync(malformedFile, malformedBytes);
+    record('listMalformedUtf8', await post('list', json({})));
+    record('getMalformedUtf8', await post('get', json({ name: 'malformed-legacy' })));
+    const malformedReadUnchanged = readFileSync(malformedFile).equals(malformedBytes);
+    rmSync(malformedFile);
 
     // ---- /get --------------------------------------------------------------
     record('getAlpha', await post('get', json({ name: 'alpha' })));
@@ -388,12 +405,13 @@ try {
     const multipart = (fields, file) => {
         const form = new FormData();
         for (const [key, value] of fields) form.set(key, value);
-        if (file) form.set('avatar', new Blob([Buffer.from(file.content, 'utf8')], { type: 'application/octet-stream' }), file.filename);
+        if (file) form.set('avatar', new Blob([file.contentHex ? Buffer.from(file.contentHex, 'hex') : Buffer.from(file.content, 'utf8')], { type: 'application/octet-stream' }), file.filename);
         return request(`${origin}/api/worldinfo/import`, 'POST', { Cookie: sessionCookie, 'X-CSRF-Token': token }, form);
     };
     const importedWorld = '{"entries":{"0":{"uid":0,"content":"imported"}},"probeUnknown":{"keep":true}}';
     const importCases = {
         importNoFile: { body: json({}) },
+        importMalformedUtf8: { file: { filename: 'malformed-import.json', contentHex: malformedBytes.toString('hex') } },
         importValid: { file: { filename: 'imported.json', content: importedWorld } },
         importDottedName: { file: { filename: 'my.world.json', content: '{"entries":{}}' } },
         importSlashName: { file: { filename: 'a/b.json', content: '{"entries":{}}' } },
@@ -423,6 +441,7 @@ try {
         uploadsAfterImport[label] = uploadsCount(uploadsRoot);
     }
 
+    const malformedImportedHex = readFileSync(path.join(worldsRoot, 'malformed-import.json')).toString('hex');
     const worldsAfterImports = worldsState(worldsRoot);
 
     // ---- /delete -----------------------------------------------------------
@@ -463,6 +482,7 @@ try {
             cookieSecret: COOKIE_SECRET,
             seededWorlds: SEEDED_WORLDS,
             seededDirectory: 'hotel.json',
+            malformedLegacyHex: malformedBytes.toString('hex'),
             editCreated,
             editNumericKeys,
             editOverwrite,
@@ -480,6 +500,8 @@ try {
             worldsAfterImports,
             worldsAfterDeletes,
             uploadsAfterImport,
+            malformedReadUnchanged,
+            malformedImportedHex,
             accountRecordUnchanged,
         },
         roundTrip,

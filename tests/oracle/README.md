@@ -58,6 +58,13 @@ The fresh-start fixture is a Node oracle capture. Go tests compare `/`, `/versio
 
 `sillytavern-1.19.0-account-admin.json` captures pinned admin account listing, self/default-user protections, enable/disable and promote/demote updates, deletion with and without data-directory purge, and the resulting account store and list. The large admin-list response includes pinned Express gzip headers; Go tests compare its body and route headers while leaving the known compression middleware gap visible.
 
+For the scoped 1.19.1 account-admin sync, the Go replay uses
+[`1.19.1/account-admin.json`](1.19.1/account-admin.json). The 1.19.0 file above
+remains the historical capture and stays reproducible through the existing
+manifest. Re-record the newer capture separately with
+`node tools/probe-account-admin.mjs /path/to/SillyTavern-at-82b64a45 "$PWD" 1.19.1`.
+This is route-level evidence, not a replacement for the full upstream pin.
+
 `sillytavern-1.19.0-account-create.json` captures admin account creation and slugification, including lodash transliteration/coercion cases, duplicate normalized handles, password and passwordless records, node-persist shape, complete user-directory creation, global defaults, and every seeded user-content file digest.
 
 `sillytavern-1.19.0-account-reset-settings.json` captures protected and passwordless settings resets, authentication and password errors, repeated resets, forced default-settings reseeding when normal content checks are disabled, exact per-user tree/file digests, shared content-log effects, and unchanged account records. The oracle pins unrelated startup state for deterministic filesystem comparisons.
@@ -65,6 +72,11 @@ The fresh-start fixture is a Node oracle capture. Go tests compare `/`, `/versio
 `sillytavern-1.19.0-account-data-reset.json` captures authenticated reset-code issuance and replacement, protected/passwordless code validation, per-IP attempt throttling and lockout, complete user-directory removal/recreation, default-content reseeding, global content state, and unchanged account records. Startup settings-backup names and stats timestamps are normalized for deterministic trees.
 
 `sillytavern-1.19.0-account-backup.json` captures full-account ZIP backups for admin and passwordless self-service accounts, authorization/configuration errors, hidden files and empty directories, default secret exclusions and the `allowKeysExposure` override, archive entry paths and file digests, and unchanged source trees/account records.
+
+The scoped [`1.19.1/account-backup.json`](1.19.1/account-backup.json) replay also
+compares a backup request for a deleted account whose directory was kept.
+The historical capture remains unchanged. Re-record the newer fixture with
+`node tools/probe-account-backup.mjs /path/to/SillyTavern-at-82b64a45 "$PWD" 1.19.1`.
 
 `sillytavern-1.19.0-settings-snapshots.json` captures authenticated settings snapshot listing, loading, creation, and restoration; user-prefix checks; path separator rejection; retention; missing source/settings cases; restored file bytes; and normalized change times. Its round trip verifies that Node reads a Go-created snapshot and Go restores a Node-created snapshot.
 
@@ -135,3 +147,9 @@ node tools/compare-observations.mjs node-capture.json gotavern-capture.json
 ```
 
 The comparator checks field presence and values, preserves array order, ignores JSON object-key order, and skips an observer only when both captures explicitly mark it unobserved. It does not delete or normalize fields globally.
+
+The scoped [`1.19.1/charx-repeat.json`](1.19.1/charx-repeat.json) capture exercises
+two ordinary uploads with the same card name and different valid sprites.
+Re-record it from the clean `82b64a45` source with
+`node tools/probe-characters-import.mjs /path/to/SillyTavern-at-82b64a45 "$PWD" --charx-repeat-1.19.1`.
+The full historical 1.19.0 import capture remains separate.

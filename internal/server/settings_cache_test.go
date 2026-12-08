@@ -373,3 +373,69 @@ func TestMetadataCacheHitIsByteIdentical(t *testing.T) {
 		t.Fatalf("cache accounting = %d entries / %d bytes, want 1 / %d", entries, bodyBytes, first.Body.Len())
 	}
 }
+
+// A settings-only save keeps one cache entry, whose suffix is identical to an
+// uncached rebuild even if the encoded settings string changes length. A
+// directory edit must invalidate that suffix, including during a settings edit.
+func TestSettingsCacheRefreshesSettingsWithoutLosingDirectoryChanges(t *testing.T) {
+	server := newMetadataCacheTestServer(t)
+	server.writeUserFile(t, "openAI_Settings", "écho.json", `{"marker":"preset-v1"}`)
+	server.writeUserFile(t, "worlds", "Zeta.json", `{"entries":{}}`)
+	requestBody := map[string]any{}
+	key := userMetadataCacheKey("settings-get", server.dataRoot, "default-user")
+	assertCached := func(want string) userMetadataCacheEntry {
+		t.Helper()
+		userMetadataCacheMu.Lock()
+		entry, exists := userMetadataCache[key]
+		userMetadataCacheMu.Unlock()
+		if !exists || entry.settingsSuffix <= 0 || entry.settingsSuffix >= len(entry.body) {
+			t.Fatalf("settings response has no usable directory suffix: id=%x offset=%d", entry.identity, entry.settingsSuffix)
+		}
+		if string(entry.body) != want || entry.body[entry.settingsSuffix] != ',' {
+			t.Fatal("cached response or recorded field boundary differs from the served response")
+		}
+		return entry
+	}
+	cold := server.settingsGet(t)
+	before := assertCached(cold)
+
+	save := server.request(t, http.MethodPost, "/api/settings/save", map[string]any{
+		"text": "New settings, including quotes \" café \n 背景 <&>",
+	})
+	if save.Code != 200 {
+		t.Fatalf("settings save = %d: %s", save.Code, save.Body.String())
+	}
+	changed := server.request(t, http.MethodPost, "/api/settings/get", requestBody)
+	if changed.Code != 200 || changed.Body.String() == cold {
+		t.Fatalf("settings-only change not visible: %d %s", changed.Code, changed.Body.String())
+	}
+	after := assertCached(changed.Body.String())
+	if before.identity == after.identity || before.settingsDirectories != after.settingsDirectories ||
+		!bytes.Equal(before.body[before.settingsSuffix:], after.body[after.settingsSuffix:]) {
+		t.Fatal("settings-only save changed the directory fingerprint or its response bytes")
+	}
+	if entries, bodyBytes := metadataCacheMemoryCost(); entries != 1 || bodyBytes != len(after.body) {
+		t.Fatalf("suffix unexpectedly retained as duplicate cache storage: %d entries, %d bytes", entries, bodyBytes)
+	}
+	resetUserMetadataCache()
+	full := server.request(t, http.MethodPost, "/api/settings/get", requestBody)
+	if full.Code != 200 || !bytes.Equal(full.Body.Bytes(), changed.Body.Bytes()) {
+		t.Fatal("responding with a reused suffix differs from forcing a complete directory rebuild")
+	}
+	for _, header := range []string{"Content-Type", "Content-Length", "ETag", "Vary"} {
+		if full.Header().Get(header) != changed.Header().Get(header) {
+			t.Fatalf("reused %s header = %q, rebuilt = %q", header, changed.Header().Get(header), full.Header().Get(header))
+		}
+	}
+	server.writeUserFile(t, "openAI_Settings", "écho.json", `{"marker":"preset-v2 longer"}`)
+	latest := server.request(t, http.MethodPost, "/api/settings/save", map[string]any{"text": "another change"})
+	if latest.Code != 200 {
+		t.Fatalf("second settings save = %d", latest.Code)
+	}
+	body := server.settingsGet(t)
+	fresh := assertCached(body)
+	if !strings.Contains(body, "preset-v2 longer") || strings.Contains(body, "preset-v1") ||
+		fresh.settingsDirectories == after.settingsDirectories || !strings.Contains(body, "another change") {
+		t.Fatal("a directory edit and a settings save did not refresh both fields")
+	}
+}

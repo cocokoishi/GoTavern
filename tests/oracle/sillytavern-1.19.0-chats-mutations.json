@@ -15,6 +15,7 @@
   "inputs": {
     "cookieSecret": "gotavern-pinned-chats-mutations-cookie-secret",
     "newestMtimeMs": 1700000600000,
+    "malformedChatHex": "7b22757365725f6e616d65223a22756e75736564227d0d0a7b226e616d65223a224c6567616379222c226d6573223a22ffe28241eda080227d0a",
     "chatFiles": {
       "CharA/chat-a.jsonl": {
         "body": "{\"chat_metadata\":{\"integrity\":\"probe\"},\"user_name\":\"unused\",\"character_name\":\"unused\"}\n{\"name\":\"Alice\",\"is_user\":true,\"send_date\":\"2024-01-01T00:00:00.000Z\",\"mes\":\"hello there\"}\n{\"name\":\"CharA\",\"is_user\":false,\"send_date\":\"2024-01-02T00:00:00.000Z\",\"mes\":\"first line\\nsecond line\"}",
@@ -82,7 +83,9 @@
     "groupDelete",
     "groupDeleteMissing",
     "groupDeleteNoId",
-    "groupImport"
+    "groupImport",
+    "exportMalformedJsonl",
+    "exportMalformedText"
   ],
   "scenarios": {
     "exportJsonl": {
@@ -2454,6 +2457,180 @@
           "kind": "file",
           "sha256": "5e200724ea5825d41ae86dfdc581f89e90e6874a8c2c1382e63e7031121bd9fa",
           "bytes": 281
+        },
+        {
+          "path": "CharA/notes.txt",
+          "kind": "file",
+          "sha256": "2852c7a157865c938051a5250f299b9d1062c801fbee753a9da2b7904fa0158c",
+          "bytes": 43
+        },
+        {
+          "path": "CharA/weirdname.jsonl",
+          "kind": "file",
+          "sha256": "718cd9b88b5740aac426db614acae93bada8caab3188cacd1709cece1c374577",
+          "bytes": 184
+        },
+        {
+          "path": "root-chat.jsonl",
+          "kind": "file",
+          "sha256": "5e200724ea5825d41ae86dfdc581f89e90e6874a8c2c1382e63e7031121bd9fa",
+          "bytes": 281
+        }
+      ],
+      "groupChats": [
+        {
+          "path": "<humanizedDateTime>.jsonl",
+          "kind": "file",
+          "sha256": "2c431c7428afdf9983dea91fcd082dd625ab5fd2268b8be93e147c059a032644",
+          "bytes": 177
+        },
+        {
+          "path": "group-b.jsonl",
+          "kind": "file",
+          "sha256": "2d00e97b1c4cdb314579e1b494c12c1022ff6d4efc307f6929345990dd47d389",
+          "bytes": 417
+        },
+        {
+          "path": "group-renamed.jsonl",
+          "kind": "file",
+          "sha256": "2c431c7428afdf9983dea91fcd082dd625ab5fd2268b8be93e147c059a032644",
+          "bytes": 177
+        }
+      ]
+    },
+    "exportMalformedJsonl": {
+      "route": "/api/chats/export",
+      "request": "{\"avatar_url\":\"CharA.png\",\"file\":\"legacy-utf8.jsonl\",\"format\":\"jsonl\",\"exportfilename\":\"legacy.jsonl\"}",
+      "multipart": null,
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "134",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"86-84JJNbTnxzoN1QIEO+wWBOE7g44\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "message": "Chat saved to legacy.jsonl",
+          "result": "{\"user_name\":\"unused\"}\r\n{\"name\":\"Legacy\",\"mes\":\"��A���\"}\n"
+        },
+        "bodyIsJSON": true,
+        "bodyText": "{\"message\":\"Chat saved to legacy.jsonl\",\"result\":\"{\\\"user_name\\\":\\\"unused\\\"}\\r\\n{\\\"name\\\":\\\"Legacy\\\",\\\"mes\\\":\\\"��A���\\\"}\\n\"}"
+      },
+      "chats": [
+        {
+          "path": "CharA",
+          "kind": "directory"
+        },
+        {
+          "path": "CharA/chat-renamed.jsonl",
+          "kind": "file",
+          "sha256": "5e200724ea5825d41ae86dfdc581f89e90e6874a8c2c1382e63e7031121bd9fa",
+          "bytes": 281
+        },
+        {
+          "path": "CharA/legacy-utf8.jsonl",
+          "kind": "file",
+          "sha256": "044251f3511613aed9e43f2e01e89d6805055ecedad87e7b809ce623f331815b",
+          "bytes": 58
+        },
+        {
+          "path": "CharA/notes.txt",
+          "kind": "file",
+          "sha256": "2852c7a157865c938051a5250f299b9d1062c801fbee753a9da2b7904fa0158c",
+          "bytes": 43
+        },
+        {
+          "path": "CharA/weirdname.jsonl",
+          "kind": "file",
+          "sha256": "718cd9b88b5740aac426db614acae93bada8caab3188cacd1709cece1c374577",
+          "bytes": 184
+        },
+        {
+          "path": "root-chat.jsonl",
+          "kind": "file",
+          "sha256": "5e200724ea5825d41ae86dfdc581f89e90e6874a8c2c1382e63e7031121bd9fa",
+          "bytes": 281
+        }
+      ],
+      "groupChats": [
+        {
+          "path": "<humanizedDateTime>.jsonl",
+          "kind": "file",
+          "sha256": "2c431c7428afdf9983dea91fcd082dd625ab5fd2268b8be93e147c059a032644",
+          "bytes": 177
+        },
+        {
+          "path": "group-b.jsonl",
+          "kind": "file",
+          "sha256": "2d00e97b1c4cdb314579e1b494c12c1022ff6d4efc307f6929345990dd47d389",
+          "bytes": 417
+        },
+        {
+          "path": "group-renamed.jsonl",
+          "kind": "file",
+          "sha256": "2c431c7428afdf9983dea91fcd082dd625ab5fd2268b8be93e147c059a032644",
+          "bytes": 177
+        }
+      ]
+    },
+    "exportMalformedText": {
+      "route": "/api/chats/export",
+      "request": "{\"avatar_url\":\"CharA.png\",\"file\":\"legacy-utf8.jsonl\",\"format\":\"text\",\"exportfilename\":\"legacy.text\"}",
+      "multipart": null,
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "79",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"4f-Ba4vuJIQMWl14lbm7+gc7hJ/jB4\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "message": "Chat saved to legacy.text",
+          "result": "Legacy: ��A���\n\n"
+        },
+        "bodyIsJSON": true,
+        "bodyText": "{\"message\":\"Chat saved to legacy.text\",\"result\":\"Legacy: ��A���\\n\\n\"}"
+      },
+      "chats": [
+        {
+          "path": "CharA",
+          "kind": "directory"
+        },
+        {
+          "path": "CharA/chat-renamed.jsonl",
+          "kind": "file",
+          "sha256": "5e200724ea5825d41ae86dfdc581f89e90e6874a8c2c1382e63e7031121bd9fa",
+          "bytes": 281
+        },
+        {
+          "path": "CharA/legacy-utf8.jsonl",
+          "kind": "file",
+          "sha256": "044251f3511613aed9e43f2e01e89d6805055ecedad87e7b809ce623f331815b",
+          "bytes": 58
         },
         {
           "path": "CharA/notes.txt",

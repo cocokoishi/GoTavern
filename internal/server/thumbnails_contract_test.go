@@ -32,6 +32,7 @@ import (
 	"bytes"
 	"image"
 	"image/color"
+	"image/jpeg"
 	"image/png"
 	"net/http"
 	"os"
@@ -203,4 +204,71 @@ func TestPinnedThumbnailServesTheObservableContract(t *testing.T) {
 			t.Fatalf("a .gif must be served BYTE-IDENTICAL (it is short-circuited before any re-encode), got %d bytes", response.Body.Len())
 		}
 	})
+}
+
+// The pinned Jimp JPEG path drops alpha without darkening visible RGB. A real
+// Node 1.19.0 gallery request for a partially transparent PNG returned
+// (230,131,66), whereas compositing the same sample over opaque black returned
+// (101,57,30). Use large uniform regions so JPEG chroma ringing at boundaries
+// cannot accidentally satisfy this test.
+func TestPinnedThumbnailJPEGKeepsPartiallyTransparentColor(t *testing.T) {
+	harness := newFrontendAssetHarness(t)
+	root := filepath.Join(harness.dataRoot, "default-user")
+	im := image.NewNRGBA(image.Rect(0, 0, 640, 360))
+	for y := 0; y < im.Bounds().Dy(); y++ {
+		for x := 0; x < im.Bounds().Dx(); x++ {
+			switch {
+			case x >= 80 && x < 320 && y >= 40 && y < 320:
+				im.SetNRGBA(x, y, color.NRGBA{R: 230, G: 130, B: 66, A: 112})
+			case x >= 340 && x < 600 && y >= 40 && y < 320:
+				im.SetNRGBA(x, y, color.NRGBA{R: 46, G: 128, B: 216, A: 207})
+			default:
+				im.SetNRGBA(x, y, color.NRGBA{R: 17, G: 202, B: 69})
+			}
+		}
+	}
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, im); err != nil {
+		t.Fatal(err)
+	}
+	type pixel struct {
+		x, y    int
+		r, g, b uint8
+	}
+	for _, tc := range []struct {
+		kind, directory string
+		width, height   int
+		samples         []pixel
+	}{
+		{"bg", "backgrounds", 160, 90, []pixel{{5, 5, 0, 0, 0}, {38, 38, 230, 131, 66}, {110, 45, 47, 128, 217}}},
+		{"avatar", "characters", 96, 144, []pixel{{48, 5, 0, 0, 0}, {24, 72, 230, 131, 66}, {72, 72, 47, 128, 217}}},
+	} {
+		t.Run(tc.kind, func(t *testing.T) {
+			file := "alpha.png"
+			if err := os.WriteFile(filepath.Join(root, tc.directory, file), encoded.Bytes(), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			response := harness.get(t, "/thumbnail?type="+tc.kind+"&file="+file, true)
+			if response.Code != http.StatusOK {
+				t.Fatalf("thumbnail returned HTTP %d", response.Code)
+			}
+			decoded, err := jpeg.Decode(response.Body)
+			if err != nil {
+				t.Fatalf("expected a generated JPEG, not a fallback: %v", err)
+			}
+			if decoded.Bounds().Dx() != tc.width || decoded.Bounds().Dy() != tc.height {
+				t.Fatalf("thumbnail dimensions = %v, want %dx%d", decoded.Bounds(), tc.width, tc.height)
+			}
+			for _, sample := range tc.samples {
+				got := color.NRGBAModel.Convert(decoded.At(sample.x, sample.y)).(color.NRGBA)
+				for _, pair := range [][2]uint8{{got.R, sample.r}, {got.G, sample.g}, {got.B, sample.b}} {
+					delta := int(pair[0]) - int(pair[1])
+					if delta < -4 || delta > 4 {
+						t.Errorf("pixel (%d,%d) = %v, want RGB near (%d,%d,%d)", sample.x, sample.y, got, sample.r, sample.g, sample.b)
+						break
+					}
+				}
+			}
+		})
+	}
 }

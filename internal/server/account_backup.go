@@ -2,7 +2,6 @@ package server
 
 import (
 	"archive/zip"
-	"encoding/json"
 	"github.com/cocokoishi/gotavern/internal/httpx"
 	"io"
 	"net/http"
@@ -22,7 +21,8 @@ func (runtime *accountRuntime) serveUserBackup(w http.ResponseWriter, request *h
 		respondJSON(w, http.StatusForbidden, map[string]string{"error": "Full data backup is disabled"})
 		return
 	}
-	if !nodeTruthyJSON(input["handle"]) {
+	handle := jsonString(input["handle"])
+	if handle == "" {
 		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "Missing required fields"})
 		return
 	}
@@ -31,22 +31,24 @@ func (runtime *accountRuntime) serveUserBackup(w http.ResponseWriter, request *h
 		httpx.WriteStatusText(w, http.StatusForbidden)
 		return
 	}
-	var handle string
-	if json.Unmarshal(input["handle"], &handle) != nil {
-		if !nodeTruthyJSON(account.raw("admin")) {
-			respondJSON(w, http.StatusForbidden, map[string]string{"error": "Unauthorized"})
-		} else {
-			httpx.WriteStatusText(w, http.StatusInternalServerError)
-		}
-		return
-	}
-	if handle != account.string("handle") && !nodeTruthyJSON(account.raw("admin")) {
+	otherAccount := handle != account.string("handle")
+	if otherAccount && !nodeTruthyJSON(account.raw("admin")) {
 		respondJSON(w, http.StatusForbidden, map[string]string{"error": "Unauthorized"})
 		return
 	}
 	if runtime.options.DataRoot == "" {
 		httpx.WriteStatusText(w, http.StatusInternalServerError)
 		return
+	}
+	if otherAccount {
+		// A retained data directory is not an active account.
+		if _, found, err := loadStoredAccount(runtime.options.DataRoot, handle); err != nil {
+			httpx.WriteStatusText(w, http.StatusInternalServerError)
+			return
+		} else if !found {
+			respondJSON(w, http.StatusNotFound, map[string]string{"error": "User not found"})
+			return
+		}
 	}
 	root := filepath.Join(runtime.options.DataRoot, filepath.FromSlash(handle))
 	temporary, err := os.CreateTemp("", "gotavern-full-backup-*.zip")

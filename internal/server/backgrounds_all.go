@@ -1,15 +1,74 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 	"unicode/utf16"
 
 	"github.com/cocokoishi/gotavern/internal/startup"
 )
+
+var errBackgroundMetadataCold = errors.New("background metadata needs generation")
+
+type backgroundScanGate struct {
+	mu      sync.Mutex
+	entries map[string]*backgroundScanSlot
+}
+
+type backgroundScanSlot struct {
+	token chan struct{}
+	refs  int
+}
+
+var backgroundScans backgroundScanGate
+
+// Only cold gallery requests for the same user directory wait here. This is
+// neither the state-write lock nor a response cache: a waiter rereads the
+// directory and metadata after entering, and uploads/renames can proceed.
+func (gate *backgroundScanGate) acquire(ctx context.Context, root string) (func(), error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	gate.mu.Lock()
+	if gate.entries == nil {
+		gate.entries = make(map[string]*backgroundScanSlot)
+	}
+	slot := gate.entries[root]
+	if slot == nil {
+		slot = &backgroundScanSlot{token: make(chan struct{}, 1)}
+		gate.entries[root] = slot
+	}
+	slot.refs++
+	gate.mu.Unlock()
+	dereference := func() {
+		gate.mu.Lock()
+		slot.refs--
+		if slot.refs == 0 {
+			delete(gate.entries, root)
+		}
+		gate.mu.Unlock()
+	}
+	select {
+	case <-ctx.Done():
+		dereference()
+		return nil, ctx.Err()
+	case slot.token <- struct{}{}:
+		release := func() {
+			<-slot.token
+			dereference()
+		}
+		if err := ctx.Err(); err != nil {
+			release()
+			return nil, err
+		}
+		return release, nil
+	}
+}
 
 func (runtime *accountRuntime) serveBackgroundsAll(w http.ResponseWriter, request *http.Request) {
 	account, ok := runtime.settingsRequestAccount(w, request)
@@ -33,19 +92,36 @@ func (runtime *accountRuntime) serveBackgroundsAll(w http.ResponseWriter, reques
 		return
 	}
 
-	relativePaths := make([]string, len(filenames))
-	for index, filename := range filenames {
-		relativePaths[index] = filepath.Join("backgrounds", filename)
+	handle := account.string("handle")
+	backgroundType := orderedNodeJSON{kind: 's', scalar: "bg"}
+	var relativePaths []string
+	readMetadata := func(cacheOnly bool) (map[string]orderedNodeJSON, error) {
+		relativePaths = make([]string, len(filenames))
+		for index, filename := range filenames {
+			relativePaths[index] = filepath.Join("backgrounds", filename)
+		}
+		return readImageMetadataBatch(runtime.options.DataRoot, handle, directories["root"],
+			relativePaths, backgroundType, runtime.options.ImageMetadataThumbnailDimensions, cacheOnly)
 	}
-	metadataMap, err := generateImageMetadataBatch(
-		runtime.options.DataRoot,
-		account.string("handle"),
-		directories["root"],
-		relativePaths,
-		orderedNodeJSON{kind: 's', scalar: "bg"},
-		runtime.options.ImageMetadataThumbnailDimensions,
-	)
+	metadataMap, err := readMetadata(true)
+	if errors.Is(err, errBackgroundMetadataCold) {
+		metadataMap, err = func() (map[string]orderedNodeJSON, error) {
+			release, err := backgroundScans.acquire(request.Context(), directories["root"])
+			if err != nil {
+				return nil, err
+			}
+			defer release()
+			filenames, err = startup.UserBackgroundImages(runtime.options.DataRoot, handle)
+			if err != nil {
+				return nil, err
+			}
+			return readMetadata(false)
+		}()
+	}
 	if err != nil {
+		if request.Context().Err() != nil {
+			return
+		}
 		respondJSON(w, http.StatusInternalServerError, map[string]string{"error": "Failed to fetch backgrounds"})
 		return
 	}
@@ -71,10 +147,18 @@ func (runtime *accountRuntime) serveBackgroundsAll(w http.ResponseWriter, reques
 }
 
 func generateImageMetadataBatch(dataRoot, handle, userRoot string, relativePaths []string, typeValue orderedNodeJSON, dimensions map[string]any) (map[string]orderedNodeJSON, error) {
+	return readImageMetadataBatch(dataRoot, handle, userRoot, relativePaths, typeValue, dimensions, false)
+}
+
+func readImageMetadataBatch(dataRoot, handle, userRoot string, relativePaths []string, typeValue orderedNodeJSON, dimensions map[string]any, cacheOnly bool) (map[string]orderedNodeJSON, error) {
 	results := make(map[string]orderedNodeJSON, len(relativePaths))
 	index := readImageMetadataIndex(userRoot)
-	pending := make([]generatedImageMetadata, 0, len(relativePaths))
-	pendingByPath := make(map[string]int, len(relativePaths))
+	var pending []generatedImageMetadata
+	var pendingByPath map[string]int
+	if !cacheOnly {
+		pending = make([]generatedImageMetadata, 0, len(relativePaths))
+		pendingByPath = make(map[string]int, len(relativePaths))
+	}
 
 	for _, relativePath := range relativePaths {
 		fullPath := filepath.Join(userRoot, filepath.FromSlash(relativePath))
@@ -90,8 +174,11 @@ func generateImageMetadataBatch(dataRoot, handle, userRoot string, relativePaths
 			results[relativePath] = metadata
 			continue
 		}
+		if cacheOnly {
+			return nil, errBackgroundMetadataCold
+		}
 
-		generated, unsupported, generationErr := generateImageMetadata(fullPath, typeValue, dimensions)
+		generated, sourceInfo, unsupported, generationErr := generateImageMetadata(fullPath, typeValue, dimensions)
 		if unsupported || generationErr != nil {
 			// The pinned batch endpoint skips files it cannot inspect. The caller
 			// returns the default false animation flag when no metadata is available.
@@ -105,17 +192,20 @@ func generateImageMetadataBatch(dataRoot, handle, userRoot string, relativePaths
 		if hasCachedEntry {
 			generated = preserveImageMetadataFolderIDs(generated, cachedEntry)
 		}
-		mtime := nodeStatMtimeMilliseconds(fileStat.ModTime())
+		mtime := nodeStatMtimeMilliseconds(sourceInfo.ModTime())
 		generated.setMember("mtime", orderedNodeJSON{kind: 'v', scalar: mtime})
 		results[relativePath] = generated
 		if pendingIndex, exists := pendingByPath[indexPath]; exists {
 			pending[pendingIndex].metadata = generated
 			pending[pendingIndex].mtime = mtime
+			pending[pendingIndex].sourcePath = fullPath
+			pending[pendingIndex].sourceInfo = sourceInfo
 			continue
 		}
 		pendingByPath[indexPath] = len(pending)
 		pending = append(pending, generatedImageMetadata{
 			path: indexPath, responsePaths: []string{relativePath}, mtime: mtime, metadata: generated,
+			sourcePath: fullPath, sourceInfo: sourceInfo,
 		})
 	}
 
@@ -126,11 +216,12 @@ func generateImageMetadataBatch(dataRoot, handle, userRoot string, relativePaths
 		}
 		for _, update := range pending {
 			metadata, exists := persisted[update.path]
-			if !exists {
-				return nil, errors.New("generated image metadata was not persisted")
-			}
 			for _, responsePath := range update.responsePaths {
-				results[responsePath] = metadata
+				if exists {
+					results[responsePath] = metadata
+				} else {
+					delete(results, responsePath)
+				}
 			}
 		}
 	}

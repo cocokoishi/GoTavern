@@ -32,9 +32,14 @@ package server
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
+
+	"github.com/cocokoishi/gotavern/internal/faultinject"
+	"github.com/cocokoishi/gotavern/internal/startup"
 )
 
 // pinnedChatIntegrityErrorBody is the pinned 400 body for an integrity mismatch.
@@ -42,6 +47,34 @@ const pinnedChatIntegrityErrorBody = `{"error":"integrity"}`
 
 // pinnedSaveInternalErrorBody is the pinned 500 body of both save handlers' catch.
 const pinnedSaveInternalErrorBody = `{"error":"An error has occurred, see the console logs for more information."}`
+
+var errChatIntegrityMismatch = errors.New("chat integrity mismatch")
+
+// Atomically check the current header and publish the replacement. Checking
+// before acquiring the shared content lock lets two editors both accept the
+// same legacy header and silently overwrite one another's new integrity slug.
+func replaceChatJSONL(dataRoot, handle, relative, jsonl string, chat orderedNodeJSON, checkIntegrity bool, beforeWrite string) error {
+	return startup.ReplaceUserContentFile(dataRoot, handle, relative, []byte(jsonl), func(target string) error {
+		if checkIntegrity {
+			if slug, present := pinnedIntegritySlug(chat); present {
+				matches, err := pinnedChatIntegrityMatches(target, slug)
+				if err != nil {
+					return err
+				}
+				if !matches {
+					return errChatIntegrityMismatch
+				}
+			}
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0o777); err != nil {
+			return err
+		}
+		if beforeWrite != "" {
+			faultinject.Hit(beforeWrite)
+		}
+		return nil
+	})
+}
 
 // pinnedIntegritySlug returns `chatData?.[0]?.chat_metadata?.integrity` and whether
 // that value is truthy (the only case in which pinned performs the check).
@@ -100,7 +133,14 @@ func pinnedChatIntegrityMatches(filePath string, slug orderedNodeJSON) (bool, er
 	}
 	// An external editor may have added a UTF-8 BOM; pinned strips it before parsing.
 	firstLine = strings.TrimPrefix(firstLine, "\ufeff")
-	parsed, err := decodeOrderedNodeJSON([]byte(firstLine))
+	// Pinned readFirstLine passes a UTF-8 decoded string from Node's
+	// stream to JSON.parse. Go's JSON decoder otherwise replaces each
+	// invalid byte rather than the incomplete sequence as a unit.
+	line, err := decodeNodeUTF8([]byte(firstLine))
+	if err != nil {
+		return false, err
+	}
+	parsed, err := decodeOrderedNodeJSON(line)
 	if err != nil {
 		// JSON.parse failed -> undefined -> "not a chat header": require confirmation.
 		return false, nil
