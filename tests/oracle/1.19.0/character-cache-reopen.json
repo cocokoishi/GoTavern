@@ -1,0 +1,36 @@
+{
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "marker": "{\"name\":\"Synthetic reader\",\"description\":\"Example card 雨\"}",
+  "phases": [
+    {
+      "phase": "disabled",
+      "directory": false,
+      "before": null,
+      "after": null,
+      "record": null
+    },
+    {
+      "phase": "populate",
+      "directory": true,
+      "before": null,
+      "after": "{\"name\":\"Synthetic reader\",\"description\":\"Example card 雨\"}",
+      "record": {
+        "key": "$CARD-MTIME",
+        "value": "{\"name\":\"Synthetic reader\",\"description\":\"Example card 雨\"}"
+      }
+    },
+    {
+      "phase": "reopen",
+      "directory": true,
+      "before": "{\"name\":\"Synthetic reader\",\"description\":\"Example card 雨\"}",
+      "after": "{\"name\":\"Synthetic reader\",\"description\":\"Example card 雨\"}",
+      "record": {
+        "key": "$CARD-MTIME",
+        "value": "{\"name\":\"Synthetic reader\",\"description\":\"Example card 雨\"}"
+      }
+    }
+  ]
+}

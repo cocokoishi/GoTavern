@@ -51,7 +51,16 @@ type uploadCleanupTreeEntry struct {
 }
 
 func TestCleanUploadsMatchesPinnedNode(t *testing.T) {
-	body, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-upload-cleanup.json"))
+	for _, pin := range []struct{ version, commit, file string }{
+		{"1.19.0", "06bde939fb1e9c4c8d8641d810f0a916b5bce127", "sillytavern-1.19.0-upload-cleanup.json"},
+		{"1.19.1", "82b64a45c34facbc98ff4b9f33c067d3ccab6a17", "1.19.1/upload-cleanup.json"},
+	} {
+		t.Run(pin.version, func(t *testing.T) { replayUploadCleanup(t, pin.version, pin.commit, pin.file) })
+	}
+}
+func replayUploadCleanup(t *testing.T, version, commit, file string) {
+	t.Helper()
+	body, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +68,7 @@ func TestCleanUploadsMatchesPinnedNode(t *testing.T) {
 	if err := json.Unmarshal(body, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.SchemaVersion != 1 || fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.SchemaVersion != 1 || fixture.Baseline.Version != version || fixture.Baseline.Commit != commit {
 		t.Fatalf("unexpected upload-cleanup oracle baseline: %#v", fixture.Baseline)
 	}
 	if len(fixture.Scenarios) < 5 {

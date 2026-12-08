@@ -344,7 +344,19 @@ func TestStartHostWhitelistMatchesPinnedNodeHTTPResponses(t *testing.T) {
 }
 
 func TestStartHeartbeatMatchesPinnedNodeLifecycle(t *testing.T) {
-	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-heartbeat.json"))
+	for _, profile := range []struct{ file, version, commit string }{
+		{"sillytavern-1.19.0-heartbeat.json", "1.19.0", "06bde939fb1e9c4c8d8641d810f0a916b5bce127"},
+		{"1.19.1/heartbeat.json", "1.19.1", "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"},
+	} {
+		t.Run(profile.version, func(t *testing.T) {
+			testHeartbeatLifecycle(t, profile.file, profile.version, profile.commit)
+		})
+	}
+}
+
+func testHeartbeatLifecycle(t *testing.T, file, version, commit string) {
+	t.Helper()
+	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -352,7 +364,7 @@ func TestStartHeartbeatMatchesPinnedNodeLifecycle(t *testing.T) {
 	if err := json.Unmarshal(fixtureBytes, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.Baseline.Version != version || fixture.Baseline.Commit != commit {
 		t.Fatalf("heartbeat oracle baseline = %+v", fixture.Baseline)
 	}
 

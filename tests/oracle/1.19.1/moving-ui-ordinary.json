@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "name": "Reading Layout",
+  "requests": {
+    "create": "{\"name\":\"Reading Layout\",\"movingUIState\":{\"chat\":{\"left\":16,\"top\":24}}}",
+    "update": "{\"name\":\"Reading Layout\",\"movingUIState\":{\"chat\":{\"left\":48,\"top\":80}}}"
+  },
+  "before": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "matches": []
+  },
+  "saved": {
+    "status": 200,
+    "contentType": "text/plain; charset=utf-8",
+    "body": "OK"
+  },
+  "initialDisk": {
+    "utf8": "{\n    \"name\": \"Reading Layout\",\n    \"movingUIState\": {\n        \"chat\": {\n            \"left\": 16,\n            \"top\": 24\n        }\n    }\n}",
+    "bytes": 136,
+    "sha256": "04a9570234273d983692941add510712af8a16c0d3d51998588eb5bc6082fe31"
+  },
+  "listed": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "matches": [
+      {
+        "name": "Reading Layout",
+        "movingUIState": {
+          "chat": {
+            "left": 16,
+            "top": 24
+          }
+        }
+      }
+    ]
+  },
+  "changed": {
+    "status": 200,
+    "contentType": "text/plain; charset=utf-8",
+    "body": "OK"
+  },
+  "updatedDisk": {
+    "utf8": "{\n    \"name\": \"Reading Layout\",\n    \"movingUIState\": {\n        \"chat\": {\n            \"left\": 48,\n            \"top\": 80\n        }\n    }\n}",
+    "bytes": 136,
+    "sha256": "9cb45c5239c5a3586d921aaa3709e131644f6efccfa2e4442e7b20c2ed17984b"
+  },
+  "reopened": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "matches": [
+      {
+        "name": "Reading Layout",
+        "movingUIState": {
+          "chat": {
+            "left": 48,
+            "top": 80
+          }
+        }
+      }
+    ]
+  }
+}

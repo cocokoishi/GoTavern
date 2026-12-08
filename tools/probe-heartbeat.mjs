@@ -1,29 +1,39 @@
 #!/usr/bin/env node
 // Capture pinned server-main heartbeat creation, periodic updates, and shutdown behavior.
 
+import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+const PINNED_VERSION = process.argv[4] ?? '1.19.0';
+const pins = new Map([
+    ['1.19.0', ['06bde939fb1e9c4c8d8641d810f0a916b5bce127', '5ee4095a82d2b326e30290480b33529553cba60d2f418bc086ed3c08d874d888', 'sillytavern-1.19.0-heartbeat.json']],
+    ['1.19.1', ['82b64a45c34facbc98ff4b9f33c067d3ccab6a17', 'a295d25687263c7807018119333eeb93d22c531f998a753a76f8613b09af1877', '1.19.1/heartbeat.json']],
+]);
+if (!pins.has(PINNED_VERSION)) throw Error('unknown heartbeat oracle pin');
+const [PINNED_COMMIT, LOCK_SHA256, FIXTURE_NAME] = pins.get(PINNED_VERSION);
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-heartbeat.json label="heartbeat"
 const HEARTBEAT_INTERVAL_SECONDS = 0.05;
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const outputRoot = path.resolve(process.argv[3] ?? '');
-if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-heartbeat.mjs <pinned-source-clone> <gotavern-root>');
+if (!process.argv[2] || !process.argv[3] || process.argv.length > 5) {
+    console.error('usage: node tools/probe-heartbeat.mjs <pinned-source-clone> <output-root> [1.19.0|1.19.1]');
     process.exit(2);
 }
 
 const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim();
 if (sourceCommit !== PINNED_COMMIT) throw new Error(`upstream checkout is ${sourceCommit}; expected ${PINNED_COMMIT}`);
+assert.equal(JSON.parse(readFileSync(path.join(sourceRoot, 'package.json'), 'utf8')).version, PINNED_VERSION);
+assert.equal(createHash('sha256').update(readFileSync(path.join(sourceRoot, 'package-lock.json'))).digest('hex'), LOCK_SHA256);
+if (PINNED_VERSION === '1.19.1') assert.deepEqual(readdirSync(outputRoot), [], 'active recording output must be empty');
 
 const runtimeRoot = mkdtempSync(path.join(os.tmpdir(), 'gotavern-heartbeat-oracle-'));
 const dataRoot = path.join(runtimeRoot, 'data');
@@ -53,13 +63,15 @@ async function choosePort() {
 }
 
 async function stopServer() {
-    if (!child || child.exitCode !== null) return;
-    child.kill('SIGINT');
-    await Promise.race([
-        new Promise(resolve => child.once('exit', resolve)),
-        new Promise(resolve => setTimeout(resolve, 5000)),
-    ]);
-    if (child.exitCode === null) child.kill();
+    if (!child || child.exitCode !== null || child.signalCode !== null) return;
+    await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+            child.kill('SIGKILL');
+            reject(new Error('stock heartbeat process did not exit after an ordinary stop'));
+        }, 5000);
+        child.once('exit', () => { clearTimeout(timer); resolve(); });
+        child.kill('SIGINT');
+    });
 }
 
 async function requestVersion(origin) {
@@ -110,6 +122,7 @@ try {
         '  - 127.0.0.1',
         'basicAuthMode: false',
         'enableUserAccounts: false',
+        'skipContentCheck: true',
         'browserLaunch:',
         '  enabled: false',
         `heartbeatInterval: ${HEARTBEAT_INTERVAL_SECONDS}`,
@@ -177,11 +190,10 @@ try {
             afterShutdown: { filePresent: true, timestampUnchangedAfterExit: stoppedHeartbeat.raw === afterExitHeartbeat.raw },
         },
     };
-    const fixturePath = path.join(outputRoot, 'tests', 'oracle', 'sillytavern-1.19.0-heartbeat.json');
+    const fixturePath = path.join(outputRoot, 'tests', 'oracle', FIXTURE_NAME);
     mkdirSync(path.dirname(fixturePath), { recursive: true });
     writeFileSync(fixturePath, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(outputRoot, fixturePath)} from the pinned Node server`);
 } finally {
-    await stopServer();
-    safeCleanup();
+    try { await stopServer(); } finally { safeCleanup(); }
 }

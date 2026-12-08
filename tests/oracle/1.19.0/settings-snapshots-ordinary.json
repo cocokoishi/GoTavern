@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "scope": "ordinary owner snapshot only; list observation selects own snapshot by persisted bytes; no restart",
+  "a": {
+    "userName": "Orchid",
+    "notes": "first"
+  },
+  "b": {
+    "userName": "Iris",
+    "notes": "second"
+  },
+  "saved": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "result": "ok"
+    }
+  },
+  "made": {
+    "status": 204,
+    "contentType": null,
+    "body": null
+  },
+  "list": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "namePattern": "settings_default-user_<timestamp>.json",
+    "size": 50
+  },
+  "loaded": {
+    "status": 200,
+    "contentType": "text/html; charset=utf-8",
+    "body": {
+      "userName": "Orchid",
+      "notes": "first"
+    }
+  },
+  "changed": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "result": "ok"
+    }
+  },
+  "restored": {
+    "status": 204,
+    "contentType": null,
+    "body": null
+  },
+  "read": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "settings": "{\n    \"userName\": \"Orchid\",\n    \"notes\": \"first\"\n}"
+  },
+  "savedBytes": "{\n    \"userName\": \"Orchid\",\n    \"notes\": \"first\"\n}"
+}
