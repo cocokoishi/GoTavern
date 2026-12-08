@@ -64,11 +64,11 @@ const staticCases = assets.flatMap(([endpoint, bytes]) => ['GET', 'HEAD', 'RANGE
 const inputHash = sha256(await fs.readFile(binary));
 const work = await fs.mkdtemp(path.join(os.tmpdir(), 'gotavern-beta2-'));
 const report = {
-    schema: 2, commit, build, binaryHash: inputHash, requestedSeconds: seconds, status: 'booting',
+    schema: 3, commit, build, binaryHash: inputHash, requestedSeconds: seconds, status: 'booting',
     profile: qualification ? 'qualification' : 'smoke', qualifiedSoak: false, workSeconds: null, workWallSeconds: null,
     startedAt: null, updatedAt: null, seconds: 0, waves: 0, http: 0, static: 0, diskClosures: 0, errors: [],
     staticCoverage: Object.fromEntries(staticCases.map(({ key }) => [key, 0])),
-    maxGapSeconds: 0, samples: [],
+    maxGapSeconds: 0, samples: [], finish: null,
 };
 let subject, start = null;
 async function checkpoint() {
@@ -170,7 +170,7 @@ try {
             const rssKiB = Number(proc.match(/^VmRSS:\s+(\d+)/m)?.[1]);
             if (!Number.isInteger(rssKiB) || rssKiB <= 0) throw Error('missing process RSS');
             const fds = (await fs.readdir(`/proc/${subject.child.pid}/fd`)).length;
-            report.samples.push({ wave, pid: subject.child.pid, rssKiB, fds });
+            report.samples.push({ wave, pid: subject.child.pid, rssKiB, fds, workSeconds: observation.monotonicMs / 1000, workWallSeconds: observation.wallMs / 1000 });
             await checkpoint();
         }
         if (observation.complete) {
@@ -200,6 +200,12 @@ try {
     if (subject.child.exitCode !== null) throw Error('subject exited before requested stop');
     const stop = await stopSubject(subject);
     if (stop.stopMode !== 'sigterm' || subject.child.exitCode !== 0) throw Error(`unclean stop: ${stop.stopMode}/${subject.child.exitCode}`);
+    // Re-open and parse the actual stored data after the process has exited.
+    const persistence = await verifyIsolation({ dataRoot: subject.dataRoot, handles, lastMarkers });
+    const installedHash = sha256(await fs.readFile(subject.installPath));
+    if (installedHash !== inputHash) throw Error('installed binary changed after shutdown');
+    report.finish = { wave: report.waves, stopMode: stop.stopMode, exitCode: subject.child.exitCode,
+        pid: subject.child.pid, installedHash, persistence: persistence.perUser };
     subject = null;
     report.status = 'passed';
     report.qualifiedSoak = qualification;

@@ -12,8 +12,10 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+const ordinaryVersion = process.argv[4] === '--ordinary' ? process.argv[5] : null;
+if (process.argv[4] && !['1.19.0', '1.19.1'].includes(ordinaryVersion)) throw new Error('expected --ordinary <1.19.0|1.19.1>');
+const PINNED_VERSION = ordinaryVersion ?? '1.19.0';
+const PINNED_COMMIT = PINNED_VERSION === '1.19.1' ? '82b64a45c34facbc98ff4b9f33c067d3ccab6a17' : '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
 // @gotavern-oracle: fixture=sillytavern-1.19.0-worldinfo-routes.json label="world-info routes"
 const COOKIE_SECRET = 'gotavern-pinned-worldinfo-cookie-secret';
 const sourceRoot = path.resolve(process.argv[2] ?? '');
@@ -276,7 +278,32 @@ const SEEDED_WORLDS = {
     'textual.json': '"just a string"',
 };
 
-try {
+// Ordinary frontend sequence only. 'edit' with a new name creates the world.
+async function ordinaryWorlds(post, worldsRoot) {
+    const name = 'Harbor Atlas';
+    const book = {name, entries: {'0': {uid: 0, key: ['harbor'], content: 'Blue lanterns.', disable: false}}, extensions: {atlas: {locale: 'en'}}};
+    const revised = structuredClone(book);
+    revised.entries['0'].content = 'Green lanterns.';
+    revised.entries['1'] = {uid: 1, key: ['tide'], content: 'High water.', disable: false};
+    const steps = [
+        ['empty', 'list', {}], ['create', 'edit', {name,data:book}], ['listed','list',{}],
+        ['loaded','get',{name}], ['updated','edit',{name,data:revised}], ['reloaded','get',{name}],
+        ['deleted','delete',{name}], ['absent','get',{name}], ['emptyAgain','list',{}],
+    ];
+    const rows = [];
+    for (const [label, route, input] of steps) {
+        const body = JSON.stringify(input);
+        const response = capture(await post(route, body));
+        if (response.status !== 200) throw Error(label + ': ' + response.status);
+        rows.push({label, route, body, response, files: worldsState(worldsRoot)});
+    }
+    if (rows.at(-1).files.length || rows.at(-1).response.body.length) throw Error('removed world still listed or present on disk');
+    const file = path.join(repositoryRoot, 'tests/oracle', PINNED_VERSION, 'worldinfo-ordinary.json');
+    mkdirSync(path.dirname(file), {recursive:true});
+    writeFileSync(file, JSON.stringify({baseline:{version:PINNED_VERSION,commit:PINNED_COMMIT}, steps:rows},null,2)+'\n');
+}
+
+async function run() {
     mkdirSync(path.join(dataRoot, '_storage'), { recursive: true });
     writeFileSync(path.join(dataRoot, 'cookie-secret.txt'), COOKIE_SECRET);
     writeFileSync(configPath, 'enableUserAccounts: true\nskipContentCheck: true\n');
@@ -306,8 +333,8 @@ try {
     mkdirSync(worldsRoot, { recursive: true });
     // A directory named like a world file and a non-JSON file prove the pinned
     // isFile() + extname() filter; neither is host-dependent.
-    mkdirSync(path.join(worldsRoot, 'hotel.json'), { recursive: true });
-    for (const [name, content] of Object.entries(SEEDED_WORLDS)) {
+    if (!ordinaryVersion) mkdirSync(path.join(worldsRoot, 'hotel.json'), { recursive: true });
+    for (const [name, content] of Object.entries(ordinaryVersion ? {} : SEEDED_WORLDS)) {
         writeFileSync(path.join(worldsRoot, name), content);
     }
     writeFileSync(path.join(userRoot, 'settings.json'), '{}');
@@ -326,6 +353,7 @@ try {
     const sessionCookie = cookieHeader(cookiesFrom(login.response));
     const jsonHeaders = { Cookie: sessionCookie, 'Content-Type': 'application/json', 'X-CSRF-Token': token };
     const post = (route, body, headers = jsonHeaders) => request(`${origin}/api/worldinfo/${route}`, 'POST', headers, body);
+    if (ordinaryVersion) return await ordinaryWorlds(post, worldsRoot);
     const json = value => JSON.stringify(value);
 
     const responses = {};
@@ -510,6 +538,10 @@ try {
     mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(repositoryRoot, outputFile)} from pinned world-info behavior`);
+}
+
+try {
+    await run();
 } catch (error) {
     console.error(error);
     process.exitCode = 1;

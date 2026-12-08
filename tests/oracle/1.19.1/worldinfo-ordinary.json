@@ -1,0 +1,339 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "steps": [
+    {
+      "label": "empty",
+      "route": "list",
+      "body": "{}",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "2",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": []
+      },
+      "files": []
+    },
+    {
+      "label": "create",
+      "route": "edit",
+      "body": "{\"name\":\"Harbor Atlas\",\"data\":{\"name\":\"Harbor Atlas\",\"entries\":{\"0\":{\"uid\":0,\"key\":[\"harbor\"],\"content\":\"Blue lanterns.\",\"disable\":false}},\"extensions\":{\"atlas\":{\"locale\":\"en\"}}}}",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "11",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"b-Ai2R8hgEarLmHKwesT1qcY913ys\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "ok": true
+        }
+      },
+      "files": [
+        {
+          "name": "Harbor Atlas.json",
+          "kind": "file",
+          "content": "{\n    \"name\": \"Harbor Atlas\",\n    \"entries\": {\n        \"0\": {\n            \"uid\": 0,\n            \"key\": [\n                \"harbor\"\n            ],\n            \"content\": \"Blue lanterns.\",\n            \"disable\": false\n        }\n    },\n    \"extensions\": {\n        \"atlas\": {\n            \"locale\": \"en\"\n        }\n    }\n}"
+        }
+      ]
+    },
+    {
+      "label": "listed",
+      "route": "list",
+      "body": "{}",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "89",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"59-Hr6NcFxINEMINkTLhXANA9ZkQzU\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": [
+          {
+            "file_id": "Harbor Atlas",
+            "name": "Harbor Atlas",
+            "extensions": {
+              "atlas": {
+                "locale": "en"
+              }
+            }
+          }
+        ]
+      },
+      "files": [
+        {
+          "name": "Harbor Atlas.json",
+          "kind": "file",
+          "content": "{\n    \"name\": \"Harbor Atlas\",\n    \"entries\": {\n        \"0\": {\n            \"uid\": 0,\n            \"key\": [\n                \"harbor\"\n            ],\n            \"content\": \"Blue lanterns.\",\n            \"disable\": false\n        }\n    },\n    \"extensions\": {\n        \"atlas\": {\n            \"locale\": \"en\"\n        }\n    }\n}"
+        }
+      ]
+    },
+    {
+      "label": "loaded",
+      "route": "get",
+      "body": "{\"name\":\"Harbor Atlas\"}",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "148",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"94-XNMfjEKjzcWf7Yey/IYuvmnIGKY\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "name": "Harbor Atlas",
+          "entries": {
+            "0": {
+              "uid": 0,
+              "key": [
+                "harbor"
+              ],
+              "content": "Blue lanterns.",
+              "disable": false
+            }
+          },
+          "extensions": {
+            "atlas": {
+              "locale": "en"
+            }
+          }
+        }
+      },
+      "files": [
+        {
+          "name": "Harbor Atlas.json",
+          "kind": "file",
+          "content": "{\n    \"name\": \"Harbor Atlas\",\n    \"entries\": {\n        \"0\": {\n            \"uid\": 0,\n            \"key\": [\n                \"harbor\"\n            ],\n            \"content\": \"Blue lanterns.\",\n            \"disable\": false\n        }\n    },\n    \"extensions\": {\n        \"atlas\": {\n            \"locale\": \"en\"\n        }\n    }\n}"
+        }
+      ]
+    },
+    {
+      "label": "updated",
+      "route": "edit",
+      "body": "{\"name\":\"Harbor Atlas\",\"data\":{\"name\":\"Harbor Atlas\",\"entries\":{\"0\":{\"uid\":0,\"key\":[\"harbor\"],\"content\":\"Green lanterns.\",\"disable\":false},\"1\":{\"uid\":1,\"key\":[\"tide\"],\"content\":\"High water.\",\"disable\":false}},\"extensions\":{\"atlas\":{\"locale\":\"en\"}}}}",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "11",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"b-Ai2R8hgEarLmHKwesT1qcY913ys\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "ok": true
+        }
+      },
+      "files": [
+        {
+          "name": "Harbor Atlas.json",
+          "kind": "file",
+          "content": "{\n    \"name\": \"Harbor Atlas\",\n    \"entries\": {\n        \"0\": {\n            \"uid\": 0,\n            \"key\": [\n                \"harbor\"\n            ],\n            \"content\": \"Green lanterns.\",\n            \"disable\": false\n        },\n        \"1\": {\n            \"uid\": 1,\n            \"key\": [\n                \"tide\"\n            ],\n            \"content\": \"High water.\",\n            \"disable\": false\n        }\n    },\n    \"extensions\": {\n        \"atlas\": {\n            \"locale\": \"en\"\n        }\n    }\n}"
+        }
+      ]
+    },
+    {
+      "label": "reloaded",
+      "route": "get",
+      "body": "{\"name\":\"Harbor Atlas\"}",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "218",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"da-VFlY/n+YfnJrPXb2MDM2Rv9GXFs\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "name": "Harbor Atlas",
+          "entries": {
+            "0": {
+              "uid": 0,
+              "key": [
+                "harbor"
+              ],
+              "content": "Green lanterns.",
+              "disable": false
+            },
+            "1": {
+              "uid": 1,
+              "key": [
+                "tide"
+              ],
+              "content": "High water.",
+              "disable": false
+            }
+          },
+          "extensions": {
+            "atlas": {
+              "locale": "en"
+            }
+          }
+        }
+      },
+      "files": [
+        {
+          "name": "Harbor Atlas.json",
+          "kind": "file",
+          "content": "{\n    \"name\": \"Harbor Atlas\",\n    \"entries\": {\n        \"0\": {\n            \"uid\": 0,\n            \"key\": [\n                \"harbor\"\n            ],\n            \"content\": \"Green lanterns.\",\n            \"disable\": false\n        },\n        \"1\": {\n            \"uid\": 1,\n            \"key\": [\n                \"tide\"\n            ],\n            \"content\": \"High water.\",\n            \"disable\": false\n        }\n    },\n    \"extensions\": {\n        \"atlas\": {\n            \"locale\": \"en\"\n        }\n    }\n}"
+        }
+      ]
+    },
+    {
+      "label": "deleted",
+      "route": "delete",
+      "body": "{\"name\":\"Harbor Atlas\"}",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "2",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"2-nOO9QiTIwXgNtWtBJezz8kv3SLc\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "OK"
+      },
+      "files": []
+    },
+    {
+      "label": "absent",
+      "route": "get",
+      "body": "{\"name\":\"Harbor Atlas\"}",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "14",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"e-ouyjMB5o4HlPqy+oaP54xiJcnDk\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "entries": {}
+        }
+      },
+      "files": []
+    },
+    {
+      "label": "emptyAgain",
+      "route": "list",
+      "body": "{}",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "2",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": []
+      },
+      "files": []
+    }
+  ]
+}

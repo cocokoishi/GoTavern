@@ -125,3 +125,11 @@ pass but never sets `qualifiedSoak`. Use `--qualification` and request at least
 threshold during one uninterrupted workload on the final commit. Shorter or
 separate runs are not cumulative. Browser, cross-platform and release CI
 requirements are separate.
+
+Validate the saved report separately with
+`node tests/perf/verify-beta2-soak.mjs REPORT EXPECTED_COMMIT EXPECTED_BINARY_SHA256`.
+Take both expected values from the independently verified candidate build, not
+from the report itself. The verifier checks workload and disk counters, process
+and time continuity, the final clean shutdown, and all eight stored accounts
+after shutdown. It rejects diagnostic or partial reports. A consistent report
+is not an attestation by itself and does not replace any same-SHA release gate.

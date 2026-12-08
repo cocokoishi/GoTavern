@@ -483,3 +483,77 @@ func TestPinnedNodeWorldInfoRoutes(t *testing.T) {
 		t.Fatal("world-info mutations changed the account storage record")
 	}
 }
+
+// TestWorldInfoOrdinaryLifecycle compares user-visible responses AND the exact
+// files after each step. In particular, reading a deleted world must not recreate it.
+func TestWorldInfoOrdinaryLifecycle(t *testing.T) {
+	var f struct {
+		Baseline struct{ Version, Commit string }
+		Steps    []struct {
+			Label, Route, Body string
+			Response           accountMutationResponseFixture
+			Files              []worldInfoWorldState
+		}
+	}
+	raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "1.19.1", "worldinfo-ordinary.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &f); err != nil {
+		t.Fatal(err)
+	}
+	if f.Baseline.Version != "1.19.1" || f.Baseline.Commit != "82b64a45c34facbc98ff4b9f33c067d3ccab6a17" {
+		t.Fatal("wrong world-info evidence identity")
+	}
+	data, install := t.TempDir(), t.TempDir()
+	user := []byte(`{"handle":"default-user","name":"World Info Probe","created":1700000000000,"password":"","admin":true,"enabled":true,"salt":""}`)
+	if err := startup.SetNodePersistRecord(data, userStoragePrefix+"default-user", user); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := startup.EnsureDirectories(install, data, []string{"default-user"}); err != nil {
+		t.Fatal(err)
+	}
+	dirs, err := startup.DirectoriesForUser(data, "default-user")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := NewHTTPHandlerWithOptions(HTTPHandlerOptions{InstallRoot: install, DataRoot: data, AccountsEnabled: true, CookieSecret: "gotavern-pinned-worldinfo-cookie-secret"})
+	var cookie, token string
+	serve := func(method, route, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, route, strings.NewReader(body))
+		req.Header.Set("Accept-Encoding", "identity")
+		if method == "POST" {
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Cookie", cookie)
+			req.Header.Set("X-CSRF-Token", token)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		return w
+	}
+	csrf := serve("GET", "/csrf-token", "")
+	var secret struct{ Token string }
+	if err := json.Unmarshal(csrf.Body.Bytes(), &secret); err != nil || secret.Token == "" {
+		t.Fatal("invalid CSRF initialization")
+	}
+	token, cookie = secret.Token, cookieHeader(csrf.Header().Values("Set-Cookie"))
+	login := serve("POST", "/api/users/login", `{"handle":"default-user","password":""}`)
+	if login.Code != 200 {
+		t.Fatalf("ordinary login returned %d", login.Code)
+	}
+	cookie = cookieHeader(login.Header().Values("Set-Cookie"))
+	want := []string{"empty", "create", "listed", "loaded", "updated", "reloaded", "deleted", "absent", "emptyAgain"}
+	if len(f.Steps) != len(want) {
+		t.Fatalf("got %d steps, want %d", len(f.Steps), len(want))
+	}
+	for i, s := range f.Steps {
+		if s.Label != want[i] {
+			t.Fatalf("step %d: expected %s got %s", i, want[i], s.Label)
+		}
+		got := serve("POST", "/api/worldinfo/"+s.Route, s.Body)
+		assertAccountMutationResponse(t, s.Label, got, s.Response)
+		if files := snapshotWorldInfoWorlds(t, dirs["worlds"]); !reflect.DeepEqual(files, s.Files) {
+			t.Fatalf("%s: files = %+v; want %+v", s.Label, files, s.Files)
+		}
+	}
+}

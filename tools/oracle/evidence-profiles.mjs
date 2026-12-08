@@ -21,6 +21,7 @@ const captures = [
     ['fresh-start.json', 'a80f6991733e85d18bafffd7c6ea3ca30277e67d8b29608679a847201103d7f5', 'tools/probe-node-reference.mjs'],
     ['horde.json', '84bc0f1b3a73f830372098c7daabbd9e660f1445215e573158d4d278d284ef3a', 'tools/probe-horde.mjs'],
     ['version-wire.json', '606cb0935d2864e02c1dc1b8090aed1639506be5d889b29f57fb4b98135993ce', 'tools/record-version-wire.mjs'],
+    ['worldinfo-ordinary.json', 'b4419a10b1b68d07b2501dedb73fc6da7722060152c7da96da93a74df176bef3', 'tools/probe-worldinfo-routes.mjs'],
 ];
 
 // Additional scoped observations of the old release are not part of the sealed flat-file rollup.
