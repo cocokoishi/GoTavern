@@ -120,6 +120,8 @@ runs the eight-session loopback workload against a locally built Linux binary. P
 Go build toolchain on `PATH`, use a clean checkout of the specified commit, and pass
 a new report filename. The harness checks embedded Go Git build metadata, exact
 binary hashes before and after the workload, and the checkout. A short smoke can
-pass but never sets `qualifiedSoak`. Use `--qualification` and request more than
-36,000 seconds to test the 10-hour requirement. Browser, cross-platform and
-release CI requirements are separate.
+pass but never sets `qualifiedSoak`. Use `--qualification` and request at least
+108,000 seconds (30 hours). Both the monotonic and wall clocks must reach the
+threshold during one uninterrupted workload on the final commit. Shorter or
+separate runs are not cumulative. Browser, cross-platform and release CI
+requirements are separate.

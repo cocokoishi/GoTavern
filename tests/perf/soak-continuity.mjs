@@ -1,3 +1,10 @@
+export const qualificationMinimumSeconds = 30 * 60 * 60;
+
+export function meetsQualificationDuration(workSeconds, workWallSeconds) {
+    return [workSeconds, workWallSeconds].every(value =>
+        Number.isFinite(value) && value >= qualificationMinimumSeconds);
+}
+
 // All timestamps and durations here are milliseconds. Only a fully checked
 // workload wave, not a sleep or a report write, can complete the requested run.
 export function observeSoakProgress({ start, startWall, last, now, wall, durationMs, label }) {

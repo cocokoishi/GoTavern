@@ -11,19 +11,18 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import {
     bootSubject, stopSubject, provisionUsers, settingsBody, chatBody, verifyIsolation, verifyServedSettings,
 } from './m5-eight-users.mjs';
-import { observeSoakProgress } from './soak-continuity.mjs';
+import { meetsQualificationDuration, observeSoakProgress, qualificationMinimumSeconds } from './soak-continuity.mjs';
 
 const [binary, commit, output, argSeconds, profile, ...extra] = process.argv.slice(2);
 const seconds = Number(argSeconds);
 const qualification = profile === '--qualification';
-const tenHoursSeconds = 36_000;
 if (!(binary && /^[0-9a-f]{40}$/.test(commit ?? '') && output && /^\d+$/.test(argSeconds ?? '') &&
       Number.isSafeInteger(seconds) && seconds >= 5 && (!profile || qualification) && !extra.length)) {
     console.error('usage: node tests/perf/beta2-recovery-soak.mjs BINARY COMMIT NEW_REPORT SECONDS [--qualification]');
     process.exit(2);
 }
-if (qualification && seconds <= tenHoursSeconds) {
-    console.error('qualification must request more than 36000 seconds; short runs are smoke tests');
+if (qualification && seconds < qualificationMinimumSeconds) {
+    console.error(`qualification must request at least ${qualificationMinimumSeconds} seconds; short runs are smoke tests`);
     process.exit(2);
 }
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -182,8 +181,8 @@ try {
         await sleep(600);
     }
     verifySource();
-    if (qualification && Math.min(report.workSeconds, report.workWallSeconds) <= tenHoursSeconds) {
-        throw Error('qualification recorded no more than 10 hours of workload');
+    if (qualification && !meetsQualificationDuration(report.workSeconds, report.workWallSeconds)) {
+        throw Error(`qualification recorded less than ${qualificationMinimumSeconds} seconds on a workload clock`);
     }
     const missingStatic = Object.entries(report.staticCoverage).filter(([, count]) => count === 0);
     if (missingStatic.length) {
