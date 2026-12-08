@@ -50,7 +50,7 @@ import {
     resolveBuildRootMode,
 } from './oracle/build-root.mjs';
 
-import { readUpstreamPin, selectedDefaultConfig } from './lib/upstream-pin.mjs';
+import { configRunForPin, readUpstreamPin, selectedDefaultConfig } from './lib/upstream-pin.mjs';
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pin = readUpstreamPin(repositoryRoot);
@@ -452,7 +452,7 @@ try {
     // Discovery replaces the per-probe registration list: every
     // tools/probe-*.mjs declares its own runs, so adding a probe needs no
     // edit to this file. A probe that declares nothing is reported below.
-    const discoveredProbes = discoverProbes();
+    const discoveredProbes = discoverProbes().map(probe => configRunForPin(probe, pin));
     // OPTIONAL NARROWING of the RECORDING step, for the per-push gate.
     //
     // A full run re-records every declared probe twice and boots the pinned server for each, which is

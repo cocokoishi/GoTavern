@@ -9,21 +9,18 @@ import path from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import yaml from 'yaml';
+import { configInitBaseline } from './lib/upstream-pin.mjs';
 
 // The automatic manifest keeps its historical default. A newer, explicit
 // recording can be replayed before the entire product moves its active pin.
 const PINNED_VERSION = process.argv[4] ?? '1.19.0';
-const baselines = {
-    '1.19.0': { commit: '06bde939fb1e9c4c8d8641d810f0a916b5bce127', fixture: 'sillytavern-1.19.0-config-init.json' },
-    '1.19.1': { commit: '82b64a45c34facbc98ff4b9f33c067d3ccab6a17', fixture: '1.19.1/config-init.json' },
-};
-const baseline = Object.hasOwn(baselines, PINNED_VERSION) ? baselines[PINNED_VERSION] : null;
+const baseline = configInitBaseline(PINNED_VERSION);
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-config-init.json label="config-init"
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const outputRoot = path.resolve(process.argv[3] ?? '');
-if (!process.argv[2] || !process.argv[3] || !baseline || process.argv.length > 5) {
+if (!process.argv[2] || !process.argv[3] || process.argv.length > 5) {
     console.error('usage: node tools/probe-config-init.mjs <pinned-source-clone> <gotavern-root> [1.19.0|1.19.1]');
     process.exit(2);
 }

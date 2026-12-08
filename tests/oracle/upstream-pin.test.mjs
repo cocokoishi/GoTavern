@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { readUpstreamPin, selectedDefaultConfig } from '../../tools/lib/upstream-pin.mjs';
+import { configRunForPin, readUpstreamPin, selectedDefaultConfig } from '../../tools/lib/upstream-pin.mjs';
 import { executeProbe } from '../../tools/oracle/execution.mjs';
 import { planRepository } from '../../tools/oracle/plan.mjs';
 import { buildManifest } from '../../tools/oracle/manifest.mjs';
@@ -12,7 +12,7 @@ import { renderPinGo } from '../../tools/generate-upstream-pin-go.mjs';
 
 const pin = { version: '1.19.1', commit: '82b64a45c34facbc98ff4b9f33c067d3ccab6a17' };
 const currentRoot = path.resolve(import.meta.dirname, '../..');
-const declaration = { script: 'probe-config-init.mjs', fixture: 'new-config.json' };
+const declaration = { script: 'probe-config-init.mjs', fixture: '1.19.1/config-init.json' };
 const yaml = 'extensions:\n  enabled: true\n';
 const capture = (data = yaml, baseline = pin) =>
     Buffer.from(JSON.stringify({ baseline, scenarios: { fresh: { outputYaml: data } } }));
@@ -49,6 +49,29 @@ test('selected manifest filename owns the YAML, and a skipped probe cannot rewri
     assert.throws(() => selectedDefaultConfig([declaration], outcomes(capture(yaml, { ...pin, version: '1.19.0' })), pin), /wrong upstream baseline/);
 });
 
+test('real registry declaration selects one genuine config recording per exact pin; no other recorder is migrated', () => {
+    const entries = buildManifest({ repositoryRoot: currentRoot }).entries.filter(entry => entry.script === declaration.script);
+    assert.equal(entries.length, 1);
+    const [old] = entries;
+    const other = { script: 'probe-fresh.mjs', fixture: 'historic.json' };
+    assert.equal(configRunForPin(other, pin), other);
+    for (const [version, commit, fixture] of [
+        ['1.19.0', '06bde939fb1e9c4c8d8641d810f0a916b5bce127', 'sillytavern-1.19.0-config-init.json'],
+        [pin.version, pin.commit, declaration.fixture],
+    ]) {
+        const run = configRunForPin(old, { version, commit });
+        assert.equal(run.fixture, fixture);
+        assert.deepEqual(run.args, [version]);
+        const bytes = readFileSync(path.join(currentRoot, 'tests/oracle', fixture));
+        assert.equal(selectedDefaultConfig([run], new Map([[fixture, { fixture: bytes, errors: [] }]]),
+            { version, commit }).yaml, JSON.parse(bytes).scenarios.fresh.outputYaml);
+    }
+    assert.throws(() => configRunForPin(old, { ...pin, commit: '0'.repeat(40) }), /version\/commit pair/);
+    assert.throws(() => configRunForPin(old, { ...pin, version: '9.9.9' }), /unknown config-init version/);
+    assert.throws(() => configRunForPin({ ...old, fixture: 'other.json' }, pin), /unexpected historical/);
+    assert.throws(() => selectedDefaultConfig([old], new Map(), pin), /unexpected selected config-init filename/);
+});
+
 test('a failed second execution or divergent capture never admits first-run YAML', async () => {
     const run = async failSecond => {
         let last = 0;
@@ -81,7 +104,8 @@ test('changing the pin helper requests a full sweep, and current config YAML agr
         assert.equal(result.plan.full, true);
         assert.equal(result.plan.failClosed, false);
     }
-    const name = buildManifest({ repositoryRoot: currentRoot }).entries.find(entry => entry.script === declaration.script).fixture;
+    const historical = buildManifest({ repositoryRoot: currentRoot }).entries.find(entry => entry.script === declaration.script);
+    const name = configRunForPin(historical, readUpstreamPin(currentRoot)).fixture;
     const fixture = readFileSync(path.join(currentRoot, 'tests/oracle', name));
     const currentPin = readUpstreamPin(currentRoot);
     const selected = selectedDefaultConfig([{ ...declaration, fixture: name }],
