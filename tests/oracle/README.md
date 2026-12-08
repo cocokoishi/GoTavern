@@ -58,6 +58,13 @@ The fresh-start fixture is a Node oracle capture. Go tests compare `/`, `/versio
 
 `sillytavern-1.19.0-account-admin.json` captures pinned admin account listing, self/default-user protections, enable/disable and promote/demote updates, deletion with and without data-directory purge, and the resulting account store and list. The large admin-list response includes pinned Express gzip headers; Go tests compare its body and route headers while leaving the known compression middleware gap visible.
 
+For the scoped 1.19.1 account-admin sync, the Go replay uses
+[`1.19.1/account-admin.json`](1.19.1/account-admin.json). The 1.19.0 file above
+remains the historical capture and stays reproducible through the existing
+manifest. Re-record the newer capture separately with
+`node tools/probe-account-admin.mjs /path/to/SillyTavern-at-82b64a45 "$PWD" 1.19.1`.
+This is route-level evidence, not a replacement for the full upstream pin.
+
 `sillytavern-1.19.0-account-create.json` captures admin account creation and slugification, including lodash transliteration/coercion cases, duplicate normalized handles, password and passwordless records, node-persist shape, complete user-directory creation, global defaults, and every seeded user-content file digest.
 
 `sillytavern-1.19.0-account-reset-settings.json` captures protected and passwordless settings resets, authentication and password errors, repeated resets, forced default-settings reseeding when normal content checks are disabled, exact per-user tree/file digests, shared content-log effects, and unchanged account records. The oracle pins unrelated startup state for deterministic filesystem comparisons.

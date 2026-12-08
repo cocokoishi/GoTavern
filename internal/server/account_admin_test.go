@@ -35,7 +35,7 @@ type accountAdminFixture struct {
 }
 
 func TestPinnedNodeAccountAdminManagementContract(t *testing.T) {
-	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-account-admin.json"))
+	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "1.19.1", "account-admin.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestPinnedNodeAccountAdminManagementContract(t *testing.T) {
 	if err := json.Unmarshal(fixtureBytes, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.Baseline.Version != "1.19.1" || fixture.Baseline.Commit != "82b64a45c34facbc98ff4b9f33c067d3ccab6a17" {
 		t.Fatalf("account-admin oracle baseline = %+v", fixture.Baseline)
 	}
 
@@ -204,12 +204,19 @@ func TestPinnedNodeAccountAdminManagementContract(t *testing.T) {
 		{"defaultDelete", "delete", secondAdminCookie, map[string]any{"handle": "default-user"}},
 		{"unknownDelete", "delete", adminCookie, map[string]any{"handle": "missing-user"}},
 		{"deleteRetain", "delete", adminCookie, map[string]any{"handle": "retain-user"}},
+		{"deleteAlreadyRetained", "delete", secondAdminCookie, map[string]any{"handle": "retain-user", "purge": false}},
 		{"deletePurge", "delete", adminCookie, map[string]any{"handle": "purge-user", "purge": true}},
 		{"usersAfterDeletes", "get", adminCookie, map[string]any{}},
 	} {
 		gotResponses[item.name] = response(item.route, item.cookie, item.body)
 	}
+	if len(gotResponses) != len(fixture.Responses) {
+		t.Fatalf("replayed %d account-admin scenarios, fixture has %d", len(gotResponses), len(fixture.Responses))
+	}
 	for label, got := range gotResponses {
+		if _, ok := fixture.Responses[label]; !ok {
+			t.Fatalf("account-admin scenario %s has no upstream observation", label)
+		}
 		if label == "usersBefore" || label == "usersAfterRoleChanges" || label == "usersAfterDeletes" {
 			want := fixture.Responses[label]
 			want.Headers = withoutHeader(withoutHeader(withoutHeader(want.Headers, "content-length"), "content-encoding"), "transfer-encoding")

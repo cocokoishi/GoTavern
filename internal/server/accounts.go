@@ -1343,16 +1343,17 @@ func (runtime *accountRuntime) serveUserAdminDelete(w http.ResponseWriter, reque
 	if !requireAccountAdmin(w, request) {
 		return
 	}
-	if !nodeTruthyJSON(input["handle"]) {
+	handle := jsonString(input["handle"])
+	if handle == "" {
 		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "Missing required fields"})
 		return
 	}
 	state := accountFromContext(request)
-	if requestHandleMatches(input["handle"], state.user.string("handle")) {
+	if handle == state.user.string("handle") {
 		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "Cannot delete yourself"})
 		return
 	}
-	if requestHandleMatches(input["handle"], "default-user") {
+	if handle == "default-user" {
 		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "Sorry, but the default user cannot be deleted. It is required as a fallback."})
 		return
 	}
@@ -1360,7 +1361,15 @@ func (runtime *accountRuntime) serveUserAdminDelete(w http.ResponseWriter, reque
 		httpx.WriteStatusText(w, http.StatusInternalServerError)
 		return
 	}
-	handle := nodeStringValue(input["handle"])
+	// Check the account record, not the directory: a previous deletion
+	// without purge intentionally leaves the owner's files behind.
+	if _, found, err := loadStoredAccount(runtime.options.DataRoot, handle); err != nil {
+		httpx.WriteStatusText(w, http.StatusInternalServerError)
+		return
+	} else if !found {
+		respondJSON(w, http.StatusNotFound, map[string]string{"error": "User not found"})
+		return
+	}
 	purge := nodeTruthyJSON(input["purge"])
 	var userRoot string
 	if purge {
