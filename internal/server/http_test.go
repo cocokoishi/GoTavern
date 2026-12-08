@@ -1,7 +1,6 @@
 package server
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -10,9 +9,10 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/cocokoishi/gotavern/internal/testoracle"
 )
 
 type freshStartFixture struct {
@@ -117,8 +117,7 @@ func TestPinnedNodeHTTPOracle(t *testing.T) {
 	fixture := readFreshStartFixture(t)
 	handler := NewHTTPHandler()
 
-	// The neutral static responses can already be checked against both real
-	// versions without claiming that Go currently reports the 1.19.1 identity.
+	// Static contracts are shared; /version below must use the active release.
 	scoped := readFreshStartFixtureAt(t, "1.19.1/fresh-start.json")
 	if scoped.Baseline.Version != "1.19.1" || scoped.Baseline.Commit != "82b64a45c34facbc98ff4b9f33c067d3ccab6a17" {
 		t.Fatalf("wrong scoped Node fixture: %+v", scoped.Baseline)
@@ -166,22 +165,13 @@ func TestPinnedNodeHTTPOracle(t *testing.T) {
 		response := httptest.NewRecorder()
 		handler.ServeHTTP(response, request)
 
-		expected := fixture.HTTP.Responses["/version"]
+		expected, _ := testoracle.VersionWire(t, filepath.Join("..", "..", "tests", "oracle"))
 		if response.Code != expected.Status {
 			t.Fatalf("status: got %d, Node oracle has %d", response.Code, expected.Status)
 		}
-		if contentType := response.Header().Get("Content-Type"); contentType != expected.ContentType {
-			t.Fatalf("Content-Type: got %q, Node oracle has %q", contentType, expected.ContentType)
-		}
-		var expectedBody bytes.Buffer
-		if err := json.Compact(&expectedBody, expected.Body); err != nil {
-			t.Fatal(err)
-		}
-		if !bytes.Equal(response.Body.Bytes(), expectedBody.Bytes()) {
-			t.Fatalf("response bytes differ from Node oracle:\n got: %s\nwant: %s", response.Body.String(), expectedBody.String())
-		}
-		if got, want := response.Header().Get("Content-Length"), strconv.Itoa(expectedBody.Len()); got != want {
-			t.Fatalf("Content-Length: got %q, want %q", got, want)
+		assertPinnedHeaders(t, response.Header(), expected.Headers)
+		if response.Body.String() != expected.Body {
+			t.Fatalf("response bytes differ from Node oracle:\n got: %s\nwant: %s", response.Body.String(), expected.Body)
 		}
 	})
 }

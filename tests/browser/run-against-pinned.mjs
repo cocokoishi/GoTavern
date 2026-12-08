@@ -24,7 +24,7 @@
 //   The child receives --base-url <url> and PROBE_BASE_URL/CAPTURE_BASE_URL in its environment.
 //   PINNED_READY_MS overrides the readiness deadline (default 90000).
 
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import { existsSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -32,6 +32,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { readUpstreamPin } from '../../tools/lib/upstream-pin.mjs';
 import { seedLegConfig } from './seed-leg-config.mjs';
 import { allocatePort, releasePort, waitForIdentity } from './port-lease.mjs';
 
@@ -57,11 +58,10 @@ async function exists(target) {
 
 async function resolveReference() {
     const explicit = argumentValue('--reference', process.env.GOTAVERN_REFERENCE);
-    const candidates = [
-        explicit,
+    const candidates = explicit ? [explicit] : [
         path.join(repoRoot, '.reference', 'SillyTavern'),
         path.resolve(repoRoot, '..', 'SillyTavern'),
-    ].filter(Boolean);
+    ];
     for (const candidate of candidates) {
         if (await exists(path.join(candidate, 'server.js'))) {
             return candidate;
@@ -73,7 +73,7 @@ async function resolveReference() {
 // THE PORT COMES FROM THE CONTROLLED-RANGE LEASE, NOT bind(0). See port-lease.mjs for the measured
 // defect (Browser differential 41388200223) and for why the number alone is not enough: the readiness
 // check below also requires the LISTENER to be the child this wrapper spawned.
-const port = await allocatePort();
+
 
 // The child is named after the first positional argument; anything after `--` is forwarded.
 const separator = process.argv.indexOf('--');
@@ -87,6 +87,12 @@ if (!script) {
 const scriptPath = path.resolve(here, script);
 
 const reference = await resolveReference();
+const pin = readUpstreamPin(repoRoot);
+const head = execFileSync('git', ['rev-parse', '--verify', 'HEAD^{commit}'], { cwd: reference, encoding: 'utf8' }).trim();
+if (head !== pin.commit) throw new Error(`reference checkout HEAD is ${head}; expected active upstream commit ${pin.commit}`);
+const changes = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: reference, encoding: 'utf8' }).trim();
+if (changes) throw new Error('reference checkout has tracked changes; refusing to boot modified upstream source');
+const port = await allocatePort();
 const readyMs = Number(process.env.PINNED_READY_MS ?? 90000);
 // A caller may supply a prepared data root (for example one with a pinned
 // extension already installed) so both legs of a comparison serve the same tree.
@@ -194,7 +200,8 @@ async function waitForPinnedIdentity() {
         port,
         childAlive: () => serverExit === null,
         childPid: server.pid,
-        expectedPkgVersion: '1.19.0',
+        expectedPkgVersion: pin.version,
+        expectedCommit: pin.commit,
         deadlineMs: readyMs,
         logTail: () => tail.join(''),
     });

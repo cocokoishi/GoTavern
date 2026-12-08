@@ -1,0 +1,89 @@
+// Strict *scoped* byte replay, not a substitute for qualifying the complete active release.
+// node tools/oracle/profile-runner.mjs VERSION PHYSICAL_RELEASE_CHECKOUT EXPECTED_FIXTURE [EXPECTED_FIXTURE...]
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { checkEvidence } from './evidence-profiles.mjs';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const profiles = {
+    '1.19.0': { sha: '06bde939fb1e9c4c8d8641d810f0a916b5bce127', lock: '5ee4095a82d2b326e30290480b33529553cba60d2f418bc086ed3c08d874d888' },
+    '1.19.1': { sha: '82b64a45c34facbc98ff4b9f33c067d3ccab6a17', lock: 'a295d25687263c7807018119333eeb93d22c531f998a753a76f8613b09af1877' },
+};
+export function plan(version, names) {
+    if (!Object.hasOwn(profiles, version) || !names.length || new Set(names).size !== names.length) throw Error('expected a supported version and explicit unique fixture names');
+    return names.map(name => {
+        if (name === 'version-wire' || name === 'app-basic-auth') return {
+            name, recorder: 'tools/record-' + name + '.mjs', file: version + '/' + name + '.json', outputFile: true, args: [],
+        };
+        if (name === 'config-init') return { name, recorder: 'tools/probe-config-init.mjs', file: version === '1.19.0' ? 'sillytavern-1.19.0-config-init.json' : '1.19.1/config-init.json', args: [version] };
+        if (name === 'account-session-ordinary' && version === '1.19.1') return { name, recorder: 'tools/account-session-191/record.mjs', file: '1.19.1/account-session-ordinary.json', args: [] };
+        throw Error('no verified scoped recorder for ' + version + '/' + name);
+    });
+}
+export function verifyOwner(evidence, version, row) {
+    if (!row.file.includes('/')) return; // top-level historical declarations use the immutable rollup
+    const scoped = evidence.scopedProfiles.find(p => p.version === version && p.upstream === profiles[version].sha);
+    if (!scoped?.captures.some(x => version + '/' + x.name === row.file && x.recorder === row.recorder)) throw Error('scoped recorder not registered: ' + row.name);
+}
+const hash = b => createHash('sha256').update(b).digest('hex');
+export function verifyOutput(dir, expectedFile, expectedBytes) {
+    const files = [];
+    const visit = rel => {
+        for (const e of readdirSync(path.join(dir, rel), { withFileTypes: true })) {
+            const child = path.posix.join(rel, e.name);
+            if (e.isDirectory()) visit(child);
+            else if (e.isFile()) files.push(child);
+            else throw Error('non-regular recorder output: ' + child);
+        }
+    };
+    visit('');
+    const rel = 'tests/oracle/' + expectedFile;
+    if (files.length !== 1 || files[0] !== rel) throw Error('unexpected or missing recorder outputs: ' + JSON.stringify(files));
+    const actual = readFileSync(path.join(dir, rel));
+    if (!actual.equals(expectedBytes)) throw Error('capture drift ' + expectedFile + ': actual ' + hash(actual) + ', expected ' + hash(expectedBytes));
+    return hash(actual);
+}
+function run(version, checkout, names) {
+    const rows = plan(version, names);
+    const profile = profiles[version];
+    const src = realpathSync(checkout);
+    const git = (...args) => execFileSync('git', args, { cwd: src, encoding: 'utf8' }).trim();
+    if (git('rev-parse', 'HEAD') !== profile.sha || git('rev-parse', '--abbrev-ref', 'HEAD') !== 'release' || git('status', '--porcelain', '--untracked-files=no')) throw Error('wrong or modified upstream release checkout');
+    if (JSON.parse(readFileSync(path.join(src, 'package.json'))).version !== version || hash(readFileSync(path.join(src, 'package-lock.json'))) !== profile.lock) throw Error('wrong upstream package identity');
+    const deps = path.join(src, 'node_modules');
+    if (!lstatSync(deps).isDirectory() || realpathSync(deps) !== deps) throw Error('requires dependencies physically installed in upstream checkout');
+    const evidence = checkEvidence(root);
+    if (evidence.errors.length) throw Error('invalid committed evidence: ' + JSON.stringify(evidence.errors));
+    for (const row of rows) {
+        verifyOwner(evidence, version, row);
+        const expected = readFileSync(path.join(root, 'tests/oracle', row.file));
+        const tmp = mkdtempSync(path.join(os.tmpdir(), 'gotavern-profile-replay-'));
+        try {
+            const out = path.join(tmp, 'out');
+            mkdirSync(out);
+            let recorder = path.join(root, row.recorder);
+            if (row.name === 'config-init') {
+                // Bare npm imports resolve beside this disposable script, not the caller's module tree.
+                const staging = path.join(tmp, 'recorder');
+                mkdirSync(path.join(staging, 'lib'), { recursive: true });
+                symlinkSync(deps, path.join(staging, 'node_modules'), 'junction');
+                copyFileSync(path.join(root, 'tools/lib/upstream-pin.mjs'), path.join(staging, 'lib/upstream-pin.mjs'));
+                copyFileSync(recorder, path.join(staging, 'probe.mjs'));
+                recorder = path.join(staging, 'probe.mjs');
+            }
+            const destination = row.outputFile ? path.join(out, 'tests/oracle', row.file) : out;
+            if (row.outputFile) mkdirSync(path.dirname(destination), { recursive: true });
+            execFileSync(process.execPath, [recorder, src, destination, ...row.args], { cwd: tmp, stdio: 'inherit' });
+            console.log(JSON.stringify({ version, upstream: profile.sha, fixture: row.file, sha256: verifyOutput(out, row.file, expected) }));
+        } finally { rmSync(tmp, { recursive: true, force: true }); }
+    }
+    console.log('Scoped replay: ' + rows.length + ' requested, ' + rows.length + ' matched; not full release qualification.');
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+    const [version, checkout, ...names] = process.argv.slice(2);
+    run(version, checkout, names);
+}

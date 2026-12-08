@@ -18,6 +18,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
+import { readUpstreamPin } from '../../tools/lib/upstream-pin.mjs';
 import { allocatePort, waitForIdentity } from './port-lease.mjs';
 
 // THE MODULE'S OWN DIRECTORY, the way every other probe in this harness resolves it: `new URL(...).pathname` is a
@@ -268,6 +269,7 @@ export async function bootSubject({ argv, dataRoot, port, external }) {
     if (external) {
         return { external: true, baseURL: process.env.PROBE_BASE_URL, server: null, serverLog: [], bootRefusal: null, tokenizers: null };
     }
+    const pin = readUpstreamPin(repoRoot);
     const binarySetting = process.env.GOTAVERN_BINARY ?? '';
     if (!binarySetting) {
         return { external: false, baseURL: `http://127.0.0.1:${port}`, server: null, serverLog: [], bootRefusal: 'GOTAVERN_BINARY is required for the GoTavern leg' };
@@ -324,7 +326,8 @@ export async function bootSubject({ argv, dataRoot, port, external }) {
             port,
             childAlive: () => server.exitCode === null,
             childPid: server.pid,
-            expectedPkgVersion: '1.19.0',
+            expectedPkgVersion: pin.version,
+            expectedCommit: pin.commit,
             deadlineMs: 180000,
             logTail: () => serverLog.join(''),
         });

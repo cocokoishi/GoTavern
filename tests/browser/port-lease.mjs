@@ -127,6 +127,7 @@ export async function waitForIdentity({
     childAlive,
     childPid = null,
     expectedPkgVersion,
+    expectedCommit,
     deadlineMs = 120000,
     logTail = () => '',
 }) {
@@ -151,6 +152,12 @@ export async function waitForIdentity({
                 if (payload && typeof payload === 'object' && typeof payload.pkgVersion === 'string') {
                     if (payload.pkgVersion !== expectedPkgVersion) {
                         throw new Error(`${baseURL}/version reports pkgVersion ${JSON.stringify(payload.pkgVersion)}, expected ${JSON.stringify(expectedPkgVersion)}: this is not the pinned baseline product`);
+                    }
+                    if (expectedCommit !== undefined && (
+                        typeof payload.agent !== 'string' || !payload.agent.startsWith(`SillyTavern:${expectedPkgVersion}:`) ||
+                        typeof payload.gitRevision !== 'string' || !/^[0-9a-f]{7,40}$/.test(payload.gitRevision) ||
+                        !expectedCommit.startsWith(payload.gitRevision))) {
+                        throw new Error(`${baseURL}/version agent/revision do not identify the expected SillyTavern ${expectedPkgVersion} at ${expectedCommit}: this is not the pinned baseline product`);
                     }
                     sawVersion = payload;
                     // THE LISTENER MUST BE THE PROCESS WE SPAWNED. A 200 from a leftover server of the
