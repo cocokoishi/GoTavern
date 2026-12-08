@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "scope": "actual stock callbacks; no HTTP envelope or browser",
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPQWHUJAAKiAaVF7u1IAAAAAElFTkSuQmCC",
+  "seed": {
+    "version": 1,
+    "images": {
+      "backgrounds/Forest.png": {
+        "folderIds": [
+          "nature"
+        ],
+        "caption": "Forest"
+      },
+      "backgrounds/Meadow.png": {
+        "folderIds": [
+          "meadow"
+        ],
+        "caption": "Meadow"
+      }
+    },
+    "folders": [
+      {
+        "id": "nature",
+        "name": "Nature",
+        "thumbnailFile": "Forest.png"
+      },
+      {
+        "id": "meadow",
+        "name": "Meadow",
+        "thumbnailFile": "Meadow.png"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "request": {
+        "old_bg": "Forest.png",
+        "new_bg": "Forest2.png"
+      },
+      "response": "ok",
+      "folders": {
+        "folders": [
+          {
+            "id": "nature",
+            "name": "Nature",
+            "thumbnailFile": "Forest2.png"
+          },
+          {
+            "id": "meadow",
+            "name": "Meadow",
+            "thumbnailFile": "Meadow.png"
+          }
+        ],
+        "imageFolderMap": {
+          "Meadow.png": [
+            "meadow"
+          ],
+          "Forest2.png": [
+            "nature"
+          ]
+        }
+      },
+      "metadata": {
+        "version": 1,
+        "images": {
+          "backgrounds/Meadow.png": {
+            "folderIds": [
+              "meadow"
+            ],
+            "caption": "Meadow"
+          },
+          "backgrounds/Forest2.png": {
+            "folderIds": [
+              "nature"
+            ],
+            "caption": "Forest"
+          }
+        },
+        "folders": [
+          {
+            "id": "nature",
+            "name": "Nature",
+            "thumbnailFile": "Forest2.png"
+          },
+          {
+            "id": "meadow",
+            "name": "Meadow",
+            "thumbnailFile": "Meadow.png"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "old_bg": "Forest2.png",
+        "new_bg": "Forest.png"
+      },
+      "response": "ok",
+      "folders": {
+        "folders": [
+          {
+            "id": "nature",
+            "name": "Nature",
+            "thumbnailFile": "Forest.png"
+          },
+          {
+            "id": "meadow",
+            "name": "Meadow",
+            "thumbnailFile": "Meadow.png"
+          }
+        ],
+        "imageFolderMap": {
+          "Meadow.png": [
+            "meadow"
+          ],
+          "Forest.png": [
+            "nature"
+          ]
+        }
+      },
+      "metadata": {
+        "version": 1,
+        "images": {
+          "backgrounds/Meadow.png": {
+            "folderIds": [
+              "meadow"
+            ],
+            "caption": "Meadow"
+          },
+          "backgrounds/Forest.png": {
+            "folderIds": [
+              "nature"
+            ],
+            "caption": "Forest"
+          }
+        },
+        "folders": [
+          {
+            "id": "nature",
+            "name": "Nature",
+            "thumbnailFile": "Forest.png"
+          },
+          {
+            "id": "meadow",
+            "name": "Meadow",
+            "thumbnailFile": "Meadow.png"
+          }
+        ]
+      }
+    }
+  ]
+}
