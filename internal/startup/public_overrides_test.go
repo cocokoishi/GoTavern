@@ -29,7 +29,16 @@ type publicOverridesMigrationOracle struct {
 }
 
 func TestMigratePublicOverridesMatchesPinnedNode(t *testing.T) {
-	body, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-public-overrides-migration.json"))
+	for _, p := range []struct{ version, commit, file string }{
+		{"1.19.0", "06bde939fb1e9c4c8d8641d810f0a916b5bce127", "sillytavern-1.19.0-public-overrides-migration.json"},
+		{"1.19.1", "82b64a45c34facbc98ff4b9f33c067d3ccab6a17", "1.19.1/public-overrides-migration.json"},
+	} {
+		t.Run(p.version, func(t *testing.T) { replayPublicOverrideMigration(t, p.version, p.commit, p.file) })
+	}
+}
+func replayPublicOverrideMigration(t *testing.T, version, commit, file string) {
+	t.Helper()
+	body, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +46,7 @@ func TestMigratePublicOverridesMatchesPinnedNode(t *testing.T) {
 	if err := json.Unmarshal(body, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.SchemaVersion != 1 || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.SchemaVersion != 1 || fixture.Baseline.Commit != commit || fixture.Baseline.Version != version {
 		t.Fatalf("unexpected public-overrides migration oracle baseline: %#v", fixture.Baseline)
 	}
 	if len(fixture.Scenarios) != 2 {
