@@ -13,7 +13,9 @@ import (
 )
 
 type cookieSecretOracle struct {
-	Scenarios map[string]cookieSecretObservation `json:"scenarios"`
+	SchemaVersion int
+	Baseline      struct{ Version, Commit string }
+	Scenarios     map[string]cookieSecretObservation `json:"scenarios"`
 }
 
 type cookieSecretObservation struct {
@@ -24,9 +26,9 @@ type cookieSecretObservation struct {
 	PreexistingPreserved bool   `json:"preexistingBytesPreserved"`
 }
 
-func readCookieSecretOracle(t *testing.T) cookieSecretOracle {
+func readCookieSecretOracle(t *testing.T, file, version, pin string) cookieSecretOracle {
 	t.Helper()
-	body, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-cookie-secret.json"))
+	body, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,12 +36,24 @@ func readCookieSecretOracle(t *testing.T) cookieSecretOracle {
 	if err := json.Unmarshal(body, &fixture); err != nil {
 		t.Fatal(err)
 	}
+	if fixture.SchemaVersion != 1 || fixture.Baseline.Version != version || fixture.Baseline.Commit != pin || len(fixture.Scenarios) != 5 {
+		t.Fatal("incorrect cookie fixture baseline or case count")
+	}
 	return fixture
 }
 
 func TestInitializeCookieSecretMatchesPinnedNode(t *testing.T) {
-	fixture := readCookieSecretOracle(t)
-	secret, result, err := InitializeCookieSecret(t.TempDir(), "")
+	for _, b := range []struct{ version, pin, file string }{
+		{"1.19.0", "06bde939fb1e9c4c8d8641d810f0a916b5bce127", "sillytavern-1.19.0-cookie-secret.json"},
+		{"1.19.1", "82b64a45c34facbc98ff4b9f33c067d3ccab6a17", "1.19.1/cookie-secret.json"},
+	} {
+		t.Run(b.version, func(t *testing.T) { replayCookieSecret(t, readCookieSecretOracle(t, b.file, b.version, b.pin)) })
+	}
+}
+func replayCookieSecret(t *testing.T, fixture cookieSecretOracle) {
+	t.Helper()
+	freshRoot := t.TempDir()
+	secret, result, err := InitializeCookieSecret(freshRoot, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,6 +65,10 @@ func TestInitializeCookieSecretMatchesPinnedNode(t *testing.T) {
 		t.Fatalf("generated secret is not base64: %v", err)
 	}
 	generated := fixture.Scenarios["generated"]
+	freshBytes, err := os.ReadFile(filepath.Join(freshRoot, "cookie-secret.txt"))
+	if err != nil || string(freshBytes) != secret {
+		t.Fatal("generated value did not match disposable file")
+	}
 	if len(secret) != generated.FileBytes || len(decoded) != generated.DecodedRandomBytes || !generated.ReturnedMatchesFile {
 		t.Fatalf("generated secret observation = %d chars/%d random bytes; Node oracle = %+v", len(secret), len(decoded), generated)
 	}
@@ -63,7 +81,7 @@ func TestInitializeCookieSecretMatchesPinnedNode(t *testing.T) {
 		t.Fatal(err)
 	}
 	if secret != legacy || result != (CookieSecretResult{Migrated: true}) {
-		t.Fatalf("legacy migration returned (%q, %+v)", secret, result)
+		t.Fatalf("legacy migration returned unexpected value or result: %+v", result)
 	}
 	verifyCookieSecretFixture(t, secretPath, fixture.Scenarios["migrated"])
 
@@ -78,7 +96,7 @@ func TestInitializeCookieSecretMatchesPinnedNode(t *testing.T) {
 		t.Fatal(err)
 	}
 	if secret != legacy || result != (CookieSecretResult{Migrated: true}) {
-		t.Fatalf("empty-file legacy migration returned (%q, %+v)", secret, result)
+		t.Fatalf("empty-file legacy migration returned unexpected value or result: %+v", result)
 	}
 	verifyCookieSecretFixture(t, secretPath, fixture.Scenarios["emptyFileMigrated"])
 
@@ -111,7 +129,7 @@ func TestInitializeCookieSecretMatchesPinnedNode(t *testing.T) {
 		t.Fatal(err)
 	}
 	if secret != string(existing) || result != (CookieSecretResult{Existing: true}) {
-		t.Fatalf("existing secret returned (%q, %+v)", secret, result)
+		t.Fatalf("existing secret returned unexpected value or result: %+v", result)
 	}
 	verifyCookieSecretFixture(t, secretPath, fixture.Scenarios["existing"])
 
@@ -120,7 +138,7 @@ func TestInitializeCookieSecretMatchesPinnedNode(t *testing.T) {
 		t.Fatal(err)
 	}
 	if second != secret || secondResult != (CookieSecretResult{Existing: true}) {
-		t.Fatalf("second initialization returned (%q, %+v), want existing secret", second, secondResult)
+		t.Fatalf("second initialization returned unexpected value or result: %+v", secondResult)
 	}
 }
 
@@ -132,7 +150,7 @@ func verifyCookieSecretFixture(t *testing.T, path string, expected cookieSecretO
 	}
 	digest := sha256.Sum256(body)
 	if len(body) != expected.FileBytes || (expected.SHA256 != "" && hex.EncodeToString(digest[:]) != expected.SHA256) || !expected.ReturnedMatchesFile {
-		t.Fatalf("cookie-secret file observation = %d bytes, sha256 %s; Node oracle = %+v", len(body), hex.EncodeToString(digest[:]), expected)
+		t.Fatalf("cookie-secret file observation differs from stock (%d bytes)", len(body))
 	}
 }
 

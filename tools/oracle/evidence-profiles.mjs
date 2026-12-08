@@ -54,6 +54,7 @@ const captures = [
     ['settings-snapshots-ordinary.json', '47f664207c965beade655b69db949b43036a432f3c9aeaca52bef40c05fc3303', 'tools/record-settings-snapshots-ordinary.mjs'],
     ['server-protocols.json', '90280acd6ad43966381f58e42e3faa56dc17899dcd0bde2ade93cf06656ba12a', 'tools/probe-server-protocols.mjs'],
     ['compression-ordinary.json', 'e2fe9516da4bb6e82f0e1f2c0581e37dc06b36afad3a62b8cbc445aeb2a382f5', 'tools/scoped/record-compression-ordinary.mjs'],
+    ['cookie-secret.json', 'a766bb4a92bbe6c8cac0eccc99e4ad56f275b5b435df6ffd602391c3f1bdb467', 'tools/probe-cookie-secret.mjs'],
     ['stats-init.json', 'fb2415add31d927e7f1362fc18599756f35716661a3db62eab652a70bcff487a', 'tools/probe-stats-init.mjs'],
     ['worldinfo-ordinary.json', 'b4419a10b1b68d07b2501dedb73fc6da7722060152c7da96da93a74df176bef3', 'tools/probe-worldinfo-routes.mjs'],
 ];
