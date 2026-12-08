@@ -22,23 +22,34 @@
 //
 // @gotavern-oracle: fixture=sillytavern-1.19.0-redirect-aliases.json label="redirect aliases"
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
 import {
-    PINNED_COMMIT, PINNED_VERSION, rawRequest, sha256, stableHeaders, startPinnedProviderServer, writeFixture,
+    rawRequest, sha256, stableHeaders, startPinnedProviderServer, writeFixture,
 } from './lib/pinned-outbound.mjs';
 
+const PINNED_VERSION = process.argv[4] ?? '1.19.0';
+const PINNED_COMMIT = new Map([
+    ['1.19.0','06bde939fb1e9c4c8d8641d810f0a916b5bce127'],
+    ['1.19.1','82b64a45c34facbc98ff4b9f33c067d3ccab6a17'],
+]).get(PINNED_VERSION);
+if (!PINNED_COMMIT) throw Error('unsupported stock version');
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const repositoryRoot = path.resolve(process.argv[3] ?? '');
 if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-redirect-aliases.mjs <pinned-source-clone> <gotavern-root>');
+    console.error('usage: node tools/probe-redirect-aliases.mjs <pinned-source-clone> <gotavern-root> [1.19.0|1.19.1]');
     process.exit(2);
 }
 if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim() !== PINNED_COMMIT) {
     throw new Error(`upstream checkout is not pinned at ${PINNED_COMMIT}`);
 }
+
+if (JSON.parse(readFileSync(path.join(sourceRoot,'package.json'))).version !== PINNED_VERSION) throw Error('stock package mismatch');
+if (execFileSync('git',['status','--porcelain','--untracked-files=no','--','src','server.js','package.json','package-lock.json','public','default'],{cwd:sourceRoot,encoding:'utf8'}).trim()) throw Error('dirty stock tree');
+if (realpathSync(path.join(sourceRoot,'node_modules')) !== path.join(realpathSync(sourceRoot),'node_modules')) throw Error('physical stock dependencies required');
+if (process.argv[4] && readdirSync(repositoryRoot).length) throw Error('explicit version requires empty output root');
 
 // The mapping, from the pinned declaration itself.
 const aliasSource = readFileSync(path.join(sourceRoot, 'src', 'server-startup.js'), 'utf8').split(/\r?\n/);
@@ -56,7 +67,7 @@ for (const alias of aliases) {
     }
 }
 
-const FIXTURE = 'sillytavern-1.19.0-redirect-aliases.json';
+const FIXTURE = PINNED_VERSION === '1.19.0' ? 'sillytavern-1.19.0-redirect-aliases.json' : '1.19.1/redirect-aliases.json';
 const server = await startPinnedProviderServer({
     sourceRoot,
     prefix: 'gotavern-redirect-alias-oracle-',
@@ -111,30 +122,33 @@ const record = async (name, { method = 'GET', requestPath, query = null, accept 
     });
 };
 
-for (const alias of aliases) {
-    const requestPath = requestPathFor(alias.source);
-    await record(`alias#${alias.source}#GET`, { method: 'GET', requestPath, query: 'probe=1' });
-    await record(`alias#${alias.source}#POST`, { method: 'POST', requestPath, body: JSON.stringify({ probe: 1 }) });
+async function captureAll() {
+    for (const alias of aliases) {
+        const requestPath = requestPathFor(alias.source);
+        await record(`alias#${alias.source}#GET`, { method: 'GET', requestPath, query: 'probe=1' });
+        await record(`alias#${alias.source}#POST`, { method: 'POST', requestPath, body: JSON.stringify({ probe: 1 }) });
+    }
+
+    // Mount semantics, captured on one alias whose name cannot collide with a real one: a subpath and a
+    // trailing slash reach the alias; a longer name does not; the Accept header picks the body format.
+    await record('mount#subpath', { method: 'GET', requestPath: '/createcharacter/extra' });
+    await record('mount#trailing_slash', { method: 'GET', requestPath: '/createcharacter/' });
+    await record('mount#nonmatching_prefix', { method: 'GET', requestPath: '/createcharacterx' });
+    await record('mount#accept_html', { method: 'GET', requestPath: '/createcharacter', accept: 'text/html' });
+    await record('mount#accept_json', { method: 'GET', requestPath: '/createcharacter', accept: 'application/json' });
+    await record('mount#head', { method: 'HEAD', requestPath: '/createcharacter' });
+    await record('mount#query_with_reserved', { method: 'GET', requestPath: '/createcharacter', query: 'a=1&b=two%20words&c=%2F' });
+
+    // The parameterised alias: path-to-regexp 0.1.7 requires a NON-EMPTY folder segment, and the destination's
+    // `:folder` is a literal because the handler ignores the params.
+    await record('param#folder', { method: 'GET', requestPath: '/listimgfiles/alpha' });
+    await record('param#folder_nested', { method: 'GET', requestPath: '/listimgfiles/alpha/beta' });
+    await record('param#missing_folder', { method: 'GET', requestPath: '/listimgfiles' });
+    await record('param#empty_folder', { method: 'GET', requestPath: '/listimgfiles/' });
+
 }
-
-// Mount semantics, captured on one alias whose name cannot collide with a real one: a subpath and a
-// trailing slash reach the alias; a longer name does not; the Accept header picks the body format.
-await record('mount#subpath', { method: 'GET', requestPath: '/createcharacter/extra' });
-await record('mount#trailing_slash', { method: 'GET', requestPath: '/createcharacter/' });
-await record('mount#nonmatching_prefix', { method: 'GET', requestPath: '/createcharacterx' });
-await record('mount#accept_html', { method: 'GET', requestPath: '/createcharacter', accept: 'text/html' });
-await record('mount#accept_json', { method: 'GET', requestPath: '/createcharacter', accept: 'application/json' });
-await record('mount#head', { method: 'HEAD', requestPath: '/createcharacter' });
-await record('mount#query_with_reserved', { method: 'GET', requestPath: '/createcharacter', query: 'a=1&b=two%20words&c=%2F' });
-
-// The parameterised alias: path-to-regexp 0.1.7 requires a NON-EMPTY folder segment, and the destination's
-// `:folder` is a literal because the handler ignores the params.
-await record('param#folder', { method: 'GET', requestPath: '/listimgfiles/alpha' });
-await record('param#folder_nested', { method: 'GET', requestPath: '/listimgfiles/alpha/beta' });
-await record('param#missing_folder', { method: 'GET', requestPath: '/listimgfiles' });
-await record('param#empty_folder', { method: 'GET', requestPath: '/listimgfiles/' });
-
-await server.stop();
+try { await captureAll(); } finally { await server.stop(); }
+if (cases.length !== 111) throw Error('incomplete redirect capture');
 
 const fixture = {
     schemaVersion: 1,

@@ -54,9 +54,9 @@ type redirectAliasFixture struct {
 	BootOutbound []json.RawMessage `json:"bootOutbound"`
 }
 
-func loadRedirectAliasFixture(t *testing.T) redirectAliasFixture {
+func loadRedirectAliasFixture(t *testing.T, version, commit, file string) redirectAliasFixture {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-redirect-aliases.json"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,8 +67,8 @@ func loadRedirectAliasFixture(t *testing.T) redirectAliasFixture {
 	if len(fixture.Aliases) != 50 {
 		t.Fatalf("fixture records %d aliases, want the pinned 50", len(fixture.Aliases))
 	}
-	if len(fixture.Cases) == 0 {
-		t.Fatal("fixture has no cases; a replay with nothing to replay proves nothing")
+	if fixture.Baseline.Version != version || fixture.Baseline.Commit != commit || len(fixture.Cases) != 111 {
+		t.Fatal("wrong redirect evidence pin or case count")
 	}
 	if len(fixture.BootOutbound) != 0 {
 		t.Fatalf("the pinned recording boot made %d outbound request(s); a redirect probe must be egress-free", len(fixture.BootOutbound))
@@ -80,7 +80,15 @@ func loadRedirectAliasFixture(t *testing.T) redirectAliasFixture {
 // redirect_aliases.go. AGENTS.md rule 54: the registrations are EXECUTED here, not compared as spellings --
 // every case goes through the real http.Handler, so a pattern net/http rejects panics in the test.
 func TestDeprecatedRedirectAliasesMatchPinnedOracle(t *testing.T) {
-	fixture := loadRedirectAliasFixture(t)
+	for _, p := range []struct{ version, commit, file string }{
+		{"1.19.0", "06bde939fb1e9c4c8d8641d810f0a916b5bce127", "sillytavern-1.19.0-redirect-aliases.json"},
+		{"1.19.1", "82b64a45c34facbc98ff4b9f33c067d3ccab6a17", "1.19.1/redirect-aliases.json"},
+	} {
+		t.Run(p.version, func(t *testing.T) { replayRedirectAliases(t, loadRedirectAliasFixture(t, p.version, p.commit, p.file)) })
+	}
+}
+func replayRedirectAliases(t *testing.T, fixture redirectAliasFixture) {
+	t.Helper()
 
 	var warnings bytes.Buffer
 	options := HTTPHandlerOptions{DataRoot: t.TempDir(), DisableCSRF: true}
