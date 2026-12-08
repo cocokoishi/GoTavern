@@ -1,0 +1,117 @@
+{
+  "version": "1.19.1",
+  "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "sources": {
+    "public": "body { color: navy; }\n",
+    "override": "body { color: darkorange; }\n"
+  },
+  "seconds": 1700000000,
+  "records": [
+    {
+      "name": "get-prefers-override",
+      "method": "GET",
+      "tag": null,
+      "status": 200,
+      "body": "body { color: darkorange; }\n",
+      "metadata": {
+        "etag": "W/\"1c-18bcfe56800\"",
+        "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT",
+        "content-length": "28",
+        "content-type": "text/css; charset=UTF-8",
+        "cache-control": "public, max-age=0"
+      }
+    },
+    {
+      "name": "head-selects-public",
+      "method": "HEAD",
+      "tag": null,
+      "status": 200,
+      "body": "",
+      "metadata": {
+        "etag": "W/\"16-18bcfe56800\"",
+        "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT",
+        "content-length": "22",
+        "content-type": "text/css; charset=UTF-8",
+        "cache-control": "public, max-age=0"
+      }
+    },
+    {
+      "name": "override-tag-on-head",
+      "method": "HEAD",
+      "tag": "W/\"1c-18bcfe56800\"",
+      "status": 200,
+      "body": "",
+      "metadata": {
+        "etag": "W/\"16-18bcfe56800\"",
+        "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT",
+        "content-length": "22",
+        "content-type": "text/css; charset=UTF-8",
+        "cache-control": "public, max-age=0"
+      }
+    },
+    {
+      "name": "public-tag-on-get",
+      "method": "GET",
+      "tag": "W/\"16-18bcfe56800\"",
+      "status": 200,
+      "body": "body { color: darkorange; }\n",
+      "metadata": {
+        "etag": "W/\"1c-18bcfe56800\"",
+        "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT",
+        "content-length": "28",
+        "content-type": "text/css; charset=UTF-8",
+        "cache-control": "public, max-age=0"
+      }
+    },
+    {
+      "name": "override-tag-on-get",
+      "method": "GET",
+      "tag": "W/\"1c-18bcfe56800\"",
+      "status": 304,
+      "body": "",
+      "metadata": {
+        "etag": "W/\"1c-18bcfe56800\"",
+        "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT",
+        "cache-control": "public, max-age=0"
+      }
+    },
+    {
+      "name": "public-tag-on-head",
+      "method": "HEAD",
+      "tag": "W/\"16-18bcfe56800\"",
+      "status": 304,
+      "body": "",
+      "metadata": {
+        "etag": "W/\"16-18bcfe56800\"",
+        "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT",
+        "cache-control": "public, max-age=0"
+      }
+    },
+    {
+      "name": "removed-override-tag-on-get",
+      "method": "GET",
+      "tag": "W/\"1c-18bcfe56800\"",
+      "status": 200,
+      "body": "body { color: navy; }\n",
+      "metadata": {
+        "etag": "W/\"16-18bcfe56800\"",
+        "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT",
+        "content-length": "22",
+        "content-type": "text/css; charset=UTF-8",
+        "cache-control": "public, max-age=0"
+      }
+    },
+    {
+      "name": "public-tag-after-removal",
+      "method": "GET",
+      "tag": "W/\"16-18bcfe56800\"",
+      "status": 304,
+      "body": "",
+      "metadata": {
+        "etag": "W/\"16-18bcfe56800\"",
+        "last-modified": "Tue, 14 Nov 2023 22:13:20 GMT",
+        "cache-control": "public, max-age=0"
+      }
+    }
+  ]
+}

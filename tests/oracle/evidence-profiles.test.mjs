@@ -55,8 +55,7 @@ for (const [name, recorder] of [
     assert.equal(matches(name, 'other.mjs', { version, pin }), false);
 });
 
-test('icon cache identity requires the exact recorder, version and commit', () => {
-    const name = 'icon-cache.json', rec = 'tools/record-icon-cache.mjs';
+for (const [name, rec] of [['icon-cache.json', 'tools/record-icon-cache.mjs'], ['css-overlay.json', 'tools/record-css-overlay.mjs']]) test(`${name} requires the exact recorder, version and commit`, () => {
     const version = '1.19.1', commit = '82b64a45c34facbc98ff4b9f33c067d3ccab6a17';
     const match = (n, r, value) => matchesEvidenceIdentity(n, r, value, version, commit);
     assert.equal(match(name, rec, {version, commit}), true);
