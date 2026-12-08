@@ -500,6 +500,34 @@ export function treeDigest(entries) {
     return sha256(listing);
 }
 
+// Bind evidence to bytes and the active pin without requiring original absolute
+// paths: a caller may move the captured tree and its two sidecars together.
+export function verifyStockTreeCapture(entries, manifest, generator) {
+    for (const [name, capture] of [['manifest', manifest], ['generator', generator]]) {
+        if (capture?.pinned?.version !== PINNED_VERSION || capture?.pinned?.commit !== PINNED_COMMIT) {
+            throw new Error(`tree.captureBinding: ${name} pin differs from the active stock pin`);
+        }
+    }
+    if (generator.ok !== true) throw new Error('tree.captureBinding: generator did not succeed');
+    const digest = treeDigest(entries);
+    if (digest !== manifest.tree?.sha256) throw new Error('tree.captureBinding: file tree digest differs from manifest');
+    if (!Array.isArray(manifest.entries) || digest !== treeDigest(manifest.entries)) {
+        throw new Error('tree.captureBinding: manifest entry digest differs from the file tree');
+    }
+    if (digest !== generator.tree?.sha256) throw new Error('tree.captureBinding: generator tree digest differs from the file tree');
+    if (!/^[0-9a-f]{64}$/.test(manifest.tree.normalisedSha256)
+            || manifest.tree.normalisedSha256 !== generator.tree.normalisedSha256) {
+        throw new Error('tree.captureBinding: normalized tree digest differs between sidecars');
+    }
+    const files = entries.length;
+    const bytes = entries.reduce((sum, entry) => sum + entry.bytes, 0);
+    if (files !== manifest.tree.files || files !== generator.tree.fileCount
+            || bytes !== manifest.tree.bytes || bytes !== generator.tree.bytes) {
+        throw new Error('tree.captureBinding: tree totals differ between sidecars and files');
+    }
+    return { sha256: digest, files, bytes, commit: PINNED_COMMIT, version: PINNED_VERSION };
+}
+
 /**
  * A digest that MASKS only the values the pinned server stamps itself.
  *

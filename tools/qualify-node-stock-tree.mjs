@@ -35,7 +35,7 @@
 //
 // USAGE
 //   node tools/qualify-node-stock-tree.mjs --pinned ../SillyTavern --gotavern ./gotavern [--work DIR]
-//        [--tree DIR --manifest FILE] [--report FILE] [--keep]
+//        [--tree DIR --manifest FILE --tree-report FILE] [--report FILE] [--keep]
 //   scripts/qualify-node-stock-tree.sh --pinned ../SillyTavern ...   (builds the binary, then calls this)
 
 import { spawn } from 'node:child_process';
@@ -48,7 +48,7 @@ import { fileURLToPath } from 'node:url';
 import {
     MARKERS, PINNED_COMMIT, PINNED_VERSION, PinnedSession, TREE_USER,
     cardDocument, choosePort, copyTree, diffEntries, fixedIso, formFromObject, globToRegExp, normalisedTreeDigest,
-    readJSON, removeWithRetries, sha256, startPinnedServer, tempRoot, treeDigest, walkTreeDetailed, writeJSON,
+    readJSON, removeWithRetries, sha256, startPinnedServer, tempRoot, treeDigest, verifyStockTreeCapture, walkTreeDetailed, writeJSON,
 } from './node-stock-tree/lib.mjs';
 import { buildNodeStockTree, CHARACTERS, CHAT_NAME } from './build-node-stock-tree.mjs';
 
@@ -983,12 +983,9 @@ async function main() {
             const treeRoot = path.resolve(options.tree);
             const manifest = await readJSON(path.resolve(options.manifest ?? `${treeRoot}.manifest.json`));
             const { entries } = await walkTreeDetailed(treeRoot);
-            report.assert('tree.matchesItsManifest', treeDigest(entries) === manifest.tree.sha256, { tree: treeDigest(entries), manifest: manifest.tree.sha256 });
-            // An explicitly named generator report, or the documented sibling convention. The convention is
-    // implicit, so a caller that stores the report elsewhere (the CI workflow does) must be able to say so:
-    // the first Linux run of this workflow failed here because it wrote `generated/report.json` beside
-    // `generated/tree`, so the qualifier looked for a sibling report that never existed.
-    ctx.generatorReport = await readJSON(path.resolve(options.treeReport ?? `${treeRoot}.report.json`));
+            // By default the generator writes both sidecars beside the tree.
+            ctx.generatorReport = await readJSON(path.resolve(options.treeReport ?? `${treeRoot}.report.json`));
+            report.step('tree.captureBinding', true, verifyStockTreeCapture(entries, manifest, ctx.generatorReport));
             ctx.pristineEntries = manifest.entries;
             ctx.sourceTree = treeRoot;
         } else {

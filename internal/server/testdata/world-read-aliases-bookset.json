@@ -1,0 +1,7 @@
+{
+  "books": {
+    "Atlas": {"name":"星図","entries":{"0":{"uid":0,"content":"Warm tea ☕"}},"extensions":{"shelf":"旅"}},
+    "Grove": {"entries":{}}
+  },
+  "catalog": [{"file_id":"Atlas","name":"星図","extensions":{"shelf":"旅"}},{"file_id":"Grove","name":"Grove","extensions":{}}]
+}

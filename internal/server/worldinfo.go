@@ -28,8 +28,7 @@ package server
 //     body.
 //   - Express's JSON body parser limit (100kb) is not enforced; the pinned
 //     multer field limit reused by the other user-data domains (500MB) is.
-//   - Express matches a trailing-slash request path (/api/worldinfo/get/) while
-//     net/http's ServeMux does not.
+//   - The three mutating routes do not accept the optional trailing slash accepted by Express.
 //   - an unexpected multipart file field is rejected by multer with its own 500
 //     error page; GoTavern answers 400.
 //
@@ -66,6 +65,9 @@ func registerWorldInfoRoutes(mux *http.ServeMux, accounts *accountRuntime, notFo
 	}
 	post("/api/worldinfo/list", accounts.serveWorldInfoList)
 	post("/api/worldinfo/get", accounts.serveWorldInfoGet)
+	// Match exactly one terminal slash on reads, without registering a subtree.
+	post("/api/worldinfo/list/{$}", accounts.serveWorldInfoList)
+	post("/api/worldinfo/get/{$}", accounts.serveWorldInfoGet)
 	post("/api/worldinfo/delete", accounts.serveWorldInfoDelete)
 	post("/api/worldinfo/import", accounts.serveWorldInfoImport)
 	post("/api/worldinfo/edit", accounts.serveWorldInfoEdit)

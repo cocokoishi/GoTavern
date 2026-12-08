@@ -45,6 +45,18 @@
   ],
   "goExceptions": [
     {
+      "pattern": "/api/worldinfo/get/{$}",
+      "classification": "implemented",
+      "reason": "Exact single-terminal-slash POST alias of the stock world book get route; uses the original reader, not a subtree.",
+      "evidence": "internal/server/worldinfo.go; TestWorldInfoReadPathsSelectSameCatalogAndBook; tools/scoped/check-world-read-aliases.mjs"
+    },
+    {
+      "pattern": "/api/worldinfo/list/{$}",
+      "classification": "implemented",
+      "reason": "Exact single-terminal-slash POST alias of the stock world book list route; uses the original reader, not a subtree.",
+      "evidence": "internal/server/worldinfo.go; TestWorldInfoReadPathsSelectSameCatalogAndBook; tools/scoped/check-world-read-aliases.mjs"
+    },
+    {
       "pattern": "/api/presets/save/{$}",
       "classification": "implemented",
       "reason": "Go ServeMux needs an exact terminal-slash binding for the same POST handled by stock Express at /api/presets/save. It uses the existing save handler and does not match descendant paths.",

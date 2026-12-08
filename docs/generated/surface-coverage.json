@@ -9,11 +9,11 @@
     "pinnedInventoryRows": 342,
     "pinnedRedirectAliases": 50,
     "goRegistrationFiles": 195,
-    "goRegistrations": 425,
+    "goRegistrations": 427,
     "frontendFiles": 68,
     "startupObservedRequests": 229,
     "extensionRouteRows": 17,
-    "classificationExceptions": 30
+    "classificationExceptions": 32
   },
   "classificationCounts": {
     "surfaces": 573,
@@ -23,8 +23,8 @@
     "unsupported-with-reason": 18
   },
   "goClassificationCounts": {
-    "routes": 425,
-    "implemented": 417,
+    "routes": 427,
+    "implemented": 419,
     "intentionally-passthrough": 8,
     "not-applicable": 0,
     "unsupported-with-reason": 0
@@ -9435,7 +9435,7 @@
       "path": "/api/worldinfo/delete",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/worldinfo.go:69"
+      "evidence": "internal/server/worldinfo.go:71"
     },
     {
       "pattern": "/api/worldinfo/edit",
@@ -9443,7 +9443,7 @@
       "path": "/api/worldinfo/edit",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/worldinfo.go:71"
+      "evidence": "internal/server/worldinfo.go:73"
     },
     {
       "pattern": "/api/worldinfo/get",
@@ -9451,7 +9451,15 @@
       "path": "/api/worldinfo/get",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/worldinfo.go:68"
+      "evidence": "internal/server/worldinfo.go:67"
+    },
+    {
+      "pattern": "/api/worldinfo/get/{$}",
+      "method": null,
+      "path": "/api/worldinfo/get/",
+      "classification": "implemented",
+      "reason": "Exact single-terminal-slash POST alias of the stock world book get route; uses the original reader, not a subtree.",
+      "evidence": "internal/server/worldinfo.go:70"
     },
     {
       "pattern": "/api/worldinfo/import",
@@ -9459,7 +9467,7 @@
       "path": "/api/worldinfo/import",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/worldinfo.go:70"
+      "evidence": "internal/server/worldinfo.go:72"
     },
     {
       "pattern": "/api/worldinfo/list",
@@ -9467,7 +9475,15 @@
       "path": "/api/worldinfo/list",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/worldinfo.go:67"
+      "evidence": "internal/server/worldinfo.go:66"
+    },
+    {
+      "pattern": "/api/worldinfo/list/{$}",
+      "method": null,
+      "path": "/api/worldinfo/list/",
+      "classification": "implemented",
+      "reason": "Exact single-terminal-slash POST alias of the stock world book list route; uses the original reader, not a subtree.",
+      "evidence": "internal/server/worldinfo.go:69"
     },
     {
       "pattern": "/assets/{rest...}",
