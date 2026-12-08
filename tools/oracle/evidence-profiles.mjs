@@ -23,6 +23,7 @@ const captures = [
     ['basic-auth-scope.json', 'e17dcf9b66f6a0b5d80bbd097194ca29ed07898e6d784b49f08526f35515b29b', null],
     ['chats-ordinary.json', '6c9c6aaadb435918f7a722248366da81c2945245dda8d73841e982824162f6cf', 'tools/scoped/record-chats-ordinary.mjs'],
     ['charx-repeat.json', '1dc987e40e6f99bad461ac98c02173b177a8a200b7917a96e1417cabd5c55c36', 'tools/probe-characters-import.mjs'],
+    ['config-duplicate-key.json', 'b7605d817ba8b30e20b0dc437c1ccabe39f11a9be84dc13041920f2577047762', 'tools/probe-config-duplicate-key.mjs'],
     ['config-init.json', '7f5577c5996b704e4c5a408b406f3c499d279f074948cbd41df866f77f588be2', 'tools/probe-config-init.mjs'],
     ['custom-404.json', '3952bd34b2a6076f13dd943f11faf60fbe209916276fdc6f3c6fc59dbfdc4d39', 'tools/probe-node-reference.mjs'],
     ['fresh-start.json', 'a80f6991733e85d18bafffd7c6ea3ca30277e67d8b29608679a847201103d7f5', 'tools/probe-node-reference.mjs'],

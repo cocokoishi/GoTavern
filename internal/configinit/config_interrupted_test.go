@@ -159,11 +159,21 @@ func TestUnparseableConfigFailsByNameAndIsNotTouched(t *testing.T) {
 // recording normalises the build root) and a Go binary cannot emit them honestly. What is compared is what
 // a user reads and acts on.
 func TestDuplicateKeyIsRejectedAsPinnedRecords(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-config-duplicate-key.json"))
+	for _, p := range []struct{ version, commit, file string }{
+		{"1.19.0", "06bde939fb1e9c4c8d8641d810f0a916b5bce127", "sillytavern-1.19.0-config-duplicate-key.json"},
+		{"1.19.1", "82b64a45c34facbc98ff4b9f33c067d3ccab6a17", "1.19.1/config-duplicate-key.json"},
+	} {
+		t.Run(p.version, func(t *testing.T) { replayDuplicateKeyConfig(t, p.version, p.commit, p.file) })
+	}
+}
+func replayDuplicateKeyConfig(t *testing.T, version, commit, file string) {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", file))
 	if err != nil {
 		t.Fatalf("read the pinned recording: %v", err)
 	}
 	var fixture struct {
+		Baseline struct{ Version, Commit string }
 		// THE RECORDING'S `results` IS AN OBJECT KEYED BY THE SCENARIO DOCUMENT, not an array: the probe
 		// wrote one entry per planted config. Decoding it as a slice is the mistake this comment prevents;
 		// the iteration below is over SORTED keys so a failure message is deterministic.
@@ -184,7 +194,10 @@ func TestDuplicateKeyIsRejectedAsPinnedRecords(t *testing.T) {
 	if err := json.Unmarshal(raw, &fixture); err != nil {
 		t.Fatalf("decode the pinned recording: %v", err)
 	}
-	if len(fixture.Results) < 3 {
+	if fixture.Baseline.Version != version || fixture.Baseline.Commit != commit {
+		t.Fatal("wrong duplicate-key stock fixture")
+	}
+	if len(fixture.Results) != 3 {
 		t.Fatalf("the recording carries %d scenarios; expected the control, the flat duplicate and the nested one -- a smaller set would let this test pass on a subset", len(fixture.Results))
 	}
 

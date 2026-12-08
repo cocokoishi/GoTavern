@@ -37,8 +37,9 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+const PINNED_VERSION = process.argv[4] ?? '1.19.0';
+const PINNED_COMMIT = new Map([['1.19.0','06bde939fb1e9c4c8d8641d810f0a916b5bce127'], ['1.19.1','82b64a45c34facbc98ff4b9f33c067d3ccab6a17']]).get(PINNED_VERSION);
+if (!PINNED_COMMIT) throw new Error('unknown configuration oracle version');
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-config-duplicate-key.json label="config duplicate key"
@@ -50,7 +51,7 @@ const sourceRoot = path.resolve(process.argv[2] ?? '');
 // probe that emits its evidence to the wrong sink produces a green that proves nothing (AGENTS rule 7).
 const outputRoot = path.resolve(process.argv[3] ?? '');
 if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-config-duplicate-key.mjs <pinned-source-clone> <output-root>');
+    console.error('usage: node tools/probe-config-duplicate-key.mjs <pinned-source-clone> <output-root> [1.19.0|1.19.1]');
     process.exit(2);
 }
 const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim();
@@ -58,7 +59,7 @@ if (sourceCommit !== PINNED_COMMIT) {
     throw new Error(`upstream checkout is ${sourceCommit}; expected ${PINNED_COMMIT}`);
 }
 
-const BOOT_TIMEOUT_MS = 60000;
+const BOOT_TIMEOUT_MS = 240000;
 
 // The build root the harness supplies. Pinned's own module paths land inside it in a stack trace, so it has to
 // be stripped from recorded stderr for a re-record to be byte-identical across runs (rule 18). It is read from
@@ -140,11 +141,8 @@ function safeCleanup(runtimeRoot) {
 /**
  * Boots pinned against one config document and reports what happened, in terms of OBSERVABLES ONLY.
  *
- * The child is given its own runtime root and data root and is started with `--port 0`? No: pinned would then
- * log an unusable readiness URL and this probe does not need a listener at all. The boot is judged by whether
- * the process is STILL RUNNING after a settle window (it reached the server phase) or EXITED (it refused), and
- * by its stderr. Nothing here sleeps to fake a result: the settle window bounds "did it exit promptly", and a
- * process that neither exits nor reports is recorded as `hung`, which is its own verdict.
+ * The control must emit stock's actual listening confirmation, not merely survive for a few seconds.
+ * Refused configurations are measured after the child exits; all cases use temporary data.
  */
 async function bootScenario(scenario, runtimeRoot) {
     const configPath = path.join(runtimeRoot, 'config.yaml');
@@ -164,49 +162,32 @@ async function bootScenario(scenario, runtimeRoot) {
         path.join(sourceRoot, 'server.js'),
         '--dataRoot', dataRoot,
         '--configPath', configPath,
-        '--port', '0',
-        // `--port 0` is passed (type: 'number', src/command-line.js:132-136, so a numeric string coerces cleanly)
-        // so three boots in one probe cannot collide on the pinned default 8000 and produce an EADDRINUSE that
-        // looks like "the config was refused". `--listen` is NOT passed: it is declared `type: 'boolean'`
-        // (:162-166) and a `--listen false` argv entry is ambiguous under yargs, while the scenario's config
-        // document already carries the value -- which is the thing under test, so passing it again would add a
-        // second source of truth to a probe whose whole subject is what the config file does. No listener is
-        // needed either way: the boot is judged by whether the process survives the settle window.
+        '--port', '0', '--browserLaunchEnabled', 'false', '--enableIPv4', 'true', '--enableIPv6', 'false', '--listenAddressIPv4', '127.0.0.1',
+        // Keep the bind ephemeral and local while the config itself controls listen mode.
     ], {
         cwd: runtimeRoot,
         env: { ...process.env, NODE_ENV: 'production' },
         stdio: ['ignore', 'pipe', 'pipe'],
     });
 
-    let stdout = '';
     let stderr = '';
-    child.stdout.on('data', chunk => { stdout += chunk.toString(); });
     child.stderr.on('data', chunk => { stderr += chunk.toString(); });
-
-    const exit = await new Promise(resolve => {
-        let settled = false;
-        const timer = setTimeout(() => {
-            if (settled) return;
-            settled = true;
-            child.kill('SIGKILL');
-            resolve({ kind: 'hung', code: null, signal: null });
-        }, BOOT_TIMEOUT_MS);
-        child.once('exit', (code, signal) => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timer);
-            resolve({ kind: 'exited', code, signal });
-        });
-        // A process that is still alive after the settle window reached the server phase; it is stopped
-        // deliberately rather than killed mid-write.
-        child.once('spawn', () => {
-            setTimeout(() => {
-                if (settled) return;
-                settled = true;
-                clearTimeout(timer);
+    // A slow frontend compilation is not a successful boot: wait for stock's post-listen log.
+    const exit = await new Promise((resolve, reject) => {
+        let log = '', served = false, timedOut = false;
+        const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, BOOT_TIMEOUT_MS);
+        child.once('error', error => {clearTimeout(timer); reject(error);});
+        child.stdout.on('data', chunk => {
+            log = (log + chunk).slice(-16000);
+            if (!served && log.includes('SillyTavern is listening on')) {
+                served = true;
                 child.kill('SIGINT');
-                child.once('exit', (code, signal) => resolve({ kind: 'served', code, signal }));
-            }, 8000);
+            }
+        });
+        child.once('close', (code, signal) => {
+            clearTimeout(timer);
+            if (timedOut) return reject(new Error('stock readiness/shutdown timed out: ' + log.slice(-1000)));
+            resolve({kind:served ? 'served' : 'exited', code, signal});
         });
     });
 
@@ -358,8 +339,8 @@ function enforceNullDeclarations(document) {
 // records nothing, and its re-record patch comes back EMPTY -- which reads exactly like "already recorded and
 // unchanged" rather than "never recorded at all". Same sink as probe-config-init.mjs:140-144.
 const outputDirectory = path.join(outputRoot, 'tests', 'oracle');
-mkdirSync(outputDirectory, { recursive: true });
-const outputFile = path.join(outputDirectory, 'sillytavern-1.19.0-config-duplicate-key.json');
+const outputFile = path.join(outputDirectory, PINNED_VERSION === '1.19.0' ? 'sillytavern-1.19.0-config-duplicate-key.json' : '1.19.1/config-duplicate-key.json');
+mkdirSync(path.dirname(outputFile), { recursive: true });
 // THE DECLARATION IS ENFORCED BEFORE THE WRITE, so the committed fixture honours the schema it states.
 enforceNullDeclarations(fixture);
 writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
