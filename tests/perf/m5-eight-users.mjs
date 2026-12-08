@@ -94,7 +94,20 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readUpstreamPin } from '../../tools/lib/upstream-pin.mjs';
+
+const oraclePin = readUpstreamPin(fileURLToPath(new URL('../..', import.meta.url)));
+const versionTape = JSON.parse(readFileSync(new URL(`../oracle/${oraclePin.version}/version-wire.json`, import.meta.url), 'utf8'));
+if (versionTape.baseline?.commit !== oraclePin.commit || versionTape.baseline?.version !== oraclePin.version ||
+    versionTape.get?.status !== 200 || typeof versionTape.get?.body !== 'string' ||
+    createHash('sha256').update(versionTape.get.body).digest('hex') !== versionTape.get.sha256) {
+    throw new Error('M5 readiness requires a genuine version response for the active pin');
+}
+const versionBody = JSON.parse(versionTape.get.body);
+if (versionBody.pkgVersion !== oraclePin.version || versionBody.gitRevision !== oraclePin.commit.slice(0, 9)) {
+    throw new Error('M5 version capture does not identify the pinned checkout');
+}
 
 const SURFACE = 'm5-eight-users';
 const SCHEMA_VERSION = 1;
@@ -711,7 +724,7 @@ async function waitForReady(origin, child) {
         refuse('boot/version-record', `GET /version answered ${response.status}: ${response.text().slice(0, 200)}`);
     }
     const pkgVersion = response.body?.pkgVersion;
-    if (typeof pkgVersion !== 'string' || !pkgVersion.startsWith('1.19.0')) {
+    if (response.text() !== versionTape.get.body) {
         refuse('boot/version-record', `GET /version answered 200 but its body is not the pinned version record: ${response.text().slice(0, 200)}`);
     }
     return { bootMs: servedAt - (child.m5SpawnedAt ?? servedAt), pkgVersion, versionRequiresLogin };
@@ -828,7 +841,7 @@ function startContractStub({ dataRoot }) {
     const tokens = new Map();   // cookie value -> csrf token
     const sessions = new Map(); // cookie value -> handle
     const accounts = new Map(); // handle -> password ('' for default-user)
-    const mutations = { rejectCsrf: false, failSaveWhenMarkerIncludes: null, serveForeignSettings: null };
+    const mutations = { rejectCsrf: false, failSaveWhenMarkerIncludes: null, serveForeignSettings: null, versionIdentity: null };
     accounts.set('default-user', '');
     const json = (response, status, body) => {
         const payload = Buffer.from(JSON.stringify(body));
@@ -901,7 +914,7 @@ function startContractStub({ dataRoot }) {
                     response.end(payload);
                     return;
                 }
-                return json(response, 200, { pkgVersion: '1.19.0', gitRevision: 'contract-stub', isLatest: true });
+                return json(response, 200, mutations.versionIdentity ?? versionBody);
             }
             if (request.method === 'POST' && url === '/api/users/create') {
                 const session = requireSession(request, response);
@@ -1057,8 +1070,18 @@ async function runSelfTest() {
         // record instead of timing out -- this is the Lane 42209241061 defect, driven without a product binary.
         const anonymousVersion = await fetch(`http://127.0.0.1:${stub.port}/version`);
         record('readiness-anonymous-version-is-403', anonymousVersion.status === 403, { status: anonymousVersion.status });
-        const readiness = await waitForReady(`http://127.0.0.1:${stub.port}`, { exitCode: null, m5SpawnedAt: Date.now(), m5Logs: [] });
-        record('readiness-logs-in-and-reads-version', readiness.versionRequiresLogin === true && readiness.pkgVersion === '1.19.0' && Number.isFinite(readiness.bootMs) && readiness.bootMs >= 0, readiness);
+        const readinessProbe = () => waitForReady(`http://127.0.0.1:${stub.port}`, { exitCode: null, m5SpawnedAt: Date.now(), m5Logs: [] });
+        const readiness = await readinessProbe();
+        record('readiness-logs-in-and-reads-version', readiness.versionRequiresLogin === true && readiness.pkgVersion === oraclePin.version && Number.isFinite(readiness.bootMs) && readiness.bootMs >= 0, readiness);
+
+        for (const [label, identity] of [
+            ['suffix-version', { ...versionBody, pkgVersion: oraclePin.version + '-wrong' }],
+            ['wrong-revision', { ...versionBody, gitRevision: '000000000' }],
+        ]) {
+            stub.mutations.versionIdentity = identity;
+            await expectFailure('readiness-refuses-' + label, 'boot/version-record', readinessProbe);
+        }
+        stub.mutations.versionIdentity = null;
 
         // 5. three planted failures, each required by name. Each case uses a FRESH handle prefix: the contract
         // stub keeps its accounts and files, and an account that already exists would fail provisioning before
