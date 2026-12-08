@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "scope": "settings member and saved file; separate stock router processes; no preset or snapshot comparison",
+  "seed": "{\"userName\":\"Initial\",\"unknown_extension\":{\"keep\":true}}\n",
+  "steps": [
+    {
+      "phase": "write",
+      "route": "/api/settings/get",
+      "request": "{}",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "observed": "{\"userName\":\"Initial\",\"unknown_extension\":{\"keep\":true}}\n",
+      "disk": "{\"userName\":\"Initial\",\"unknown_extension\":{\"keep\":true}}\n"
+    },
+    {
+      "phase": "write",
+      "route": "/api/settings/save",
+      "request": "{\"userName\":\"椰子 ☕\",\"extension_settings\":{\"future_plugin\":{\"enabled\":false,\"sequence\":[3,null,\"初雪\"],\"text\":\"line one\\nline two\"}},\"untouched\":{\"tag\":\"unknown\"}}",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "observed": {
+        "result": "ok"
+      },
+      "disk": "{\n    \"userName\": \"椰子 ☕\",\n    \"extension_settings\": {\n        \"future_plugin\": {\n            \"enabled\": false,\n            \"sequence\": [\n                3,\n                null,\n                \"初雪\"\n            ],\n            \"text\": \"line one\\nline two\"\n        }\n    },\n    \"untouched\": {\n        \"tag\": \"unknown\"\n    }\n}"
+    },
+    {
+      "phase": "write",
+      "route": "/api/settings/get",
+      "request": "{}",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "observed": "{\n    \"userName\": \"椰子 ☕\",\n    \"extension_settings\": {\n        \"future_plugin\": {\n            \"enabled\": false,\n            \"sequence\": [\n                3,\n                null,\n                \"初雪\"\n            ],\n            \"text\": \"line one\\nline two\"\n        }\n    },\n    \"untouched\": {\n        \"tag\": \"unknown\"\n    }\n}",
+      "disk": "{\n    \"userName\": \"椰子 ☕\",\n    \"extension_settings\": {\n        \"future_plugin\": {\n            \"enabled\": false,\n            \"sequence\": [\n                3,\n                null,\n                \"初雪\"\n            ],\n            \"text\": \"line one\\nline two\"\n        }\n    },\n    \"untouched\": {\n        \"tag\": \"unknown\"\n    }\n}"
+    },
+    {
+      "phase": "reopen",
+      "route": "/api/settings/get",
+      "request": "{}",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "observed": "{\n    \"userName\": \"椰子 ☕\",\n    \"extension_settings\": {\n        \"future_plugin\": {\n            \"enabled\": false,\n            \"sequence\": [\n                3,\n                null,\n                \"初雪\"\n            ],\n            \"text\": \"line one\\nline two\"\n        }\n    },\n    \"untouched\": {\n        \"tag\": \"unknown\"\n    }\n}",
+      "disk": "{\n    \"userName\": \"椰子 ☕\",\n    \"extension_settings\": {\n        \"future_plugin\": {\n            \"enabled\": false,\n            \"sequence\": [\n                3,\n                null,\n                \"初雪\"\n            ],\n            \"text\": \"line one\\nline two\"\n        }\n    },\n    \"untouched\": {\n        \"tag\": \"unknown\"\n    }\n}"
+    },
+    {
+      "phase": "reopen",
+      "route": "/api/settings/save",
+      "request": "{\"userName\":\"Ren\",\"extension_settings\":{\"future_plugin\":{\"enabled\":true,\"sequence\":[3,null,\"初雪\"],\"text\":\"line one\\nline two\"}},\"untouched\":{\"tag\":\"unknown\"},\"added\":\"★\"}",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "observed": {
+        "result": "ok"
+      },
+      "disk": "{\n    \"userName\": \"Ren\",\n    \"extension_settings\": {\n        \"future_plugin\": {\n            \"enabled\": true,\n            \"sequence\": [\n                3,\n                null,\n                \"初雪\"\n            ],\n            \"text\": \"line one\\nline two\"\n        }\n    },\n    \"untouched\": {\n        \"tag\": \"unknown\"\n    },\n    \"added\": \"★\"\n}"
+    },
+    {
+      "phase": "reopen",
+      "route": "/api/settings/get",
+      "request": "{}",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "observed": "{\n    \"userName\": \"Ren\",\n    \"extension_settings\": {\n        \"future_plugin\": {\n            \"enabled\": true,\n            \"sequence\": [\n                3,\n                null,\n                \"初雪\"\n            ],\n            \"text\": \"line one\\nline two\"\n        }\n    },\n    \"untouched\": {\n        \"tag\": \"unknown\"\n    },\n    \"added\": \"★\"\n}",
+      "disk": "{\n    \"userName\": \"Ren\",\n    \"extension_settings\": {\n        \"future_plugin\": {\n            \"enabled\": true,\n            \"sequence\": [\n                3,\n                null,\n                \"初雪\"\n            ],\n            \"text\": \"line one\\nline two\"\n        }\n    },\n    \"untouched\": {\n        \"tag\": \"unknown\"\n    },\n    \"added\": \"★\"\n}"
+    }
+  ]
+}

@@ -22,6 +22,14 @@ export function plan(version, names) {
         if (name === 'chats-ordinary') return {
             name, recorder: 'tools/scoped/record-chats-ordinary.mjs', file: version + '/' + name + '.json', outputFile: true, args: [],
         };
+        const portable = {
+            'settings-roundtrip': 'tools/record-settings-roundtrip.mjs',
+            'local-tiktoken': 'tools/record-local-tiktoken.mjs',
+            'presets-ordinary': 'tools/scoped/record-presets-ordinary.mjs',
+        };
+        if (Object.hasOwn(portable, name)) return {
+            name, recorder: portable[name], file: version + '/' + name + '.json', outputFile: true, args: [],
+        };
         if (name === 'config-init') return { name, recorder: 'tools/probe-config-init.mjs', file: version === '1.19.0' ? 'sillytavern-1.19.0-config-init.json' : '1.19.1/config-init.json', args: [version] };
         if (name === 'account-session-ordinary' && version === '1.19.1') return { name, recorder: 'tools/account-session-191/record.mjs', file: '1.19.1/account-session-ordinary.json', args: [] };
         if (name === 'worldinfo-ordinary' && version === '1.19.1') return { name, recorder: 'tools/probe-worldinfo-routes.mjs', file: '1.19.1/worldinfo-ordinary.json', args: ['--ordinary', version] };

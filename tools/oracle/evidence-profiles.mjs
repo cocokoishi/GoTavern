@@ -23,6 +23,9 @@ const captures = [
     ['group-lifecycle.json', '1595372874ec0d972cf03b7ca5504d91bf5d7cf0c65a818930f5d065c05bc772', 'tools/record-group-lifecycle.mjs'],
     ['horde.json', '84bc0f1b3a73f830372098c7daabbd9e660f1445215e573158d4d278d284ef3a', 'tools/probe-horde.mjs'],
     ['version-wire.json', '606cb0935d2864e02c1dc1b8090aed1639506be5d889b29f57fb4b98135993ce', 'tools/record-version-wire.mjs'],
+    ['settings-roundtrip.json', '80f9c59116b7b345087bde8e7e9ed1582e7623695fbb8f2778bb8d4a164ee32f', 'tools/record-settings-roundtrip.mjs'],
+    ['local-tiktoken.json', '1d9db7d7baf5fe7cca5578c9810e7124da6776414ec966bcc822c4ba822d0f85', 'tools/record-local-tiktoken.mjs'],
+    ['presets-ordinary.json', 'a7320abdc2d67128a95b03f567272142a2b522a53529801f14d991a6c7212eef', 'tools/scoped/record-presets-ordinary.mjs'],
     ['worldinfo-ordinary.json', 'b4419a10b1b68d07b2501dedb73fc6da7722060152c7da96da93a74df176bef3', 'tools/probe-worldinfo-routes.mjs'],
 ];
 
@@ -33,6 +36,9 @@ const scopedProfiles = [
         ['version-wire.json', '41a72465e3a85eafafc11afac202d8978c28bef886a956ea99522a7635932e40', 'tools/record-version-wire.mjs'],
         ['group-lifecycle.json', '526eba4b2416c3908eb910411e03a59a511f05429fb3488eb7b0511f76736a0e', 'tools/record-group-lifecycle.mjs'],
         ['chats-ordinary.json', '00374ed5baacf575ccf4e85c7f47d81ff8eeeee1f11bb68be8fd8b684eba92a6', 'tools/scoped/record-chats-ordinary.mjs'],
+        ['settings-roundtrip.json', '8bd4bef1d9f6fd63759b43ab609e9000fa4c5a6471fe2502c8c25a7877272ae4', 'tools/record-settings-roundtrip.mjs'],
+        ['local-tiktoken.json', 'b63275b14e3649920c9b355b5dba23ef6a0c94c8c96fa030b5e5b46893cf80b3', 'tools/record-local-tiktoken.mjs'],
+        ['presets-ordinary.json', 'afc79d582e1ae6f0806b7812e0e493caad7fff4a2cf706b87094aec4ef3ab57e', 'tools/scoped/record-presets-ordinary.mjs'],
     ] },
     { version, upstream, captures },
 ].map(p => ({ ...p, captures: p.captures.map(([name, sha256, recorder]) => ({ name, sha256, recorder })) }));

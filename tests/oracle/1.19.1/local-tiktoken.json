@@ -1,0 +1,257 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "cases": [
+    {
+      "name": "empty encode",
+      "route": "/gpt2/encode",
+      "model": "",
+      "body": {
+        "text": ""
+      },
+      "reply": {
+        "ids": [],
+        "count": 0,
+        "chunks": []
+      }
+    },
+    {
+      "name": "empty decode",
+      "route": "/gpt2/decode",
+      "model": "",
+      "body": {
+        "ids": []
+      },
+      "reply": {
+        "text": ""
+      }
+    },
+    {
+      "name": "ascii encode",
+      "route": "/gpt2/encode",
+      "model": "",
+      "body": {
+        "text": "Hello, world!"
+      },
+      "reply": {
+        "ids": [
+          15496,
+          11,
+          995,
+          0
+        ],
+        "count": 4,
+        "chunks": [
+          "Hello",
+          ",",
+          " world",
+          "!"
+        ]
+      }
+    },
+    {
+      "name": "ascii decode",
+      "route": "/gpt2/decode",
+      "model": "",
+      "body": {
+        "ids": [
+          15496,
+          11,
+          995,
+          0
+        ]
+      },
+      "reply": {
+        "text": "Hello, world!"
+      }
+    },
+    {
+      "name": "mixed encode",
+      "route": "/gpt2/encode",
+      "model": "",
+      "body": {
+        "text": "猫耳 café 🐈"
+      },
+      "reply": {
+        "ids": [
+          163,
+          234,
+          104,
+          32003,
+          111,
+          40304,
+          12520,
+          238,
+          230
+        ],
+        "count": 9,
+        "chunks": [
+          "�",
+          "�",
+          "�",
+          "�",
+          "�",
+          " café",
+          " �",
+          "�",
+          "�"
+        ]
+      }
+    },
+    {
+      "name": "mixed decode",
+      "route": "/gpt2/decode",
+      "model": "",
+      "body": {
+        "ids": [
+          163,
+          234,
+          104,
+          32003,
+          111,
+          40304,
+          12520,
+          238,
+          230
+        ]
+      },
+      "reply": {
+        "text": "猫耳 café 🐈"
+      }
+    },
+    {
+      "name": "combining encode",
+      "route": "/gpt2/encode",
+      "model": "",
+      "body": {
+        "text": "é / é"
+      },
+      "reply": {
+        "ids": [
+          68,
+          136,
+          223,
+          1220,
+          38251
+        ],
+        "count": 5,
+        "chunks": [
+          "e",
+          "�",
+          "�",
+          " /",
+          " é"
+        ]
+      }
+    },
+    {
+      "name": "combining decode",
+      "route": "/gpt2/decode",
+      "model": "",
+      "body": {
+        "ids": [
+          68,
+          136,
+          223,
+          1220,
+          38251
+        ]
+      },
+      "reply": {
+        "text": "é / é"
+      }
+    },
+    {
+      "name": "layout encode",
+      "route": "/gpt2/encode",
+      "model": "",
+      "body": {
+        "text": " \tline\r\nline\n"
+      },
+      "reply": {
+        "ids": [
+          220,
+          197,
+          1370,
+          201,
+          198,
+          1370,
+          198
+        ],
+        "count": 7,
+        "chunks": [
+          " ",
+          "\t",
+          "line",
+          "\r",
+          "\n",
+          "line",
+          "\n"
+        ]
+      }
+    },
+    {
+      "name": "layout decode",
+      "route": "/gpt2/decode",
+      "model": "",
+      "body": {
+        "ids": [
+          220,
+          197,
+          1370,
+          201,
+          198,
+          1370,
+          198
+        ]
+      },
+      "reply": {
+        "text": " \tline\r\nline\n"
+      }
+    },
+    {
+      "name": "empty chat count",
+      "route": "/openai/count",
+      "model": "gpt-3.5-turbo",
+      "body": [],
+      "reply": {
+        "token_count": 3
+      }
+    },
+    {
+      "name": "user chat count",
+      "route": "/openai/count",
+      "model": "gpt-3.5-turbo",
+      "body": [
+        {
+          "role": "user",
+          "content": "你好！"
+        }
+      ],
+      "reply": {
+        "token_count": 10
+      }
+    },
+    {
+      "name": "multiple chat count",
+      "route": "/openai/count",
+      "model": "gpt-3.5-turbo",
+      "body": [
+        {
+          "role": "system",
+          "content": "Answer."
+        },
+        {
+          "role": "user",
+          "name": "guest",
+          "content": "café 🐈"
+        }
+      ],
+      "reply": {
+        "token_count": 20
+      }
+    }
+  ]
+}
