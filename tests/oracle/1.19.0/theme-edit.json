@@ -1,0 +1,43 @@
+{
+  "version": "1.19.0",
+  "pin": "06bde939fb1e9c4c8d8641d810f0a916b5bce127",
+  "scope": "ordinary theme save, overwrite, settings reopen and disk bytes",
+  "steps": [
+    {
+      "input": {
+        "name": "Evening Paper",
+        "main_text_color": "#efe6d2",
+        "blur_strength": 6
+      },
+      "saveStatus": 200,
+      "saveBody": "OK",
+      "readStatus": 200,
+      "matches": [
+        {
+          "name": "Evening Paper",
+          "main_text_color": "#efe6d2",
+          "blur_strength": 6
+        }
+      ],
+      "raw": "{\n    \"name\": \"Evening Paper\",\n    \"main_text_color\": \"#efe6d2\",\n    \"blur_strength\": 6\n}"
+    },
+    {
+      "input": {
+        "name": "Evening Paper",
+        "main_text_color": "#ccbbaa",
+        "blur_strength": 0
+      },
+      "saveStatus": 200,
+      "saveBody": "OK",
+      "readStatus": 200,
+      "matches": [
+        {
+          "name": "Evening Paper",
+          "main_text_color": "#ccbbaa",
+          "blur_strength": 0
+        }
+      ],
+      "raw": "{\n    \"name\": \"Evening Paper\",\n    \"main_text_color\": \"#ccbbaa\",\n    \"blur_strength\": 0\n}"
+    }
+  ]
+}

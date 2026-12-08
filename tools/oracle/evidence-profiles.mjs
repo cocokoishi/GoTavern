@@ -17,6 +17,7 @@ const captures = [
     ['backgrounds-ordinary.json', 'e10d7a2ededbca8337060300bfd2ecf71c1e81e4c342cf6c235f010289c0b381', 'tools/record-backgrounds-ordinary.mjs'],
     ['quick-replies-ordinary.json', '903919ebe918d036655588f271b4a4d6d59ca7e5dd4c97e8300b712c18ae74a0', 'tools/scoped/record-quick-replies-ordinary.mjs'],
     ['chat-backup-retrieval.json', '520fcf0c1c53b17871fe40533f215d4bfdfe5aa922d511dd68c08e44dcdf77a2', 'tools/record-chat-backup-retrieval.mjs'],
+    ['theme-edit.json', '63ceba0c2a511699659bf0f5dbefd843555014e1e848a3cd993598f427f5d6d5', 'tools/record-theme-edit.mjs'],
     ['app-basic-auth.json', '8cbbc9a2e402c1dc42762fe21f8835eb4a6e6424ee48a0be7d3fa147956efcca', 'tools/record-app-basic-auth.mjs'],
     ['avatars-get.json', '441a4f8dcfd9549bd893d530e4992a9b3ee74830aa5dd671aca4fe8754d86df3', 'tools/probe-avatars-get.mjs'],
     ['basic-auth-scope.json', 'e17dcf9b66f6a0b5d80bbd097194ca29ed07898e6d784b49f08526f35515b29b', null],
@@ -50,6 +51,7 @@ const scopedProfiles = [
         ['backgrounds-ordinary.json', 'deb2974d00580b98b0a40cb389c1a41bf578f1ce21fa531ee463bb7835fe99cc', 'tools/record-backgrounds-ordinary.mjs'],
         ['quick-replies-ordinary.json', '19ca979149903dfd1a8ee43548f0d878ceccbe01433991a2020864cd934f684c', 'tools/scoped/record-quick-replies-ordinary.mjs'],
         ['chat-backup-retrieval.json', 'bf633dd7efb4cd436869cf988fbef729d3ae4d77b27145179553e7d146b95112', 'tools/record-chat-backup-retrieval.mjs'],
+        ['theme-edit.json', '485765818bbdfe6ae884896d969492c44194600b39969837942f23cc3407ea46', 'tools/record-theme-edit.mjs'],
         ['app-basic-auth.json', 'f273d5d51fa0fa1eb72bcab40896ed3ba0491e2333a93dd141a29c07a25893ec', 'tools/record-app-basic-auth.mjs'],
         ['version-wire.json', '41a72465e3a85eafafc11afac202d8978c28bef886a956ea99522a7635932e40', 'tools/record-version-wire.mjs'],
         ['group-lifecycle.json', '526eba4b2416c3908eb910411e03a59a511f05429fb3488eb7b0511f76736a0e', 'tools/record-group-lifecycle.mjs'],
@@ -69,6 +71,13 @@ const scopedProfiles = [
     ] },
     { version, upstream, captures },
 ].map(p => ({ ...p, captures: p.captures.map(([name, sha256, recorder]) => ({ name, sha256, recorder })) }));
+
+// Only the named raw recorder uses this independently observed historical wire shape.
+export function matchesEvidenceIdentity(name, recorder, value, version, upstream) {
+    if (name === 'theme-edit.json' && recorder === 'tools/record-theme-edit.mjs') return value.version === version && value.pin === upstream;
+    if (name === 'basic-auth-scope.json') return value.upstream === upstream;
+    return value.baseline?.version === version && value.baseline?.commit === upstream;
+}
 
 export function checkEvidence(root) {
     const dir = path.join(root, 'tests/oracle');
@@ -98,7 +107,7 @@ export function checkEvidence(root) {
             if (recorder && (!existsSync(path.join(root, recorder)) || !lstatSync(path.join(root, recorder)).isFile())) bad(name, 'missing recorder: ' + recorder);
             if (!existsSync(file) || hashFile(file) !== sha256) { bad(name, 'missing capture or observed bytes changed'); continue; }
             const value = JSON.parse(readFileSync(file, 'utf8'));
-            const matches = name === 'basic-auth-scope.json' ? value.upstream === upstream : value.baseline?.version === version && value.baseline?.commit === upstream;
+            const matches = matchesEvidenceIdentity(name, recorder, value, version, upstream);
             if (!matches) bad(name, 'fixture upstream identity does not match evidence profile');
         }
     }

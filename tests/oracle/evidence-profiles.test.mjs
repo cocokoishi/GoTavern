@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { checkEvidence } from '../../tools/oracle/evidence-profiles.mjs';
+import { checkEvidence, matchesEvidenceIdentity } from '../../tools/oracle/evidence-profiles.mjs';
 import { repositoryRootDefault } from '../../tools/oracle/manifest.mjs';
 
 test('evidence registry rejects historical rewrites, scoped drift, orphans and missing recorders', t => {
@@ -40,4 +40,15 @@ test('evidence registry rejects historical rewrites, scoped drift, orphans and m
     const errors = checkEvidence(root).errors;
     for (const subject of ['1.19.0/extra', '1.19.0/unowned.json', '1.19.1/unowned.json', '1.19.2', 'fresh-start.json']) assert.ok(errors.some(e => e.subject === subject));
     assert.ok(errors.some(e => e.subject === 'account-session-ordinary.json' && e.message.startsWith('missing recorder')));
+});
+
+test('raw theme identity cannot attest a different pin, version, observation or recorder', () => {
+    const version = '1.19.1', pin = '82b64a45c34facbc98ff4b9f33c067d3ccab6a17';
+    const name = 'theme-edit.json', recorder = 'tools/record-theme-edit.mjs';
+    const matches = (n, r, raw) => matchesEvidenceIdentity(n, r, raw, version, pin);
+    assert.equal(matches(name, recorder, { version, pin }), true);
+    assert.equal(matches(name, recorder, { version: '1.19.0', pin }), false);
+    assert.equal(matches(name, recorder, { version, pin: pin.slice(0, 9) }), false);
+    assert.equal(matches('other.json', recorder, { version, pin }), false);
+    assert.equal(matches(name, 'other.mjs', { version, pin }), false);
 });
