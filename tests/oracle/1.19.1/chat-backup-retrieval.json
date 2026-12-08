@@ -1,0 +1,30 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "chat": [
+    {
+      "user_name": "User",
+      "character_name": "Alice",
+      "chat_metadata": {}
+    },
+    {
+      "name": "Alice",
+      "mes": "Hello, 合成 🍐",
+      "send_date": "2025-03-04T12:00:00.000Z"
+    }
+  ],
+  "entry": {
+    "match": true,
+    "file_id": "$ID",
+    "file_name": "$BACKUP",
+    "file_size": "147B",
+    "chat_items": 1,
+    "mes": "Hello, 合成 🍐",
+    "last_mes": "2025-03-04T12:00:00.000Z"
+  },
+  "contentType": "application/octet-stream",
+  "disposition": "attachment; filename=\"$BACKUP\"",
+  "download": "{\"user_name\":\"User\",\"character_name\":\"Alice\",\"chat_metadata\":{}}\n{\"name\":\"Alice\",\"mes\":\"Hello, 合成 🍐\",\"send_date\":\"2025-03-04T12:00:00.000Z\"}"
+}
