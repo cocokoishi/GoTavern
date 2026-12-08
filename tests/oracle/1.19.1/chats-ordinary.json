@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "requests": {
+    "save": "{\"avatar_url\":\"Alice.png\",\"file_name\":\"afternoon\",\"chat\":[{\"name\":\"User\",\"is_user\":true,\"mes\":\"下午好 ☕\"},{\"name\":\"Alice\",\"is_user\":false,\"mes\":\"你好！\\n要来杯茶吗？\"}]}",
+    "get": "{\"avatar_url\":\"Alice.png\",\"file_name\":\"afternoon\"}"
+  },
+  "responses": {
+    "save": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "{\"ok\":true}"
+    },
+    "get": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "[{\"name\":\"User\",\"is_user\":true,\"mes\":\"下午好 ☕\"},{\"name\":\"Alice\",\"is_user\":false,\"mes\":\"你好！\\n要来杯茶吗？\"}]"
+    }
+  },
+  "jsonl": {
+    "body": "{\"name\":\"User\",\"is_user\":true,\"mes\":\"下午好 ☕\"}\n{\"name\":\"Alice\",\"is_user\":false,\"mes\":\"你好！\\n要来杯茶吗？\"}",
+    "bytes": 123,
+    "sha256": "d5225b84ba577cd021a295c679e7661f45eb90e029c50573dbf145b632661db2"
+  }
+}

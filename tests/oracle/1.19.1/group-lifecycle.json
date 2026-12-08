@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "scope": "stock mounted routers; same-process reads from disk",
+  "steps": [
+    {
+      "route": "/api/groups/create",
+      "request": "{\"name\":\"茶会\",\"members\":[\"Aya.png\",\"Ren.png\"],\"chat_id\":\"evening\",\"chats\":[\"evening\"]}",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": {
+        "id": "$GROUP",
+        "name": "茶会",
+        "members": [
+          "Aya.png",
+          "Ren.png"
+        ],
+        "allow_self_responses": false,
+        "activation_strategy": 0,
+        "generation_mode": 0,
+        "disabled_members": [],
+        "chat_id": "evening",
+        "chats": [
+          "evening"
+        ],
+        "auto_mode_delay": 5,
+        "generation_mode_join_prefix": "",
+        "generation_mode_join_suffix": ""
+      }
+    },
+    {
+      "route": "/api/groups/all",
+      "request": "{}",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": [
+        {
+          "id": "$GROUP",
+          "name": "茶会",
+          "members": [
+            "Aya.png",
+            "Ren.png"
+          ],
+          "allow_self_responses": false,
+          "activation_strategy": 0,
+          "generation_mode": 0,
+          "disabled_members": [],
+          "chat_id": "evening",
+          "chats": [
+            "evening"
+          ],
+          "auto_mode_delay": 5,
+          "generation_mode_join_prefix": "",
+          "generation_mode_join_suffix": "",
+          "date_added": "$BIRTH",
+          "create_date": "$BIRTH_ISO",
+          "date_last_chat": 0,
+          "chat_size": 0
+        }
+      ]
+    },
+    {
+      "route": "/api/groups/edit",
+      "request": "{\"id\":\"$GROUP\",\"name\":\"茶会 · 第二幕\",\"members\":[\"Ren.png\",\"Aya.png\"],\"chat_id\":\"evening\",\"chats\":[\"evening\"],\"extension_state\":{\"theme\":\"月\"}}",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "route": "/api/chats/group/save",
+      "request": "{\"id\":\"evening\",\"chat\":[{\"user_name\":\"unused\",\"character_name\":\"unused\",\"chat_metadata\":{\"note\":\"夕方\"}},{\"name\":\"Aya\",\"is_user\":false,\"mes\":\"おかえり ☕\"}]}",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "route": "/api/chats/group/get",
+      "request": "{\"id\":\"evening\"}",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": [
+        {
+          "user_name": "unused",
+          "character_name": "unused",
+          "chat_metadata": {
+            "note": "夕方"
+          }
+        },
+        {
+          "name": "Aya",
+          "is_user": false,
+          "mes": "おかえり ☕"
+        }
+      ]
+    },
+    {
+      "route": "/api/chats/group/save",
+      "request": "{\"id\":\"evening\",\"chat\":[{\"user_name\":\"unused\",\"character_name\":\"unused\",\"chat_metadata\":{\"note\":\"夕方\"}},{\"name\":\"Aya\",\"is_user\":false,\"mes\":\"おかえり ☕\"},{\"name\":\"User\",\"is_user\":true,\"mes\":\"你好\\n第二行\"}]}",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "route": "/api/chats/group/get",
+      "request": "{\"id\":\"evening\"}",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": [
+        {
+          "user_name": "unused",
+          "character_name": "unused",
+          "chat_metadata": {
+            "note": "夕方"
+          }
+        },
+        {
+          "name": "Aya",
+          "is_user": false,
+          "mes": "おかえり ☕"
+        },
+        {
+          "name": "User",
+          "is_user": true,
+          "mes": "你好\n第二行"
+        }
+      ]
+    },
+    {
+      "route": "/api/groups/all",
+      "request": "{}",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": [
+        {
+          "id": "$GROUP",
+          "name": "茶会 · 第二幕",
+          "members": [
+            "Ren.png",
+            "Aya.png"
+          ],
+          "chat_id": "evening",
+          "chats": [
+            "evening"
+          ],
+          "extension_state": {
+            "theme": "月"
+          },
+          "date_added": "$BIRTH",
+          "create_date": "$BIRTH_ISO",
+          "date_last_chat": "$MTIME",
+          "chat_size": 195
+        }
+      ]
+    }
+  ],
+  "disk": {
+    "group": "{\n    \"id\": \"$GROUP\",\n    \"name\": \"茶会 · 第二幕\",\n    \"members\": [\n        \"Ren.png\",\n        \"Aya.png\"\n    ],\n    \"chat_id\": \"evening\",\n    \"chats\": [\n        \"evening\"\n    ],\n    \"extension_state\": {\n        \"theme\": \"月\"\n    }\n}",
+    "chat": "{\"user_name\":\"unused\",\"character_name\":\"unused\",\"chat_metadata\":{\"note\":\"夕方\"}}\n{\"name\":\"Aya\",\"is_user\":false,\"mes\":\"おかえり ☕\"}\n{\"name\":\"User\",\"is_user\":true,\"mes\":\"你好\\n第二行\"}"
+  }
+}

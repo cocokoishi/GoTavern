@@ -16,8 +16,11 @@ const profiles = {
 export function plan(version, names) {
     if (!Object.hasOwn(profiles, version) || !names.length || new Set(names).size !== names.length) throw Error('expected a supported version and explicit unique fixture names');
     return names.map(name => {
-        if (name === 'version-wire' || name === 'app-basic-auth') return {
+        if (name === 'version-wire' || name === 'app-basic-auth' || name === 'group-lifecycle') return {
             name, recorder: 'tools/record-' + name + '.mjs', file: version + '/' + name + '.json', outputFile: true, args: [],
+        };
+        if (name === 'chats-ordinary') return {
+            name, recorder: 'tools/scoped/record-chats-ordinary.mjs', file: version + '/' + name + '.json', outputFile: true, args: [],
         };
         if (name === 'config-init') return { name, recorder: 'tools/probe-config-init.mjs', file: version === '1.19.0' ? 'sillytavern-1.19.0-config-init.json' : '1.19.1/config-init.json', args: [version] };
         if (name === 'account-session-ordinary' && version === '1.19.1') return { name, recorder: 'tools/account-session-191/record.mjs', file: '1.19.1/account-session-ordinary.json', args: [] };
