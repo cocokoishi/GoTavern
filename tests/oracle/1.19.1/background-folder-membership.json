@@ -1,0 +1,330 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "asset": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPQWHUJAAKiAaVF7u1IAAAAAElFTkSuQmCC",
+  "names": [
+    "backgrounds/Garden.png",
+    "backgrounds/Meadow.png"
+  ],
+  "seed": {
+    "version": 1,
+    "images": {
+      "backgrounds/Garden.png": {
+        "caption": "Garden 🌿",
+        "folderIds": [
+          "favorites"
+        ]
+      }
+    },
+    "folders": [
+      {
+        "id": "favorites",
+        "name": "Favorites",
+        "thumbnailFile": "Garden.png"
+      },
+      {
+        "id": "nature",
+        "name": "Nature"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "action": "assign",
+      "body": {
+        "id": "nature",
+        "paths": [
+          "backgrounds/Garden.png",
+          "backgrounds/Meadow.png"
+        ]
+      },
+      "reply": {
+        "ok": true
+      },
+      "index": {
+        "version": 1,
+        "images": {
+          "backgrounds/Garden.png": {
+            "caption": "Garden 🌿",
+            "folderIds": [
+              "favorites",
+              "nature"
+            ]
+          },
+          "backgrounds/Meadow.png": {
+            "folderIds": [
+              "nature"
+            ]
+          }
+        },
+        "folders": [
+          {
+            "id": "favorites",
+            "name": "Favorites",
+            "thumbnailFile": "Garden.png"
+          },
+          {
+            "id": "nature",
+            "name": "Nature"
+          }
+        ]
+      },
+      "picker": {
+        "folders": [
+          {
+            "id": "favorites",
+            "name": "Favorites",
+            "thumbnailFile": "Garden.png"
+          },
+          {
+            "id": "nature",
+            "name": "Nature"
+          }
+        ],
+        "imageFolderMap": {
+          "Garden.png": [
+            "favorites",
+            "nature"
+          ],
+          "Meadow.png": [
+            "nature"
+          ]
+        }
+      }
+    },
+    {
+      "action": "assign",
+      "body": {
+        "id": "nature",
+        "paths": [
+          "backgrounds/Garden.png"
+        ]
+      },
+      "reply": {
+        "ok": true
+      },
+      "index": {
+        "version": 1,
+        "images": {
+          "backgrounds/Garden.png": {
+            "caption": "Garden 🌿",
+            "folderIds": [
+              "favorites",
+              "nature"
+            ]
+          },
+          "backgrounds/Meadow.png": {
+            "folderIds": [
+              "nature"
+            ]
+          }
+        },
+        "folders": [
+          {
+            "id": "favorites",
+            "name": "Favorites",
+            "thumbnailFile": "Garden.png"
+          },
+          {
+            "id": "nature",
+            "name": "Nature"
+          }
+        ]
+      },
+      "picker": {
+        "folders": [
+          {
+            "id": "favorites",
+            "name": "Favorites",
+            "thumbnailFile": "Garden.png"
+          },
+          {
+            "id": "nature",
+            "name": "Nature"
+          }
+        ],
+        "imageFolderMap": {
+          "Garden.png": [
+            "favorites",
+            "nature"
+          ],
+          "Meadow.png": [
+            "nature"
+          ]
+        }
+      }
+    },
+    {
+      "action": "unassign",
+      "body": {
+        "id": "favorites",
+        "paths": [
+          "backgrounds/Garden.png"
+        ]
+      },
+      "reply": {
+        "ok": true
+      },
+      "index": {
+        "version": 1,
+        "images": {
+          "backgrounds/Garden.png": {
+            "caption": "Garden 🌿",
+            "folderIds": [
+              "nature"
+            ]
+          },
+          "backgrounds/Meadow.png": {
+            "folderIds": [
+              "nature"
+            ]
+          }
+        },
+        "folders": [
+          {
+            "id": "favorites",
+            "name": "Favorites",
+            "thumbnailFile": "Garden.png"
+          },
+          {
+            "id": "nature",
+            "name": "Nature"
+          }
+        ]
+      },
+      "picker": {
+        "folders": [
+          {
+            "id": "favorites",
+            "name": "Favorites",
+            "thumbnailFile": "Garden.png"
+          },
+          {
+            "id": "nature",
+            "name": "Nature"
+          }
+        ],
+        "imageFolderMap": {
+          "Garden.png": [
+            "nature"
+          ],
+          "Meadow.png": [
+            "nature"
+          ]
+        }
+      }
+    },
+    {
+      "action": "unassign",
+      "body": {
+        "id": "nature",
+        "paths": [
+          "backgrounds/Meadow.png"
+        ]
+      },
+      "reply": {
+        "ok": true
+      },
+      "index": {
+        "version": 1,
+        "images": {
+          "backgrounds/Garden.png": {
+            "caption": "Garden 🌿",
+            "folderIds": [
+              "nature"
+            ]
+          },
+          "backgrounds/Meadow.png": {
+            "folderIds": []
+          }
+        },
+        "folders": [
+          {
+            "id": "favorites",
+            "name": "Favorites",
+            "thumbnailFile": "Garden.png"
+          },
+          {
+            "id": "nature",
+            "name": "Nature"
+          }
+        ]
+      },
+      "picker": {
+        "folders": [
+          {
+            "id": "favorites",
+            "name": "Favorites",
+            "thumbnailFile": "Garden.png"
+          },
+          {
+            "id": "nature",
+            "name": "Nature"
+          }
+        ],
+        "imageFolderMap": {
+          "Garden.png": [
+            "nature"
+          ]
+        }
+      }
+    },
+    {
+      "action": "unassign",
+      "body": {
+        "id": "nature",
+        "paths": [
+          "backgrounds/Meadow.png"
+        ]
+      },
+      "reply": {
+        "ok": true
+      },
+      "index": {
+        "version": 1,
+        "images": {
+          "backgrounds/Garden.png": {
+            "caption": "Garden 🌿",
+            "folderIds": [
+              "nature"
+            ]
+          },
+          "backgrounds/Meadow.png": {
+            "folderIds": []
+          }
+        },
+        "folders": [
+          {
+            "id": "favorites",
+            "name": "Favorites",
+            "thumbnailFile": "Garden.png"
+          },
+          {
+            "id": "nature",
+            "name": "Nature"
+          }
+        ]
+      },
+      "picker": {
+        "folders": [
+          {
+            "id": "favorites",
+            "name": "Favorites",
+            "thumbnailFile": "Garden.png"
+          },
+          {
+            "id": "nature",
+            "name": "Nature"
+          }
+        ],
+        "imageFolderMap": {
+          "Garden.png": [
+            "nature"
+          ]
+        }
+      }
+    }
+  ]
+}

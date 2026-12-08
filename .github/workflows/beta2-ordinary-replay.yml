@@ -61,7 +61,7 @@ jobs:
             backgrounds-upload settings-save image-metadata-set-thumbnails \
             sprites-delete-ordinary character-duplicate-ordinary reasoning-recreate \
             background-rename-conflict theme-selection lib-method-validators admin-delete-lifecycle \
-            css-edit-validators chat-backup-retention
+            css-edit-validators chat-backup-retention background-folder-membership
 
   go-race:
     runs-on: ubuntu-latest
@@ -76,4 +76,4 @@ jobs:
       - name: Reopen synthetic data and check concurrent overwrite integrity
         run: |
           set -euo pipefail
-          go test -race ./internal/server -count=2 -run '^(TestPinnedNodeBackgroundUpload|TestPinnedNodeSettingsSave|TestPinnedNodeImageMetadataFolderSetThumbnails|TestOrdinarySpriteDeletionSurvivesHandlerReopen|TestCharacterDuplicateAndExportOrdinary|TestReasoningPresetDeleteThenRecreate|TestBackgroundRenameConflictAndRetrySurviveReopen|TestStockThemeSelectionPersists|TestImageUploadOverwriteIsNeverObservedTorn|TestStockLibMethodValidators|TestStockAuthenticatedAdminDeleteLifecycle|TestStockCSSFractionalEditValidators|TestStockChatBackupRetentionAcrossReopens)$'
+          go test -race ./internal/server -count=2 -run '^(TestPinnedNodeBackgroundUpload|TestPinnedNodeSettingsSave|TestPinnedNodeImageMetadataFolderSetThumbnails|TestOrdinarySpriteDeletionSurvivesHandlerReopen|TestCharacterDuplicateAndExportOrdinary|TestReasoningPresetDeleteThenRecreate|TestBackgroundRenameConflictAndRetrySurviveReopen|TestStockThemeSelectionPersists|TestImageUploadOverwriteIsNeverObservedTorn|TestStockLibMethodValidators|TestStockAuthenticatedAdminDeleteLifecycle|TestStockCSSFractionalEditValidators|TestStockChatBackupRetentionAcrossReopens|TestOrdinaryBackgroundMembershipPersistsAcrossReopens)$'
