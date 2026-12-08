@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "scope": "stock route callbacks; only timestamps omitted from group list",
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "seed": {
+    "id": "1001",
+    "name": "Tea Club",
+    "members": [
+      "Aya.png",
+      "Ren.png"
+    ],
+    "disabled_members": [],
+    "chat_id": "morning",
+    "chats": [
+      "morning"
+    ],
+    "extension_state": {
+      "accent": "mint"
+    }
+  },
+  "neighbor": {
+    "id": "1002",
+    "name": "Reading Group",
+    "members": [
+      "Ren.png"
+    ],
+    "disabled_members": [],
+    "chats": []
+  },
+  "log": "{\"chat_metadata\":{\"note\":\"meeting\"}}\n{\"name\":\"Aya\",\"mes\":\"Tea is ready.\"}",
+  "before": [
+    {
+      "id": "1001",
+      "name": "Tea Club",
+      "members": [
+        "Aya.png",
+        "Ren.png"
+      ],
+      "disabled_members": [],
+      "chat_id": "morning",
+      "chats": [
+        "morning"
+      ],
+      "extension_state": {
+        "accent": "mint"
+      },
+      "chat_size": 73
+    },
+    {
+      "id": "1002",
+      "name": "Reading Group",
+      "members": [
+        "Ren.png"
+      ],
+      "disabled_members": [],
+      "chats": [],
+      "chat_size": 0
+    }
+  ],
+  "steps": [
+    {
+      "request": {
+        "id": "1001",
+        "name": "Tea Club",
+        "members": [
+          "Aya.png",
+          "Ren.png",
+          "Mika.png"
+        ],
+        "disabled_members": [
+          "Ren.png"
+        ],
+        "chat_id": "morning",
+        "chats": [
+          "morning"
+        ],
+        "extension_state": {
+          "accent": "mint"
+        }
+      },
+      "response": {
+        "ok": true
+      },
+      "persisted": "{\n    \"id\": \"1001\",\n    \"name\": \"Tea Club\",\n    \"members\": [\n        \"Aya.png\",\n        \"Ren.png\",\n        \"Mika.png\"\n    ],\n    \"disabled_members\": [\n        \"Ren.png\"\n    ],\n    \"chat_id\": \"morning\",\n    \"chats\": [\n        \"morning\"\n    ],\n    \"extension_state\": {\n        \"accent\": \"mint\"\n    }\n}",
+      "listed": [
+        {
+          "id": "1001",
+          "name": "Tea Club",
+          "members": [
+            "Aya.png",
+            "Ren.png",
+            "Mika.png"
+          ],
+          "disabled_members": [
+            "Ren.png"
+          ],
+          "chat_id": "morning",
+          "chats": [
+            "morning"
+          ],
+          "extension_state": {
+            "accent": "mint"
+          },
+          "chat_size": 73
+        },
+        {
+          "id": "1002",
+          "name": "Reading Group",
+          "members": [
+            "Ren.png"
+          ],
+          "disabled_members": [],
+          "chats": [],
+          "chat_size": 0
+        }
+      ]
+    },
+    {
+      "request": {
+        "id": "1001",
+        "name": "Tea Club",
+        "members": [
+          "Aya.png",
+          "Mika.png"
+        ],
+        "disabled_members": [],
+        "chat_id": "morning",
+        "chats": [
+          "morning"
+        ],
+        "extension_state": {
+          "accent": "mint"
+        }
+      },
+      "response": {
+        "ok": true
+      },
+      "persisted": "{\n    \"id\": \"1001\",\n    \"name\": \"Tea Club\",\n    \"members\": [\n        \"Aya.png\",\n        \"Mika.png\"\n    ],\n    \"disabled_members\": [],\n    \"chat_id\": \"morning\",\n    \"chats\": [\n        \"morning\"\n    ],\n    \"extension_state\": {\n        \"accent\": \"mint\"\n    }\n}",
+      "listed": [
+        {
+          "id": "1001",
+          "name": "Tea Club",
+          "members": [
+            "Aya.png",
+            "Mika.png"
+          ],
+          "disabled_members": [],
+          "chat_id": "morning",
+          "chats": [
+            "morning"
+          ],
+          "extension_state": {
+            "accent": "mint"
+          },
+          "chat_size": 73
+        },
+        {
+          "id": "1002",
+          "name": "Reading Group",
+          "members": [
+            "Ren.png"
+          ],
+          "disabled_members": [],
+          "chats": [],
+          "chat_size": 0
+        }
+      ]
+    }
+  ]
+}
