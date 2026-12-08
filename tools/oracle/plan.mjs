@@ -87,6 +87,7 @@ export const FULL_TRIGGERS = [
     { pattern: /^tools\/lib\//, why: 'tools/lib is the harness every probe imports' },
     { pattern: /^tools\/build-generated-lib\.mjs$/, why: 'the generator that records every fixture' },
     { pattern: /^tools\/oracle\/execution\.mjs$/, why: 'the execution primitive the generator runs every probe through, so a change here can move every fixture' },
+    { pattern: /^tools\/generate-upstream-pin-go\.mjs$/, why: 'the active Node identity compiled into Go and provider wire captures' },
     { pattern: /^tools\/generate-upstream-inventories\.mjs$/, why: 'the inventories generator the oracle job also runs' },
     { pattern: /^upstream\//, why: 'vendored baseline assets; the whole pinned baseline can move' },
     { pattern: /^go\.mod$/, why: 'the Go dependency graph' },

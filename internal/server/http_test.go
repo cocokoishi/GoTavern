@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -9,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -145,15 +147,15 @@ func TestPinnedNodeHTTPOracle(t *testing.T) {
 		if contentType := response.Header().Get("Content-Type"); contentType != expected.ContentType {
 			t.Fatalf("Content-Type: got %q, Node oracle has %q", contentType, expected.ContentType)
 		}
-		var expectedBody, gotBody map[string]any
-		if err := json.Unmarshal(expected.Body, &expectedBody); err != nil {
+		var expectedBody bytes.Buffer
+		if err := json.Compact(&expectedBody, expected.Body); err != nil {
 			t.Fatal(err)
 		}
-		if err := json.Unmarshal(response.Body.Bytes(), &gotBody); err != nil {
-			t.Fatal(err)
+		if !bytes.Equal(response.Body.Bytes(), expectedBody.Bytes()) {
+			t.Fatalf("response bytes differ from Node oracle:\n got: %s\nwant: %s", response.Body.String(), expectedBody.String())
 		}
-		if !reflect.DeepEqual(gotBody, expectedBody) {
-			t.Fatalf("response body differs from Node oracle:\n got: %#v\nwant: %#v", gotBody, expectedBody)
+		if got, want := response.Header().Get("Content-Length"), strconv.Itoa(expectedBody.Len()); got != want {
+			t.Fatalf("Content-Length: got %q, want %q", got, want)
 		}
 	})
 }

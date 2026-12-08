@@ -8,6 +8,7 @@ import { readUpstreamPin, selectedDefaultConfig } from '../../tools/lib/upstream
 import { executeProbe } from '../../tools/oracle/execution.mjs';
 import { planRepository } from '../../tools/oracle/plan.mjs';
 import { buildManifest } from '../../tools/oracle/manifest.mjs';
+import { renderPinGo } from '../../tools/generate-upstream-pin-go.mjs';
 
 const pin = { version: '1.19.1', commit: '82b64a45c34facbc98ff4b9f33c067d3ccab6a17' };
 const currentRoot = path.resolve(import.meta.dirname, '../..');
@@ -75,12 +76,63 @@ test('a failed second execution or divergent capture never admits first-run YAML
 });
 
 test('changing the pin helper requests a full sweep, and current config YAML agrees with its genuine capture', () => {
-    const result = planRepository({ repositoryRoot: currentRoot, runType: 'push', changed: ['tools/lib/upstream-pin.mjs'] });
-    assert.equal(result.plan.full, true);
+    for (const file of ['tools/lib/upstream-pin.mjs', 'tools/generate-upstream-pin-go.mjs']) {
+        const result = planRepository({ repositoryRoot: currentRoot, runType: 'push', changed: [file] });
+        assert.equal(result.plan.full, true);
+        assert.equal(result.plan.failClosed, false);
+    }
     const name = buildManifest({ repositoryRoot: currentRoot }).entries.find(entry => entry.script === declaration.script).fixture;
     const fixture = readFileSync(path.join(currentRoot, 'tests/oracle', name));
     const currentPin = readUpstreamPin(currentRoot);
     const selected = selectedDefaultConfig([{ ...declaration, fixture: name }],
         new Map([[name, { fixture, errors: [] }]]), currentPin);
     assert.equal(selected.yaml, readFileSync(path.join(currentRoot, 'upstream/generated/default-config.yaml'), 'utf8'));
+});
+
+test('compiled release metadata matches the active captured Node observation', () => {
+    const want = renderPinGo(currentRoot);
+    assert.equal(readFileSync(path.join(currentRoot, 'upstream', 'pin_generated.go'), 'utf8'), want,
+        're-record the active upstream Node baseline, then regenerate with --emit');
+});
+
+test('Go version generation refuses a mixed or detached upstream capture', t => {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'gotavern-oracle-version-test-'));
+    t.after(() => rmSync(root, { force: true, recursive: true }));
+    mkdirSync(path.join(root, 'upstream'));
+    mkdirSync(path.join(root, 'tests/oracle'), { recursive: true });
+    writeFileSync(path.join(root, 'upstream/SILLYTAVERN_VERSION'), pin.version);
+    writeFileSync(path.join(root, 'upstream/SILLYTAVERN_COMMIT'), pin.commit);
+    const file = path.join(root, 'tests/oracle', `sillytavern-${pin.version}-fresh-start.json`);
+    const baseline = {
+        baseline: pin,
+        http: { responses: { '/version': {
+            status: 200,
+            contentType: 'application/json; charset=utf-8',
+            body: {
+                agent: 'SillyTavern:1.19.1:Example#1',
+                pkgVersion: pin.version,
+                gitRevision: pin.commit.slice(0, 9),
+                gitBranch: 'release',
+                commitDate: '2026-11-19 23:08:08 +0100',
+                isLatest: true,
+            },
+        } } },
+    };
+    const write = patch => {
+        const capture = structuredClone(baseline);
+        patch(capture, capture.http.responses['/version'].body);
+        writeFileSync(file, JSON.stringify(capture));
+    };
+    write(() => {});
+    assert.match(renderPinGo(root), /SillyTavernRevision\s*= "82b64a45c"/);
+    for (const invalid of [
+        capture => { capture.baseline.commit = '0'.repeat(40); },
+        (_, body) => { body.gitBranch = 'HEAD'; },
+        (_, body) => { body.pkgVersion = '1.19.0'; },
+        (_, body) => { body.gitRevision = pin.commit.slice(0, 7); },
+        (_, body) => { body.isLatest = 'true'; },
+    ]) {
+        write(invalid);
+        assert.throws(() => renderPinGo(root), /invalid release-branch \/version observation/);
+    }
 });
