@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "id": "third-party/local-metadata",
+  "manifest": "{\n  \"display_name\": \"Local Metadata\",\n  \"author\": \"Fixture\",\n  \"version\": \"1.0.0\",\n  \"loading_order\": 5,\n  \"requires\": [],\n  \"optional\": []\n}",
+  "before": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "matches": []
+  },
+  "found": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "matches": [
+      {
+        "type": "local",
+        "name": "third-party/local-metadata"
+      }
+    ]
+  },
+  "staticManifest": {
+    "status": 200,
+    "contentType": "application/json; charset=UTF-8",
+    "body": "{\n  \"display_name\": \"Local Metadata\",\n  \"author\": \"Fixture\",\n  \"version\": \"1.0.0\",\n  \"loading_order\": 5,\n  \"requires\": [],\n  \"optional\": []\n}"
+  },
+  "off": {
+    "request": "{\"extension_settings\":{\"disabledExtensions\":[\"third-party/local-metadata\"]}}",
+    "save": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "{\"result\":\"ok\"}"
+    },
+    "read": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "disabledExtensions": [
+        "third-party/local-metadata"
+      ]
+    },
+    "discovery": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "matches": [
+        {
+          "type": "local",
+          "name": "third-party/local-metadata"
+        }
+      ]
+    }
+  },
+  "on": {
+    "request": "{\"extension_settings\":{\"disabledExtensions\":[]}}",
+    "save": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "{\"result\":\"ok\"}"
+    },
+    "read": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "disabledExtensions": []
+    },
+    "discovery": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "matches": [
+        {
+          "type": "local",
+          "name": "third-party/local-metadata"
+        }
+      ]
+    }
+  }
+}

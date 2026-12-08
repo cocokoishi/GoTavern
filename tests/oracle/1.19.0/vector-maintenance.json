@@ -1,0 +1,152 @@
+{
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "steps": [
+    {
+      "route": "/list",
+      "body": {
+        "source": "webllm",
+        "collectionId": "synthetic-books",
+        "model": "fixture-axes"
+      },
+      "status": 200,
+      "result": []
+    },
+    {
+      "route": "/insert",
+      "body": {
+        "source": "webllm",
+        "collectionId": "synthetic-books",
+        "model": "fixture-axes",
+        "items": [
+          {
+            "hash": 102,
+            "text": "apple",
+            "index": 4
+          },
+          {
+            "hash": 103,
+            "text": "pear",
+            "index": 5
+          }
+        ],
+        "embeddings": {
+          "apple": [
+            1,
+            0
+          ],
+          "pear": [
+            0,
+            1
+          ]
+        }
+      },
+      "status": 200,
+      "result": null
+    },
+    {
+      "route": "/list",
+      "body": {
+        "source": "webllm",
+        "collectionId": "synthetic-books",
+        "model": "fixture-axes"
+      },
+      "status": 200,
+      "result": [
+        102,
+        103
+      ]
+    },
+    {
+      "route": "/query",
+      "body": {
+        "source": "webllm",
+        "collectionId": "synthetic-books",
+        "model": "fixture-axes",
+        "searchText": "orchard",
+        "topK": 1,
+        "threshold": 0.5,
+        "embeddings": {
+          "orchard": [
+            0,
+            1
+          ]
+        }
+      },
+      "status": 200,
+      "result": {
+        "metadata": [
+          {
+            "hash": 103,
+            "text": "pear",
+            "index": 5
+          }
+        ],
+        "hashes": [
+          103
+        ]
+      }
+    },
+    {
+      "route": "/delete",
+      "body": {
+        "source": "webllm",
+        "collectionId": "synthetic-books",
+        "model": "fixture-axes",
+        "hashes": [
+          103
+        ]
+      },
+      "status": 200,
+      "result": null
+    },
+    {
+      "route": "/list",
+      "body": {
+        "source": "webllm",
+        "collectionId": "synthetic-books",
+        "model": "fixture-axes"
+      },
+      "status": 200,
+      "result": [
+        102
+      ]
+    },
+    {
+      "route": "/query",
+      "body": {
+        "source": "webllm",
+        "collectionId": "synthetic-books",
+        "model": "fixture-axes",
+        "searchText": "orchard",
+        "topK": 1,
+        "threshold": 0.5,
+        "embeddings": {
+          "orchard": [
+            0,
+            1
+          ]
+        }
+      },
+      "status": 200,
+      "result": {
+        "metadata": [],
+        "hashes": [
+          102
+        ]
+      }
+    },
+    {
+      "route": "/list",
+      "body": {
+        "source": "webllm",
+        "collectionId": "other-books",
+        "model": "fixture-axes"
+      },
+      "status": 200,
+      "result": []
+    }
+  ]
+}

@@ -23,6 +23,11 @@ export function plan(version, names) {
             name, recorder: 'tools/scoped/record-chats-ordinary.mjs', file: version + '/' + name + '.json', outputFile: true, args: [],
         };
         const portable = {
+            'loopback-sse': 'tools/record-loopback-sse.mjs',
+            'vector-maintenance': 'tools/record-vector-maintenance.mjs',
+            'extension-metadata': 'tools/scoped/record-extension-metadata.mjs',
+            'secret-lifecycle': 'tools/record-secret-lifecycle.mjs',
+            'gallery-ordinary': 'tools/scoped/record-gallery-ordinary.mjs',
             'settings-roundtrip': 'tools/record-settings-roundtrip.mjs',
             'local-tiktoken': 'tools/record-local-tiktoken.mjs',
             'presets-ordinary': 'tools/scoped/record-presets-ordinary.mjs',

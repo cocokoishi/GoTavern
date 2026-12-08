@@ -1,0 +1,23 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "scope": "stock forwardFetchResponse over synthetic loopback HTTP",
+  "first": "data: {\"text\":\"猫\"}\n\n",
+  "tail": "data: {\"text\":\"tea\"}\n\ndata: [DONE]\n\n",
+  "cases": [
+    {
+      "name": "clean-end",
+      "status": 200,
+      "bytes": "data: {\"text\":\"猫\"}\n\ndata: {\"text\":\"tea\"}\n\ndata: [DONE]\n\n",
+      "providerClosed": true
+    },
+    {
+      "name": "user-stop",
+      "status": 200,
+      "bytes": "data: {\"text\":\"猫\"}\n\n",
+      "providerClosed": true
+    }
+  ]
+}

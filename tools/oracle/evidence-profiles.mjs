@@ -26,6 +26,11 @@ const captures = [
     ['settings-roundtrip.json', '80f9c59116b7b345087bde8e7e9ed1582e7623695fbb8f2778bb8d4a164ee32f', 'tools/record-settings-roundtrip.mjs'],
     ['local-tiktoken.json', '1d9db7d7baf5fe7cca5578c9810e7124da6776414ec966bcc822c4ba822d0f85', 'tools/record-local-tiktoken.mjs'],
     ['presets-ordinary.json', 'a7320abdc2d67128a95b03f567272142a2b522a53529801f14d991a6c7212eef', 'tools/scoped/record-presets-ordinary.mjs'],
+    ['secret-lifecycle.json', 'ac5c7348112df60f1c97e418bd8f4d16c0a470203197b7c84d4ce4fde8b45869', 'tools/record-secret-lifecycle.mjs'],
+    ['gallery-ordinary.json', '1b9bee0621237343278d229c473342b117ec5f218f6d8dd166dbb1dcbc04f141', 'tools/scoped/record-gallery-ordinary.mjs'],
+    ['loopback-sse.json', '6322cff55cb1c7ef09cacaeeee5105914919fa06eca3442706d90276b3311837', 'tools/record-loopback-sse.mjs'],
+    ['vector-maintenance.json', 'ea262983a15bc50fb6343cdd2c5340ad94671e53ba9daebf4abacb541efd3585', 'tools/record-vector-maintenance.mjs'],
+    ['extension-metadata.json', '0ea6d4ae6883eafc9b578b8b3afc7a0b8e1d45ebc74f7b54516f92fe87ccf7f1', 'tools/scoped/record-extension-metadata.mjs'],
     ['worldinfo-ordinary.json', 'b4419a10b1b68d07b2501dedb73fc6da7722060152c7da96da93a74df176bef3', 'tools/probe-worldinfo-routes.mjs'],
 ];
 
@@ -39,6 +44,11 @@ const scopedProfiles = [
         ['settings-roundtrip.json', '8bd4bef1d9f6fd63759b43ab609e9000fa4c5a6471fe2502c8c25a7877272ae4', 'tools/record-settings-roundtrip.mjs'],
         ['local-tiktoken.json', 'b63275b14e3649920c9b355b5dba23ef6a0c94c8c96fa030b5e5b46893cf80b3', 'tools/record-local-tiktoken.mjs'],
         ['presets-ordinary.json', 'afc79d582e1ae6f0806b7812e0e493caad7fff4a2cf706b87094aec4ef3ab57e', 'tools/scoped/record-presets-ordinary.mjs'],
+        ['secret-lifecycle.json', '74cb45ae9e8bf945f25398045ae6b4a9ee455eb7f50ecd36a65eabd4a09fcb8c', 'tools/record-secret-lifecycle.mjs'],
+        ['gallery-ordinary.json', '7beb2e3e9c03764b3563b0a6460416d31d1ab6176a16b762c81ac56f4cba20ff', 'tools/scoped/record-gallery-ordinary.mjs'],
+        ['loopback-sse.json', '9f01690cf695712c7c588dae1d9852a1f71f493a773385045028fa0a37c213d3', 'tools/record-loopback-sse.mjs'],
+        ['vector-maintenance.json', 'a4137ffe40cce5005b17a98c13e7227c377305e69c6661f6ecb3491b020ae359', 'tools/record-vector-maintenance.mjs'],
+        ['extension-metadata.json', '093f4f18915dc29ac2d99a08587c1d3aedb964594b7bed492aac53a0e1bbed40', 'tools/scoped/record-extension-metadata.mjs'],
     ] },
     { version, upstream, captures },
 ].map(p => ({ ...p, captures: p.captures.map(([name, sha256, recorder]) => ({ name, sha256, recorder })) }));

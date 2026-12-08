@@ -1145,7 +1145,7 @@ async function runProduct(options) {
         report = {
             schemaVersion: SCHEMA_VERSION,
             surface: SURFACE,
-            question: 'With eight accounts writing settings, reading settings and saving chats concurrently, does every write stay whole and isolated, and what are the per-route latency and throughput cost rows?',
+            question: `With ${options.users} accounts writing settings, reading settings and saving chats concurrently, does every write stay whole and isolated, and what are the per-route latency and throughput cost rows?`,
             mode: 'product',
             environment,
             parameters: {

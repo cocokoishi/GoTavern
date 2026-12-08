@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "uri": "/user/images/GalleryFixture/Sky.png",
+  "requests": {
+    "list": "{\"folder\":\"GalleryFixture\",\"sortField\":\"name\",\"sortOrder\":\"asc\"}",
+    "upload": "{\"format\":\"png\",\"image\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPQWHUJAAKiAaVF7u1IAAAAAElFTkSuQmCC\",\"filename\":\"Sky.png\",\"ch_name\":\"GalleryFixture\"}",
+    "remove": "{\"path\":\"/user/images/GalleryFixture/Sky.png\"}"
+  },
+  "before": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": "[]"
+  },
+  "upload": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": "{\"path\":\"/user/images/GalleryFixture/Sky.png\"}"
+  },
+  "listed": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": "[\"Sky.png\"]"
+  },
+  "read": {
+    "status": 200,
+    "contentType": "image/png",
+    "bytes": 69,
+    "sha256": "37d0ceaaab309872c23c06486efc262cab37d9c347ff94eef98f1f4b1bd48ff4"
+  },
+  "remove": {
+    "status": 200,
+    "contentType": "text/plain; charset=utf-8",
+    "body": "OK"
+  },
+  "after": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": "[]"
+  },
+  "disk": {
+    "equalsUploaded": true,
+    "existsAfterDelete": false
+  }
+}
