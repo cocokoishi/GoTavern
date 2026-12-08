@@ -1,0 +1,94 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "revisions": [
+    {
+      "handle": "alpha-user",
+      "settings": "{ \"theme\": \"Evening 夜\", \"extension_settings\": {\"captions\":{\"enabled\":true}} }\n",
+      "theme": {
+        "name": "Evening 夜",
+        "main_text_color": "#ffeedd"
+      }
+    },
+    {
+      "handle": "beta-user",
+      "settings": "{\n  \"theme\": \"Evening 夜\", \"extension_settings\": {\"captions\":{\"enabled\":false}}\n}\n",
+      "theme": {
+        "name": "Evening 夜",
+        "main_text_color": "#778899"
+      }
+    },
+    {
+      "handle": "alpha-user",
+      "settings": "{ \"theme\": \"Evening 夜\", \"extension_settings\": {\"captions\":{\"enabled\":false,\"language\":\"中文\"}} }\n",
+      "theme": {
+        "name": "Evening 夜",
+        "main_text_color": "#998877"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "handle": "alpha-user",
+      "result": {
+        "settings": "{ \"theme\": \"Evening 夜\", \"extension_settings\": {\"captions\":{\"enabled\":true}} }\n",
+        "themes": [
+          {
+            "name": "Evening 夜",
+            "main_text_color": "#ffeedd"
+          }
+        ]
+      }
+    },
+    {
+      "handle": "beta-user",
+      "result": {
+        "settings": "{\n  \"theme\": \"Evening 夜\", \"extension_settings\": {\"captions\":{\"enabled\":false}}\n}\n",
+        "themes": [
+          {
+            "name": "Evening 夜",
+            "main_text_color": "#778899"
+          }
+        ]
+      }
+    },
+    {
+      "handle": "alpha-user",
+      "result": {
+        "settings": "{ \"theme\": \"Evening 夜\", \"extension_settings\": {\"captions\":{\"enabled\":false,\"language\":\"中文\"}} }\n",
+        "themes": [
+          {
+            "name": "Evening 夜",
+            "main_text_color": "#998877"
+          }
+        ]
+      }
+    },
+    {
+      "handle": "beta-user",
+      "result": {
+        "settings": "{\n  \"theme\": \"Evening 夜\", \"extension_settings\": {\"captions\":{\"enabled\":false}}\n}\n",
+        "themes": [
+          {
+            "name": "Evening 夜",
+            "main_text_color": "#778899"
+          }
+        ]
+      }
+    },
+    {
+      "handle": "alpha-user",
+      "result": {
+        "settings": "{ \"theme\": \"Evening 夜\", \"extension_settings\": {\"captions\":{\"enabled\":false,\"language\":\"中文\"}} }\n",
+        "themes": [
+          {
+            "name": "Evening 夜",
+            "main_text_color": "#998877"
+          }
+        ]
+      }
+    }
+  ]
+}
