@@ -18,6 +18,7 @@ type statisticsInitOracle struct {
 	SchemaVersion int                           `json:"schemaVersion"`
 	Baseline      settingsBackupBaseline        `json:"baseline"`
 	Scenarios     map[string]statisticsScenario `json:"scenarios"`
+	Restart       *statisticsScenario           `json:"restart"`
 	RoundTrip     statisticsRoundTrip           `json:"roundTrip"`
 }
 
@@ -64,8 +65,17 @@ type statisticsRoundTrip struct {
 }
 
 func TestInitializeStatisticsMatchesPinnedNode(t *testing.T) {
-	fixture := loadStatisticsInitOracle(t)
-	if len(fixture.Scenarios) < 5 {
+	for _, baseline := range []struct{ version, pin, file string }{
+		{"1.19.0", "06bde939fb1e9c4c8d8641d810f0a916b5bce127", "sillytavern-1.19.0-stats-init.json"},
+		{"1.19.1", "82b64a45c34facbc98ff4b9f33c067d3ccab6a17", "1.19.1/stats-init.json"},
+	} {
+		t.Run(baseline.version, func(t *testing.T) {
+			replayStatsStartup(t, loadStatsForBaseline(t, baseline.file, baseline.version, baseline.pin))
+		})
+	}
+}
+func replayStatsStartup(t *testing.T, fixture statisticsInitOracle) {
+	if len(fixture.Scenarios) != 6 {
 		t.Fatalf("stats-init oracle has only %d scenarios", len(fixture.Scenarios))
 	}
 	if len(fixture.RoundTrip.Errors) != 0 {
@@ -83,6 +93,12 @@ func TestInitializeStatisticsMatchesPinnedNode(t *testing.T) {
 		t.Fatalf("Node could not read the Go-created stats value: Go=%#v Node=%#v", roundTripMemory, fixture.RoundTrip.NodeReadback)
 	}
 
+	if fixture.Baseline.Version == "1.19.1" {
+		if fixture.Restart == nil || fixture.Restart.Input.StatsFileContent == nil || *fixture.Restart.Input.StatsFileContent != fixture.RoundTrip.FileContent {
+			t.Fatal("missing exact Go-written restart input")
+		}
+		fixture.Scenarios["restartGoCreated"] = *fixture.Restart
+	}
 	for scenarioName, scenario := range fixture.Scenarios {
 		t.Run(scenarioName, func(t *testing.T) {
 			userRoot, directories := materializeStatisticsScenario(t, scenario.Input)
@@ -161,7 +177,11 @@ func TestRecreateUserStatisticsFailsWithoutCharacterDirectory(t *testing.T) {
 
 func loadStatisticsInitOracle(t *testing.T) statisticsInitOracle {
 	t.Helper()
-	body, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-stats-init.json"))
+	return loadStatsForBaseline(t, "sillytavern-1.19.0-stats-init.json", "1.19.0", "06bde939fb1e9c4c8d8641d810f0a916b5bce127")
+}
+func loadStatsForBaseline(t *testing.T, file, version, pin string) statisticsInitOracle {
+	t.Helper()
+	body, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,7 +189,7 @@ func loadStatisticsInitOracle(t *testing.T) statisticsInitOracle {
 	if err := json.Unmarshal(body, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.SchemaVersion != 1 || fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.SchemaVersion != 1 || fixture.Baseline.Version != version || fixture.Baseline.Commit != pin {
 		t.Fatalf("unexpected stats-init oracle baseline: %#v", fixture.Baseline)
 	}
 	return fixture

@@ -37,6 +37,7 @@ const captures = [
     ['byaf-icons.json', '0c12c7954191bfed6f1878b976ce5b1492570e163711b22dfead92b6d7f104f9', 'tools/probe-characters-import.mjs'],
     ['access-log-normal.json', '748a72f1d58d9959421cd57bda307069defe7ca0c5c5629385d87eb1faf8a261', 'tools/record-access-log-normal.mjs'],
     ['heartbeat-block.json', '9fb0edfcc1f0e5223bf504a7bf11cfc314de2d31a1b6d75e4613d1ac022a1393', 'tools/record-heartbeat-block.mjs'],
+    ['stats-init.json', 'fb2415add31d927e7f1362fc18599756f35716661a3db62eab652a70bcff487a', 'tools/probe-stats-init.mjs'],
     ['worldinfo-ordinary.json', 'b4419a10b1b68d07b2501dedb73fc6da7722060152c7da96da93a74df176bef3', 'tools/probe-worldinfo-routes.mjs'],
 ];
 
