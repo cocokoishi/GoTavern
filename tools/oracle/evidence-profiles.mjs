@@ -10,6 +10,8 @@ const version = '1.19.1';
 const upstream = '82b64a45c34facbc98ff4b9f33c067d3ccab6a17';
 // filename, observed-byte digest, recorder (null = external observation; no committed recorder).
 const captures = [
+    ['image-metadata-folder-create.json', '8035512627d17d5ff4594a8d907ab84e8a8eaea3ce45740c0dfe18ab90eed9f0', 'tools/probe-image-metadata-folder-create.mjs'],
+    ['image-metadata-folder-delete.json', 'b2e16c84adb8e03433bb957306f25ca613365efbc82e4211e4bb3ba9bd366501', 'tools/probe-image-metadata-folder-delete.mjs'],
     ['image-metadata-folder-update.json', '9e6a00059e4051e54bf3d2611e4bfb7e2c4c0efff5feb09caff09915bb9960fb', 'tools/probe-image-metadata-folder-update.mjs'],
     ['security-settings.json', '6f2da7e47a7f6413a6145c167efae923b091278ef914e815ca0a8ea0828acb65', 'tools/probe-security-settings.mjs'],
     ['backups-chat-get.json', '8a9759a4a08cb20534f08c04d20dafe8fb8d9210fa434965fee9b65997ab756f', 'tools/probe-backups-chat-get.mjs'],

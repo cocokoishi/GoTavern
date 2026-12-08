@@ -3,27 +3,43 @@
 
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+const profiles = new Map([
+    ['1.19.0', { commit: '06bde939fb1e9c4c8d8641d810f0a916b5bce127', lock: '5ee4095a82d2b326e30290480b33529553cba60d2f418bc086ed3c08d874d888' }],
+    ['1.19.1', { commit: '82b64a45c34facbc98ff4b9f33c067d3ccab6a17', lock: 'a295d25687263c7807018119333eeb93d22c531f998a753a76f8613b09af1877' }],
+]);
+const PINNED_VERSION = process.argv[4] ?? '1.19.0';
+const profile = profiles.get(PINNED_VERSION);
+if (!profile) throw Error('unsupported stock version');
+const PINNED_COMMIT = profile.commit;
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-image-metadata-folder-create.json label="image-metadata folder-create"
 const COOKIE_SECRET = 'gotavern-pinned-image-metadata-folder-create-cookie-secret';
 const sourceRoot = path.resolve(process.argv[2] ?? '');
-const repositoryRoot = path.resolve(process.argv[3] ?? '');
-if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-image-metadata-folder-create.mjs <pinned-source-clone> <gotavern-root>');
-    process.exit(2);
+const outputRoot = path.resolve(process.argv[3] ?? '');
+const repositoryRoot = path.resolve(process.argv[5] ?? outputRoot);
+const explicit = process.argv[4] !== undefined;
+if (!process.argv[2] || !process.argv[3] || process.argv.length > 6 || (explicit && !process.argv[5])) {
+    throw Error('usage: node tools/probe-image-metadata-folder-create.mjs STOCK OUTPUT_ROOT [VERSION GOTAVERN_SOURCE]');
 }
-if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim() !== PINNED_COMMIT) {
-    throw new Error('upstream checkout is not pinned at ' + PINNED_COMMIT);
+if (explicit && readdirSync(outputRoot).length) throw Error('explicit recording requires an empty output root');
+const git = args => execFileSync('git', args, { cwd: sourceRoot, encoding: 'utf8' }).trim();
+if (git(['rev-parse', 'HEAD']) !== PINNED_COMMIT) throw Error('stock checkout does not match the requested commit');
+if (JSON.parse(readFileSync(path.join(sourceRoot, 'package.json'))).version !== PINNED_VERSION) throw Error('wrong stock package version');
+if (sha256(readFileSync(path.join(sourceRoot, 'package-lock.json'))) !== profile.lock) throw Error('wrong stock dependency lock');
+if (git(['status','--porcelain','--untracked-files=no'])) throw Error('stock checkout has tracked edits');
+if (explicit && realpathSync(path.join(sourceRoot, 'node_modules')) !== path.join(realpathSync(sourceRoot), 'node_modules')) {
+    throw Error('explicit recording requires physical stock dependencies');
 }
+const fixtureName = PINNED_VERSION === '1.19.0'
+    ? 'sillytavern-1.19.0-image-metadata-folder-create.json'
+    : '1.19.1/image-metadata-folder-create.json';
 
 const runtimeRoot = mkdtempSync(path.join(os.tmpdir(), 'gotavern-image-metadata-folder-create-oracle-'));
 const dataRoot = path.join(runtimeRoot, 'data');
@@ -319,10 +335,10 @@ try {
         state: { fileContentsAfter, accountRecordUnchanged, goRoundTrip },
     };
     await stopServer();
-    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-image-metadata-folder-create.json');
+    const outputFile = path.join(outputRoot, 'tests', 'oracle', fixtureName);
     mkdirSync(path.dirname(outputFile), { recursive: true });
-    writeFileSync(outputFile, JSON.stringify(fixture, null, 2) + '\n');
-    console.log('Wrote tests/oracle/sillytavern-1.19.0-image-metadata-folder-create.json from pinned folder-create behavior');
+    writeFileSync(outputFile, JSON.stringify(fixture, null, 2) + '\n', { flag: explicit ? 'wx' : 'w' });
+    console.log('Recorded ' + fixtureName + ' from pinned folder-create behavior');
 } catch (error) {
     console.error(error);
     process.exitCode = 1;

@@ -48,9 +48,9 @@ export function plan(version, names) {
         if (name === 'fresh-start' && version === '1.19.1') return {
             name, recorder: 'tools/probe-node-reference.mjs', file: version + '/fresh-start.json', args: ['fresh-start-1.19.1'], seedLibrary: true,
         };
-        if (name === 'image-metadata-folder-update') return {
-            name, recorder: 'tools/probe-image-metadata-folder-update.mjs',
-            file: version === '1.19.1' ? '1.19.1/image-metadata-folder-update.json' : 'sillytavern-1.19.0-image-metadata-folder-update.json',
+        if (['image-metadata-folder-update', 'image-metadata-folder-delete', 'image-metadata-folder-create'].includes(name)) return {
+            name, recorder: 'tools/probe-' + name + '.mjs',
+            file: version === '1.19.1' ? '1.19.1/' + name + '.json' : 'sillytavern-1.19.0-' + name + '.json',
             args: [version], useGoSource: true,
         };
         if (name === 'config-init') return { name, recorder: 'tools/probe-config-init.mjs', file: version === '1.19.0' ? 'sillytavern-1.19.0-config-init.json' : '1.19.1/config-init.json', args: [version] };
@@ -64,6 +64,12 @@ export function verifyOwner(evidence, version, row) {
     const scoped = evidence.scopedProfiles.find(p => p.version === version && p.upstream === profiles[version].sha);
     if (!scoped?.captures.some(x => version + '/' + x.name === row.file && x.recorder === row.recorder)) throw Error('scoped recorder not registered: ' + row.name);
 }
+export function captureArguments(row, out, repositoryRoot) {
+    const destination = row.outputFile ? path.join(out, 'tests/oracle', row.file) : out;
+    return { mkdir: row.outputFile ? path.dirname(destination) : null,
+        args: [destination, ...row.args, ...(row.useGoSource ? [repositoryRoot] : [])] };
+}
+
 const hash = b => createHash('sha256').update(b).digest('hex');
 export function verifyOutput(dir, expectedFile, expectedBytes, inputs = new Map()) {
     const files = [];
@@ -130,9 +136,9 @@ function run(version, checkout, names) {
                 copyFileSync(recorder, path.join(staging, 'probe.mjs'));
                 recorder = path.join(staging, 'probe.mjs');
             }
-            const destination = row.outputFile ? path.join(out, 'tests/oracle', row.file) : out;
-            if (row.outputFile) mkdirSync(path.dirname(destination), { recursive: true });
-            execFileSync(process.execPath, [recorder, src, destination, ...row.args, ...(row.useGoSource ? [root] : [])], { cwd: tmp, stdio: 'inherit' });
+            const capture = captureArguments(row, out, root);
+            if (capture.mkdir) mkdirSync(capture.mkdir, { recursive: true });
+            execFileSync(process.execPath, [recorder, src, ...capture.args], { cwd: tmp, stdio: 'inherit' });
             console.log(JSON.stringify({ version, upstream: profile.sha, fixture: row.file, sha256: verifyOutput(out, row.file, expected, inputs) }));
         } finally { rmSync(tmp, { recursive: true, force: true }); }
     }

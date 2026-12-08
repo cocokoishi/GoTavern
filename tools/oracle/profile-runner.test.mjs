@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { plan, verifyOutput, verifyOwner } from './profile-runner.mjs';
+import { captureArguments, plan, verifyOutput, verifyOwner } from './profile-runner.mjs';
 
 test('unsupported, empty or partly unknown requests never execute a subset', () => {
     for (const [v, names] of [['0', ['config-init']], ['1.19.0', []], ['1.19.0', ['account-session-ordinary']], ['1.19.1', ['config-init','typo']], ['1.19.1', ['config-init','config-init']]]) assert.throws(() => plan(v, names));
@@ -66,4 +66,18 @@ test('only the unchanged stock bundle can accompany fresh-start output', t => {
     assert.match(verifyOutput(root, file, body, inputs), /^[a-f0-9]{64}$/);
     writeFileSync(path.join(root, seed), 'replacement');
     assert.throws(() => verifyOutput(root, file, body, inputs), /modified a seeded oracle input/);
+});
+
+test('image folder replays separate scratch output from executable Go source on both pins', () => {
+    for (const v of ['1.19.0', '1.19.1']) {
+        for (const name of ['image-metadata-folder-update', 'image-metadata-folder-delete', 'image-metadata-folder-create']) {
+            const [row] = plan(v, [name]);
+            const file = v === '1.19.0' ? 'sillytavern-1.19.0-' + name + '.json' : '1.19.1/' + name + '.json';
+            assert.equal(row.file, file);
+            assert.equal(row.recorder, 'tools/probe-' + name + '.mjs');
+            assert.deepEqual(captureArguments(row, 'scratch output', 'production source'), {
+                mkdir: null, args: ['scratch output', v, 'production source'],
+            });
+        }
+    }
 });

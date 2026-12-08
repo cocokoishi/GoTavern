@@ -51,7 +51,19 @@ type imageMetadataFolderCreateFixture struct {
 }
 
 func TestPinnedNodeImageMetadataFolderCreation(t *testing.T) {
-	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-image-metadata-folder-create.json"))
+	for _, pin := range []struct{ version, commit, fixture string }{
+		{"1.19.0", "06bde939fb1e9c4c8d8641d810f0a916b5bce127", "sillytavern-1.19.0-image-metadata-folder-create.json"},
+		{"1.19.1", "82b64a45c34facbc98ff4b9f33c067d3ccab6a17", "1.19.1/image-metadata-folder-create.json"},
+	} {
+		t.Run(pin.version, func(t *testing.T) {
+			replayPinnedImageMetadataFolderCreation(t, pin.version, pin.commit, pin.fixture)
+		})
+	}
+}
+
+func replayPinnedImageMetadataFolderCreation(t *testing.T, version, commit, fixturePath string) {
+	t.Helper()
+	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", filepath.FromSlash(fixturePath)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +71,7 @@ func TestPinnedNodeImageMetadataFolderCreation(t *testing.T) {
 	if err := json.Unmarshal(fixtureBytes, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.Baseline.Version != version || fixture.Baseline.Commit != commit {
 		t.Fatalf("image-metadata folder-create oracle baseline = %+v", fixture.Baseline)
 	}
 	if fixture.Inputs.CookieSecret == "" || len(fixture.Inputs.Indexes) == 0 || len(fixture.Inputs.Requests) == 0 {
