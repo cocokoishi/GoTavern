@@ -70,7 +70,7 @@ test('only the unchanged stock bundle can accompany fresh-start output', t => {
 
 test('image folder replays separate scratch output from executable Go source on both pins', () => {
     for (const v of ['1.19.0', '1.19.1']) {
-        for (const name of ['image-metadata-folder-update', 'image-metadata-folder-delete', 'image-metadata-folder-create']) {
+        for (const name of ['image-metadata-folder-update', 'image-metadata-folder-delete', 'image-metadata-folder-create', 'image-metadata-set-thumbnails']) {
             const [row] = plan(v, [name]);
             const file = v === '1.19.0' ? 'sillytavern-1.19.0-' + name + '.json' : '1.19.1/' + name + '.json';
             assert.equal(row.file, file);
@@ -95,12 +95,14 @@ test('catalog and cache recorders agree on pin families without sharing a Go sou
     }
 });
 
-test('ordinary sprite, character and reasoning recorders use only scoped evidence on both pins', () => {
+test('ordinary storage and settings recorders use only scoped evidence on both pins', () => {
     for (const version of ['1.19.0', '1.19.1']) {
         for (const [name, recorder] of [
             ['sprites-delete-ordinary', 'tools/record-sprites-delete-ordinary.mjs'],
             ['character-duplicate-ordinary', 'tools/record-character-duplicate-ordinary.mjs'],
             ['reasoning-recreate', 'tools/scoped/record-reasoning-recreate.mjs'],
+            ['background-rename-conflict', 'tools/scoped/record-background-rename-conflict.mjs'],
+            ['theme-selection', 'tools/record-theme-selection.mjs'],
         ]) {
             const [row] = plan(version, [name]);
             assert.equal(row.recorder, recorder);

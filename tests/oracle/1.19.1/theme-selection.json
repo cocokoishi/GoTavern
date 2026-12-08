@@ -1,0 +1,151 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "steps": [
+    {
+      "route": "themes/save",
+      "body": {
+        "name": "Tea Paper",
+        "blur_strength": 2
+      },
+      "reply": "OK",
+      "settings": "{}",
+      "themes": [
+        {
+          "name": "Tea Paper",
+          "blur_strength": 2
+        }
+      ],
+      "disk": {
+        "Tea Paper": "{\n    \"name\": \"Tea Paper\",\n    \"blur_strength\": 2\n}",
+        "Quiet Night": null
+      }
+    },
+    {
+      "route": "themes/save",
+      "body": {
+        "name": "Quiet Night",
+        "blur_strength": 9
+      },
+      "reply": "OK",
+      "settings": "{}",
+      "themes": [
+        {
+          "name": "Quiet Night",
+          "blur_strength": 9
+        },
+        {
+          "name": "Tea Paper",
+          "blur_strength": 2
+        }
+      ],
+      "disk": {
+        "Tea Paper": "{\n    \"name\": \"Tea Paper\",\n    \"blur_strength\": 2\n}",
+        "Quiet Night": "{\n    \"name\": \"Quiet Night\",\n    \"blur_strength\": 9\n}"
+      }
+    },
+    {
+      "route": "settings/save",
+      "body": {
+        "power_user": {
+          "theme": "Tea Paper"
+        },
+        "extension_settings": {
+          "sample": {
+            "keep": true
+          }
+        }
+      },
+      "reply": "{\"result\":\"ok\"}",
+      "settings": "{\n    \"power_user\": {\n        \"theme\": \"Tea Paper\"\n    },\n    \"extension_settings\": {\n        \"sample\": {\n            \"keep\": true\n        }\n    }\n}",
+      "themes": [
+        {
+          "name": "Quiet Night",
+          "blur_strength": 9
+        },
+        {
+          "name": "Tea Paper",
+          "blur_strength": 2
+        }
+      ],
+      "disk": {
+        "Tea Paper": "{\n    \"name\": \"Tea Paper\",\n    \"blur_strength\": 2\n}",
+        "Quiet Night": "{\n    \"name\": \"Quiet Night\",\n    \"blur_strength\": 9\n}"
+      }
+    },
+    {
+      "route": "settings/save",
+      "body": {
+        "power_user": {
+          "theme": "Quiet Night"
+        },
+        "extension_settings": {
+          "sample": {
+            "keep": true
+          }
+        }
+      },
+      "reply": "{\"result\":\"ok\"}",
+      "settings": "{\n    \"power_user\": {\n        \"theme\": \"Quiet Night\"\n    },\n    \"extension_settings\": {\n        \"sample\": {\n            \"keep\": true\n        }\n    }\n}",
+      "themes": [
+        {
+          "name": "Quiet Night",
+          "blur_strength": 9
+        },
+        {
+          "name": "Tea Paper",
+          "blur_strength": 2
+        }
+      ],
+      "disk": {
+        "Tea Paper": "{\n    \"name\": \"Tea Paper\",\n    \"blur_strength\": 2\n}",
+        "Quiet Night": "{\n    \"name\": \"Quiet Night\",\n    \"blur_strength\": 9\n}"
+      }
+    },
+    {
+      "route": "themes/delete",
+      "body": {
+        "name": "Tea Paper"
+      },
+      "reply": "OK",
+      "settings": "{\n    \"power_user\": {\n        \"theme\": \"Quiet Night\"\n    },\n    \"extension_settings\": {\n        \"sample\": {\n            \"keep\": true\n        }\n    }\n}",
+      "themes": [
+        {
+          "name": "Quiet Night",
+          "blur_strength": 9
+        }
+      ],
+      "disk": {
+        "Tea Paper": null,
+        "Quiet Night": "{\n    \"name\": \"Quiet Night\",\n    \"blur_strength\": 9\n}"
+      }
+    },
+    {
+      "route": "settings/save",
+      "body": {
+        "power_user": {
+          "theme": "Default (Dark) 1.7.1"
+        },
+        "extension_settings": {
+          "sample": {
+            "keep": true
+          }
+        }
+      },
+      "reply": "{\"result\":\"ok\"}",
+      "settings": "{\n    \"power_user\": {\n        \"theme\": \"Default (Dark) 1.7.1\"\n    },\n    \"extension_settings\": {\n        \"sample\": {\n            \"keep\": true\n        }\n    }\n}",
+      "themes": [
+        {
+          "name": "Quiet Night",
+          "blur_strength": 9
+        }
+      ],
+      "disk": {
+        "Tea Paper": null,
+        "Quiet Night": "{\n    \"name\": \"Quiet Night\",\n    \"blur_strength\": 9\n}"
+      }
+    }
+  ]
+}

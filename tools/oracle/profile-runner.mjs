@@ -39,8 +39,8 @@ export function plan(version, names) {
         if (Object.hasOwn(portable, name)) return {
             name, recorder: portable[name], file: version + '/' + name + '.json', outputFile: true, args: [],
         };
-        if (['sprites-delete-ordinary', 'character-duplicate-ordinary', 'reasoning-recreate'].includes(name)) return {
-            name, recorder: 'tools/' + (name === 'reasoning-recreate' ? 'scoped/' : '') + 'record-' + name + '.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
+        if (['sprites-delete-ordinary', 'character-duplicate-ordinary', 'reasoning-recreate', 'background-rename-conflict', 'theme-selection'].includes(name)) return {
+            name, recorder: 'tools/' + (['reasoning-recreate', 'background-rename-conflict'].includes(name) ? 'scoped/' : '') + 'record-' + name + '.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
         };
         if (name === 'byaf-icons') return {
             name, recorder: 'tools/probe-characters-import.mjs', file: version + '/byaf-icons.json', args: ['--byaf-icons-' + version],
@@ -51,7 +51,7 @@ export function plan(version, names) {
         if (name === 'fresh-start' && version === '1.19.1') return {
             name, recorder: 'tools/probe-node-reference.mjs', file: version + '/fresh-start.json', args: ['fresh-start-1.19.1'], seedLibrary: true,
         };
-        if (['image-metadata-folder-update', 'image-metadata-folder-delete', 'image-metadata-folder-create'].includes(name)) return {
+        if (['image-metadata-folder-update', 'image-metadata-folder-delete', 'image-metadata-folder-create', 'image-metadata-set-thumbnails'].includes(name)) return {
             name, recorder: 'tools/probe-' + name + '.mjs',
             file: version === '1.19.1' ? '1.19.1/' + name + '.json' : 'sillytavern-1.19.0-' + name + '.json',
             args: [version], useGoSource: true,

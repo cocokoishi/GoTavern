@@ -3,26 +3,44 @@
 
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+const pins = new Map([
+    ['1.19.0', '06bde939fb1e9c4c8d8641d810f0a916b5bce127'],
+    ['1.19.1', '82b64a45c34facbc98ff4b9f33c067d3ccab6a17'],
+]);
+const dependencyLocks = new Map([
+    ['1.19.0', '5ee4095a82d2b326e30290480b33529553cba60d2f418bc086ed3c08d874d888'],
+    ['1.19.1', 'a295d25687263c7807018119333eeb93d22c531f998a753a76f8613b09af1877'],
+]);
+const PINNED_VERSION = process.argv[4] ?? '1.19.0';
+const PINNED_COMMIT = pins.get(PINNED_VERSION);
+if (!PINNED_COMMIT) throw new Error('unsupported folder thumbnail pin: ' + PINNED_VERSION);
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-image-metadata-set-thumbnails.json label="image-metadata set-thumbnails"
 const COOKIE_SECRET = 'gotavern-pinned-image-metadata-set-thumbnails-cookie-secret';
 const sourceRoot = path.resolve(process.argv[2] ?? '');
-const repositoryRoot = path.resolve(process.argv[3] ?? '');
+const outputRoot = path.resolve(process.argv[3] ?? '');
+const repositoryRoot = path.resolve(process.argv[5] ?? outputRoot);
 if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-image-metadata-set-thumbnails.mjs <pinned-source-clone> <gotavern-root>');
+    console.error('usage: node tools/probe-image-metadata-set-thumbnails.mjs <stock-checkout> <capture-root> [1.19.0|1.19.1] [gotavern-source]');
     process.exit(2);
 }
 if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim() !== PINNED_COMMIT) {
     throw new Error('upstream checkout is not pinned at ' + PINNED_COMMIT);
+}
+
+const gitStatus = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: sourceRoot, encoding: 'utf8' }).trim();
+if (gitStatus) throw new Error('tracked files in stock checkout have changed');
+if (JSON.parse(readFileSync(path.join(sourceRoot, 'package.json'))).version !== PINNED_VERSION ||
+    sha256(readFileSync(path.join(sourceRoot, 'package-lock.json'))) !== dependencyLocks.get(PINNED_VERSION) ||
+    realpathSync(path.join(sourceRoot, 'node_modules')) !== path.join(realpathSync(sourceRoot), 'node_modules')) {
+    throw new Error('expected stock package version, locked dependencies and physical node_modules');
 }
 
 const runtimeRoot = mkdtempSync(path.join(os.tmpdir(), 'gotavern-image-metadata-set-thumbnails-oracle-'));
@@ -315,10 +333,11 @@ try {
         state: { fileContentsAfter, accountRecordUnchanged, goRoundTrip },
     };
     await stopServer();
-    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-image-metadata-set-thumbnails.json');
+    const relative = PINNED_VERSION === '1.19.0' ? 'sillytavern-1.19.0-image-metadata-set-thumbnails.json' : '1.19.1/image-metadata-set-thumbnails.json';
+    const outputFile = path.join(outputRoot, 'tests', 'oracle', relative);
     mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, JSON.stringify(fixture, null, 2) + '\n');
-    console.log('Wrote tests/oracle/sillytavern-1.19.0-image-metadata-set-thumbnails.json from pinned thumbnail-update behavior');
+    console.log('Wrote ' + relative + ' from pinned thumbnail-update behavior');
 } catch (error) {
     console.error(error);
     process.exitCode = 1;

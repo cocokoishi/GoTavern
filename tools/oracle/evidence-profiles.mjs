@@ -11,6 +11,7 @@ const upstream = '82b64a45c34facbc98ff4b9f33c067d3ccab6a17';
 // filename, observed-byte digest, recorder (null = external observation; no committed recorder).
 const captures = [
     ['settings-get.json', '6b7cf5136020d7e6ea093349d119839dc3fb8c43f8aa5dda98a8232e4c07fbd5', 'tools/probe-settings-get.mjs'],
+    ['image-metadata-set-thumbnails.json', 'eea9018d2e6327cd67b80a318b6e52d90d40dea0f8a4aabed8afc0350b477d30', 'tools/probe-image-metadata-set-thumbnails.mjs'],
     ['settings-save.json', '41b42aa5ca4b93223ac9247cb86a45640bcfa6bd7a579a9672af04ce67ff8e15', 'tools/probe-settings-save.mjs'],
     ['backgrounds-upload.json', '0dec833c036e92bceee0a841c3fa43283dbaaf0f6995da556350c98c97df9d65', 'tools/probe-backgrounds-upload.mjs'],
     ['backgrounds-all.json', 'e529d63fa8e88523508c65e2886648105fdb8eac59ad2f5701cd08a4dbc717b7', 'tools/probe-backgrounds-all.mjs'],
@@ -45,6 +46,8 @@ const captures = [
     ['sprites-delete-ordinary.json', '015e103baa57bf524903b7c35fa5e5c7698ab9061eb382026a1d76bbfc40e035', 'tools/record-sprites-delete-ordinary.mjs'],
     ['character-duplicate-ordinary.json', '58ebecd61a5e0df0381a1f061801fad2007d7c6dc4b63b2827ee300d7b2a490c', 'tools/record-character-duplicate-ordinary.mjs'],
     ['reasoning-recreate.json', '289c5717a2fabc32ad10445005944ceafd3776cec7066d67ce60aeb164642b7e', 'tools/scoped/record-reasoning-recreate.mjs'],
+    ['theme-selection.json', '571cf8ef6662d70e4e39cf6322b6b03cf3de171451d36d3562fb68c9e968191b', 'tools/record-theme-selection.mjs'],
+    ['background-rename-conflict.json', '16eed946a019aaf751e2e437a7cace1fd47b6e5191891bbc93a278e1cc827680', 'tools/scoped/record-background-rename-conflict.mjs'],
     ['quick-reply-v2.json', 'ea5a201639f3284a226f9eeffdd7f3568d3cf0bc8ebe64b72e358812f2aa47ee', 'tools/scoped/record-quick-reply-v2.mjs'],
     ['background-folder-picker.json', '056013e3f2d87a4379568d0f92dbda4f13a6d3606ebc8286d010801f9d9bd0f3', 'tools/record-background-folder-picker.mjs'],
     ['preset-category-isolation.json', '601e890906f7a45ddcb68676e51a43b0a467ab10225ad3a97276272a8cca81fb', 'tools/record-preset-category-isolation.mjs'],
@@ -119,6 +122,8 @@ const scopedProfiles = [
         ['sprites-delete-ordinary.json', 'b036a63a642aa710bb7ef9c089a152504e87fca8c6533c9863c932932bb71e7c', 'tools/record-sprites-delete-ordinary.mjs'],
         ['character-duplicate-ordinary.json', 'db689d8ce8dd43ced519f3fb5ce4c36637d578dc0e9e585bb5ccb49a9d100260', 'tools/record-character-duplicate-ordinary.mjs'],
         ['reasoning-recreate.json', 'a7ddc77ab4e4440987cebb38fd034d5c5e94fa76a947e47f595f37903a32bd07', 'tools/scoped/record-reasoning-recreate.mjs'],
+        ['theme-selection.json', 'ee80fa6108780ff87875bfe1b9e6ac43099e123fb43b9625f4fafa163257f0f6', 'tools/record-theme-selection.mjs'],
+        ['background-rename-conflict.json', '5e80b7038acbd64f34e199ff33b8843c578f4be16411dbed7bf7e31448df0a4c', 'tools/scoped/record-background-rename-conflict.mjs'],
         ['quick-reply-v2.json', '5e6287dd92e21c2d8de8ac8eb727ed7693c1dbd0a12c8b052c3e9b3efffa8c61', 'tools/scoped/record-quick-reply-v2.mjs'],
         ['background-folder-picker.json', 'c482fafee94963f77dc2ded9b1768c532bd5dfc6452356995ba6522815fd326f', 'tools/record-background-folder-picker.mjs'],
         ['preset-category-isolation.json', '1a4cd021f53b5dc5172577d272b6eb4baf3da2c96d44dedd2c37260cddb646e0', 'tools/record-preset-category-isolation.mjs'],

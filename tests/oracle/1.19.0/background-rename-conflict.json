@@ -1,0 +1,217 @@
+{
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "files": {
+    "Garden.png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgTRYBAADtAH0vAK9eAAAAAElFTkSuQmCC",
+    "Meadow.png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNYtW8VAAQoAhP36vo/AAAAAElFTkSuQmCC"
+  },
+  "seed": {
+    "version": 1,
+    "images": {
+      "backgrounds/Garden.png": {
+        "folderIds": [
+          "a"
+        ],
+        "caption": "Garden"
+      },
+      "backgrounds/Meadow.png": {
+        "folderIds": [
+          "b"
+        ],
+        "caption": "Meadow"
+      }
+    },
+    "folders": [
+      {
+        "id": "a",
+        "name": "Garden",
+        "thumbnailFile": "Garden.png"
+      },
+      {
+        "id": "b",
+        "name": "Meadow",
+        "thumbnailFile": "Meadow.png"
+      }
+    ]
+  },
+  "before": {
+    "files": {
+      "Garden.png": "db5aa6d58087fa9907b3ac621aa448543e24e74fd70742d6b0c94f700cf60769",
+      "Meadow.png": "ed5abaa72bba45e65899075e534bfda19bcca7aabbfa6f0c07a1124358ce97d3"
+    },
+    "thumbs": {
+      "Garden.png": "db5aa6d58087fa9907b3ac621aa448543e24e74fd70742d6b0c94f700cf60769",
+      "Meadow.png": "ed5abaa72bba45e65899075e534bfda19bcca7aabbfa6f0c07a1124358ce97d3"
+    },
+    "metadata": {
+      "version": 1,
+      "images": {
+        "backgrounds/Garden.png": {
+          "folderIds": [
+            "a"
+          ],
+          "caption": "Garden"
+        },
+        "backgrounds/Meadow.png": {
+          "folderIds": [
+            "b"
+          ],
+          "caption": "Meadow"
+        }
+      },
+      "folders": [
+        {
+          "id": "a",
+          "name": "Garden",
+          "thumbnailFile": "Garden.png"
+        },
+        {
+          "id": "b",
+          "name": "Meadow",
+          "thumbnailFile": "Meadow.png"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "body": {
+        "old_bg": "Garden.png",
+        "new_bg": "Meadow.png"
+      },
+      "status": 400,
+      "state": {
+        "files": {
+          "Garden.png": "db5aa6d58087fa9907b3ac621aa448543e24e74fd70742d6b0c94f700cf60769",
+          "Meadow.png": "ed5abaa72bba45e65899075e534bfda19bcca7aabbfa6f0c07a1124358ce97d3"
+        },
+        "thumbs": {
+          "Garden.png": "db5aa6d58087fa9907b3ac621aa448543e24e74fd70742d6b0c94f700cf60769",
+          "Meadow.png": "ed5abaa72bba45e65899075e534bfda19bcca7aabbfa6f0c07a1124358ce97d3"
+        },
+        "metadata": {
+          "version": 1,
+          "images": {
+            "backgrounds/Garden.png": {
+              "folderIds": [
+                "a"
+              ],
+              "caption": "Garden"
+            },
+            "backgrounds/Meadow.png": {
+              "folderIds": [
+                "b"
+              ],
+              "caption": "Meadow"
+            }
+          },
+          "folders": [
+            {
+              "id": "a",
+              "name": "Garden",
+              "thumbnailFile": "Garden.png"
+            },
+            {
+              "id": "b",
+              "name": "Meadow",
+              "thumbnailFile": "Meadow.png"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "body": {
+        "old_bg": "Garden.png",
+        "new_bg": "Evening.png"
+      },
+      "status": 200,
+      "response": "ok",
+      "state": {
+        "files": {
+          "Evening.png": "db5aa6d58087fa9907b3ac621aa448543e24e74fd70742d6b0c94f700cf60769",
+          "Meadow.png": "ed5abaa72bba45e65899075e534bfda19bcca7aabbfa6f0c07a1124358ce97d3"
+        },
+        "thumbs": {
+          "Meadow.png": "ed5abaa72bba45e65899075e534bfda19bcca7aabbfa6f0c07a1124358ce97d3"
+        },
+        "metadata": {
+          "version": 1,
+          "images": {
+            "backgrounds/Meadow.png": {
+              "folderIds": [
+                "b"
+              ],
+              "caption": "Meadow"
+            },
+            "backgrounds/Evening.png": {
+              "folderIds": [
+                "a"
+              ],
+              "caption": "Garden"
+            }
+          },
+          "folders": [
+            {
+              "id": "a",
+              "name": "Garden",
+              "thumbnailFile": "Evening.png"
+            },
+            {
+              "id": "b",
+              "name": "Meadow",
+              "thumbnailFile": "Meadow.png"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "body": {
+        "old_bg": "Garden.png",
+        "new_bg": "Evening.png"
+      },
+      "status": 400,
+      "state": {
+        "files": {
+          "Evening.png": "db5aa6d58087fa9907b3ac621aa448543e24e74fd70742d6b0c94f700cf60769",
+          "Meadow.png": "ed5abaa72bba45e65899075e534bfda19bcca7aabbfa6f0c07a1124358ce97d3"
+        },
+        "thumbs": {
+          "Meadow.png": "ed5abaa72bba45e65899075e534bfda19bcca7aabbfa6f0c07a1124358ce97d3"
+        },
+        "metadata": {
+          "version": 1,
+          "images": {
+            "backgrounds/Meadow.png": {
+              "folderIds": [
+                "b"
+              ],
+              "caption": "Meadow"
+            },
+            "backgrounds/Evening.png": {
+              "folderIds": [
+                "a"
+              ],
+              "caption": "Garden"
+            }
+          },
+          "folders": [
+            {
+              "id": "a",
+              "name": "Garden",
+              "thumbnailFile": "Evening.png"
+            },
+            {
+              "id": "b",
+              "name": "Meadow",
+              "thumbnailFile": "Meadow.png"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
