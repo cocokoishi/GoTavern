@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "probe": "pinned server startup preserves and serves a data-root custom 404 page",
+  "source": "src/users.js: migratePublicOverrides; src/endpoints/content-manager.js: seedContent; src/server-main.js: apply404Middleware",
+  "inputs": {
+    "content": "<!doctype html><html><body>Custom 404 from pinned probe.</body></html>\n"
+  },
+  "response": {
+    "headers": {
+      "content-length": "71",
+      "content-type": "text/html; charset=utf-8",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin",
+      "etag": "W/\"47-9vNFA2ViIxJMkK3/LR5WSyt67b4\"",
+      "origin-agent-cluster": "?1",
+      "referrer-policy": "no-referrer",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "vary": "Origin, Accept-Encoding",
+      "x-content-type-options": "nosniff",
+      "x-dns-prefetch-control": "off",
+      "x-download-options": "noopen",
+      "x-frame-options": "SAMEORIGIN",
+      "x-permitted-cross-domain-policies": "none",
+      "x-xss-protection": "0"
+    },
+    "status": 404,
+    "contentType": "text/html; charset=utf-8",
+    "contentLength": "71",
+    "bytes": 71,
+    "sha256": "4814880ef04e2e87f2aba7674e21ca1ed5f851e780621e13409a95d0825aa3b1",
+    "body": "<!doctype html><html><body>Custom 404 from pinned probe.</body></html>\n"
+  }
+}

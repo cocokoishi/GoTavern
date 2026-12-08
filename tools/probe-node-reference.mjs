@@ -12,6 +12,13 @@ import { pathToFileURL } from 'node:url';
 import process from 'node:process';
 
 const requestedMode = process.argv[4] ?? 'fresh-start';
+// Isolate the custom-page contract: no fresh-start callbacks, proxy headers or library seed.
+if (['custom-404-1.19.0', 'custom-404-1.19.1'].includes(requestedMode)) {
+    if (process.argv.length !== 5) throw Error('expected checkout, empty output root and exact custom-404 mode');
+    const { recordCustom404 } = await import('./lib/custom-404.mjs');
+    await recordCustom404(process.argv[2], process.argv[3], requestedMode.slice('custom-404-'.length));
+    process.exit(0);
+}
 const scoped191 = requestedMode === 'fresh-start-1.19.1';
 const PINNED_COMMIT = scoped191 ? '82b64a45c34facbc98ff4b9f33c067d3ccab6a17' : '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
 const PINNED_VERSION = scoped191 ? '1.19.1' : '1.19.0';

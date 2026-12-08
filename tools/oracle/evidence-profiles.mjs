@@ -19,6 +19,7 @@ const captures = [
     ['chats-ordinary.json', '6c9c6aaadb435918f7a722248366da81c2945245dda8d73841e982824162f6cf', 'tools/scoped/record-chats-ordinary.mjs'],
     ['charx-repeat.json', '1dc987e40e6f99bad461ac98c02173b177a8a200b7917a96e1417cabd5c55c36', 'tools/probe-characters-import.mjs'],
     ['config-init.json', '7f5577c5996b704e4c5a408b406f3c499d279f074948cbd41df866f77f588be2', 'tools/probe-config-init.mjs'],
+    ['custom-404.json', '3952bd34b2a6076f13dd943f11faf60fbe209916276fdc6f3c6fc59dbfdc4d39', 'tools/probe-node-reference.mjs'],
     ['fresh-start.json', 'a80f6991733e85d18bafffd7c6ea3ca30277e67d8b29608679a847201103d7f5', 'tools/probe-node-reference.mjs'],
     ['group-lifecycle.json', '1595372874ec0d972cf03b7ca5504d91bf5d7cf0c65a818930f5d065c05bc772', 'tools/record-group-lifecycle.mjs'],
     ['horde.json', '84bc0f1b3a73f830372098c7daabbd9e660f1445215e573158d4d278d284ef3a', 'tools/probe-horde.mjs'],

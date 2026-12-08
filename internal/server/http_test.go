@@ -224,7 +224,17 @@ func TestPinnedNodeHTTPOracleHeadNotFoundResponse(t *testing.T) {
 }
 
 func TestPinnedNodeHTTPOracleCustomDataRootNotFoundPage(t *testing.T) {
-	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-custom-404.json"))
+	for _, tc := range []struct{ version, commit, file string }{
+		{"1.19.0", "06bde939fb1e9c4c8d8641d810f0a916b5bce127", "sillytavern-1.19.0-custom-404.json"},
+		{"1.19.1", "82b64a45c34facbc98ff4b9f33c067d3ccab6a17", "1.19.1/custom-404.json"},
+	} {
+		t.Run(tc.version, func(t *testing.T) { replayCustomDataRootNotFoundPage(t, tc.version, tc.commit, tc.file) })
+	}
+}
+
+func replayCustomDataRootNotFoundPage(t *testing.T, version, commit, file string) {
+	t.Helper()
+	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -232,7 +242,7 @@ func TestPinnedNodeHTTPOracleCustomDataRootNotFoundPage(t *testing.T) {
 	if err := json.Unmarshal(fixtureBytes, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.Baseline.Version != version || fixture.Baseline.Commit != commit {
 		t.Fatalf("custom 404 oracle baseline = %+v", fixture.Baseline)
 	}
 
