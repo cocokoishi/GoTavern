@@ -21,8 +21,7 @@ package server
 //     reproduces byte for byte.
 //   - Express's JSON body parser answers a malformed or non-object body with its
 //     own 400 HTML error page; GoTavern answers 400 with a plain-text body.
-//   - Express matches a trailing-slash request path (/api/presets/save/) while
-//     net/http's ServeMux does not.
+//   - Delete and restore still require the exact slashless URL in Go.
 
 import (
 	"encoding/json"
@@ -47,6 +46,8 @@ func registerPresetRoutes(mux *http.ServeMux, accounts *accountRuntime, notFound
 		})
 	}
 	post("/api/presets/save", accounts.servePresetSave)
+	// Express also accepts a single terminal slash. {$} prevents a subtree match.
+	post("/api/presets/save/{$}", accounts.servePresetSave)
 	post("/api/presets/delete", accounts.servePresetDelete)
 	post("/api/presets/restore", accounts.servePresetRestore)
 }

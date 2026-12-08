@@ -1,0 +1,38 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "cases": [
+    {
+      "url": "/save",
+      "body": {
+        "apiId": "context",
+        "name": "Evening Walk",
+        "preset": {
+          "name": "Evening Walk",
+          "story_string": "An evening walk."
+        }
+      },
+      "response": {
+        "name": "Evening Walk"
+      },
+      "saved": "{\n    \"name\": \"Evening Walk\",\n    \"story_string\": \"An evening walk.\"\n}"
+    },
+    {
+      "url": "/save/",
+      "body": {
+        "apiId": "context",
+        "name": "Evening Walk",
+        "preset": {
+          "name": "Evening Walk",
+          "story_string": "A moonlit walk."
+        }
+      },
+      "response": {
+        "name": "Evening Walk"
+      },
+      "saved": "{\n    \"name\": \"Evening Walk\",\n    \"story_string\": \"A moonlit walk.\"\n}"
+    }
+  ]
+}

@@ -9,11 +9,11 @@
     "pinnedInventoryRows": 342,
     "pinnedRedirectAliases": 50,
     "goRegistrationFiles": 195,
-    "goRegistrations": 424,
+    "goRegistrations": 425,
     "frontendFiles": 68,
     "startupObservedRequests": 229,
     "extensionRouteRows": 17,
-    "classificationExceptions": 29
+    "classificationExceptions": 30
   },
   "classificationCounts": {
     "surfaces": 573,
@@ -23,8 +23,8 @@
     "unsupported-with-reason": 18
   },
   "goClassificationCounts": {
-    "routes": 424,
-    "implemented": 416,
+    "routes": 425,
+    "implemented": 417,
     "intentionally-passthrough": 8,
     "not-applicable": 0,
     "unsupported-with-reason": 0
@@ -8107,7 +8107,7 @@
       "path": "/api/presets/delete",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/presets.go:50"
+      "evidence": "internal/server/presets.go:51"
     },
     {
       "pattern": "/api/presets/restore",
@@ -8115,7 +8115,7 @@
       "path": "/api/presets/restore",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/presets.go:51"
+      "evidence": "internal/server/presets.go:52"
     },
     {
       "pattern": "/api/presets/save",
@@ -8123,7 +8123,15 @@
       "path": "/api/presets/save",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/presets.go:49"
+      "evidence": "internal/server/presets.go:48"
+    },
+    {
+      "pattern": "/api/presets/save/{$}",
+      "method": null,
+      "path": "/api/presets/save/",
+      "classification": "implemented",
+      "reason": "Go ServeMux needs an exact terminal-slash binding for the same POST handled by stock Express at /api/presets/save. It uses the existing save handler and does not match descendant paths.",
+      "evidence": "internal/server/presets.go:50"
     },
     {
       "pattern": "/api/sd/aimlapi/generate-image",

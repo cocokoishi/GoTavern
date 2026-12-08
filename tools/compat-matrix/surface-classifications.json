@@ -45,6 +45,12 @@
   ],
   "goExceptions": [
     {
+      "pattern": "/api/presets/save/{$}",
+      "classification": "implemented",
+      "reason": "Go ServeMux needs an exact terminal-slash binding for the same POST handled by stock Express at /api/presets/save. It uses the existing save handler and does not match descendant paths.",
+      "evidence": "internal/server/presets.go; TestPresetSaveWithOptionalTerminalSlash; tests/oracle/1.19.1/preset-save-slash.json"
+    },
+    {
       "pattern": "/api/avatars/upload",
       "classification": "implemented",
       "reason": "AGENTS.md boundary 3, DECIDED 2026-10-29: the pinned route stores a Jimp output file, and GoTavern serves the OBSERVABLE contract from a pure-Go codec -- status, MIME/original-name behaviour, decodability, exact dimensions, the pinned 512x768 want_resize box, cover-not-stretch geometry, PNG output whatever was uploaded, and cache behaviour. Byte equality with Jimp is explicitly not claimed. The inventory row still says 'not implemented: boundary 3', which predates the decision; the explicit decision outranks it, which is exactly what this exception is for.",
