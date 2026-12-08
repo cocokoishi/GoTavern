@@ -1,6 +1,6 @@
 package server
 
-// Route-level replay of tests/oracle/sillytavern-1.19.0-horde.json, recorded by tools/probe-horde.mjs
+// Route-level replay of the active pinned Horde fixture recorded by tools/probe-horde.mjs.
 // against the real pinned server through a controlled peer.
 //
 // The peer here replays the fixture's own rule list, including its `times` counters, so a poll sequence
@@ -20,6 +20,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/cocokoishi/gotavern/upstream"
 )
 
 type hordeMockRule struct {
@@ -55,6 +57,10 @@ type hordeScenario struct {
 }
 
 type hordeFixture struct {
+	Baseline struct {
+		Version string `json:"version"`
+		Commit  string `json:"commit"`
+	} `json:"baseline"`
 	Inputs struct {
 		API          string `json:"api"`
 		HordeKey     string `json:"hordeKey"`
@@ -65,13 +71,25 @@ type hordeFixture struct {
 
 func loadHordeOracle(t *testing.T) hordeFixture {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-horde.json"))
+	var name string
+	switch upstream.SillyTavernVersion {
+	case "1.19.0":
+		name = "sillytavern-1.19.0-horde.json"
+	case "1.19.1":
+		name = "1.19.1/horde.json"
+	default:
+		t.Fatalf("no recorded Horde oracle for the active upstream %s", upstream.SillyTavernVersion)
+	}
+	raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", filepath.FromSlash(name)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	var fixture hordeFixture
 	if err := json.Unmarshal(raw, &fixture); err != nil {
 		t.Fatal(err)
+	}
+	if fixture.Baseline.Version != upstream.SillyTavernVersion || fixture.Baseline.Commit != upstream.SillyTavernCommit {
+		t.Fatalf("Horde fixture %q has the wrong upstream pin: %+v", name, fixture.Baseline)
 	}
 	if len(fixture.Scenarios) == 0 {
 		t.Fatal("the horde oracle records no scenarios")

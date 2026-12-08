@@ -169,3 +169,9 @@ separate empty data roots and the named upstream `release` checkout at
 after installing the checkout's locked dependencies in place and verifying
 the generated `lib.js`. Go compares the neutral static routes to both captures;
 `/version` still follows the active pin until the full migration.
+
+The scoped [`1.19.1/horde.json`](1.19.1/horde.json) capture records ordinary Horde
+flows through the existing local mock, not through the real provider. Record
+with `node tools/probe-horde.mjs <clean-1.19.1-source-with-locked-deps> "$PWD" 1.19.1`.
+The Go replay selects the evidence matching its compiled upstream pin;
+the previous capture remains unchanged.

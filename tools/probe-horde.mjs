@@ -26,17 +26,26 @@ import path from 'node:path';
 import process from 'node:process';
 
 import {
-    PINNED_COMMIT, PINNED_VERSION, captureHttp, startPinnedProviderServer, writeFixture,
+    PINNED_COMMIT as HISTORICAL_COMMIT, PINNED_VERSION as HISTORICAL_VERSION,
+    captureHttp, startPinnedProviderServer, writeFixture,
 } from './lib/pinned-outbound.mjs';
 
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const repositoryRoot = path.resolve(process.argv[3] ?? '');
-if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-horde.mjs <pinned-source-clone> <gotavern-root>');
+const scoped191 = process.argv[4] === '1.19.1';
+const PINNED_COMMIT = scoped191 ? '82b64a45c34facbc98ff4b9f33c067d3ccab6a17' : HISTORICAL_COMMIT;
+const PINNED_VERSION = scoped191 ? '1.19.1' : HISTORICAL_VERSION;
+if (!process.argv[2] || !process.argv[3] || (process.argv[4] && !scoped191) || process.argv.length > 5) {
+    console.error('usage: node tools/probe-horde.mjs <pinned-source-clone> <gotavern-root> [1.19.1]');
     process.exit(2);
 }
 if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim() !== PINNED_COMMIT) {
     throw new Error(`upstream checkout is not pinned at ${PINNED_COMMIT}`);
+}
+
+if (scoped191) {
+    const dirty = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: sourceRoot, encoding: 'utf8' }).trim();
+    if (dirty) throw new Error('upstream has tracked modifications; refusing to record Horde');
 }
 
 const API = 'https://aihorde.net';
@@ -335,7 +344,7 @@ const fixture = {
     scenarios,
 };
 
-const outputFile = writeFixture(repositoryRoot, 'sillytavern-1.19.0-horde.json', fixture);
+const outputFile = writeFixture(repositoryRoot, scoped191 ? '1.19.1/horde.json' : 'sillytavern-1.19.0-horde.json', fixture);
 console.log(`scenarios: ${Object.keys(scenarios).length}, boot outbound: ${bootOutbound.length}`);
 console.log(`fixture written to ${outputFile}`);
 
