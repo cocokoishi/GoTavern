@@ -73,6 +73,11 @@ This is route-level evidence, not a replacement for the full upstream pin.
 
 `sillytavern-1.19.0-account-backup.json` captures full-account ZIP backups for admin and passwordless self-service accounts, authorization/configuration errors, hidden files and empty directories, default secret exclusions and the `allowKeysExposure` override, archive entry paths and file digests, and unchanged source trees/account records.
 
+The scoped [`1.19.1/account-backup.json`](1.19.1/account-backup.json) replay also
+compares a backup request for a deleted account whose directory was kept.
+The historical capture remains unchanged. Re-record the newer fixture with
+`node tools/probe-account-backup.mjs /path/to/SillyTavern-at-82b64a45 "$PWD" 1.19.1`.
+
 `sillytavern-1.19.0-settings-snapshots.json` captures authenticated settings snapshot listing, loading, creation, and restoration; user-prefix checks; path separator rejection; retention; missing source/settings cases; restored file bytes; and normalized change times. Its round trip verifies that Node reads a Go-created snapshot and Go restores a Node-created snapshot.
 
 `sillytavern-1.19.0-settings-get.json` captures the authenticated `/api/settings/get` aggregate, including raw settings text, provider preset file contents and names, sorted world names, parsed theme/UI/Quick Reply/instruct/context/system/reasoning presets, request-compression configuration, missing-settings errors, and unchanged user/account files. It retains pinned gzip/chunked response headers so Go tests can isolate the known response-compression difference.

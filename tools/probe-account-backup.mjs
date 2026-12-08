@@ -10,8 +10,14 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+// Preserve the existing manifest's historical capture while the full
+// release pin is moving; the newer scoped run is explicitly selected.
+const baselines = {
+    '1.19.0': { commit: '06bde939fb1e9c4c8d8641d810f0a916b5bce127', fixture: 'sillytavern-1.19.0-account-backup.json' },
+    '1.19.1': { commit: '82b64a45c34facbc98ff4b9f33c067d3ccab6a17', fixture: '1.19.1/account-backup.json' },
+};
+const PINNED_VERSION = process.argv[4] ?? '1.19.0';
+const baseline = Object.hasOwn(baselines, PINNED_VERSION) ? baselines[PINNED_VERSION] : null;
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-account-backup.json label="account-backup"
@@ -20,12 +26,16 @@ const PASSWORD = 'account-backup-protected-password';
 const SALT = Buffer.from('account-backup-salt').toString('base64');
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const repositoryRoot = path.resolve(process.argv[3] ?? '');
-if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-account-backup.mjs <pinned-source-clone> <gotavern-root>');
+if (!process.argv[2] || !process.argv[3] || !baseline || process.argv.length > 5) {
+    console.error('usage: node tools/probe-account-backup.mjs <pinned-source-clone> <gotavern-root> [1.19.0|1.19.1]');
     process.exit(2);
 }
+const PINNED_COMMIT = baseline.commit;
 if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim() !== PINNED_COMMIT) {
     throw new Error(`upstream checkout is not pinned at ${PINNED_COMMIT}`);
+}
+if (execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: sourceRoot, encoding: 'utf8' }).trim()) {
+    throw new Error('refusing to record a modified upstream checkout');
 }
 
 function sha256(value) {
@@ -258,6 +268,13 @@ async function runScenario(name, config, runRequests) {
         const adminCookie = await login('default-user', PASSWORD);
         const guestCookie = await login('guest-user', '');
         const url = `${origin}/api/users/backup`;
+        // A deletion without purge leaves this directory but no user record.
+        const retainedRoot = path.join(dataRoot, 'retained-user');
+        if (PINNED_VERSION === '1.19.1') {
+            mkdirSync(retainedRoot, { recursive: true });
+            writeFileSync(path.join(retainedRoot, 'retained.txt'), 'ordinary retained data');
+        }
+        const beforeRetained = PINNED_VERSION === '1.19.1' ? directorySnapshot(retainedRoot) : null;
         const beforeDefault = directorySnapshot(customRoot);
         const beforeGuest = directorySnapshot(guestRoot);
         const adminRecordPath = path.join(dataRoot, '_storage', sha256('user:default-user'));
@@ -271,10 +288,17 @@ async function runScenario(name, config, runRequests) {
             adminOwn: await captureRequest(url, adminCookie, csrfBody.token, { handle: 'default-user' }, yauzl),
             adminOtherUser: await captureRequest(url, adminCookie, csrfBody.token, { handle: 'guest-user' }, yauzl),
             guestOwn: await captureRequest(url, guestCookie, csrfBody.token, { handle: 'guest-user' }, yauzl),
+            ...(PINNED_VERSION === '1.19.1' ? {
+                adminRetainedUser: await captureRequest(url, adminCookie, csrfBody.token, { handle: 'retained-user' }, yauzl),
+                guestRetainedUser: await captureRequest(url, guestCookie, csrfBody.token, { handle: 'retained-user' }, yauzl),
+            } : {}),
         };
         if (config.allowFullDataBackup) await runRequests({ responses, yauzl, url, adminCookie, guestCookie, csrfBody, csrfCookie });
         const afterDefault = directorySnapshot(customRoot);
         const afterGuest = directorySnapshot(guestRoot);
+        if (beforeRetained && JSON.stringify(beforeRetained) !== JSON.stringify(directorySnapshot(retainedRoot))) {
+            throw new Error('backup changed the retained account directory');
+        }
         return {
             responses: Object.fromEntries(Object.entries(responses).map(([key, value]) => [key, value.observation])),
             archives: Object.fromEntries(Object.entries(responses).filter(([, value]) => value.archive).map(([key, value]) => [key, value.archive])),
@@ -308,7 +332,7 @@ try {
         exposed,
         disabled,
     };
-    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-account-backup.json');
+    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', baseline.fixture);
     mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(repositoryRoot, outputFile)} from pinned account backup behavior`);

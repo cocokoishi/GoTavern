@@ -44,7 +44,7 @@ type accountBackupFixture struct {
 }
 
 func TestPinnedNodeAccountBackupContract(t *testing.T) {
-	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-account-backup.json"))
+	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "1.19.1", "account-backup.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +52,7 @@ func TestPinnedNodeAccountBackupContract(t *testing.T) {
 	if err := json.Unmarshal(fixtureBytes, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.Baseline.Version != "1.19.1" || fixture.Baseline.Commit != "82b64a45c34facbc98ff4b9f33c067d3ccab6a17" {
 		t.Fatalf("account-backup oracle baseline = %+v", fixture.Baseline)
 	}
 
@@ -194,6 +194,14 @@ func runAccountBackupScenario(t *testing.T, fixture accountBackupFixture, allowF
 		t.Helper()
 		return serve(http.MethodPost, "/api/users/backup", cookie, csrfBody.Token, body)
 	}
+	retainedRoot := filepath.Join(dataRoot, "retained-user")
+	if err := os.MkdirAll(retainedRoot, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(retainedRoot, "retained.txt"), []byte("ordinary retained data"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	beforeRetained := accountCreateSnapshot(t, retainedRoot)
 	beforeDefault := accountCreateSnapshot(t, defaultRoot)
 	beforeGuest := accountCreateSnapshot(t, guestRoot)
 	responses := map[string]*httptest.ResponseRecorder{
@@ -203,6 +211,8 @@ func runAccountBackupScenario(t *testing.T, fixture accountBackupFixture, allowF
 		"adminOwn":          post(adminCookie, map[string]string{"handle": "default-user"}),
 		"adminOtherUser":    post(adminCookie, map[string]string{"handle": "guest-user"}),
 		"guestOwn":          post(guestCookie, map[string]string{"handle": "guest-user"}),
+		"adminRetainedUser": post(adminCookie, map[string]string{"handle": "retained-user"}),
+		"guestRetainedUser": post(guestCookie, map[string]string{"handle": "retained-user"}),
 	}
 	afterDefault := accountCreateSnapshot(t, defaultRoot)
 	afterGuest := accountCreateSnapshot(t, guestRoot)
@@ -226,7 +236,7 @@ func runAccountBackupScenario(t *testing.T, fixture accountBackupFixture, allowF
 			fixtureScenario.Archives[label] = archive
 		}
 	}
-	fixtureScenario.FilesystemUnchanged = reflect.DeepEqual(beforeDefault, afterDefault) && reflect.DeepEqual(beforeGuest, afterGuest)
+	fixtureScenario.FilesystemUnchanged = reflect.DeepEqual(beforeDefault, afterDefault) && reflect.DeepEqual(beforeGuest, afterGuest) && reflect.DeepEqual(beforeRetained, accountCreateSnapshot(t, retainedRoot))
 	for _, account := range accounts {
 		current, err := os.ReadFile(filepath.Join(dataRoot, userStorageFolder, nodeStoreFilename(userStoragePrefix+account.handle)))
 		if err != nil {
