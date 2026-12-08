@@ -143,6 +143,7 @@ func worldInfoMultipartBody(t *testing.T, fields [][]string, filename, content s
 }
 
 func TestPinnedNodeWorldInfoRoutes(t *testing.T) {
+	t.Setenv("LC_ALL", "en_US.UTF-8") // The historical stock capture used English collation.
 	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-worldinfo-routes.json"))
 	if err != nil {
 		t.Fatal(err)

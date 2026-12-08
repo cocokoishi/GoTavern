@@ -1,0 +1,83 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "locale": "en_US",
+  "localeEnv": {
+    "LANG": "en_US.UTF-8"
+  },
+  "raw": "{\n    \"name\": \"imported-user-profile\",\n    \"power_user\": {\n        \"theme\": \"Default (Dark) 1.7.1\"\n    },\n    \"extension_settings\": {}\n}\n",
+  "world": [
+    "波浪",
+    "阿尔法",
+    "上海",
+    "程序",
+    "中原",
+    "北京"
+  ],
+  "presets": [
+    "Åbo",
+    "Zebra",
+    "Älv",
+    "Öland",
+    "Aster",
+    "Alpha"
+  ],
+  "observed": {
+    "worlds": [
+      "上海",
+      "中原",
+      "北京",
+      "波浪",
+      "程序",
+      "阿尔法"
+    ],
+    "entries": [
+      {
+        "name": "Åbo",
+        "value": {
+          "label": "Åbo"
+        }
+      },
+      {
+        "name": "Alpha",
+        "value": {
+          "label": "Alpha"
+        }
+      },
+      {
+        "name": "Älv",
+        "value": {
+          "label": "Älv"
+        }
+      },
+      {
+        "name": "Aster",
+        "value": {
+          "label": "Aster"
+        }
+      },
+      {
+        "name": "Öland",
+        "value": {
+          "label": "Öland"
+        }
+      },
+      {
+        "name": "Zebra",
+        "value": {
+          "label": "Zebra"
+        }
+      }
+    ],
+    "fileIDs": [
+      "上海",
+      "中原",
+      "北京",
+      "波浪",
+      "程序",
+      "阿尔法"
+    ]
+  }
+}

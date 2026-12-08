@@ -10,6 +10,9 @@ const version = '1.19.1';
 const upstream = '82b64a45c34facbc98ff4b9f33c067d3ccab6a17';
 // filename, observed-byte digest, recorder (null = external observation; no committed recorder).
 const captures = [
+    ['localized-settings-en_US.json', '2705d0a95e0abde70feea7ad7e4938e45fe642497d579abb214c7acea9e82023', 'tools/record-localized-settings-catalog.mjs'],
+    ['localized-settings-sv_SE.json', '6daa22a9641e560c2d38cbcabcad634069f65a7dcbfe49e76983fafb764bc4c4', 'tools/record-localized-settings-catalog.mjs'],
+    ['localized-settings-zh_CN.json', '4b0c716975a8519ea931cc030233d35d4ee0e8d372749328e115dea068e9297e', 'tools/record-localized-settings-catalog.mjs'],
     ['settings-get.json', '6b7cf5136020d7e6ea093349d119839dc3fb8c43f8aa5dda98a8232e4c07fbd5', 'tools/probe-settings-get.mjs'],
     ['image-metadata-set-thumbnails.json', 'eea9018d2e6327cd67b80a318b6e52d90d40dea0f8a4aabed8afc0350b477d30', 'tools/probe-image-metadata-set-thumbnails.mjs'],
     ['settings-save.json', '41b42aa5ca4b93223ac9247cb86a45640bcfa6bd7a579a9672af04ce67ff8e15', 'tools/probe-settings-save.mjs'],

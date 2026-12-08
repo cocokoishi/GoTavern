@@ -31,6 +31,7 @@ type settingsGetFixture struct {
 }
 
 func TestPinnedNodeSettingsGetAggregation(t *testing.T) {
+	t.Setenv("LC_ALL", "en_US.UTF-8") // The historical stock capture used English collation.
 	for _, pin := range []struct{ version, commit, file string }{
 		{"1.19.0", "06bde939fb1e9c4c8d8641d810f0a916b5bce127", "sillytavern-1.19.0-settings-get.json"},
 		{"1.19.1", "82b64a45c34facbc98ff4b9f33c067d3ccab6a17", "1.19.1/settings-get.json"},

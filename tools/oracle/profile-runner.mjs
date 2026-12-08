@@ -16,6 +16,10 @@ const profiles = {
 export function plan(version, names) {
     if (!Object.hasOwn(profiles, version) || !names.length || new Set(names).size !== names.length) throw Error('expected a supported version and explicit unique fixture names');
     return names.map(name => {
+        if (version === '1.19.1' && /^localized-settings-(en_US|sv_SE|zh_CN)$/.test(name)) {
+            return { name, recorder: 'tools/record-localized-settings-catalog.mjs', file: version + '/' + name + '.json',
+                outputFile: true, args: [version, name.slice('localized-settings-'.length)] };
+        }
         if (name === 'version-wire' || name === 'app-basic-auth' || name === 'group-lifecycle') return {
             name, recorder: 'tools/record-' + name + '.mjs', file: version + '/' + name + '.json', outputFile: true, args: [],
         };

@@ -120,3 +120,15 @@ test('ordinary storage and settings recorders use only scoped evidence on both p
         }
     }
 });
+
+
+test('localized catalogs are scoped to the observed stock release and locale', () => {
+    for (const locale of ['en_US', 'sv_SE', 'zh_CN']) {
+        const name = 'localized-settings-' + locale;
+        const [row] = plan('1.19.1', [name]);
+        assert.equal(row.recorder, 'tools/record-localized-settings-catalog.mjs');
+        assert.equal(row.file, '1.19.1/' + name + '.json');
+        assert.deepEqual(row.args, ['1.19.1', locale]);
+        assert.throws(() => plan('1.19.0', [name]), /no verified scoped recorder/);
+    }
+});
