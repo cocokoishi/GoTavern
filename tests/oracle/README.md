@@ -153,3 +153,11 @@ two ordinary uploads with the same card name and different valid sprites.
 Re-record it from the clean `82b64a45` source with
 `node tools/probe-characters-import.mjs /path/to/SillyTavern-at-82b64a45 "$PWD" --charx-repeat-1.19.1`.
 The full historical 1.19.0 import capture remains separate.
+
+The scoped [`1.19.1/config-init.json`](1.19.1/config-init.json) capture covers fresh
+defaults, old options and unknown keys, and an environment-variable migration.
+Replay checks both real versioned captures. To re-record 1.19.1, copy the
+config-init recorder into a clean `82b64a45` checkout with its locked Node
+dependencies installed, then run
+`node /path/to/SillyTavern/.gotavern-probe-config-init.mjs /path/to/SillyTavern "$PWD" 1.19.1`.
+This does not switch the active product pin.

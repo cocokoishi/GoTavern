@@ -10,19 +10,28 @@ import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import yaml from 'yaml';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+// The automatic manifest keeps its historical default. A newer, explicit
+// recording can be replayed before the entire product moves its active pin.
+const PINNED_VERSION = process.argv[4] ?? '1.19.0';
+const baselines = {
+    '1.19.0': { commit: '06bde939fb1e9c4c8d8641d810f0a916b5bce127', fixture: 'sillytavern-1.19.0-config-init.json' },
+    '1.19.1': { commit: '82b64a45c34facbc98ff4b9f33c067d3ccab6a17', fixture: '1.19.1/config-init.json' },
+};
+const baseline = Object.hasOwn(baselines, PINNED_VERSION) ? baselines[PINNED_VERSION] : null;
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-config-init.json label="config-init"
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const outputRoot = path.resolve(process.argv[3] ?? '');
-if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-config-init.mjs <pinned-source-clone> <gotavern-root>');
+if (!process.argv[2] || !process.argv[3] || !baseline || process.argv.length > 5) {
+    console.error('usage: node tools/probe-config-init.mjs <pinned-source-clone> <gotavern-root> [1.19.0|1.19.1]');
     process.exit(2);
 }
+const PINNED_COMMIT = baseline.commit;
 const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim();
 if (sourceCommit !== PINNED_COMMIT) throw new Error(`upstream checkout is ${sourceCommit}; expected ${PINNED_COMMIT}`);
+const dirty = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: sourceRoot, encoding: 'utf8' }).trim();
+if (dirty) throw new Error('upstream has tracked modifications; refusing to record config-init');
 const { addMissingConfigValues } = await import(pathToFileURL(path.join(sourceRoot, 'src', 'config-init.js')));
 
 const runtimeRoot = mkdtempSync(path.join(os.tmpdir(), 'gotavern-config-oracle-'));
@@ -137,9 +146,8 @@ try {
         source: 'src/config-init.js: addMissingConfigValues',
         scenarios,
     };
-    const outputDirectory = path.join(outputRoot, 'tests', 'oracle');
-    mkdirSync(outputDirectory, { recursive: true });
-    const outputFile = path.join(outputDirectory, 'sillytavern-1.19.0-config-init.json');
+    const outputFile = path.join(outputRoot, 'tests', 'oracle', baseline.fixture);
+    mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(outputRoot, outputFile)} from pinned config-init`);
 } finally {
