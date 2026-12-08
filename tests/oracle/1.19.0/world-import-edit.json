@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "scope": "stock worldinfo callbacks with staged file; no HTTP envelope",
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "name": "Tea Garden",
+  "adjacent": "{\"entries\":{\"0\":{\"uid\":0,\"content\":\"Different world\"}}}\n",
+  "original": "{\n  \"entries\": {\n    \"0\": {\n      \"uid\": 0,\n      \"key\": [\n        \"tea\"\n      ],\n      \"content\": \"Fresh tea ☕\"\n    },\n    \"1\": {\n      \"uid\": 1,\n      \"key\": [\n        \"gate\"\n      ],\n      \"content\": \"Stone gate\"\n    }\n  },\n  \"extension_meta\": {\n    \"theme\": \"spring\"\n  }\n}\n",
+  "imported": {
+    "name": "Tea Garden"
+  },
+  "consumed": true,
+  "exactImport": "{\n  \"entries\": {\n    \"0\": {\n      \"uid\": 0,\n      \"key\": [\n        \"tea\"\n      ],\n      \"content\": \"Fresh tea ☕\"\n    },\n    \"1\": {\n      \"uid\": 1,\n      \"key\": [\n        \"gate\"\n      ],\n      \"content\": \"Stone gate\"\n    }\n  },\n  \"extension_meta\": {\n    \"theme\": \"spring\"\n  }\n}\n",
+  "initialRead": {
+    "entries": {
+      "0": {
+        "uid": 0,
+        "key": [
+          "tea"
+        ],
+        "content": "Fresh tea ☕"
+      },
+      "1": {
+        "uid": 1,
+        "key": [
+          "gate"
+        ],
+        "content": "Stone gate"
+      }
+    },
+    "extension_meta": {
+      "theme": "spring"
+    }
+  },
+  "updated": {
+    "entries": {
+      "0": {
+        "uid": 0,
+        "key": [
+          "tea"
+        ],
+        "content": "Warm tea and plum blossoms"
+      },
+      "1": {
+        "uid": 1,
+        "key": [
+          "gate"
+        ],
+        "content": "Stone gate"
+      }
+    },
+    "extension_meta": {
+      "theme": "spring"
+    }
+  },
+  "edited": {
+    "ok": true
+  },
+  "editedDisk": "{\n    \"entries\": {\n        \"0\": {\n            \"uid\": 0,\n            \"key\": [\n                \"tea\"\n            ],\n            \"content\": \"Warm tea and plum blossoms\"\n        },\n        \"1\": {\n            \"uid\": 1,\n            \"key\": [\n                \"gate\"\n            ],\n            \"content\": \"Stone gate\"\n        }\n    },\n    \"extension_meta\": {\n        \"theme\": \"spring\"\n    }\n}",
+  "reopened": {
+    "entries": {
+      "0": {
+        "uid": 0,
+        "key": [
+          "tea"
+        ],
+        "content": "Warm tea and plum blossoms"
+      },
+      "1": {
+        "uid": 1,
+        "key": [
+          "gate"
+        ],
+        "content": "Stone gate"
+      }
+    },
+    "extension_meta": {
+      "theme": "spring"
+    }
+  }
+}
