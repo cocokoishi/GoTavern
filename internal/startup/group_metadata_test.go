@@ -24,7 +24,17 @@ type groupMetadataMigrationOracle struct {
 }
 
 func TestMigrateGroupChatsMetadataFormatMatchesPinnedNode(t *testing.T) {
-	body, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-group-metadata-migration.json"))
+	for _, tc := range []struct{ version, commit, file string }{
+		{"1.19.0", "06bde939fb1e9c4c8d8641d810f0a916b5bce127", "sillytavern-1.19.0-group-metadata-migration.json"},
+		{"1.19.1", "82b64a45c34facbc98ff4b9f33c067d3ccab6a17", "1.19.1/group-metadata-migration.json"},
+	} {
+		t.Run(tc.version, func(t *testing.T) { replayGroupMetadataMigration(t, tc.version, tc.commit, tc.file) })
+	}
+}
+
+func replayGroupMetadataMigration(t *testing.T, version, commit, file string) {
+	t.Helper()
+	body, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +42,7 @@ func TestMigrateGroupChatsMetadataFormatMatchesPinnedNode(t *testing.T) {
 	if err := json.Unmarshal(body, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.SchemaVersion != 1 || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.SchemaVersion != 1 || fixture.Baseline.Version != version || fixture.Baseline.Commit != commit {
 		t.Fatalf("unexpected group-metadata migration oracle baseline: %#v", fixture.Baseline)
 	}
 	if len(fixture.Scenarios) != 2 {

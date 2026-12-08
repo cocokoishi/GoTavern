@@ -4,14 +4,27 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+const childMode = process.argv[2] === '--child';
+const PINNED_VERSION = (childMode ? process.argv[5] : process.argv[4]) ?? '1.19.0';
+const pins = new Map([
+    ['1.19.0', ['06bde939fb1e9c4c8d8641d810f0a916b5bce127', '5ee4095a82d2b326e30290480b33529553cba60d2f418bc086ed3c08d874d888', 'sillytavern-1.19.0-group-metadata-migration.json']],
+    ['1.19.1', ['82b64a45c34facbc98ff4b9f33c067d3ccab6a17', 'a295d25687263c7807018119333eeb93d22c531f998a753a76f8613b09af1877', '1.19.1/group-metadata-migration.json']],
+]);
+assert(pins.has(PINNED_VERSION), 'unknown group-metadata oracle version');
+const [PINNED_COMMIT, lockDigest, fixtureName] = pins.get(PINNED_VERSION);
+const stock = realpathSync(childMode ? process.argv[3] : process.argv[2]);
+const git = (...args) => execFileSync('git', args, {cwd:stock, encoding:'utf8'}).trim();
+assert.equal(git('rev-parse','HEAD'), PINNED_COMMIT);
+assert.equal(git('diff','--name-only','HEAD','--','src','package.json','package-lock.json'), '');
+assert.equal(JSON.parse(readFileSync(path.join(stock,'package.json'))).version, PINNED_VERSION);
+assert.equal(createHash('sha256').update(readFileSync(path.join(stock,'package-lock.json'))).digest('hex'), lockDigest);
+assert.equal(realpathSync(path.join(stock,'node_modules')), path.join(stock,'node_modules'));
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-group-metadata-migration.json label="group-metadata migration"
@@ -84,10 +97,12 @@ if (process.argv[2] === '--child') {
 
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const repositoryRoot = path.resolve(process.argv[3] ?? '');
-if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-group-metadata-migration.mjs <pinned-source-clone> <gotavern-root>');
+if (!process.argv[2] || !process.argv[3] || process.argv.length > 5) {
+    console.error('usage: node tools/probe-group-metadata-migration.mjs <pinned-source-clone> <output-root> [1.19.0|1.19.1]');
     process.exit(2);
 }
+
+if (PINNED_VERSION === '1.19.1') assert.deepEqual(readdirSync(repositoryRoot), [], 'active capture output root must be empty');
 
 const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'gotavern-group-metadata-oracle-'));
 
@@ -140,7 +155,7 @@ function runScenario(name, inputs) {
     mkdirSync(runtimeRoot, { recursive: true });
     writeFileSync(path.join(runtimeRoot, 'scenario.json'), `${JSON.stringify(inputs, null, 2)}\n`);
     const output = execFileSync(process.execPath, [
-        fileURLToPath(import.meta.url), '--child', sourceRoot, runtimeRoot,
+        fileURLToPath(import.meta.url), '--child', sourceRoot, runtimeRoot, PINNED_VERSION,
     ], { cwd: sourceRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     const observation = JSON.parse(output.trim().split(/\r?\n/u).at(-1));
     assert.deepEqual(observation.errors, [], `${name}: pinned migration reported errors`);
@@ -159,8 +174,8 @@ try {
         scenarios,
     };
     const outputDirectory = path.join(repositoryRoot, 'tests', 'oracle');
-    mkdirSync(outputDirectory, { recursive: true });
-    const outputFile = path.join(outputDirectory, 'sillytavern-1.19.0-group-metadata-migration.json');
+    const outputFile = path.join(outputDirectory, fixtureName);
+    mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(repositoryRoot, outputFile)} from pinned migrateGroupChatsMetadataFormat()`);
 } finally {

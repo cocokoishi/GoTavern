@@ -5,19 +5,36 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
+import { Socket } from 'node:net';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+const child = process.argv[2] === '--child';
+const PINNED_VERSION = (child ? process.argv[5] : process.argv[4]) ?? '1.19.0';
+const pins = new Map([
+    ['1.19.0', '06bde939fb1e9c4c8d8641d810f0a916b5bce127'],
+    ['1.19.1', '82b64a45c34facbc98ff4b9f33c067d3ccab6a17'],
+]);
+const PINNED_COMMIT = pins.get(PINNED_VERSION);
+if (!PINNED_COMMIT) throw Error('unsupported settings-backup baseline');
+function verify(root) {
+    const git = (...args) => execFileSync('git', args, {cwd:root,encoding:'utf8'}).trim();
+    assert.equal(git('rev-parse','HEAD'), PINNED_COMMIT);
+    git('diff','--quiet','HEAD','--');
+    assert.equal(JSON.parse(readFileSync(path.join(root,'package.json'))).version,PINNED_VERSION);
+}
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-settings-backup.json label="settings-backup"
 const FIXED_NOW = 1_735_689_600_000;
 
-if (process.argv[2] === '--child') {
+if (child) {
     const sourceRoot = path.resolve(process.argv[3]);
+    verify(sourceRoot);
+    const offline = () => { throw Error('settings startup needs no network'); };
+    Socket.prototype.connect = offline;
+    globalThis.fetch = offline;
     const runtimeRoot = path.resolve(process.argv[4]);
     const input = JSON.parse(readFileSync(path.join(runtimeRoot, 'scenario.json'), 'utf8'));
     process.env.FORCE_COLOR = '0';
@@ -108,10 +125,11 @@ if (process.argv[2] === '--child') {
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const repositoryRoot = path.resolve(process.argv[3] ?? '');
 if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-settings-backup.mjs <pinned-source-clone> <gotavern-root>');
+    console.error('usage: node tools/probe-settings-backup.mjs <pinned-source-clone> <gotavern-root> [1.19.0|1.19.1]');
     process.exit(2);
 }
 
+verify(sourceRoot);
 const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'gotavern-settings-backup-oracle-'));
 
 function safeCleanup() {
@@ -129,7 +147,7 @@ function runScenario(name, input) {
     mkdirSync(runtimeRoot, { recursive: true });
     writeFileSync(path.join(runtimeRoot, 'scenario.json'), `${JSON.stringify(input, null, 2)}\n`);
     const output = execFileSync(process.execPath, [
-        fileURLToPath(import.meta.url), '--child', sourceRoot, runtimeRoot,
+        fileURLToPath(import.meta.url), '--child', sourceRoot, runtimeRoot, PINNED_VERSION,
     ], { cwd: sourceRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     return JSON.parse(output.trim().split(/\r?\n/u).at(-1));
 }
@@ -192,7 +210,8 @@ try {
     };
     const outputDirectory = path.join(repositoryRoot, 'tests', 'oracle');
     mkdirSync(outputDirectory, { recursive: true });
-    const outputFile = path.join(outputDirectory, 'sillytavern-1.19.0-settings-backup.json');
+    const outputFile = path.join(outputDirectory, PINNED_VERSION === '1.19.0' ? 'sillytavern-1.19.0-settings-backup.json' : '1.19.1/settings-backup.json');
+    mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(repositoryRoot, outputFile)} from pinned settings.init()`);
 } finally {

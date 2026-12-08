@@ -61,7 +61,16 @@ type settingsBackupEntry struct {
 }
 
 func TestBackupSettingsMatchesPinnedNode(t *testing.T) {
-	body, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-settings-backup.json"))
+	for _, b := range []struct{ version, pin, file string }{
+		{"1.19.0", "06bde939fb1e9c4c8d8641d810f0a916b5bce127", "sillytavern-1.19.0-settings-backup.json"},
+		{"1.19.1", "82b64a45c34facbc98ff4b9f33c067d3ccab6a17", "1.19.1/settings-backup.json"},
+	} {
+		t.Run(b.version, func(t *testing.T) { replaySettingsBackup(t, b.version, b.pin, b.file) })
+	}
+}
+func replaySettingsBackup(t *testing.T, version, pin, file string) {
+	t.Helper()
+	body, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,10 +78,10 @@ func TestBackupSettingsMatchesPinnedNode(t *testing.T) {
 	if err := json.Unmarshal(body, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.SchemaVersion != 1 || fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.SchemaVersion != 1 || fixture.Baseline.Version != version || fixture.Baseline.Commit != pin {
 		t.Fatalf("unexpected settings-backup oracle baseline: %#v", fixture.Baseline)
 	}
-	if len(fixture.Scenarios) < 8 {
+	if len(fixture.Scenarios) != 8 {
 		t.Fatalf("settings-backup oracle has only %d scenarios", len(fixture.Scenarios))
 	}
 

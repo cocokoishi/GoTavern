@@ -41,6 +41,9 @@ const captures = [
     ['byaf-icons.json', '0c12c7954191bfed6f1878b976ce5b1492570e163711b22dfead92b6d7f104f9', 'tools/probe-characters-import.mjs'],
     ['access-log-normal.json', '748a72f1d58d9959421cd57bda307069defe7ca0c5c5629385d87eb1faf8a261', 'tools/record-access-log-normal.mjs'],
     ['heartbeat-block.json', '9fb0edfcc1f0e5223bf504a7bf11cfc314de2d31a1b6d75e4613d1ac022a1393', 'tools/record-heartbeat-block.mjs'],
+    ['settings-backup.json', 'bf24718dff8660ebb48aec0ae0c70132e9184ffb8beb21cc3a917308a58e029d', 'tools/probe-settings-backup.mjs'],
+    ['system-prompt-migration.json', '35fb6671237054e278475ed9bc8b0cdf6db7e3469961ac197d779894e33f0fb6', 'tools/probe-system-prompt-migration.mjs'],
+    ['group-metadata-migration.json', '2f81bf6ad2b8033cd3afb52c752c359ab487239d58fa2f033d1aed0ad744b6dc', 'tools/probe-group-metadata-migration.mjs'],
     ['stats-init.json', 'fb2415add31d927e7f1362fc18599756f35716661a3db62eab652a70bcff487a', 'tools/probe-stats-init.mjs'],
     ['worldinfo-ordinary.json', 'b4419a10b1b68d07b2501dedb73fc6da7722060152c7da96da93a74df176bef3', 'tools/probe-worldinfo-routes.mjs'],
 ];
