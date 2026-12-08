@@ -1,0 +1,106 @@
+{
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "name": "Evening 夜",
+  "tape": [
+    {
+      "route": "save",
+      "body": {
+        "apiId": "instruct",
+        "name": "Evening 夜",
+        "preset": {
+          "name": "Evening 夜",
+          "input_sequence": "User: ",
+          "output_sequence": "Assistant: ",
+          "enabled": true
+        }
+      },
+      "result": {
+        "kind": "json",
+        "value": {
+          "name": "Evening 夜"
+        }
+      },
+      "files": {
+        "instruct": "{\n    \"name\": \"Evening 夜\",\n    \"input_sequence\": \"User: \",\n    \"output_sequence\": \"Assistant: \",\n    \"enabled\": true\n}",
+        "sysprompt": null
+      }
+    },
+    {
+      "route": "save",
+      "body": {
+        "apiId": "sysprompt",
+        "name": "Evening 夜",
+        "preset": {
+          "name": "Evening 夜",
+          "content": "A quiet evening.\n第二行。"
+        }
+      },
+      "result": {
+        "kind": "json",
+        "value": {
+          "name": "Evening 夜"
+        }
+      },
+      "files": {
+        "instruct": "{\n    \"name\": \"Evening 夜\",\n    \"input_sequence\": \"User: \",\n    \"output_sequence\": \"Assistant: \",\n    \"enabled\": true\n}",
+        "sysprompt": "{\n    \"name\": \"Evening 夜\",\n    \"content\": \"A quiet evening.\\n第二行。\"\n}"
+      }
+    },
+    {
+      "route": "save",
+      "body": {
+        "apiId": "instruct",
+        "name": "Evening 夜",
+        "preset": {
+          "name": "Evening 夜",
+          "input_sequence": "Speaker: ",
+          "output_sequence": "Reply: ",
+          "enabled": false
+        }
+      },
+      "result": {
+        "kind": "json",
+        "value": {
+          "name": "Evening 夜"
+        }
+      },
+      "files": {
+        "instruct": "{\n    \"name\": \"Evening 夜\",\n    \"input_sequence\": \"Speaker: \",\n    \"output_sequence\": \"Reply: \",\n    \"enabled\": false\n}",
+        "sysprompt": "{\n    \"name\": \"Evening 夜\",\n    \"content\": \"A quiet evening.\\n第二行。\"\n}"
+      }
+    },
+    {
+      "route": "delete",
+      "body": {
+        "apiId": "instruct",
+        "name": "Evening 夜"
+      },
+      "result": {
+        "kind": "status",
+        "status": 200
+      },
+      "files": {
+        "instruct": null,
+        "sysprompt": "{\n    \"name\": \"Evening 夜\",\n    \"content\": \"A quiet evening.\\n第二行。\"\n}"
+      }
+    },
+    {
+      "route": "delete",
+      "body": {
+        "apiId": "sysprompt",
+        "name": "Evening 夜"
+      },
+      "result": {
+        "kind": "status",
+        "status": 200
+      },
+      "files": {
+        "instruct": null,
+        "sysprompt": null
+      }
+    }
+  ]
+}
