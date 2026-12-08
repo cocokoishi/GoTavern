@@ -103,6 +103,7 @@ test('ordinary storage and settings recorders use only scoped evidence on both p
             ['reasoning-recreate', 'tools/scoped/record-reasoning-recreate.mjs'],
             ['background-rename-conflict', 'tools/scoped/record-background-rename-conflict.mjs'],
             ['theme-selection', 'tools/record-theme-selection.mjs'],
+            ['admin-delete-lifecycle', 'tools/scoped/record-admin-delete-lifecycle.mjs'],
         ]) {
             const [row] = plan(version, [name]);
             assert.equal(row.recorder, recorder);

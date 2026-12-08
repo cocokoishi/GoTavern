@@ -1,0 +1,124 @@
+{
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "before": {
+    "retain-user": {
+      "account": true,
+      "directory": true,
+      "sentinel": "d9f082ebc73bff52db0cc9d4cbb6363b5b5ad0f1d5fa88957904f33f251f4bfc"
+    },
+    "purge-user": {
+      "account": true,
+      "directory": true,
+      "sentinel": "78192c595151f094e5923f107baf749c1020d16695af22591441e7a841a14446"
+    },
+    "sibling-user": {
+      "account": true,
+      "directory": true,
+      "sentinel": "55611f5bba7bf33190c69d7bc5e39e91cba30834d7c33ce338a1d88fc29fa5bd"
+    }
+  },
+  "steps": [
+    {
+      "body": {
+        "handle": "retain-user"
+      },
+      "status": 204,
+      "reply": null,
+      "state": {
+        "retain-user": {
+          "account": false,
+          "directory": true,
+          "sentinel": "d9f082ebc73bff52db0cc9d4cbb6363b5b5ad0f1d5fa88957904f33f251f4bfc"
+        },
+        "purge-user": {
+          "account": true,
+          "directory": true,
+          "sentinel": "78192c595151f094e5923f107baf749c1020d16695af22591441e7a841a14446"
+        },
+        "sibling-user": {
+          "account": true,
+          "directory": true,
+          "sentinel": "55611f5bba7bf33190c69d7bc5e39e91cba30834d7c33ce338a1d88fc29fa5bd"
+        }
+      }
+    },
+    {
+      "body": {
+        "handle": "retain-user",
+        "purge": false
+      },
+      "status": 204,
+      "reply": null,
+      "state": {
+        "retain-user": {
+          "account": false,
+          "directory": true,
+          "sentinel": "d9f082ebc73bff52db0cc9d4cbb6363b5b5ad0f1d5fa88957904f33f251f4bfc"
+        },
+        "purge-user": {
+          "account": true,
+          "directory": true,
+          "sentinel": "78192c595151f094e5923f107baf749c1020d16695af22591441e7a841a14446"
+        },
+        "sibling-user": {
+          "account": true,
+          "directory": true,
+          "sentinel": "55611f5bba7bf33190c69d7bc5e39e91cba30834d7c33ce338a1d88fc29fa5bd"
+        }
+      }
+    },
+    {
+      "body": {
+        "handle": "purge-user",
+        "purge": true
+      },
+      "status": 204,
+      "reply": null,
+      "state": {
+        "retain-user": {
+          "account": false,
+          "directory": true,
+          "sentinel": "d9f082ebc73bff52db0cc9d4cbb6363b5b5ad0f1d5fa88957904f33f251f4bfc"
+        },
+        "purge-user": {
+          "account": false,
+          "directory": false,
+          "sentinel": null
+        },
+        "sibling-user": {
+          "account": true,
+          "directory": true,
+          "sentinel": "55611f5bba7bf33190c69d7bc5e39e91cba30834d7c33ce338a1d88fc29fa5bd"
+        }
+      }
+    },
+    {
+      "body": {
+        "handle": "purge-user",
+        "purge": false
+      },
+      "status": 204,
+      "reply": null,
+      "state": {
+        "retain-user": {
+          "account": false,
+          "directory": true,
+          "sentinel": "d9f082ebc73bff52db0cc9d4cbb6363b5b5ad0f1d5fa88957904f33f251f4bfc"
+        },
+        "purge-user": {
+          "account": false,
+          "directory": false,
+          "sentinel": null
+        },
+        "sibling-user": {
+          "account": true,
+          "directory": true,
+          "sentinel": "55611f5bba7bf33190c69d7bc5e39e91cba30834d7c33ce338a1d88fc29fa5bd"
+        }
+      }
+    }
+  ]
+}

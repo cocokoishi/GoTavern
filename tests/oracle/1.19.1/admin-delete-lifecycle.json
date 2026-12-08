@@ -1,0 +1,128 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "before": {
+    "retain-user": {
+      "account": true,
+      "directory": true,
+      "sentinel": "d9f082ebc73bff52db0cc9d4cbb6363b5b5ad0f1d5fa88957904f33f251f4bfc"
+    },
+    "purge-user": {
+      "account": true,
+      "directory": true,
+      "sentinel": "78192c595151f094e5923f107baf749c1020d16695af22591441e7a841a14446"
+    },
+    "sibling-user": {
+      "account": true,
+      "directory": true,
+      "sentinel": "55611f5bba7bf33190c69d7bc5e39e91cba30834d7c33ce338a1d88fc29fa5bd"
+    }
+  },
+  "steps": [
+    {
+      "body": {
+        "handle": "retain-user"
+      },
+      "status": 204,
+      "reply": null,
+      "state": {
+        "retain-user": {
+          "account": false,
+          "directory": true,
+          "sentinel": "d9f082ebc73bff52db0cc9d4cbb6363b5b5ad0f1d5fa88957904f33f251f4bfc"
+        },
+        "purge-user": {
+          "account": true,
+          "directory": true,
+          "sentinel": "78192c595151f094e5923f107baf749c1020d16695af22591441e7a841a14446"
+        },
+        "sibling-user": {
+          "account": true,
+          "directory": true,
+          "sentinel": "55611f5bba7bf33190c69d7bc5e39e91cba30834d7c33ce338a1d88fc29fa5bd"
+        }
+      }
+    },
+    {
+      "body": {
+        "handle": "retain-user",
+        "purge": false
+      },
+      "status": 404,
+      "reply": {
+        "error": "User not found"
+      },
+      "state": {
+        "retain-user": {
+          "account": false,
+          "directory": true,
+          "sentinel": "d9f082ebc73bff52db0cc9d4cbb6363b5b5ad0f1d5fa88957904f33f251f4bfc"
+        },
+        "purge-user": {
+          "account": true,
+          "directory": true,
+          "sentinel": "78192c595151f094e5923f107baf749c1020d16695af22591441e7a841a14446"
+        },
+        "sibling-user": {
+          "account": true,
+          "directory": true,
+          "sentinel": "55611f5bba7bf33190c69d7bc5e39e91cba30834d7c33ce338a1d88fc29fa5bd"
+        }
+      }
+    },
+    {
+      "body": {
+        "handle": "purge-user",
+        "purge": true
+      },
+      "status": 204,
+      "reply": null,
+      "state": {
+        "retain-user": {
+          "account": false,
+          "directory": true,
+          "sentinel": "d9f082ebc73bff52db0cc9d4cbb6363b5b5ad0f1d5fa88957904f33f251f4bfc"
+        },
+        "purge-user": {
+          "account": false,
+          "directory": false,
+          "sentinel": null
+        },
+        "sibling-user": {
+          "account": true,
+          "directory": true,
+          "sentinel": "55611f5bba7bf33190c69d7bc5e39e91cba30834d7c33ce338a1d88fc29fa5bd"
+        }
+      }
+    },
+    {
+      "body": {
+        "handle": "purge-user",
+        "purge": false
+      },
+      "status": 404,
+      "reply": {
+        "error": "User not found"
+      },
+      "state": {
+        "retain-user": {
+          "account": false,
+          "directory": true,
+          "sentinel": "d9f082ebc73bff52db0cc9d4cbb6363b5b5ad0f1d5fa88957904f33f251f4bfc"
+        },
+        "purge-user": {
+          "account": false,
+          "directory": false,
+          "sentinel": null
+        },
+        "sibling-user": {
+          "account": true,
+          "directory": true,
+          "sentinel": "55611f5bba7bf33190c69d7bc5e39e91cba30834d7c33ce338a1d88fc29fa5bd"
+        }
+      }
+    }
+  ]
+}

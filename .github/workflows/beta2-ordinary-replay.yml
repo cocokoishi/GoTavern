@@ -46,7 +46,11 @@ jobs:
           stock="$RUNNER_TEMP/upstream-stock"
           git init -q "$stock"
           git -C "$stock" fetch --no-tags --depth=1 https://github.com/SillyTavern/SillyTavern.git "$STOCK_SHA"
-          git -C "$stock" checkout --detach FETCH_HEAD
+          # Stock /version and profile replay require the literal release branch.
+          # Keep the fetched SHA fixed; do not resolve the moving remote branch.
+          git -C "$stock" checkout -B release FETCH_HEAD
+          git -C "$stock" config core.abbrev 9
+          test "$(git -C "$stock" branch --show-current)" = release
           test "$(git -C "$stock" rev-parse HEAD)" = "$STOCK_SHA"
           (cd "$stock" && npm ci --no-audit --no-fund)
       - name: Compare fresh stock observations with the committed evidence

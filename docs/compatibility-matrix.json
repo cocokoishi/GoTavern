@@ -1199,12 +1199,12 @@
       "citedByMatrix": 12
     },
     "goTestFunctions": {
-      "inTree": 1170,
+      "inTree": 1176,
       "citedByMatrix": 108
     },
     "workflows": {
-      "inTree": 22,
-      "jobsInTree": 57
+      "inTree": 23,
+      "jobsInTree": 59
     },
     "rows": {
       "total": 22,
