@@ -11,8 +11,6 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-user-data-migration.json label="user-data migration"
@@ -100,9 +98,18 @@ if (process.argv[2] === '--child') {
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const repositoryRoot = path.resolve(process.argv[3] ?? '');
 if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-user-data-migration.mjs <pinned-source-clone> <gotavern-root>');
+    console.error('usage: node tools/probe-user-data-migration.mjs <pinned-source-clone> <gotavern-root> [1.19.0|1.19.1]');
     process.exit(2);
 }
+
+const PINNED_VERSION = process.argv[4] ?? '1.19.0';
+const PINNED_COMMIT = new Map([
+    ['1.19.0', '06bde939fb1e9c4c8d8641d810f0a916b5bce127'],
+    ['1.19.1', '82b64a45c34facbc98ff4b9f33c067d3ccab6a17'],
+]).get(PINNED_VERSION);
+assert.ok(PINNED_COMMIT, 'unsupported user-data migration version');
+assert.equal(execFileSync('git', ['-C', sourceRoot, 'rev-parse', 'HEAD'], {encoding: 'utf8'}).trim(), PINNED_COMMIT);
+assert.equal(JSON.parse(readFileSync(path.join(sourceRoot, 'package.json'), 'utf8')).version, PINNED_VERSION);
 
 const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'gotavern-user-data-migration-oracle-'));
 
@@ -175,8 +182,8 @@ try {
         scenarios,
     };
     const outputDirectory = path.join(repositoryRoot, 'tests', 'oracle');
-    mkdirSync(outputDirectory, { recursive: true });
-    const outputFile = path.join(outputDirectory, 'sillytavern-1.19.0-user-data-migration.json');
+    const outputFile = path.join(outputDirectory, PINNED_VERSION === '1.19.0' ? 'sillytavern-1.19.0-user-data-migration.json' : '1.19.1/user-data-migration.json');
+    mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(repositoryRoot, outputFile)} from pinned migrateUserData()`);
 } finally {
