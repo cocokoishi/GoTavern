@@ -1,0 +1,74 @@
+name: Beta 2 ordinary compatibility
+
+# Preparation-only checks. These do not attest to the full upstream sweep,
+# release matrix, lifetime, or performance of a published binary.
+on:
+  push:
+    branches: [beta2-upstream-191]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beta2-ordinary-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stock-replay:
+    name: Stock Node ${{ matrix.version }} replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: '1.19.0'
+            sha: 06bde939fb1e9c4c8d8641d810f0a916b5bce127
+          - version: '1.19.1'
+            sha: 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
+    env:
+      STOCK_VERSION: ${{ matrix.version }}
+      STOCK_SHA: ${{ matrix.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - name: Install the exact stock dependency lock
+        run: |
+          set -euo pipefail
+          stock="$RUNNER_TEMP/upstream-stock"
+          git init -q "$stock"
+          git -C "$stock" fetch --no-tags --depth=1 https://github.com/SillyTavern/SillyTavern.git "$STOCK_SHA"
+          git -C "$stock" checkout --detach FETCH_HEAD
+          test "$(git -C "$stock" rev-parse HEAD)" = "$STOCK_SHA"
+          (cd "$stock" && npm ci --no-audit --no-fund)
+      - name: Compare fresh stock observations with the committed evidence
+        run: |
+          set -euo pipefail
+          node --test tools/oracle/profile-runner.test.mjs
+          node tools/oracle/profile-runner.mjs "$STOCK_VERSION" "$RUNNER_TEMP/upstream-stock" \
+            backgrounds-upload settings-save image-metadata-set-thumbnails \
+            sprites-delete-ordinary character-duplicate-ordinary reasoning-recreate \
+            background-rename-conflict theme-selection
+
+  go-race:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Reopen synthetic data and check concurrent overwrite integrity
+        run: |
+          set -euo pipefail
+          go test -race ./internal/server -count=2 -run '^(TestPinnedNodeBackgroundUpload|TestPinnedNodeSettingsSave|TestPinnedNodeImageMetadataFolderSetThumbnails|TestOrdinarySpriteDeletionSurvivesHandlerReopen|TestCharacterDuplicateAndExportOrdinary|TestReasoningPresetDeleteThenRecreate|TestBackgroundRenameConflictAndRetrySurviveReopen|TestStockThemeSelectionPersists|TestImageUploadOverwriteIsNeverObservedTorn)$'
