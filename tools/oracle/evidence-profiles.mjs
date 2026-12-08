@@ -10,6 +10,7 @@ const version = '1.19.1';
 const upstream = '82b64a45c34facbc98ff4b9f33c067d3ccab6a17';
 // filename, observed-byte digest, recorder (null = external observation; no committed recorder).
 const captures = [
+    ['commandline-paths.json', 'a5236b225c7e11e665abd9fea5d859d9d3eafc4a0f27821fffcaf4e0e2087dee', 'tools/probe-commandline-paths.mjs'],
     ['public-overrides-migration.json', '3507b34664e432df9dadf5abcdcfc86dd0251eef2fbee9c15f2a6ae5f46106be', 'tools/probe-public-overrides-migration.mjs'],
     ['user-avatar-data-url.json', 'a63a95b17029ff6a1c8bb3875c820c0d0b61ec5ff3f42505a987e811b644133f', 'tools/probe-user-avatar-data-url.mjs'],
     ['account-admin.json', '603454b312125faeb33eb313a09fa8c1199f9a8e2c05b4e502f36078c62e78fd', 'tools/probe-account-admin.mjs'],

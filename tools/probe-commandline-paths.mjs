@@ -3,25 +3,34 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+const PINNED_VERSION = process.argv[4] ?? '1.19.0';
+const PINNED_COMMIT = new Map([
+    ['1.19.0', '06bde939fb1e9c4c8d8641d810f0a916b5bce127'],
+    ['1.19.1', '82b64a45c34facbc98ff4b9f33c067d3ccab6a17'],
+]).get(PINNED_VERSION);
+if (!PINNED_COMMIT) throw new Error('unsupported command-line oracle version');
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-commandline-paths.json label="command-line paths"
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const outputRoot = path.resolve(process.argv[3] ?? '');
 if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-commandline-paths.mjs <pinned-source-clone> <gotavern-root>');
+    console.error('usage: node tools/probe-commandline-paths.mjs <pinned-source-clone> <gotavern-root> [1.19.0|1.19.1]');
     process.exit(2);
 }
 const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim();
 if (sourceCommit !== PINNED_COMMIT) throw new Error(`upstream checkout is ${sourceCommit}; expected ${PINNED_COMMIT}`);
+
+if (JSON.parse(readFileSync(path.join(sourceRoot, 'package.json'))).version !== PINNED_VERSION) throw new Error('stock package mismatch');
+if (execFileSync('git', ['status','--porcelain','--untracked-files=no','--','src','package.json','package-lock.json','default'], {cwd:sourceRoot,encoding:'utf8'}).trim()) throw new Error('stock source is modified');
+if (realpathSync(path.join(sourceRoot,'node_modules')) !== path.join(realpathSync(sourceRoot),'node_modules')) throw new Error('need physical stock dependencies');
+if (process.argv[4] && readdirSync(outputRoot).length) throw new Error('explicit profile requires empty output root');
 
 const runtimeRoot = mkdtempSync(path.join(os.tmpdir(), 'gotavern-commandline-oracle-'));
 const worker = String.raw`
@@ -403,9 +412,9 @@ try {
         source: 'src/command-line.js: CommandLineParser.parse/getDefaultConfig',
         scenarios: Object.fromEntries(captured.map(item => [item.name, item])),
     };
-    const fixtureDirectory = path.join(outputRoot, 'tests', 'oracle');
+    const fixtureDirectory = path.join(outputRoot, 'tests', 'oracle', PINNED_VERSION === '1.19.0' ? '' : PINNED_VERSION);
     mkdirSync(fixtureDirectory, { recursive: true });
-    const fixturePath = path.join(fixtureDirectory, 'sillytavern-1.19.0-commandline-paths.json');
+    const fixturePath = path.join(fixtureDirectory, PINNED_VERSION === '1.19.0' ? 'sillytavern-1.19.0-commandline-paths.json' : 'commandline-paths.json');
     writeFileSync(fixturePath, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(outputRoot, fixturePath)} from pinned CommandLineParser`);
 } finally {
