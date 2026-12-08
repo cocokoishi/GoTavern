@@ -25,6 +25,7 @@ const captures = [
     ['owned-attachments.json', '3792aec9b55383d5a8abb5121db3ebaf2ee0d2819060cf17cd41f5650473f81c', 'tools/record-owned-attachments.mjs'],
     ['background-rename-roundtrip.json', 'c8fca8958c8ac60c33d1e28a254caea069317bca1f8d9b7f13a6e19f00955935', 'tools/scoped/record-background-rename-roundtrip.mjs'],
     ['chat-rename-reopen.json', '940ea163af8f1b936e6061e7b7b91431a55dd713a62e1a7c8d3ffe5ac74a1bf4', 'tools/scoped/record-chat-rename-reopen.mjs'],
+    ['icon-cache.json', '4284f03b9ed433e84edc3048069b1661fd9b232e3dd210de769346e542ce7909', 'tools/record-icon-cache.mjs'],
     ['backgrounds-ordinary.json', 'e10d7a2ededbca8337060300bfd2ecf71c1e81e4c342cf6c235f010289c0b381', 'tools/record-backgrounds-ordinary.mjs'],
     ['quick-replies-ordinary.json', '903919ebe918d036655588f271b4a4d6d59ca7e5dd4c97e8300b712c18ae74a0', 'tools/scoped/record-quick-replies-ordinary.mjs'],
     ['chat-backup-retrieval.json', '520fcf0c1c53b17871fe40533f215d4bfdfe5aa922d511dd68c08e44dcdf77a2', 'tools/record-chat-backup-retrieval.mjs'],
@@ -81,6 +82,7 @@ const scopedProfiles = [
         ['owned-attachments.json', '65946e5cc81a940ea036e6c591dd502e7b997d994eca211875fc5ceb2762b799', 'tools/record-owned-attachments.mjs'],
         ['background-rename-roundtrip.json', '1c3be6ef8e5d1a54915f64afc2da2f3b38180ece11ecae7f8a9d3145ef1f6ddd', 'tools/scoped/record-background-rename-roundtrip.mjs'],
         ['chat-rename-reopen.json', 'a2413b02be06c089bb0b4e529e55953a6843ca5c8f533326bc6af8e83a4ad834', 'tools/scoped/record-chat-rename-reopen.mjs'],
+        ['icon-cache.json', '8f490bf9b8fde67741e0c38d5d0790899e7c419df326ebfdda1eabb45cdf29e8', 'tools/record-icon-cache.mjs'],
         ['backgrounds-ordinary.json', 'deb2974d00580b98b0a40cb389c1a41bf578f1ce21fa531ee463bb7835fe99cc', 'tools/record-backgrounds-ordinary.mjs'],
         ['quick-replies-ordinary.json', '19ca979149903dfd1a8ee43548f0d878ceccbe01433991a2020864cd934f684c', 'tools/scoped/record-quick-replies-ordinary.mjs'],
         ['chat-backup-retrieval.json', 'bf633dd7efb4cd436869cf988fbef729d3ae4d77b27145179553e7d146b95112', 'tools/record-chat-backup-retrieval.mjs'],
@@ -112,6 +114,7 @@ const scopedProfiles = [
 // Only the named raw recorder uses this independently observed historical wire shape.
 export function matchesEvidenceIdentity(name, recorder, value, version, upstream) {
     if (name === 'ui-read-aliases.json' && recorder === 'tools/record-ui-read-aliases.mjs') return value.version === version && value.pin === upstream;
+    if (name === 'icon-cache.json' && recorder === 'tools/record-icon-cache.mjs') return value.version === version && value.commit === upstream;
     if (name === 'theme-edit.json' && recorder === 'tools/record-theme-edit.mjs') return value.version === version && value.pin === upstream;
     if (name === 'basic-auth-scope.json') return value.upstream === upstream;
     return value.baseline?.version === version && value.baseline?.commit === upstream;

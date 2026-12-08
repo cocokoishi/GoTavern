@@ -139,15 +139,15 @@ report with their reasons, so a later reader can see exactly what was allowed to
 
 ```sh
 # 1. the pinned checkout must exist and have dependencies installed (read-only for this gate)
-cd ../SillyTavern && npm ci && git rev-parse HEAD   # 06bde939fb1e9c4c8d8641d810f0a916b5bce127
+(cd ../SillyTavern && npm ci && git rev-parse HEAD)   # 06bde939fb1e9c4c8d8641d810f0a916b5bce127
 
 # 2. generate the tree twice, compare the normalised digests, then run the full round trip
-scripts/qualify-node-stock-tree.sh --pinned ../SillyTavern --verify-deterministic --keep
+sh scripts/qualify-node-stock-tree.sh --pinned ../SillyTavern --verify-deterministic --keep
 
 # 3. or qualify an already-generated tree (fast iteration; a tree without its manifest is refused)
 node tools/build-node-stock-tree.mjs --pinned ../SillyTavern --out /tmp/tree \
   --report /tmp/tree.report.json --manifest /tmp/tree.manifest.json --verify-deterministic
-scripts/qualify-node-stock-tree.sh --pinned ../SillyTavern --tree /tmp/tree --manifest /tmp/tree.manifest.json --keep
+sh scripts/qualify-node-stock-tree.sh --pinned ../SillyTavern --tree /tmp/tree --manifest /tmp/tree.manifest.json --keep
 ```
 
 On Windows run the shell script from Git Bash, or call the Node driver directly (the driver is
@@ -188,8 +188,8 @@ The exact commands, for reproduction:
 # mutation 1: patch internal/startup/settings_json.go so FormatSettingsJSON deletes
 # "node_origin_legacy_state" after marshalNodeJSONIndent, then:
 go build -trimpath -o /tmp/gotavern-mut-a ./cmd/gotavern
-scripts/qualify-node-stock-tree.sh --pinned ../SillyTavern --tree <recorded tree> \
-  --manifest <recorded tree>.manifest.json --gotavern /tmp/gotavern-mut-a --work /tmp/mut-a
+sh scripts/qualify-node-stock-tree.sh --pinned ../SillyTavern --tree /tmp/tree \
+  --manifest /tmp/tree.manifest.json --gotavern /tmp/gotavern-mut-a --work /tmp/mut-a
 #   -> FAIL goWrite1.settingsNestedUnknownKeyRetained -- null
 # restore the file from the copy, rebuild, re-run: match
 

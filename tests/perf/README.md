@@ -133,3 +133,17 @@ from the report itself. The verifier checks workload and disk counters, process
 and time continuity, the final clean shutdown, and all eight stored accounts
 after shutdown. It rejects diagnostic or partial reports. A consistent report
 is not an attestation by itself and does not replace any same-SHA release gate.
+
+### Graceful restart and eight-account data custody (Linux, short smoke)
+
+Run `node tests/perf/restart-custody.mjs /absolute/path/to/gotavern /new/path/report.json`.
+The harness starts the binary on loopback with disposable data, saves eight distinct users’ settings
+and chats, then sends SIGTERM. It starts the same installed binary on the same data without rewriting
+config or recreating accounts. Each existing user signs in again and reads their exact settings and
+whole chat before any new writes. A second wave appends to each original chat; after the second
+clean stop, the harness checks settings and chat files again. The report has four receipts per user
+plus both process exits. Generated test data is removed; the new report is retained.
+
+This checks graceful restart, not crash recovery or real-browser compatibility. Do not add its
+runtime to a continuous qualification soak. The receipt verifier has independent negative controls:
+`node --test tests/perf/restart-custody.test.mjs`.

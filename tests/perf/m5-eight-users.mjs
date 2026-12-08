@@ -454,16 +454,21 @@ async function provisionUsers({ origin, dataRoot, handles }) {
             refuse(`provision/create/${handle}`, `handle ${handle} was slugified to ${accepted}; this row needs stable handles so the disk assertions name the same account`);
         }
     }
+    const sessions = await loginExistingUsers(origin, handles);
+    // The chat route needs a character directory; the products' own writers create the file, not the tree.
+    // This mirrors tests/e2e/a15_concurrent_writers_test.go:180-188, which makes the same directory itself.
+    for (const handle of handles) {
+        await fs.mkdir(path.join(dataRoot, handle, 'chats', CHAT_CARD), { recursive: true });
+    }
+    return sessions;
+}
+
+async function loginExistingUsers(origin, handles) {
     const sessions = new Map();
     for (const handle of handles) {
         const session = new HttpSession(origin, handle);
         await session.login(handle, PASSWORD);
         sessions.set(handle, session);
-    }
-    // The chat route needs a character directory; the products' own writers create the file, not the tree.
-    // This mirrors tests/e2e/a15_concurrent_writers_test.go:180-188, which makes the same directory itself.
-    for (const handle of handles) {
-        await fs.mkdir(path.join(dataRoot, handle, 'chats', CHAT_CARD), { recursive: true });
     }
     return sessions;
 }
@@ -744,6 +749,11 @@ async function bootSubject({ binary, workRoot, loadLabel }) {
     // bind every request to default-user (tests/e2e/harness_test.go:442-450 records that same fact).
     await fs.writeFile(configPath, 'enableUserAccounts: true\nskipContentCheck: true\n', 'utf8');
 
+    return startInstalledSubject({ installRoot, dataRoot, installPath: installed, configPath });
+}
+
+// Start an existing install without rewriting config, copying the binary or provisioning accounts.
+async function startInstalledSubject({ installRoot, dataRoot, installPath: installed, configPath }) {
     const port = await reservePort();
     const origin = `http://127.0.0.1:${port}`;
     const logs = [];
@@ -1288,7 +1298,7 @@ async function main() {
 }
 
 
-export { bootSubject, stopSubject, provisionUsers, settingsBody, chatBody, verifyIsolation, verifyServedSettings };
+export { bootSubject, startInstalledSubject, stopSubject, provisionUsers, loginExistingUsers, settingsBody, chatBody, verifyIsolation, verifyServedSettings };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main().catch(error => {
     process.stderr.write(`m5-eight-users: UNCAUGHT ${error?.stack ?? error}\n`);
