@@ -147,3 +147,9 @@ node tools/compare-observations.mjs node-capture.json gotavern-capture.json
 ```
 
 The comparator checks field presence and values, preserves array order, ignores JSON object-key order, and skips an observer only when both captures explicitly mark it unobserved. It does not delete or normalize fields globally.
+
+The scoped [`1.19.1/charx-repeat.json`](1.19.1/charx-repeat.json) capture exercises
+two ordinary uploads with the same card name and different valid sprites.
+Re-record it from the clean `82b64a45` source with
+`node tools/probe-characters-import.mjs /path/to/SillyTavern-at-82b64a45 "$PWD" --charx-repeat-1.19.1`.
+The full historical 1.19.0 import capture remains separate.
