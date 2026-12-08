@@ -50,9 +50,11 @@ import {
     resolveBuildRootMode,
 } from './oracle/build-root.mjs';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+import { readUpstreamPin, selectedDefaultConfig } from './lib/upstream-pin.mjs';
+
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const pin = readUpstreamPin(repositoryRoot);
+const { version: PINNED_VERSION, commit: PINNED_COMMIT } = pin;
 const upstreamRoot = path.resolve(process.argv[2] ?? '');
 
 if (!process.argv[2]) {
@@ -443,8 +445,9 @@ try {
     }
 
     const inventoryScript = path.join(buildRoot, '.gotavern-generate-inventories.mjs');
+    materializeProbeLib(buildRoot);
     copyFileSync(path.join(repositoryRoot, 'tools', 'generate-upstream-inventories.mjs'), inventoryScript);
-    run(process.execPath, [inventoryScript, buildRoot, repositoryRoot], buildRoot);
+    run(process.execPath, [inventoryScript, buildRoot, repositoryRoot, repositoryRoot], buildRoot);
 
     // Discovery replaces the per-probe registration list: every
     // tools/probe-*.mjs declares its own runs, so adding a probe needs no
@@ -542,17 +545,38 @@ try {
         for (const probe of earlyRuns) {
             const root = probe.sharedWrite ? createPrivateBuildRoot(probe.script) : buildRoot;
             // The SERIAL scheduling shape: same primitive, same accounting, its own single-execution runner.
-            const { fixture } = await executeProbe({
-                ...probeExecutionOptions(probe, root),
+            const options = probeExecutionOptions(probe, root);
+            let serialRunner = runProbeInherited;
+            if (probe.script === 'probe-config-init.mjs') {
+                // Isolate each write so a successful process with a stale
+                // recorder filename cannot be mistaken for a fresh capture.
+                const captureRoot = mkdtempSync(path.join(tempRoot, 'config-capture-'));
+                const captureFile = path.resolve(captureRoot, 'tests', 'oracle', probe.fixture);
+                const fixtureRoot = path.join(captureRoot, 'tests', 'oracle') + path.sep;
+                if (!captureFile.startsWith(fixtureRoot)) throw new Error('config-init fixture lies outside the capture directory');
+                options.repositoryRoot = captureRoot;
+                options.readFixture = () => readFileSync(captureFile);
+                serialRunner = async invocation => {
+                    rmSync(captureFile, { force: true });
+                    return runProbeInherited(invocation);
+                };
+            }
+            const result = await executeProbe({
+                ...options,
                 doubleRun: doubleRunPolicy.double,
-                run: runProbeInherited,
+                run: serialRunner,
             });
-            serialResults.set(probe.fixture, fixture);
+            serialResults.set(probe.fixture, result);
         }
-        // probe-config-init's fixture also supplies the vendored default config.
-        const configFixtureBytes = serialResults.get('sillytavern-1.19.0-config-init.json');
-        if (configFixtureBytes) {
-            writeFileSync(path.join(repositoryRoot, 'upstream', 'generated', 'default-config.yaml'), JSON.parse(configFixtureBytes).scenarios.fresh.outputYaml);
+        // A skipped config probe leaves the current default config untouched.
+        try {
+            const config = selectedDefaultConfig(earlyRuns, serialResults, pin);
+            if (config) {
+                writeFileSync(path.join(repositoryRoot, 'tests', 'oracle', config.fixture), config.bytes);
+                writeFileSync(path.join(repositoryRoot, 'upstream', 'generated', 'default-config.yaml'), config.yaml);
+            }
+        } catch (error) {
+            recordProbeFailure('vendored default config', error);
         }
 
         // Independent probes. Each is hermetic: it picks its own free port and
@@ -600,12 +624,11 @@ copyFileSync(path.join(config.output.path, config.output.filename), process.argv
     // the generated /lib.js and asserts it matches the vendored artifact.
     for (const probe of lateRuns) {
         const root = probe.sharedWrite ? createPrivateBuildRoot(probe.script) : buildRoot;
-        const { fixture } = await executeProbe({
+        await executeProbe({
             ...probeExecutionOptions(probe, root),
             doubleRun: doubleRunPolicy.double,
             run: runProbeInherited,
         });
-        serialResults.set(probe.fixture, fixture);
     }
 
     // The timing report comes AFTER every phase, including these late serial runs, which the version it
