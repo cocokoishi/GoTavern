@@ -107,6 +107,8 @@ test('ordinary storage and settings recorders use only scoped evidence on both p
             ['css-edit-validators', 'tools/record-css-edit-validators.mjs'],
             ['chat-backup-retention', 'tools/scoped/record-chat-backup-retention.mjs'],
             ['background-folder-membership', 'tools/scoped/record-background-folder-membership.mjs'],
+            ['gallery-import-order', 'tools/record-gallery-import-order.mjs'],
+            ['avatar-image-reopen', 'tools/scoped/record-avatar-image-reopen.mjs'],
             ['admin-delete-lifecycle', 'tools/scoped/record-admin-delete-lifecycle.mjs'],
         ]) {
             const [row] = plan(version, [name]);

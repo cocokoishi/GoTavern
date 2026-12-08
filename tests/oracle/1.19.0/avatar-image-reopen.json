@@ -1,0 +1,45 @@
+{
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "name": "Garden Guide.png",
+  "original": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAAAUklEQVR4AcXBAQEAMAiAME4Q+4d6F43B9v7MEpKYxCQmMYlJTGISk5jEJCYxiUlMYhKTmMQkJjGJSUxiEpOYxCQmMYlJTGISk5jEJCYxiUlMYgdXNQJnX9qCfwAAAP50RVh0Y2hhcmEAZXlKemNHVmpJam9pWTJoaGNtRmZZMkZ5WkY5Mk1pSXNJbk53WldOZmRtVnljMmx2YmlJNklqSXVNQ0lzSW1SaGRHRWlPbnNpYm1GdFpTSTZJa2RoY21SbGJpQkhkV2xrWlNJc0ltUmxjMk55YVhCMGFXOXVJam9pNVlLTjVwbWE1NXFFNklxeDVadXRJaXdpWm1seWMzUmZiV1Z6SWpvaVYyVnNZMjl0WlNFaUxDSjBZV2R6SWpwYkltZGhjbVJsYmlKZExDSmxlSFJsYm5OcGIyNXpJanA3SW05eVpHbHVZWEo1Um14aFp5STZkSEoxWlgxOWZRPT1qnM3vAAAA/XRFWHRjY3YzAGV5SnpjR1ZqSWpvaVkyaGhjbUZmWTJGeVpGOTJNeUlzSW5Od1pXTmZkbVZ5YzJsdmJpSTZJak11TUNJc0ltUmhkR0VpT25zaWJtRnRaU0k2SWtkaGNtUmxiaUJIZFdsa1pTSXNJbVJsYzJOeWFYQjBhVzl1SWpvaTVZS041cG1hNTVxRTZJcXg1WnV0SWl3aVptbHljM1JmYldWeklqb2lWMlZzWTI5dFpTRWlMQ0owWVdkeklqcGJJbWRoY21SbGJpSmRMQ0psZUhSbGJuTnBiMjV6SWpwN0ltOXlaR2x1WVhKNVJteGhaeUk2ZEhKMVpYMTlmUT09nUpOGAAAAABJRU5ErkJggg==",
+  "replacement": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRQBAwQEBQQFCQUFCRQNCw0UFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFP/AABEIACgAIAMBEQACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+gEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoLEQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/APjSv79PlwoAKACgAoAKACgAoAKACgAoAKACgAoAKACgAoAKACgAoA//2Q==",
+  "before": {
+    "format": "jpeg",
+    "width": 96,
+    "height": 144,
+    "tone": "red"
+  },
+  "status": 200,
+  "reply": "OK",
+  "cacheRemoved": true,
+  "after": {
+    "format": "jpeg",
+    "width": 96,
+    "height": 144,
+    "tone": "blue"
+  },
+  "again": {
+    "format": "jpeg",
+    "width": 96,
+    "height": 144,
+    "tone": "blue"
+  },
+  "geometry": [
+    32,
+    40
+  ],
+  "cardData": {
+    "name": "Garden Guide",
+    "description": "傍晚的花园",
+    "first_mes": "Welcome!",
+    "tags": [
+      "garden"
+    ],
+    "extensions": {
+      "ordinaryFlag": true
+    }
+  }
+}

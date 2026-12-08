@@ -1,0 +1,135 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "folder": "Afternoon album",
+  "png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPQWHUJAAKiAaVF7u1IAAAAAElFTkSuQmCC",
+  "files": [
+    [
+      "Amber.png",
+      800
+    ],
+    [
+      "Cedar.png",
+      100
+    ],
+    [
+      "Blue.png",
+      400
+    ]
+  ],
+  "steps": [
+    {
+      "phase": "imported",
+      "body": {
+        "folder": "Afternoon album"
+      },
+      "list": [
+        "Cedar.png",
+        "Blue.png",
+        "Amber.png"
+      ]
+    },
+    {
+      "phase": "imported",
+      "body": {
+        "folder": "Afternoon album",
+        "sortField": "date",
+        "sortOrder": "desc"
+      },
+      "list": [
+        "Amber.png",
+        "Blue.png",
+        "Cedar.png"
+      ]
+    },
+    {
+      "phase": "imported",
+      "body": {
+        "folder": "Afternoon album",
+        "sortField": "name",
+        "sortOrder": "asc"
+      },
+      "list": [
+        "Amber.png",
+        "Blue.png",
+        "Cedar.png"
+      ]
+    },
+    {
+      "phase": "touched",
+      "body": {
+        "folder": "Afternoon album"
+      },
+      "list": [
+        "Blue.png",
+        "Amber.png",
+        "Cedar.png"
+      ]
+    },
+    {
+      "phase": "touched",
+      "body": {
+        "folder": "Afternoon album",
+        "sortField": "date",
+        "sortOrder": "desc"
+      },
+      "list": [
+        "Cedar.png",
+        "Amber.png",
+        "Blue.png"
+      ]
+    },
+    {
+      "phase": "touched",
+      "body": {
+        "folder": "Afternoon album",
+        "sortField": "name",
+        "sortOrder": "asc"
+      },
+      "list": [
+        "Amber.png",
+        "Blue.png",
+        "Cedar.png"
+      ]
+    },
+    {
+      "phase": "equal-times",
+      "body": {
+        "folder": "Afternoon album"
+      },
+      "list": [
+        "Amber.png",
+        "Blue.png",
+        "Cedar.png"
+      ]
+    },
+    {
+      "phase": "equal-times",
+      "body": {
+        "folder": "Afternoon album",
+        "sortField": "date",
+        "sortOrder": "desc"
+      },
+      "list": [
+        "Cedar.png",
+        "Blue.png",
+        "Amber.png"
+      ]
+    },
+    {
+      "phase": "equal-times",
+      "body": {
+        "folder": "Afternoon album",
+        "sortField": "name",
+        "sortOrder": "asc"
+      },
+      "list": [
+        "Amber.png",
+        "Blue.png",
+        "Cedar.png"
+      ]
+    }
+  ]
+}

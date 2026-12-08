@@ -377,7 +377,7 @@ func mediaFiles(directoryPath, sortBy string, requestType int) ([]string, error)
 		})
 		return files, nil
 	case "date":
-		mtimes := make(map[string]int64, len(files))
+		mtimes := make(map[string]float64, len(files))
 		for _, file := range files {
 			info, err := os.Stat(filepath.Join(directoryPath, file))
 			if errors.Is(err, fs.ErrNotExist) {
@@ -387,10 +387,12 @@ func mediaFiles(directoryPath, sortBy string, requestType int) ([]string, error)
 			if err != nil {
 				return nil, err
 			}
-			mtimes[file] = info.ModTime().UnixNano() / int64(1e6)
+			// Stock compares numeric Stats.mtimeMs, not the rounded Date or UnixMilli.
+			stamp := info.ModTime()
+			mtimes[file] = float64(stamp.Unix())*1000 + float64(stamp.Nanosecond())/1e6
 		}
 		sort.SliceStable(files, func(left, right int) bool {
-			return mtimes[files[left]]-mtimes[files[right]] < 0
+			return mtimes[files[left]] < mtimes[files[right]]
 		})
 		return files, nil
 	default:

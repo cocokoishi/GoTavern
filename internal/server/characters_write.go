@@ -65,13 +65,15 @@ func parseAvatarCrop(query string) *avatarCrop {
 //
 // The pinned code decodes and re-encodes every image through Jimp. GoTavern
 // keeps the source bytes when no crop applies (identical pixels, different PNG
-// encoder) and only decodes when a crop or a non-PNG upload requires it.
+// encoder) and decodes for an explicit crop or an ordinary JPEG upload.
 func cardImageBytes(sourcePath string, crop *avatarCrop) []byte {
 	raw, err := os.ReadFile(sourcePath)
 	if err != nil {
 		return defaultAvatarBytes()
 	}
-	if crop == nil {
+	// The card chunk writer requires PNG. With no crop, preserve PNG/APNG
+	// bytes as before, but convert ordinary JPEG uploads before adding metadata.
+	if crop == nil && !bytes.HasPrefix(raw, []byte{0xff, 0xd8, 0xff}) {
 		return raw
 	}
 	if encoded, ok := reencodeImage(raw, crop); ok {
