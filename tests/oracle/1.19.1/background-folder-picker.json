@@ -1,0 +1,206 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "documents": [
+    {
+      "version": 1,
+      "images": {
+        "backgrounds/spring.png": {
+          "folderIds": [
+            "season"
+          ]
+        },
+        "backgrounds/moon.gif": {
+          "folderIds": [
+            "night",
+            "season"
+          ]
+        },
+        "backgrounds/studio.png": {
+          "folderIds": []
+        },
+        "backgrounds/day.png": {}
+      },
+      "folders": [
+        {
+          "id": "season",
+          "name": "四季",
+          "thumbnailFile": "spring.png"
+        },
+        {
+          "id": "night",
+          "name": "Night",
+          "thumbnailFile": ""
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "images": {
+        "backgrounds/spring.png": {
+          "folderIds": [
+            "season"
+          ]
+        },
+        "backgrounds/moon.gif": {
+          "folderIds": [
+            "night"
+          ]
+        },
+        "backgrounds/studio.png": {
+          "folderIds": []
+        },
+        "backgrounds/day.png": {}
+      },
+      "folders": [
+        {
+          "id": "night",
+          "name": "Night",
+          "thumbnailFile": ""
+        },
+        {
+          "id": "season",
+          "name": "Seasons",
+          "thumbnailFile": "spring.png"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "phase": "new",
+      "doc": null,
+      "results": [
+        {
+          "folders": [],
+          "imageFolderMap": {}
+        },
+        []
+      ]
+    },
+    {
+      "phase": "assigned",
+      "doc": 0,
+      "results": [
+        {
+          "folders": [
+            {
+              "id": "season",
+              "name": "四季",
+              "thumbnailFile": "spring.png"
+            },
+            {
+              "id": "night",
+              "name": "Night",
+              "thumbnailFile": ""
+            }
+          ],
+          "imageFolderMap": {
+            "spring.png": [
+              "season"
+            ],
+            "moon.gif": [
+              "night",
+              "season"
+            ]
+          }
+        },
+        [
+          {
+            "id": "season",
+            "name": "四季",
+            "thumbnailFile": "spring.png"
+          },
+          {
+            "id": "night",
+            "name": "Night",
+            "thumbnailFile": ""
+          }
+        ]
+      ]
+    },
+    {
+      "phase": "repeat",
+      "doc": 0,
+      "results": [
+        {
+          "folders": [
+            {
+              "id": "season",
+              "name": "四季",
+              "thumbnailFile": "spring.png"
+            },
+            {
+              "id": "night",
+              "name": "Night",
+              "thumbnailFile": ""
+            }
+          ],
+          "imageFolderMap": {
+            "spring.png": [
+              "season"
+            ],
+            "moon.gif": [
+              "night",
+              "season"
+            ]
+          }
+        },
+        [
+          {
+            "id": "season",
+            "name": "四季",
+            "thumbnailFile": "spring.png"
+          },
+          {
+            "id": "night",
+            "name": "Night",
+            "thumbnailFile": ""
+          }
+        ]
+      ]
+    },
+    {
+      "phase": "reopened-after-edit",
+      "doc": 1,
+      "results": [
+        {
+          "folders": [
+            {
+              "id": "night",
+              "name": "Night",
+              "thumbnailFile": ""
+            },
+            {
+              "id": "season",
+              "name": "Seasons",
+              "thumbnailFile": "spring.png"
+            }
+          ],
+          "imageFolderMap": {
+            "spring.png": [
+              "season"
+            ],
+            "moon.gif": [
+              "night"
+            ]
+          }
+        },
+        [
+          {
+            "id": "night",
+            "name": "Night",
+            "thumbnailFile": ""
+          },
+          {
+            "id": "season",
+            "name": "Seasons",
+            "thumbnailFile": "spring.png"
+          }
+        ]
+      ]
+    }
+  ]
+}
