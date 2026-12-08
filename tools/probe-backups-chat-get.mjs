@@ -36,25 +36,36 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-    existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync,
+    existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
 import {
-    PINNED_COMMIT, PINNED_VERSION, stableHeaders, startPinnedProviderServer, writeFixture,
+    stableHeaders, startPinnedProviderServer, writeFixture,
 } from './lib/pinned-outbound.mjs';
 
+const PINNED_VERSION = process.argv[4] ?? '1.19.0';
+const PINNED_COMMIT = new Map([
+    ['1.19.0','06bde939fb1e9c4c8d8641d810f0a916b5bce127'],
+    ['1.19.1','82b64a45c34facbc98ff4b9f33c067d3ccab6a17'],
+]).get(PINNED_VERSION);
+if (!PINNED_COMMIT) throw Error('unsupported stock version');
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const repositoryRoot = path.resolve(process.argv[3] ?? '');
 if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-backups-chat-get.mjs <pinned-source-clone> <gotavern-root>');
+    console.error('usage: node tools/probe-backups-chat-get.mjs <pinned-source-clone> <gotavern-root> [1.19.0|1.19.1]');
     process.exit(2);
 }
 if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim() !== PINNED_COMMIT) {
     throw new Error(`upstream checkout is not pinned at ${PINNED_COMMIT}`);
 }
 
+if (JSON.parse(readFileSync(path.join(sourceRoot, 'package.json'))).version !== PINNED_VERSION) throw Error('wrong stock package');
+if (execFileSync('git',['status','--porcelain','--untracked-files=no','--','src','server.js','package.json','package-lock.json','public','default'],{cwd:sourceRoot,encoding:'utf8'}).trim()) throw Error('stock tree is dirty');
+if (realpathSync(path.join(sourceRoot,'node_modules')) !== path.join(realpathSync(sourceRoot),'node_modules')) throw Error('need physical stock dependencies');
+if (process.argv[4] && readdirSync(repositoryRoot).length) throw Error('explicit version requires an empty output root');
+const fixtureName = PINNED_VERSION === '1.19.0' ? 'sillytavern-1.19.0-backups-chat-get.json' : '1.19.1/backups-chat-get.json';
 const COOKIE_SECRET = 'gotavern-pinned-backups-chat-get-cookie-secret';
 const FIXED_SECONDS = 1700000000;
 const FIXED_ISO = new Date(FIXED_SECONDS * 1000).toISOString();
@@ -242,7 +253,7 @@ async function main() {
             throw new Error(`a missing backups directory answered ${steps[10].response.status}, expected the pinned catch's 500`);
         }
 
-        writeFixture(repositoryRoot, 'sillytavern-1.19.0-backups-chat-get.json', {
+        writeFixture(repositoryRoot, fixtureName, {
             schemaVersion: 1,
             baseline: { version: PINNED_VERSION, commit: PINNED_COMMIT },
             probe: 'pinned /api/backups/chat/get route, with the sibling delete route used to move the tree between listings',
@@ -273,7 +284,7 @@ async function main() {
             steps,
             knownDifferences: [],
         });
-        console.log(`Wrote tests/oracle/sillytavern-1.19.0-backups-chat-get.json (${steps.length} ordered steps, 0 outbound requests each)`);
+        console.log(`Wrote tests/oracle/${fixtureName} (${steps.length} ordered steps, 0 outbound requests each)`);
     } finally {
         await server.stop();
     }
