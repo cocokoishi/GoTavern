@@ -52,6 +52,7 @@ const captures = [
     ['user-data-migration.json', 'd556ada24bdbf2b8dffe9f6648f7f0136bb14f9d19ee574ae4f1dc92b2aa93d9', 'tools/probe-user-data-migration.mjs'],
     ['upload-cleanup.json', '1324c22fcc52e714e1d029080e701b46c687ad76bcd89dea3257e94b7cd7302d', 'tools/probe-upload-cleanup.mjs'],
     ['settings-snapshots-ordinary.json', '47f664207c965beade655b69db949b43036a432f3c9aeaca52bef40c05fc3303', 'tools/record-settings-snapshots-ordinary.mjs'],
+    ['server-protocols.json', '90280acd6ad43966381f58e42e3faa56dc17899dcd0bde2ade93cf06656ba12a', 'tools/probe-server-protocols.mjs'],
     ['stats-init.json', 'fb2415add31d927e7f1362fc18599756f35716661a3db62eab652a70bcff487a', 'tools/probe-stats-init.mjs'],
     ['worldinfo-ordinary.json', 'b4419a10b1b68d07b2501dedb73fc6da7722060152c7da96da93a74df176bef3', 'tools/probe-worldinfo-routes.mjs'],
 ];

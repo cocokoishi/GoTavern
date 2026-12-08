@@ -43,7 +43,16 @@ type serverProtocolResult struct {
 }
 
 func TestResolveProtocolSelectionMatchesPinnedServerStartup(t *testing.T) {
-	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-server-protocols.json"))
+	for _, pin := range []struct{ version, commit, file string }{
+		{"1.19.0", "06bde939fb1e9c4c8d8641d810f0a916b5bce127", "sillytavern-1.19.0-server-protocols.json"},
+		{"1.19.1", "82b64a45c34facbc98ff4b9f33c067d3ccab6a17", "1.19.1/server-protocols.json"},
+	} {
+		t.Run(pin.version, func(t *testing.T) { replayProtocolSelection(t, pin.version, pin.commit, pin.file) })
+	}
+}
+func replayProtocolSelection(t *testing.T, version, commit, file string) {
+	t.Helper()
+	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +60,7 @@ func TestResolveProtocolSelectionMatchesPinnedServerStartup(t *testing.T) {
 	if err := json.Unmarshal(fixtureBytes, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.Baseline.Version != version || fixture.Baseline.Commit != commit || len(fixture.Scenarios) != 9 {
 		t.Fatalf("server protocol oracle baseline = %+v", fixture.Baseline)
 	}
 

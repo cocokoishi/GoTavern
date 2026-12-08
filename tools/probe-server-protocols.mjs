@@ -4,28 +4,40 @@
 // only; the fixture is written to the GoTavern repository.
 
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import process from 'node:process';
 import { EventEmitter } from 'node:events';
 import http from 'node:http';
+import net from 'node:net';
 import os from 'node:os';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+const PINNED_VERSION = process.argv[4] ?? '1.19.0';
+const PINNED_COMMIT = new Map([
+    ['1.19.0', '06bde939fb1e9c4c8d8641d810f0a916b5bce127'],
+    ['1.19.1', '82b64a45c34facbc98ff4b9f33c067d3ccab6a17'],
+]).get(PINNED_VERSION);
+if (!PINNED_COMMIT) throw new Error('unsupported protocol fixture version');
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-server-protocols.json label="server-protocol"
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const repositoryRoot = path.resolve(process.argv[3] ?? '');
 if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-server-protocols.mjs <pinned-source-clone> <gotavern-root>');
+    console.error('usage: node tools/probe-server-protocols.mjs <pinned-source-clone> <gotavern-root> [1.19.0|1.19.1]');
     process.exit(2);
 }
 
 const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim();
 if (sourceCommit !== PINNED_COMMIT) throw new Error(`upstream checkout is ${sourceCommit}; expected ${PINNED_COMMIT}`);
+
+if (JSON.parse(readFileSync(path.join(sourceRoot, 'package.json'), 'utf8')).version !== PINNED_VERSION) throw new Error('unexpected stock package version');
+// No actual socket operation is allowed, even if stock stops using our HTTP stub.
+let realSocketAttempts = 0;
+const noRealSocket = () => { realSocketAttempts++; throw new Error('unexpected real socket operation'); };
+net.Server.prototype.listen = noRealSocket;
+net.Socket.prototype.connect = noRealSocket;
 
 const scenarios = {
     'both-disabled': {
@@ -139,5 +151,7 @@ const fixture = {
     source: 'src/server-main.js protocol precondition; src/server-startup.js: ServerStartup.start; src/util.js: getHasIP',
     scenarios: output,
 };
-const fixturePath = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-server-protocols.json');
+if (realSocketAttempts !== 0) throw new Error('stock attempted a real socket operation');
+const fixturePath = path.join(repositoryRoot, 'tests', 'oracle', PINNED_VERSION === '1.19.0' ? 'sillytavern-1.19.0-server-protocols.json' : '1.19.1/server-protocols.json');
+mkdirSync(path.dirname(fixturePath), { recursive: true });
 writeFileSync(fixturePath, `${JSON.stringify(fixture, null, 2)}\n`);
