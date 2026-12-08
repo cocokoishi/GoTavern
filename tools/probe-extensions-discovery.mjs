@@ -39,6 +39,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
+import { waitForExtensionLogin } from './lib/extension-discovery-readiness.mjs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -71,7 +72,16 @@ const dataRoot = path.join(runtimeRoot, 'data');
 const configPath = path.join(runtimeRoot, 'config.yaml');
 const systemRoot = path.join(sourceRoot, 'public', 'scripts', 'extensions');
 const globalRoot = path.join(systemRoot, 'third-party');
-const logs = [];
+const compileMarker = 'Compiling frontend libraries...';
+let sawCompileMarker = false;
+function markOutput(stream) {
+    let suffix = '';
+    stream.on('data', chunk => {
+        const text = suffix + chunk;
+        sawCompileMarker ||= text.includes(compileMarker);
+        suffix = text.slice(1-compileMarker.length);
+    });
+}
 let child;
 
 function safeCleanup() {
@@ -192,25 +202,8 @@ function normalizeDiscovery(entries) {
 
 // ------------------------------------------------------------------- startup
 
-async function waitForServer(origin) {
-    const deadline = Date.now() + 180000;
-    let lastError;
-    while (Date.now() < deadline) {
-        if (child.exitCode !== null) throw new Error(`pinned server exited before readiness:\n${logs.join('').slice(-10000)}`);
-        try {
-            const result = await rawRequest(origin, { path: '/login?noauto=1' });
-            if (result.status === 200 && String(result.headers['content-type'] ?? '').includes('text/html')) return;
-            lastError = new Error(`login returned ${result.status}`);
-        } catch (error) {
-            lastError = error;
-        }
-        await new Promise(resolve => setTimeout(resolve, 300));
-    }
-    throw new Error(`pinned server did not become ready: ${lastError?.stack ?? 'none'}\n${logs.join('').slice(-10000)}`);
-}
-
 async function stopServer() {
-    if (!child || child.exitCode !== null) return;
+    if (!child?.pid || child.exitCode !== null || child.signalCode !== null) return;
     child.kill('SIGINT');
     await Promise.race([
         new Promise(resolve => child.once('exit', resolve)),
@@ -240,9 +233,9 @@ async function startServer(origin, port) {
     ], { cwd: sourceRoot, env: { ...process.env, NODE_ENV: 'test' }, stdio: ['ignore', 'pipe', 'pipe'] });
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');
-    child.stdout.on('data', chunk => logs.push(chunk));
-    child.stderr.on('data', chunk => logs.push(chunk));
-    await waitForServer(origin);
+    markOutput(child.stdout);
+    markOutput(child.stderr);
+    await waitForExtensionLogin({origin,child,sawWebpackStart:()=>sawCompileMarker});
 }
 
 async function login(origin, handle) {
@@ -257,7 +250,7 @@ async function login(origin, handle) {
         body,
     });
     if (result.status !== 200) {
-        throw new Error(`could not login as ${handle}: ${result.status} ${result.body.toString('utf8')}\n${logs.join('').slice(-10000)}`);
+        throw new Error(`stock fixture login returned HTTP ${result.status}`);
     }
     return { token, cookie: cookieHeader(cookiesFrom(result.headers)) };
 }
@@ -322,14 +315,14 @@ try {
         throw new Error('/api/extensions/discover did not recreate the missing user extensions directory');
     }
     if (discoveryResponse.status !== 200) {
-        throw new Error(`/api/extensions/discover answered ${discoveryResponse.status}: ${discoveryResponse.body.toString('utf8').slice(0, 400)}`);
+        throw new Error(`/api/extensions/discover answered HTTP ${discoveryResponse.status}`);
     }
     const rawDiscovery = JSON.parse(discoveryResponse.body.toString('utf8'));
     const entries = normalizeDiscovery(rawDiscovery);
     // normalizeDiscovery only keeps the three pinned groups, so counting the
     // normalized list would hide a fourth group rather than fail on it.
     if (!Array.isArray(rawDiscovery) || rawDiscovery.length !== entries.length) {
-        throw new Error(`pinned reported an entry outside the pinned groups: ${JSON.stringify(rawDiscovery)}`);
+        throw new Error(`pinned reported an entry outside the pinned groups`);
     }
     const systemNames = entries.filter(entry => entry.type === 'system').map(entry => entry.name);
     // This is the release blocker's whole point: an empty system list means the
@@ -341,7 +334,7 @@ try {
     // The interesting state is the fresh one: any local/global entry means
     // something was seeded after all.
     if (entries.length !== systemNames.length) {
-        throw new Error(`pinned reported entries outside the system group on a fresh install: ${JSON.stringify(entries)}`);
+        throw new Error(`pinned reported entries outside the system group on a fresh install`);
     }
     // The system list must be exactly the pinned checkout's own directory
     // listing projected through the pinned filters; a mismatch means the probe

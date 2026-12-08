@@ -15,7 +15,7 @@ function startupTail(raw) {
 
 export async function awaitStockCsrf({child,origin,tail,timeoutMs=360000,pollMs=100}){
     const started=performance.now();
-    let attempts=0,last='not attempted',spawnError;
+    let attempts=0,last='not attempted',lastHttpStatus=null,spawnError;
     const onError=error=>{spawnError=error;};
     child.on('error',onError);
     try {
@@ -25,6 +25,7 @@ export async function awaitStockCsrf({child,origin,tail,timeoutMs=360000,pollMs=
             attempts++;
             try {
                 const res=await fetch(origin+'/csrf-token',{redirect:'error',signal:AbortSignal.timeout(Math.max(1,Math.ceil(Math.min(3000,remaining))))});
+                lastHttpStatus=res.status;
                 if(res.ok)return res;
                 last='HTTP '+res.status;
                 await res.body?.cancel();
@@ -34,6 +35,6 @@ export async function awaitStockCsrf({child,origin,tail,timeoutMs=360000,pollMs=
             await delay(Math.min(pollMs,Math.max(0,timeoutMs-(performance.now()-started))));
         }
         const reason=spawnError?'spawn-error':child.exitCode!==null?'child-exited':child.signalCode!==null?'child-signalled':'deadline';
-        throw Error('stock never served /csrf-token: '+JSON.stringify({reason,exitCode:child.exitCode,signal:child.signalCode,spawnError:spawnError?.code??null,elapsedMs:Math.round(performance.now()-started),timeoutMs,attempts,last})+'\n'+startupTail(tail()));
+        throw Error('stock never served /csrf-token: '+JSON.stringify({reason,exitCode:child.exitCode,signal:child.signalCode,spawnError:spawnError?.code??null,elapsedMs:Math.round(performance.now()-started),timeoutMs,attempts,last,lastHttpStatus})+'\n'+startupTail(tail()));
     } finally {child.off('error',onError);}
 }

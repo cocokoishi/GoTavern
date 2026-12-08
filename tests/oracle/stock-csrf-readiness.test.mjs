@@ -19,7 +19,7 @@ test('preserves successful response and distinguishes refused readiness outcomes
     for(const [script,reason,key,value] of [
         ['process.exit(7)','child-exited','exitCode',7],
         ...(process.platform==='win32'?[]:[["process.kill(process.pid,'SIGTERM')",'child-signalled','signal','SIGTERM']]),
-        ['setInterval(()=>{},1000)','deadline','last','HTTP 503'],
+        ['setInterval(()=>{},1000)','deadline','lastHttpStatus',503],
     ]){
         await assert.rejects(run(script,reason==='deadline'?300:5000),e=>{
             const [head,tail]=e.message.split('\n');
