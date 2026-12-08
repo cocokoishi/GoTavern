@@ -15,6 +15,7 @@ const captures = [
     ['account-session-ordinary.json', '28469b95bacc43425d6635c0250cb1747b5dbd3e83ab7ed51720283175db4acd', 'tools/account-session-191/record.mjs'],
     ['account-session.json', 'd21794511ecff0244a5a20247186cf1918e2ae2aad00e5cf39e46ce9f38881c9', 'tools/probe-account-session.mjs'],
     ['app-basic-auth.json', '8cbbc9a2e402c1dc42762fe21f8835eb4a6e6424ee48a0be7d3fa147956efcca', 'tools/record-app-basic-auth.mjs'],
+    ['avatars-get.json', '441a4f8dcfd9549bd893d530e4992a9b3ee74830aa5dd671aca4fe8754d86df3', 'tools/probe-avatars-get.mjs'],
     ['basic-auth-scope.json', 'e17dcf9b66f6a0b5d80bbd097194ca29ed07898e6d784b49f08526f35515b29b', null],
     ['chats-ordinary.json', '6c9c6aaadb435918f7a722248366da81c2945245dda8d73841e982824162f6cf', 'tools/scoped/record-chats-ordinary.mjs'],
     ['charx-repeat.json', '1dc987e40e6f99bad461ac98c02173b177a8a200b7917a96e1417cabd5c55c36', 'tools/probe-characters-import.mjs'],
