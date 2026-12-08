@@ -53,6 +53,7 @@ const captures = [
     ['upload-cleanup.json', '1324c22fcc52e714e1d029080e701b46c687ad76bcd89dea3257e94b7cd7302d', 'tools/probe-upload-cleanup.mjs'],
     ['settings-snapshots-ordinary.json', '47f664207c965beade655b69db949b43036a432f3c9aeaca52bef40c05fc3303', 'tools/record-settings-snapshots-ordinary.mjs'],
     ['server-protocols.json', '90280acd6ad43966381f58e42e3faa56dc17899dcd0bde2ade93cf06656ba12a', 'tools/probe-server-protocols.mjs'],
+    ['compression-ordinary.json', 'e2fe9516da4bb6e82f0e1f2c0581e37dc06b36afad3a62b8cbc445aeb2a382f5', 'tools/scoped/record-compression-ordinary.mjs'],
     ['stats-init.json', 'fb2415add31d927e7f1362fc18599756f35716661a3db62eab652a70bcff487a', 'tools/probe-stats-init.mjs'],
     ['worldinfo-ordinary.json', 'b4419a10b1b68d07b2501dedb73fc6da7722060152c7da96da93a74df176bef3', 'tools/probe-worldinfo-routes.mjs'],
 ];
@@ -67,6 +68,7 @@ const scopedProfiles = [
         ['character-cache-reopen.json', '64250ba663eb16c7c486303a781a582077dd97ca883b25966b3c387ffe53d6cb', 'tools/record-character-cache-reopen.mjs'],
         ['moving-ui-ordinary.json', '9ee5dbdcfd6bb02f73ed7284209e4c395371272733c4ed32b308b19e7a57ec5f', 'tools/scoped/record-moving-ui-ordinary.mjs'],
         ['settings-snapshots-ordinary.json', 'b4b7407f4a249a8fbfe31d890e0749582b63ea125e458725124f975ee1b9b609', 'tools/record-settings-snapshots-ordinary.mjs'],
+        ['compression-ordinary.json', '501ee37060eeaa9b81759e50d51af140d0fa0849555ac8e26432aeb86ff8ac12', 'tools/scoped/record-compression-ordinary.mjs'],
         ['app-basic-auth.json', 'f273d5d51fa0fa1eb72bcab40896ed3ba0491e2333a93dd141a29c07a25893ec', 'tools/record-app-basic-auth.mjs'],
         ['version-wire.json', '41a72465e3a85eafafc11afac202d8978c28bef886a956ea99522a7635932e40', 'tools/record-version-wire.mjs'],
         ['group-lifecycle.json', '526eba4b2416c3908eb910411e03a59a511f05429fb3488eb7b0511f76736a0e', 'tools/record-group-lifecycle.mjs'],

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "settings": "{\"name\":\"Compression fixture\",\"note\":\"ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary ordinary \"}",
+  "observations": {
+    "script": {
+      "identity": {
+        "status": 200,
+        "contentType": "application/javascript; charset=UTF-8",
+        "contentEncoding": null,
+        "varyAcceptEncoding": true,
+        "projectionBytes": 497669,
+        "projectionSHA256": "955c603d0bad84bac5a716f0818d85c2543e44d4c43878e0d63ef1e55ca91855"
+      },
+      "gzip": {
+        "status": 200,
+        "contentType": "application/javascript; charset=UTF-8",
+        "contentEncoding": "gzip",
+        "varyAcceptEncoding": true,
+        "projectionBytes": 497669,
+        "projectionSHA256": "955c603d0bad84bac5a716f0818d85c2543e44d4c43878e0d63ef1e55ca91855"
+      },
+      "sameDecodedBody": true
+    },
+    "settings": {
+      "identity": {
+        "status": 200,
+        "contentType": "application/json; charset=utf-8",
+        "contentEncoding": null,
+        "varyAcceptEncoding": true,
+        "projectionBytes": 2344,
+        "projectionSHA256": "62bcc98b25e9702a1263aa05b07b9b59bcb754855129f7c8e4afd4b0eed7706c"
+      },
+      "gzip": {
+        "status": 200,
+        "contentType": "application/json; charset=utf-8",
+        "contentEncoding": "gzip",
+        "varyAcceptEncoding": true,
+        "projectionBytes": 2344,
+        "projectionSHA256": "62bcc98b25e9702a1263aa05b07b9b59bcb754855129f7c8e4afd4b0eed7706c"
+      },
+      "sameDecodedBody": true
+    }
+  }
+}
