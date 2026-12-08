@@ -25,6 +25,8 @@ type ResolveOptions struct {
 	ServerDirectory     string
 	ForceGlobalMode     *bool
 	GlobalDataDirectory string
+	// OnConfigCreated reports a successful first write before later startup stages.
+	OnConfigCreated func(absolutePath string)
 }
 
 // PathWarning is a warning that upstream emits but does not use to stop
@@ -131,6 +133,9 @@ func ResolvePaths(options ResolveOptions) (ResolvedPaths, error) {
 		return result, fmt.Errorf("initialize config file %s: %w", result.ConfigPath, err)
 	}
 	result.ConfigInitialization = configResult
+	if configResult.Created && options.OnConfigCreated != nil {
+		options.OnConfigCreated(result.ConfigFile)
+	}
 
 	if result.Global {
 		result.DataRoot = filepath.Join(globalDataDirectory, "data")
@@ -320,12 +325,12 @@ func parsePathArguments(args []string) (pathArguments, error) {
 				index++
 			}
 			result.global = &value
-		case "configPath":
+		case "configPath", "config-path":
 			if value, next, present := optionalArgumentValue(args, index, inlineValue, hasInlineValue); present {
 				result.configPath = &value
 				index = next
 			}
-		case "dataRoot":
+		case "dataRoot", "data-root":
 			if value, next, present := optionalArgumentValue(args, index, inlineValue, hasInlineValue); present {
 				result.dataRoot = &value
 				index = next

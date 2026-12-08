@@ -192,6 +192,9 @@ func Start(options StartOptions) (*RunningServer, error) {
 		ServerDirectory:     options.InstallRoot,
 		ForceGlobalMode:     options.ForceGlobalMode,
 		GlobalDataDirectory: options.GlobalDataDirectory,
+		OnConfigCreated: func(file string) {
+			fmt.Fprintf(traceWriter, "Warning: config.yaml not found at %s. Creating a new one with default values.\n", file)
+		},
 	})
 	trace.end()
 	if err != nil {

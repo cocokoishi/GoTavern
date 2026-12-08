@@ -1,0 +1,60 @@
+{
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "name": "Garden lights.GIF",
+  "original": "R0lGODlhCAAFAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwECAAAh+QQACgAAACwAAAAACAAFAAAIDQABCBxIsKDBgwgJBgQAIfkEARQAAQAsAAAAAAgABQCBAAD/AAAAAAAAAAAACA0AAQgcSLCgwYMICQYEADs=",
+  "updated": "R0lGODlhCAAFAIEAAACAAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwECAAAh+QQABwAAACwAAAAACAAFAAAIDQABCBxIsKDBgwgJBgQAIfkEAQwAAQAsAAAAAAgABQCB//8AAAAAAAAAAAAACA0AAQgcSLCgwYMICQYEACH5BAEZAAEALAAAAAAIAAUAgYAAgAAAAAAAAAAAAAgNAAEIHEiwoMGDCAkGBAA7",
+  "poster": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPQWHUJAAKiAaVF7u1IAAAAAElFTkSuQmCC",
+  "steps": [
+    {
+      "generation": 0,
+      "flag": "",
+      "status": 200,
+      "contentType": "image/gif",
+      "length": "125",
+      "sha256": "531546fb6d116a5cc7292af276d45fbbd6a6fc46daf4887f0b06c05984750c94"
+    },
+    {
+      "generation": 0,
+      "flag": "false",
+      "status": 200,
+      "contentType": "image/gif",
+      "length": "125",
+      "sha256": "531546fb6d116a5cc7292af276d45fbbd6a6fc46daf4887f0b06c05984750c94"
+    },
+    {
+      "generation": 0,
+      "flag": "true",
+      "status": 200,
+      "contentType": "image/gif",
+      "length": "125",
+      "sha256": "531546fb6d116a5cc7292af276d45fbbd6a6fc46daf4887f0b06c05984750c94"
+    },
+    {
+      "generation": 1,
+      "flag": "",
+      "status": 200,
+      "contentType": "image/gif",
+      "length": "171",
+      "sha256": "41aec9a8e5cc724a6b29490ab02e81a70685c9909f7d92bf8055e94b9d9b2d6f"
+    },
+    {
+      "generation": 1,
+      "flag": "false",
+      "status": 200,
+      "contentType": "image/gif",
+      "length": "171",
+      "sha256": "41aec9a8e5cc724a6b29490ab02e81a70685c9909f7d92bf8055e94b9d9b2d6f"
+    },
+    {
+      "generation": 1,
+      "flag": "true",
+      "status": 200,
+      "contentType": "image/gif",
+      "length": "171",
+      "sha256": "41aec9a8e5cc724a6b29490ab02e81a70685c9909f7d92bf8055e94b9d9b2d6f"
+    }
+  ]
+}

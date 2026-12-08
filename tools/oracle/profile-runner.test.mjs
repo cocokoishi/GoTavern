@@ -109,6 +109,7 @@ test('ordinary storage and settings recorders use only scoped evidence on both p
             ['background-folder-membership', 'tools/scoped/record-background-folder-membership.mjs'],
             ['gallery-import-order', 'tools/record-gallery-import-order.mjs'],
             ['avatar-image-reopen', 'tools/scoped/record-avatar-image-reopen.mjs'],
+            ['gallery-gif-reopen', 'tools/scoped/record-gallery-gif-reopen.mjs'],
             ['admin-delete-lifecycle', 'tools/scoped/record-admin-delete-lifecycle.mjs'],
         ]) {
             const [row] = plan(version, [name]);
@@ -131,6 +132,16 @@ test('localized catalogs are scoped to the observed stock release and locale', (
         assert.equal(row.recorder, 'tools/record-localized-settings-catalog.mjs');
         assert.equal(row.file, '1.19.1/' + name + '.json');
         assert.deepEqual(row.args, ['1.19.1', locale]);
+        assert.throws(() => plan('1.19.0', [name]), /no verified scoped recorder/);
+    }
+});
+
+test('startup config cases use only their observed stock initialization recorders', () => {
+    for (const name of ['fresh-config-notice', 'path-flag-aliases']) {
+        const [row] = plan('1.19.1', [name]);
+        assert.equal(row.recorder, 'tools/record-' + name + '.mjs');
+        assert.equal(row.file, '1.19.1/' + name + '.json');
+        assert.deepEqual(row.args, ['1.19.1']);
         assert.throws(() => plan('1.19.0', [name]), /no verified scoped recorder/);
     }
 });

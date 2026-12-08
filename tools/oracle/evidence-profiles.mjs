@@ -10,6 +10,8 @@ const version = '1.19.1';
 const upstream = '82b64a45c34facbc98ff4b9f33c067d3ccab6a17';
 // filename, observed-byte digest, recorder (null = external observation; no committed recorder).
 const captures = [
+    ['path-flag-aliases.json', 'bf1711cd40f38a541a75aff57ddb2c93bcb99c29c90ce947b75e1051728c1344', 'tools/record-path-flag-aliases.mjs'],
+    ['fresh-config-notice.json', '71cb9115074c3a969815efde2bf519b92dd780ab8a10d526a4a473769fbc62e2', 'tools/record-fresh-config-notice.mjs'],
     ['localized-settings-en_US.json', '2705d0a95e0abde70feea7ad7e4938e45fe642497d579abb214c7acea9e82023', 'tools/record-localized-settings-catalog.mjs'],
     ['localized-settings-sv_SE.json', '6daa22a9641e560c2d38cbcabcad634069f65a7dcbfe49e76983fafb764bc4c4', 'tools/record-localized-settings-catalog.mjs'],
     ['localized-settings-zh_CN.json', '4b0c716975a8519ea931cc030233d35d4ee0e8d372749328e115dea068e9297e', 'tools/record-localized-settings-catalog.mjs'],
@@ -92,6 +94,7 @@ const captures = [
     ['secret-lifecycle.json', 'ac5c7348112df60f1c97e418bd8f4d16c0a470203197b7c84d4ce4fde8b45869', 'tools/record-secret-lifecycle.mjs'],
     ['gallery-ordinary.json', '1b9bee0621237343278d229c473342b117ec5f218f6d8dd166dbb1dcbc04f141', 'tools/scoped/record-gallery-ordinary.mjs'],
     ['gallery-import-order.json', 'a38569045916bd24efb8b2e3744d46adc78ba2591752066d6e7c0e13cc3dcdc9', 'tools/record-gallery-import-order.mjs'],
+    ['gallery-gif-reopen.json', '36caabc305b7b279931668799f7e9bfcf5bff52b526fce275ee1750bd9c0cb35', 'tools/scoped/record-gallery-gif-reopen.mjs'],
     ['avatar-image-reopen.json', '7db6bb6fba01643b0869e08fc8be66c22a0d1b5fdf8b3bcd4e75928814768f2c', 'tools/scoped/record-avatar-image-reopen.mjs'],
     ['loopback-sse.json', '6322cff55cb1c7ef09cacaeeee5105914919fa06eca3442706d90276b3311837', 'tools/record-loopback-sse.mjs'],
     ['vector-maintenance.json', 'ea262983a15bc50fb6343cdd2c5340ad94671e53ba9daebf4abacb541efd3585', 'tools/record-vector-maintenance.mjs'],
@@ -168,6 +171,7 @@ const scopedProfiles = [
         ['secret-lifecycle.json', '74cb45ae9e8bf945f25398045ae6b4a9ee455eb7f50ecd36a65eabd4a09fcb8c', 'tools/record-secret-lifecycle.mjs'],
         ['gallery-ordinary.json', '7beb2e3e9c03764b3563b0a6460416d31d1ab6176a16b762c81ac56f4cba20ff', 'tools/scoped/record-gallery-ordinary.mjs'],
         ['gallery-import-order.json', 'c282e7decc5a977e467909619c7031bdbfaaea67ffa301dfcf637c206ad0781d', 'tools/record-gallery-import-order.mjs'],
+        ['gallery-gif-reopen.json', '4649509affa0c058a952d4b32979d0f11018fe9b94b36909e261cbd1b739cfb7', 'tools/scoped/record-gallery-gif-reopen.mjs'],
         ['avatar-image-reopen.json', '0d5b7ff8aff5b1d147ca288cbb583a9dc09711d4d5d4e8cde7f88bc5fcacc474', 'tools/scoped/record-avatar-image-reopen.mjs'],
         ['loopback-sse.json', '9f01690cf695712c7c588dae1d9852a1f71f493a773385045028fa0a37c213d3', 'tools/record-loopback-sse.mjs'],
         ['vector-maintenance.json', 'a4137ffe40cce5005b17a98c13e7227c377305e69c6661f6ecb3491b020ae359', 'tools/record-vector-maintenance.mjs'],

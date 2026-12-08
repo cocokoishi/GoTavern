@@ -1,0 +1,18 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "runs": [
+    {
+      "warnings": [
+        "Warning: config.yaml not found at <root>/茶馆 设置.yaml. Creating a new one with default values."
+      ],
+      "sha256": "d0e9063a0f039cd4cc8b3fb93bb63f0518b1baf43e017755e9fa62af7fc8c461"
+    },
+    {
+      "warnings": [],
+      "sha256": "d0e9063a0f039cd4cc8b3fb93bb63f0518b1baf43e017755e9fa62af7fc8c461"
+    }
+  ]
+}

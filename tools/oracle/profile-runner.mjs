@@ -16,6 +16,10 @@ const profiles = {
 export function plan(version, names) {
     if (!Object.hasOwn(profiles, version) || !names.length || new Set(names).size !== names.length) throw Error('expected a supported version and explicit unique fixture names');
     return names.map(name => {
+        if (version === '1.19.1' && ['fresh-config-notice', 'path-flag-aliases'].includes(name)) {
+            return { name, recorder: 'tools/record-' + name + '.mjs', file: '1.19.1/' + name + '.json',
+                outputFile: true, args: [version] };
+        }
         if (version === '1.19.1' && /^localized-settings-(en_US|sv_SE|zh_CN)$/.test(name)) {
             return { name, recorder: 'tools/record-localized-settings-catalog.mjs', file: version + '/' + name + '.json',
                 outputFile: true, args: [version, name.slice('localized-settings-'.length)] };
@@ -43,8 +47,8 @@ export function plan(version, names) {
         if (Object.hasOwn(portable, name)) return {
             name, recorder: portable[name], file: version + '/' + name + '.json', outputFile: true, args: [],
         };
-        if (['sprites-delete-ordinary', 'character-duplicate-ordinary', 'reasoning-recreate', 'background-rename-conflict', 'theme-selection', 'admin-delete-lifecycle', 'lib-method-validators', 'chat-backup-retention', 'css-edit-validators', 'background-folder-membership', 'gallery-import-order', 'avatar-image-reopen'].includes(name)) return {
-            name, recorder: 'tools/' + (['reasoning-recreate', 'background-rename-conflict', 'admin-delete-lifecycle', 'chat-backup-retention', 'background-folder-membership', 'avatar-image-reopen'].includes(name) ? 'scoped/' : '') + 'record-' + name + '.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
+        if (['sprites-delete-ordinary', 'character-duplicate-ordinary', 'reasoning-recreate', 'background-rename-conflict', 'theme-selection', 'admin-delete-lifecycle', 'lib-method-validators', 'chat-backup-retention', 'css-edit-validators', 'background-folder-membership', 'gallery-import-order', 'avatar-image-reopen', 'gallery-gif-reopen'].includes(name)) return {
+            name, recorder: 'tools/' + (['reasoning-recreate', 'background-rename-conflict', 'admin-delete-lifecycle', 'chat-backup-retention', 'background-folder-membership', 'avatar-image-reopen', 'gallery-gif-reopen'].includes(name) ? 'scoped/' : '') + 'record-' + name + '.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
         };
         if (name === 'byaf-icons') return {
             name, recorder: 'tools/probe-characters-import.mjs', file: version + '/byaf-icons.json', args: ['--byaf-icons-' + version],

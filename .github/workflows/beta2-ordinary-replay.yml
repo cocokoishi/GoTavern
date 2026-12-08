@@ -61,10 +61,10 @@ jobs:
             backgrounds-upload settings-save image-metadata-set-thumbnails \
             sprites-delete-ordinary character-duplicate-ordinary reasoning-recreate \
             background-rename-conflict theme-selection lib-method-validators admin-delete-lifecycle \
-            css-edit-validators chat-backup-retention background-folder-membership gallery-import-order avatar-image-reopen
+            css-edit-validators chat-backup-retention background-folder-membership gallery-import-order avatar-image-reopen gallery-gif-reopen
           if [ "$STOCK_VERSION" = 1.19.1 ]; then
             node tools/oracle/profile-runner.mjs "$STOCK_VERSION" "$RUNNER_TEMP/upstream-stock" \
-              localized-settings-en_US localized-settings-sv_SE localized-settings-zh_CN
+              localized-settings-en_US localized-settings-sv_SE localized-settings-zh_CN fresh-config-notice path-flag-aliases
           fi
 
   go-race:
@@ -77,7 +77,11 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: Validate config creation notice and quiet restart
+        run: go test -race ./cmd/gotavern -run '^(TestFreshConfigCreationNotice|TestFreshConfigNoticeOnSuccessfulRestart)$' -count=2
+      - name: Verify stock-compatible config and data path aliases
+        run: go test -race ./internal/commandline ./internal/app -run '^(TestStockPathFlagAliases|TestUnicodePathAliasesSurviveRealListenerRestart)$' -count=2
       - name: Reopen synthetic data and check concurrent overwrite integrity
         run: |
           set -euo pipefail
-          go test -race ./internal/server -count=2 -run '^(TestPinnedNodeBackgroundUpload|TestPinnedNodeSettingsSave|TestPinnedNodeImageMetadataFolderSetThumbnails|TestOrdinarySpriteDeletionSurvivesHandlerReopen|TestCharacterDuplicateAndExportOrdinary|TestReasoningPresetDeleteThenRecreate|TestBackgroundRenameConflictAndRetrySurviveReopen|TestStockThemeSelectionPersists|TestImageUploadOverwriteIsNeverObservedTorn|TestStockLibMethodValidators|TestStockAuthenticatedAdminDeleteLifecycle|TestStockCSSFractionalEditValidators|TestStockChatBackupRetentionAcrossReopens|TestOrdinaryBackgroundMembershipPersistsAcrossReopens|TestStockLocalizedSettingsCatalog|TestCatalogCollationFallbacks|TestStockImportedGalleryChronology|TestOrdinaryAvatarReplacementPersistsAfterReopen)$'
+          go test -race ./internal/server -count=2 -run '^(TestPinnedNodeBackgroundUpload|TestPinnedNodeSettingsSave|TestPinnedNodeImageMetadataFolderSetThumbnails|TestOrdinarySpriteDeletionSurvivesHandlerReopen|TestCharacterDuplicateAndExportOrdinary|TestReasoningPresetDeleteThenRecreate|TestBackgroundRenameConflictAndRetrySurviveReopen|TestStockThemeSelectionPersists|TestImageUploadOverwriteIsNeverObservedTorn|TestStockLibMethodValidators|TestStockAuthenticatedAdminDeleteLifecycle|TestStockCSSFractionalEditValidators|TestStockChatBackupRetentionAcrossReopens|TestOrdinaryBackgroundMembershipPersistsAcrossReopens|TestStockLocalizedSettingsCatalog|TestCatalogCollationFallbacks|TestStockImportedGalleryChronology|TestOrdinaryAvatarReplacementPersistsAfterReopen|TestStockGalleryAnimatedGIFAcrossReopen)$'

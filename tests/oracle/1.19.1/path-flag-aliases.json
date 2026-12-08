@@ -1,0 +1,74 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "cases": [
+    {
+      "form": "camel",
+      "args": [
+        "--configPath",
+        "<root>/我的酒馆 配置.yaml",
+        "--dataRoot",
+        "<root>/已有 数据"
+      ],
+      "result": {
+        "config": "我的酒馆 配置.yaml",
+        "data": "已有 数据",
+        "port": 8123
+      }
+    },
+    {
+      "form": "separate",
+      "args": [
+        "--config-path",
+        "<root>/我的酒馆 配置.yaml",
+        "--data-root",
+        "<root>/已有 数据"
+      ],
+      "result": {
+        "config": "我的酒馆 配置.yaml",
+        "data": "已有 数据",
+        "port": 8123
+      }
+    },
+    {
+      "form": "equals",
+      "args": [
+        "--config-path=<root>/我的酒馆 配置.yaml",
+        "--data-root=<root>/已有 数据"
+      ],
+      "result": {
+        "config": "我的酒馆 配置.yaml",
+        "data": "已有 数据",
+        "port": 8123
+      }
+    },
+    {
+      "form": "mixed",
+      "args": [
+        "--configPath",
+        "<root>/我的酒馆 配置.yaml",
+        "--data-root",
+        "<root>/已有 数据"
+      ],
+      "result": {
+        "config": "我的酒馆 配置.yaml",
+        "data": "已有 数据",
+        "port": 8123
+      }
+    },
+    {
+      "form": "config-only",
+      "args": [
+        "--config-path",
+        "<root>/我的酒馆 配置.yaml"
+      ],
+      "result": {
+        "config": "我的酒馆 配置.yaml",
+        "data": "配置 数据",
+        "port": 8123
+      }
+    }
+  ]
+}
