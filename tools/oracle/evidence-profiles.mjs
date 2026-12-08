@@ -10,6 +10,7 @@ const version = '1.19.1';
 const upstream = '82b64a45c34facbc98ff4b9f33c067d3ccab6a17';
 // filename, observed-byte digest, recorder (null = external observation; no committed recorder).
 const captures = [
+    ['security-settings.json', '6f2da7e47a7f6413a6145c167efae923b091278ef914e815ca0a8ea0828acb65', 'tools/probe-security-settings.mjs'],
     ['backups-chat-get.json', '8a9759a4a08cb20534f08c04d20dafe8fb8d9210fa434965fee9b65997ab756f', 'tools/probe-backups-chat-get.mjs'],
     ['user-storage-roundtrip.json', 'f7258709edf3add63a415e94add9f51fda449b431eafea7234dfce908f79bd98', 'tools/probe-user-store-roundtrip.mjs'],
     ['redirect-aliases.json', '3aa98568c369c30e3a8bffdc5a8ea9b37a931d1bf22c6f414e12b3d2a7a65d81', 'tools/probe-redirect-aliases.mjs'],
