@@ -95,15 +95,21 @@ test('catalog and cache recorders agree on pin families without sharing a Go sou
     }
 });
 
-test('ordinary sprite deletion uses only its scoped evidence on both pins', () => {
+test('ordinary sprite, character and reasoning recorders use only scoped evidence on both pins', () => {
     for (const version of ['1.19.0', '1.19.1']) {
-        const [row] = plan(version, ['sprites-delete-ordinary']);
-        assert.equal(row.recorder, 'tools/record-sprites-delete-ordinary.mjs');
-        const file = version + '/sprites-delete-ordinary.json';
-        assert.equal(row.file, file);
-        assert.deepEqual(captureArguments(row, 'scratch output', 'production source'), {
-            mkdir: path.join('scratch output', 'tests/oracle', version),
-            args: [path.join('scratch output', 'tests/oracle', file), version],
-        });
+        for (const [name, recorder] of [
+            ['sprites-delete-ordinary', 'tools/record-sprites-delete-ordinary.mjs'],
+            ['character-duplicate-ordinary', 'tools/record-character-duplicate-ordinary.mjs'],
+            ['reasoning-recreate', 'tools/scoped/record-reasoning-recreate.mjs'],
+        ]) {
+            const [row] = plan(version, [name]);
+            assert.equal(row.recorder, recorder);
+            const file = version + '/' + name + '.json';
+            assert.equal(row.file, file);
+            assert.deepEqual(captureArguments(row, 'scratch output', 'production source'), {
+                mkdir: path.join('scratch output', 'tests/oracle', version),
+                args: [path.join('scratch output', 'tests/oracle', file), version],
+            });
+        }
     }
 });

@@ -1,0 +1,68 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "name": "Quiet reasoning 夜",
+  "tape": [
+    {
+      "route": "before",
+      "body": {},
+      "reply": null,
+      "listed": [],
+      "bytes": null
+    },
+    {
+      "route": "save",
+      "body": {
+        "apiId": "reasoning",
+        "name": "Quiet reasoning 夜",
+        "preset": {
+          "name": "Quiet reasoning 夜",
+          "prefix": "First: ",
+          "suffix": " ✓"
+        }
+      },
+      "reply": "{\"name\":\"Quiet reasoning 夜\"}",
+      "listed": [
+        {
+          "name": "Quiet reasoning 夜",
+          "prefix": "First: ",
+          "suffix": " ✓"
+        }
+      ],
+      "bytes": "{\n    \"name\": \"Quiet reasoning 夜\",\n    \"prefix\": \"First: \",\n    \"suffix\": \" ✓\"\n}"
+    },
+    {
+      "route": "delete",
+      "body": {
+        "apiId": "reasoning",
+        "name": "Quiet reasoning 夜"
+      },
+      "reply": "OK",
+      "listed": [],
+      "bytes": null
+    },
+    {
+      "route": "save",
+      "body": {
+        "apiId": "reasoning",
+        "name": "Quiet reasoning 夜",
+        "preset": {
+          "name": "Quiet reasoning 夜",
+          "prefix": "第二行：",
+          "suffix": "\nDone."
+        }
+      },
+      "reply": "{\"name\":\"Quiet reasoning 夜\"}",
+      "listed": [
+        {
+          "name": "Quiet reasoning 夜",
+          "prefix": "第二行：",
+          "suffix": "\nDone."
+        }
+      ],
+      "bytes": "{\n    \"name\": \"Quiet reasoning 夜\",\n    \"prefix\": \"第二行：\",\n    \"suffix\": \"\\nDone.\"\n}"
+    }
+  ]
+}

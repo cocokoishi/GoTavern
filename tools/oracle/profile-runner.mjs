@@ -39,8 +39,8 @@ export function plan(version, names) {
         if (Object.hasOwn(portable, name)) return {
             name, recorder: portable[name], file: version + '/' + name + '.json', outputFile: true, args: [],
         };
-        if (name === 'sprites-delete-ordinary') return {
-            name, recorder: 'tools/record-sprites-delete-ordinary.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
+        if (['sprites-delete-ordinary', 'character-duplicate-ordinary', 'reasoning-recreate'].includes(name)) return {
+            name, recorder: 'tools/' + (name === 'reasoning-recreate' ? 'scoped/' : '') + 'record-' + name + '.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
         };
         if (name === 'byaf-icons') return {
             name, recorder: 'tools/probe-characters-import.mjs', file: version + '/byaf-icons.json', args: ['--byaf-icons-' + version],
