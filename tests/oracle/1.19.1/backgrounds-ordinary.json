@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "files": {
+    "zebra.gif": "R0lGODlhAgABAIAAAP8AAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQICAAAACwAAAAAAgABAAACAgQKADs=",
+    "Alpha.png": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4AWP4z8Dwn4Hh/38AD/kD/dtv74kAAAAASUVORK5CYII="
+  },
+  "main": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bytes": 133,
+    "sha256": "51805b501d003745318329eaa61c22c11b2a41124569b2716e649c2b7779df1e",
+    "body": {
+      "images": [
+        {
+          "filename": "Alpha.png",
+          "isAnimated": false
+        },
+        {
+          "filename": "zebra.gif",
+          "isAnimated": true
+        }
+      ],
+      "config": {
+        "width": 81,
+        "height": 46
+      }
+    }
+  },
+  "repeat": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bytes": 133,
+    "sha256": "51805b501d003745318329eaa61c22c11b2a41124569b2716e649c2b7779df1e",
+    "body": {
+      "images": [
+        {
+          "filename": "Alpha.png",
+          "isAnimated": false
+        },
+        {
+          "filename": "zebra.gif",
+          "isAnimated": true
+        }
+      ],
+      "config": {
+        "width": 81,
+        "height": 46
+      }
+    }
+  }
+}

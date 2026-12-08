@@ -14,6 +14,8 @@ const captures = [
     ['account-backup.json', '3fe2a73bada19808b44cfbc89191f44d3ce413d3238a5f4bfcc254b0785913aa', 'tools/probe-account-backup.mjs'],
     ['account-session-ordinary.json', '28469b95bacc43425d6635c0250cb1747b5dbd3e83ab7ed51720283175db4acd', 'tools/account-session-191/record.mjs'],
     ['account-session.json', 'd21794511ecff0244a5a20247186cf1918e2ae2aad00e5cf39e46ce9f38881c9', 'tools/probe-account-session.mjs'],
+    ['backgrounds-ordinary.json', 'e10d7a2ededbca8337060300bfd2ecf71c1e81e4c342cf6c235f010289c0b381', 'tools/record-backgrounds-ordinary.mjs'],
+    ['quick-replies-ordinary.json', '903919ebe918d036655588f271b4a4d6d59ca7e5dd4c97e8300b712c18ae74a0', 'tools/scoped/record-quick-replies-ordinary.mjs'],
     ['app-basic-auth.json', '8cbbc9a2e402c1dc42762fe21f8835eb4a6e6424ee48a0be7d3fa147956efcca', 'tools/record-app-basic-auth.mjs'],
     ['avatars-get.json', '441a4f8dcfd9549bd893d530e4992a9b3ee74830aa5dd671aca4fe8754d86df3', 'tools/probe-avatars-get.mjs'],
     ['basic-auth-scope.json', 'e17dcf9b66f6a0b5d80bbd097194ca29ed07898e6d784b49f08526f35515b29b', null],
@@ -44,6 +46,8 @@ const captures = [
 // Additional scoped observations of the old release are not part of the sealed flat-file rollup.
 const scopedProfiles = [
     { version: historicalVersion, upstream: '06bde939fb1e9c4c8d8641d810f0a916b5bce127', captures: [
+        ['backgrounds-ordinary.json', 'deb2974d00580b98b0a40cb389c1a41bf578f1ce21fa531ee463bb7835fe99cc', 'tools/record-backgrounds-ordinary.mjs'],
+        ['quick-replies-ordinary.json', '19ca979149903dfd1a8ee43548f0d878ceccbe01433991a2020864cd934f684c', 'tools/scoped/record-quick-replies-ordinary.mjs'],
         ['app-basic-auth.json', 'f273d5d51fa0fa1eb72bcab40896ed3ba0491e2333a93dd141a29c07a25893ec', 'tools/record-app-basic-auth.mjs'],
         ['version-wire.json', '41a72465e3a85eafafc11afac202d8978c28bef886a956ea99522a7635932e40', 'tools/record-version-wire.mjs'],
         ['group-lifecycle.json', '526eba4b2416c3908eb910411e03a59a511f05429fb3488eb7b0511f76736a0e', 'tools/record-group-lifecycle.mjs'],

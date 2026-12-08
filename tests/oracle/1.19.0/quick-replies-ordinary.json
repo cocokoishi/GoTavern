@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "name": "Tea Break",
+  "requests": {
+    "create": "{\"name\":\"Tea Break\",\"quickReplyEnabled\":true,\"quickReplySlots\":[{\"mes\":\"Tea time ☕\",\"label\":\"Tea\",\"enabled\":true}],\"numberOfSlots\":1,\"selectedPreset\":\"Tea Break\"}",
+    "update": "{\"name\":\"Tea Break\",\"quickReplyEnabled\":true,\"quickReplySlots\":[{\"mes\":\"再来一杯茶？\",\"label\":\"Tea\",\"enabled\":true}],\"numberOfSlots\":1,\"selectedPreset\":\"Tea Break\"}"
+  },
+  "before": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "matches": []
+  },
+  "saved": {
+    "status": 200,
+    "contentType": "text/plain; charset=utf-8",
+    "body": "OK"
+  },
+  "initialDisk": {
+    "utf8": "{\n    \"name\": \"Tea Break\",\n    \"quickReplyEnabled\": true,\n    \"quickReplySlots\": [\n        {\n            \"mes\": \"Tea time ☕\",\n            \"label\": \"Tea\",\n            \"enabled\": true\n        }\n    ],\n    \"numberOfSlots\": 1,\n    \"selectedPreset\": \"Tea Break\"\n}",
+    "bytes": 260,
+    "sha256": "ebcb3ead77d2adcd52e9e1addd9d00c28d3c8d4065df1bed096c40f0fd33f49a"
+  },
+  "listed": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "matches": [
+      {
+        "name": "Tea Break",
+        "quickReplyEnabled": true,
+        "quickReplySlots": [
+          {
+            "mes": "Tea time ☕",
+            "label": "Tea",
+            "enabled": true
+          }
+        ],
+        "numberOfSlots": 1,
+        "selectedPreset": "Tea Break"
+      }
+    ]
+  },
+  "changed": {
+    "status": 200,
+    "contentType": "text/plain; charset=utf-8",
+    "body": "OK"
+  },
+  "updatedDisk": {
+    "utf8": "{\n    \"name\": \"Tea Break\",\n    \"quickReplyEnabled\": true,\n    \"quickReplySlots\": [\n        {\n            \"mes\": \"再来一杯茶？\",\n            \"label\": \"Tea\",\n            \"enabled\": true\n        }\n    ],\n    \"numberOfSlots\": 1,\n    \"selectedPreset\": \"Tea Break\"\n}",
+    "bytes": 266,
+    "sha256": "538ffff411cbb6db36167edd99356d30524e8b45ec826bfca415d02482c88045"
+  },
+  "reopened": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "matches": [
+      {
+        "name": "Tea Break",
+        "quickReplyEnabled": true,
+        "quickReplySlots": [
+          {
+            "mes": "再来一杯茶？",
+            "label": "Tea",
+            "enabled": true
+          }
+        ],
+        "numberOfSlots": 1,
+        "selectedPreset": "Tea Break"
+      }
+    ]
+  }
+}
