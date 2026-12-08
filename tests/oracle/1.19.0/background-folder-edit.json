@@ -1,0 +1,76 @@
+{
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "seed": {
+    "version": 1,
+    "images": {
+      "backgrounds/spring.png": {
+        "width": 1,
+        "folderIds": [
+          "base"
+        ]
+      }
+    },
+    "folders": [
+      {
+        "id": "base",
+        "name": "Home",
+        "thumbnailFile": "spring.png"
+      }
+    ]
+  },
+  "png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY9kAAAAASUVORK5CYII=",
+  "cases": [
+    {
+      "route": "create",
+      "input": {
+        "name": "Spring"
+      },
+      "response": "{\"id\":\"@folder@\",\"name\":\"Spring\",\"thumbnailFile\":\"\"}",
+      "disk": "{\n    \"version\": 1,\n    \"images\": {\n        \"backgrounds/spring.png\": {\n            \"width\": 1,\n            \"folderIds\": [\n                \"base\"\n            ]\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"base\",\n            \"name\": \"Home\",\n            \"thumbnailFile\": \"spring.png\"\n        },\n        {\n            \"id\": \"@folder@\",\n            \"name\": \"Spring\",\n            \"thumbnailFile\": \"\"\n        }\n    ]\n}"
+    },
+    {
+      "route": "assign",
+      "input": {
+        "id": "@folder@",
+        "paths": [
+          "backgrounds/spring.png"
+        ]
+      },
+      "response": "{\"ok\":true}",
+      "disk": "{\n    \"version\": 1,\n    \"images\": {\n        \"backgrounds/spring.png\": {\n            \"width\": 1,\n            \"folderIds\": [\n                \"base\",\n                \"@folder@\"\n            ]\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"base\",\n            \"name\": \"Home\",\n            \"thumbnailFile\": \"spring.png\"\n        },\n        {\n            \"id\": \"@folder@\",\n            \"name\": \"Spring\",\n            \"thumbnailFile\": \"\"\n        }\n    ]\n}"
+    },
+    {
+      "route": "update",
+      "input": {
+        "id": "@folder@",
+        "name": "Spring 春",
+        "thumbnailFile": "spring.png"
+      },
+      "response": "{\"id\":\"@folder@\",\"name\":\"Spring 春\",\"thumbnailFile\":\"spring.png\"}",
+      "disk": "{\n    \"version\": 1,\n    \"images\": {\n        \"backgrounds/spring.png\": {\n            \"width\": 1,\n            \"folderIds\": [\n                \"base\",\n                \"@folder@\"\n            ]\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"base\",\n            \"name\": \"Home\",\n            \"thumbnailFile\": \"spring.png\"\n        },\n        {\n            \"id\": \"@folder@\",\n            \"name\": \"Spring 春\",\n            \"thumbnailFile\": \"spring.png\"\n        }\n    ]\n}"
+    },
+    {
+      "route": "get",
+      "input": {},
+      "response": "[{\"id\":\"base\",\"name\":\"Home\",\"thumbnailFile\":\"spring.png\"},{\"id\":\"@folder@\",\"name\":\"Spring 春\",\"thumbnailFile\":\"spring.png\"}]",
+      "disk": "{\n    \"version\": 1,\n    \"images\": {\n        \"backgrounds/spring.png\": {\n            \"width\": 1,\n            \"folderIds\": [\n                \"base\",\n                \"@folder@\"\n            ]\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"base\",\n            \"name\": \"Home\",\n            \"thumbnailFile\": \"spring.png\"\n        },\n        {\n            \"id\": \"@folder@\",\n            \"name\": \"Spring 春\",\n            \"thumbnailFile\": \"spring.png\"\n        }\n    ]\n}"
+    },
+    {
+      "route": "delete",
+      "input": {
+        "id": "@folder@"
+      },
+      "response": "{\"ok\":true}",
+      "disk": "{\n    \"version\": 1,\n    \"images\": {\n        \"backgrounds/spring.png\": {\n            \"width\": 1,\n            \"folderIds\": [\n                \"base\"\n            ]\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"base\",\n            \"name\": \"Home\",\n            \"thumbnailFile\": \"spring.png\"\n        }\n    ]\n}"
+    },
+    {
+      "route": "get",
+      "input": {},
+      "response": "[{\"id\":\"base\",\"name\":\"Home\",\"thumbnailFile\":\"spring.png\"}]",
+      "disk": "{\n    \"version\": 1,\n    \"images\": {\n        \"backgrounds/spring.png\": {\n            \"width\": 1,\n            \"folderIds\": [\n                \"base\"\n            ]\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"base\",\n            \"name\": \"Home\",\n            \"thumbnailFile\": \"spring.png\"\n        }\n    ]\n}"
+    }
+  ]
+}
