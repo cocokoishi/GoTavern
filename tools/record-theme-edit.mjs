@@ -6,7 +6,7 @@ import { promises as fs } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
+import { awaitStockCsrf } from './lib/stock-csrf-readiness.mjs';
 const [source, output] = process.argv.slice(2);
 const pin = execFileSync('git',['-C',source,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const version = ({'06bde939fb1e9c4c8d8641d810f0a916b5bce127':'1.19.0','82b64a45c34facbc98ff4b9f33c067d3ccab6a17':'1.19.1'})[pin];
@@ -23,13 +23,7 @@ try {
     child=spawn(process.execPath,['server.js','--configPath',config,'--dataRoot',data,'--listen','false','--listenAddressIPv4','127.0.0.1','--enableIPv4','true','--enableIPv6','false','--port',String(port),'--browserLaunchEnabled','false','--heartbeatInterval','0'],{cwd:source,stdio:['ignore','pipe','pipe']});
     let log=''; for (const stream of [child.stdout,child.stderr]) stream.on('data',b=>{log=(log+b).slice(-5000);});
     const origin='http://127.0.0.1:'+port;
-    let csrf;
-    const deadline=Date.now()+360000;
-    while(Date.now()<deadline && child.exitCode===null && child.signalCode===null) {
-        try {const r=await fetch(origin+'/csrf-token',{signal:AbortSignal.timeout(3000)}); if(r.ok){csrf=r;break;}} catch {}
-        await delay(100);
-    }
-    assert.ok(csrf,'server not ready: '+log);
+    const csrf=await awaitStockCsrf({child,origin,tail:()=>log});
     const cookie=csrf.headers.getSetCookie().map(v=>v.split(';')[0]).join('; ');
     const {token}=await csrf.json();
     const post=(route,body)=>fetch(origin+route,{method:'POST',redirect:'error',headers:{Cookie:cookie,'X-CSRF-Token':token,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
@@ -51,6 +45,6 @@ try {
     await fs.mkdir(path.dirname(output),{recursive:true});
     await fs.writeFile(output,JSON.stringify({version,pin,scope:'ordinary theme save, overwrite, settings reopen and disk bytes',steps},null,2)+'\n');
 } finally {
-    if(child && child.exitCode===null && child.signalCode===null){const done=once(child,'exit');child.kill('SIGINT');const t=setTimeout(()=>child.kill('SIGKILL'),5000);try{await done;}finally{clearTimeout(t);}}
+    if(child?.pid && child.exitCode===null && child.signalCode===null){const done=once(child,'exit');child.kill('SIGINT');const t=setTimeout(()=>child.kill('SIGKILL'),5000);try{await done;}finally{clearTimeout(t);}}
     await fs.rm(temp,{recursive:true,force:true});
 }
