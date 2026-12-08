@@ -13,7 +13,8 @@ test('evidence registry rejects historical rewrites, scoped drift, orphans and m
     cpSync(path.join(repositoryRootDefault, 'tests/oracle'), fixture(''), { recursive: true });
     const profile = checkEvidence(repositoryRootDefault);
     assert.deepEqual(profile.errors, []);
-    for (const { recorder } of profile.captures) if (recorder) {
+    assert.equal(profile.historicalFiles, 123);
+    for (const { recorder } of profile.scopedProfiles.flatMap(p => p.captures)) if (recorder) {
         const file = path.join(root, recorder);
         mkdirSync(path.dirname(file), { recursive: true });
         cpSync(path.join(repositoryRootDefault, recorder), file);
@@ -28,11 +29,15 @@ test('evidence registry rejects historical rewrites, scoped drift, orphans and m
     };
     changed(fixture('sillytavern-1.19.0-account-session.json'), '1.19.0');
     changed(fixture('1.19.1/account-session-ordinary.json'), 'account-session-ordinary.json');
+    changed(fixture('1.19.0/app-basic-auth.json'), 'app-basic-auth.json');
+    mkdirSync(fixture('1.19.0/extra'));
+    writeFileSync(fixture('1.19.0/extra/unowned.json'), '{}');
+    writeFileSync(fixture('1.19.0/unowned.json'), '{}');
     writeFileSync(fixture('1.19.1/unowned.json'), '{}');
     mkdirSync(fixture('1.19.2'));
     rmSync(path.join(root, 'tools/account-session-191/record.mjs'));
     rmSync(fixture('1.19.1/fresh-start.json'));
     const errors = checkEvidence(root).errors;
-    for (const subject of ['1.19.1/unowned.json', '1.19.2', 'fresh-start.json']) assert.ok(errors.some(e => e.subject === subject));
+    for (const subject of ['1.19.0/extra', '1.19.0/unowned.json', '1.19.1/unowned.json', '1.19.2', 'fresh-start.json']) assert.ok(errors.some(e => e.subject === subject));
     assert.ok(errors.some(e => e.subject === 'account-session-ordinary.json' && e.message.startsWith('missing recorder')));
 });

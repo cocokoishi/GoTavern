@@ -14,6 +14,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/cocokoishi/gotavern/upstream"
 )
 
 type pinnedBasicAuthFixture struct {
@@ -21,14 +23,35 @@ type pinnedBasicAuthFixture struct {
 		Version string `json:"version"`
 		Commit  string `json:"commit"`
 	} `json:"baseline"`
-	Observations map[string]struct {
-		Headers     map[string]string `json:"headers"`
-		Status      int               `json:"status"`
-		ContentType string            `json:"contentType"`
-		Bytes       int               `json:"bytes"`
-		SHA256      string            `json:"sha256"`
-		Body        string            `json:"body"`
-	} `json:"observations"`
+	Observations map[string]basicAuthWireObservation `json:"observations"`
+}
+
+// Capture /version with ordinary credentials on each actual upstream release.
+type basicAuthWireObservation struct {
+	Headers     map[string]string `json:"headers"`
+	Status      int               `json:"status"`
+	ContentType string            `json:"contentType"`
+	Bytes       int               `json:"bytes"`
+	SHA256      string            `json:"sha256"`
+	Body        string            `json:"body"`
+}
+
+func activeAuthObservation(t *testing.T, name string) basicAuthWireObservation {
+	t.Helper()
+	path := filepath.Join("..", "..", "tests", "oracle", upstream.SillyTavernVersion, "app-basic-auth.json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var evidence pinnedBasicAuthFixture
+	if err := json.Unmarshal(raw, &evidence); err != nil {
+		t.Fatal(err)
+	}
+	row, ok := evidence.Observations[name]
+	if evidence.Baseline.Version != upstream.SillyTavernVersion || evidence.Baseline.Commit != upstream.SillyTavernCommit || !ok {
+		t.Fatalf("wrong or missing active Basic Auth observation in %s: %q", path, name)
+	}
+	return row
 }
 
 func TestStartGlobalBasicAuthMatchesPinnedNodeResponses(t *testing.T) {
@@ -141,6 +164,13 @@ func TestStartGlobalBasicAuthMatchesPinnedNodeResponses(t *testing.T) {
 			expected, exists := fixture.Observations[scenario.name]
 			if !exists {
 				t.Fatalf("Basic Auth oracle is missing %q", scenario.name)
+			}
+			// Other historical cases retain their original expected bytes and headers.
+			switch scenario.name {
+			case "validCredentialClearsLimit":
+				expected = activeAuthObservation(t, "valid")
+			case "missingAuthorization":
+				expected = activeAuthObservation(t, "missing")
 			}
 			if response.StatusCode != expected.Status {
 				t.Fatalf("status = %d; pinned Node has %d", response.StatusCode, expected.Status)

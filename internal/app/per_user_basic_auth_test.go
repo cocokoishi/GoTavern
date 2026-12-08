@@ -213,6 +213,11 @@ func TestStartPerUserBasicAuthMatchesPinnedNode(t *testing.T) {
 			if !exists {
 				t.Fatalf("per-user Basic Auth oracle is missing %q", scenario.name)
 			}
+			if scenario.name == "versionAfterAutoLogin" {
+				wire := activeAuthObservation(t, "afterLogin")
+				expected.Status, expected.ContentType, expected.Headers = wire.Status, wire.ContentType, wire.Headers
+				expected.Body, expected.Bytes, expected.SHA256 = wire.Body, wire.Bytes, wire.SHA256
+			}
 			if response.StatusCode != expected.Status {
 				t.Fatalf("status = %d; pinned Node has %d", response.StatusCode, expected.Status)
 			}

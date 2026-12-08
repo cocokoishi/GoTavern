@@ -14,12 +14,23 @@ const captures = [
     ['account-backup.json', '3fe2a73bada19808b44cfbc89191f44d3ce413d3238a5f4bfcc254b0785913aa', 'tools/probe-account-backup.mjs'],
     ['account-session-ordinary.json', '28469b95bacc43425d6635c0250cb1747b5dbd3e83ab7ed51720283175db4acd', 'tools/account-session-191/record.mjs'],
     ['account-session.json', 'd21794511ecff0244a5a20247186cf1918e2ae2aad00e5cf39e46ce9f38881c9', 'tools/probe-account-session.mjs'],
+    ['app-basic-auth.json', '8cbbc9a2e402c1dc42762fe21f8835eb4a6e6424ee48a0be7d3fa147956efcca', 'tools/record-app-basic-auth.mjs'],
     ['basic-auth-scope.json', 'e17dcf9b66f6a0b5d80bbd097194ca29ed07898e6d784b49f08526f35515b29b', null],
     ['charx-repeat.json', '1dc987e40e6f99bad461ac98c02173b177a8a200b7917a96e1417cabd5c55c36', 'tools/probe-characters-import.mjs'],
     ['config-init.json', '7f5577c5996b704e4c5a408b406f3c499d279f074948cbd41df866f77f588be2', 'tools/probe-config-init.mjs'],
     ['fresh-start.json', 'a80f6991733e85d18bafffd7c6ea3ca30277e67d8b29608679a847201103d7f5', 'tools/probe-node-reference.mjs'],
     ['horde.json', '84bc0f1b3a73f830372098c7daabbd9e660f1445215e573158d4d278d284ef3a', 'tools/probe-horde.mjs'],
+    ['version-wire.json', '606cb0935d2864e02c1dc1b8090aed1639506be5d889b29f57fb4b98135993ce', 'tools/record-version-wire.mjs'],
 ];
+
+// Additional scoped observations of the old release are not part of the sealed flat-file rollup.
+const scopedProfiles = [
+    { version: historicalVersion, upstream: '06bde939fb1e9c4c8d8641d810f0a916b5bce127', captures: [
+        ['app-basic-auth.json', 'f273d5d51fa0fa1eb72bcab40896ed3ba0491e2333a93dd141a29c07a25893ec', 'tools/record-app-basic-auth.mjs'],
+        ['version-wire.json', '41a72465e3a85eafafc11afac202d8978c28bef886a956ea99522a7635932e40', 'tools/record-version-wire.mjs'],
+    ] },
+    { version, upstream, captures },
+].map(p => ({ ...p, captures: p.captures.map(([name, sha256, recorder]) => ({ name, sha256, recorder })) }));
 
 export function checkEvidence(root) {
     const dir = path.join(root, 'tests/oracle');
@@ -31,11 +42,14 @@ export function checkEvidence(root) {
     // Equivalent to LC_ALL=C sha256sum sillytavern-1.19.0-*.json | sha256sum in tests/oracle/.
     const rollup = history.map(name => hashFile(path.join(dir, name)) + '  ' + name + '\n').join('');
     if (digest(rollup) !== historicalDigest) bad(historicalVersion, 'historical file list or observed bytes changed; do not repoint these captures');
-    for (const e of entries) if (/^\d+\.\d+\.\d+/.test(e.name) && e.name !== version) bad(e.name, 'unregistered version directory');
-    const scoped = path.join(dir, version);
-    const rows = captures.map(([name, sha256, recorder]) => ({ name, sha256, recorder }));
-    if (!existsSync(scoped) || !lstatSync(scoped).isDirectory()) bad(version, 'missing scoped evidence directory');
-    else {
+    const versions = new Set(scopedProfiles.map(p => p.version));
+    for (const e of entries) if (/^\d+\.\d+\.\d+/.test(e.name) && !versions.has(e.name)) bad(e.name, 'unregistered version directory');
+    for (const { version, upstream, captures: rows } of scopedProfiles) {
+        const scoped = path.join(dir, version);
+        if (!existsSync(scoped) || !lstatSync(scoped).isDirectory()) {
+            bad(version, 'missing scoped evidence directory');
+            continue;
+        }
         const names = new Set(rows.map(row => row.name));
         if (names.size !== rows.length) bad(version, 'duplicate scoped owner');
         for (const e of readdirSync(scoped, { withFileTypes: true })) {
@@ -50,5 +64,5 @@ export function checkEvidence(root) {
             if (!matches) bad(name, 'fixture upstream identity does not match evidence profile');
         }
     }
-    return { historicalVersion, historicalFiles: history.length, historicalDigest, version, upstream, captures: rows, errors };
+    return { historicalVersion, historicalFiles: history.length, historicalDigest, version, upstream, captures: scopedProfiles.find(p => p.version === version).captures, scopedProfiles, errors };
 }

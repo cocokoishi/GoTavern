@@ -1,0 +1,105 @@
+{
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "observations": {
+    "valid": {
+      "headers": {
+        "content-length": "168",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"a8-BrFhoi6zi3oirGT/1962lhwDp4E\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 168,
+      "sha256": "586f3d932b58fe17b061aead167ee646af1d6f95090f1fc5ca992f88a63142a8",
+      "body": "{\"agent\":\"SillyTavern:1.19.0:Cohee#1207\",\"pkgVersion\":\"1.19.0\",\"gitRevision\":\"06bde939f\",\"gitBranch\":\"release\",\"commitDate\":\"2026-09-14 21:01:34 +0200\",\"isLatest\":true}"
+    },
+    "missing": {
+      "headers": {
+        "content-length": "341",
+        "content-type": "text/html; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"155-T7EagjrTM34NbkJuNmLNC5gK8rI\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "www-authenticate": "Basic realm=\"SillyTavern\", charset=\"UTF-8\"",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "status": 401,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 341,
+      "sha256": "883a12e42f368d6a972c706927fdbbd48979bc5d7f714c612bbb1d5c39a3234b",
+      "body": "<!DOCTYPE html>\n<html>\n\n<head>\n    <title>Unauthorized</title>\n</head>\n\n<body>\n    <h1>Unauthorized</h1>\n    <p>\n        If you are the system administrator, you can configure the\n        <code>basicAuthUser</code> credentials by editing\n        <code>config.yaml</code> in the root directory of your installation.\n    </p>\n</body>\n\n</html>\n"
+    },
+    "anonymous": {
+      "headers": {
+        "content-length": "168",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"a8-BrFhoi6zi3oirGT/1962lhwDp4E\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 168,
+      "sha256": "586f3d932b58fe17b061aead167ee646af1d6f95090f1fc5ca992f88a63142a8",
+      "body": "{\"agent\":\"SillyTavern:1.19.0:Cohee#1207\",\"pkgVersion\":\"1.19.0\",\"gitRevision\":\"06bde939f\",\"gitBranch\":\"release\",\"commitDate\":\"2026-09-14 21:01:34 +0200\",\"isLatest\":true}"
+    },
+    "afterLogin": {
+      "headers": {
+        "content-length": "168",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"a8-BrFhoi6zi3oirGT/1962lhwDp4E\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 168,
+      "sha256": "586f3d932b58fe17b061aead167ee646af1d6f95090f1fc5ca992f88a63142a8",
+      "body": "{\"agent\":\"SillyTavern:1.19.0:Cohee#1207\",\"pkgVersion\":\"1.19.0\",\"gitRevision\":\"06bde939f\",\"gitBranch\":\"release\",\"commitDate\":\"2026-09-14 21:01:34 +0200\",\"isLatest\":true}"
+    }
+  }
+}

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"os"
@@ -16,6 +17,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/cocokoishi/gotavern/internal/testoracle"
 )
 
 type pinnedFreshHTTPFixture struct {
@@ -305,7 +308,21 @@ func TestStartHostWhitelistMatchesPinnedNodeHTTPResponses(t *testing.T) {
 	if err != nil {
 		t.Fatalf("split listener address %q: %v", address, err)
 	}
+	// A successful case checks historical host-policy behavior plus the
+	// exact current /version bytes and cache metadata from stock Node.
+	// Refusal bodies and their headers are unchanged historical evidence.
+	version, _ := testoracle.VersionWire(t, filepath.Join("..", "..", "tests", "oracle"))
 	for name, expected := range fixture.Observations {
+		if expected.Status == http.StatusOK {
+			if expected.ContentType != version.Headers["content-type"] {
+				t.Fatal("the active version response changed media type")
+			}
+			expected.Body, expected.Bytes, expected.SHA256 = version.Body, version.Bytes, version.SHA256
+			expected.Headers = maps.Clone(expected.Headers)
+			for _, header := range []string{"etag", "content-length"} {
+				expected.Headers[header] = version.Headers[header]
+			}
+		}
 		if name == "customErrorPageReadPerRequest" {
 			continue
 		}

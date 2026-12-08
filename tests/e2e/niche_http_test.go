@@ -23,6 +23,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/cocokoishi/gotavern/internal/testoracle"
 )
 
 // nicheResponse is one raw HTTP exchange.
@@ -97,18 +99,19 @@ func TestNicheHTTPMethodMatrixAndResponseShape(t *testing.T) {
 	booted := tree.boot(t, nil)
 	client := booted.client
 
+	oracleGET, oracleHEAD := testoracle.VersionWire(t, filepath.Join("..", "oracle"))
 	get := nicheDo(t, client, http.MethodGet, "/version", nil, nil)
-	if err := nicheCheckStatus("GET /version", get.status, 200); err != nil {
+	if err := nicheCheckStatus("GET /version", get.status, oracleGET.Status); err != nil {
 		t.Fatalf("%v", err)
 	}
-	if err := nicheCheckHeader("GET /version", "Content-Type", get.header.Get("Content-Type"), "application/json; charset=utf-8"); err != nil {
+	if err := nicheCheckHeader("GET /version", "Content-Type", get.header.Get("Content-Type"), oracleGET.Headers["content-type"]); err != nil {
 		t.Fatalf("%v", err)
 	}
-	if err := nicheCheckContains("GET /version", get.body, `"pkgVersion":"1.19.0"`); err != nil {
+	if err := nicheCheckBody("GET /version", get.body, oracleGET.Body); err != nil {
 		t.Fatalf("%v", err)
 	}
-	if get.header.Get("ETag") == "" {
-		t.Fatalf("GET /version carries no ETag; the pinned response is a JSON body with a weak validator")
+	if err := nicheCheckHeader("GET /version", "ETag", get.header.Get("ETag"), oracleGET.Headers["etag"]); err != nil {
+		t.Fatal(err)
 	}
 	if err := nicheCheckHeader("GET /version", "X-Content-Type-Options", get.header.Get("X-Content-Type-Options"), "nosniff"); err != nil {
 		t.Fatalf("%v: the pinned security header set is not applied", err)
@@ -118,14 +121,18 @@ func TestNicheHTTPMethodMatrixAndResponseShape(t *testing.T) {
 	}
 
 	head := nicheDo(t, client, http.MethodHead, "/version", nil, nil)
-	if err := nicheCheckStatus("HEAD /version", head.status, 200); err != nil {
+	if err := nicheCheckStatus("HEAD /version", head.status, oracleHEAD.Status); err != nil {
 		t.Fatalf("%v", err)
 	}
-	if err := nicheCheckBody("HEAD /version", head.body, ""); err != nil {
+	if err := nicheCheckBody("HEAD /version", head.body, oracleHEAD.Body); err != nil {
 		t.Fatalf("%v", err)
 	}
-	if err := nicheCheckHeader("HEAD /version", "Content-Length", head.header.Get("Content-Length"), get.header.Get("Content-Length")); err != nil {
+	if err := nicheCheckHeader("HEAD /version", "Content-Length", head.header.Get("Content-Length"), oracleHEAD.Headers["content-length"]); err != nil {
 		t.Fatalf("%v: a HEAD must describe the GET it stands for", err)
+	}
+
+	if err := nicheCheckHeader("HEAD /version", "ETag", head.header.Get("ETag"), oracleHEAD.Headers["etag"]); err != nil {
+		t.Fatal(err)
 	}
 
 	// Wrong methods on the GET-only /version fall through to the static catch-all: 404 with the pinned
