@@ -11,7 +11,6 @@ package server
 // this route exists because the frontend calls it while building the chat view for a send.
 
 import (
-	"encoding/json"
 	"github.com/cocokoishi/gotavern/internal/httpx"
 	"net/http"
 	"os"
@@ -67,10 +66,8 @@ func readStatsFile(directories startup.UserDirectories) ([]byte, error) {
 // serveStatsUpdate reproduces POST /api/stats/update (stats.js:465): a body is required, the stored
 // object is replaced with it plus a fresh `timestamp`, and the route answers 200 with no content.
 //
-// Note on ordering: the pinned code sets `stats.timestamp` on the parsed object and persists it, so
-// its key order is the body's order with `timestamp` inserted where it already was. This writes the
-// object through a Go map, so key ORDER is not preserved (values are). That is recorded as a gap for
-// the storage-parity increment rather than silently accepted.
+// Keep the original member order, including the position of an existing timestamp,
+// matching the JSON.stringify representation flushed by the stock server.
 func (runtime *accountRuntime) serveStatsUpdate(w http.ResponseWriter, request *http.Request) {
 	_, directories, ok := runtime.extensionAccount(w, request)
 	if !ok {
@@ -81,13 +78,13 @@ func (runtime *accountRuntime) serveStatsUpdate(w http.ResponseWriter, request *
 		httpx.WriteStatusText(w, http.StatusBadRequest)
 		return
 	}
-	var stats map[string]any
-	if err := json.Unmarshal(body, &stats); err != nil {
+	stats, err := decodeOrderedNodeJSON(body)
+	if err != nil || stats.kind != 'o' {
 		httpx.WriteStatusText(w, http.StatusBadRequest)
 		return
 	}
-	stats["timestamp"] = time.Now().UnixMilli()
-	encoded, err := json.Marshal(stats)
+	stats.setMember("timestamp", nodeNumber(float64(time.Now().UnixMilli())))
+	encoded, err := marshalOrderedNodeJSON(stats)
 	if err != nil {
 		httpx.WriteStatusText(w, http.StatusInternalServerError)
 		return
