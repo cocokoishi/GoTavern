@@ -15,8 +15,14 @@ const PINNED_VERSION = '1.19.0';
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-access-log-migration.json label="access-log migration"
 
+function requireHistoricalCheckout(sourceRoot) {
+    const actual = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim();
+    if (actual !== PINNED_COMMIT) throw Error(`access-log recorder requires historical ${PINNED_VERSION} at ${PINNED_COMMIT}; received ${actual}`);
+}
+
 if (process.argv[2] === '--child') {
     const sourceRoot = path.resolve(process.argv[3]);
+    requireHistoricalCheckout(sourceRoot);
     const runtimeRoot = path.resolve(process.argv[4]);
     const input = JSON.parse(readFileSync(path.join(runtimeRoot, 'scenario.json'), 'utf8'));
     process.env.FORCE_COLOR = '0';
@@ -131,6 +137,8 @@ if (!process.argv[2] || !process.argv[3]) {
     console.error('usage: node tools/probe-access-log-migration.mjs <pinned-source-clone> <gotavern-root>');
     process.exit(2);
 }
+
+requireHistoricalCheckout(sourceRoot);
 
 const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'gotavern-access-log-oracle-'));
 

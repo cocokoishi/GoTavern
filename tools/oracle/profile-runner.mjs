@@ -23,6 +23,9 @@ export function plan(version, names) {
             name, recorder: 'tools/scoped/record-chats-ordinary.mjs', file: version + '/' + name + '.json', outputFile: true, args: [],
         };
         const portable = {
+            'access-log-normal': 'tools/record-access-log-normal.mjs',
+            'heartbeat-block': 'tools/record-heartbeat-block.mjs',
+            'loopback-json-completion': 'tools/record-loopback-json-completion.mjs',
             'loopback-sse': 'tools/record-loopback-sse.mjs',
             'vector-maintenance': 'tools/record-vector-maintenance.mjs',
             'extension-metadata': 'tools/scoped/record-extension-metadata.mjs',
@@ -34,6 +37,9 @@ export function plan(version, names) {
         };
         if (Object.hasOwn(portable, name)) return {
             name, recorder: portable[name], file: version + '/' + name + '.json', outputFile: true, args: [],
+        };
+        if (name === 'byaf-icons') return {
+            name, recorder: 'tools/probe-characters-import.mjs', file: version + '/byaf-icons.json', args: ['--byaf-icons-' + version],
         };
         if (name === 'config-init') return { name, recorder: 'tools/probe-config-init.mjs', file: version === '1.19.0' ? 'sillytavern-1.19.0-config-init.json' : '1.19.1/config-init.json', args: [version] };
         if (name === 'account-session-ordinary' && version === '1.19.1') return { name, recorder: 'tools/account-session-191/record.mjs', file: '1.19.1/account-session-ordinary.json', args: [] };

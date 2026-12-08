@@ -31,6 +31,10 @@ const captures = [
     ['loopback-sse.json', '6322cff55cb1c7ef09cacaeeee5105914919fa06eca3442706d90276b3311837', 'tools/record-loopback-sse.mjs'],
     ['vector-maintenance.json', 'ea262983a15bc50fb6343cdd2c5340ad94671e53ba9daebf4abacb541efd3585', 'tools/record-vector-maintenance.mjs'],
     ['extension-metadata.json', '0ea6d4ae6883eafc9b578b8b3afc7a0b8e1d45ebc74f7b54516f92fe87ccf7f1', 'tools/scoped/record-extension-metadata.mjs'],
+    ['loopback-json-completion.json', '9692aea05e229c24b8bfb0d9067684a84ee824e963fa539d74c00432453f4bbd', 'tools/record-loopback-json-completion.mjs'],
+    ['byaf-icons.json', '0c12c7954191bfed6f1878b976ce5b1492570e163711b22dfead92b6d7f104f9', 'tools/probe-characters-import.mjs'],
+    ['access-log-normal.json', '748a72f1d58d9959421cd57bda307069defe7ca0c5c5629385d87eb1faf8a261', 'tools/record-access-log-normal.mjs'],
+    ['heartbeat-block.json', '9fb0edfcc1f0e5223bf504a7bf11cfc314de2d31a1b6d75e4613d1ac022a1393', 'tools/record-heartbeat-block.mjs'],
     ['worldinfo-ordinary.json', 'b4419a10b1b68d07b2501dedb73fc6da7722060152c7da96da93a74df176bef3', 'tools/probe-worldinfo-routes.mjs'],
 ];
 
@@ -49,6 +53,10 @@ const scopedProfiles = [
         ['loopback-sse.json', '9f01690cf695712c7c588dae1d9852a1f71f493a773385045028fa0a37c213d3', 'tools/record-loopback-sse.mjs'],
         ['vector-maintenance.json', 'a4137ffe40cce5005b17a98c13e7227c377305e69c6661f6ecb3491b020ae359', 'tools/record-vector-maintenance.mjs'],
         ['extension-metadata.json', '093f4f18915dc29ac2d99a08587c1d3aedb964594b7bed492aac53a0e1bbed40', 'tools/scoped/record-extension-metadata.mjs'],
+        ['loopback-json-completion.json', '972f9c82403b737b2c66d103daa7806338b4a44db79c3ee614bf2524205be37e', 'tools/record-loopback-json-completion.mjs'],
+        ['byaf-icons.json', '2bfe66233b5649cd381205ca7da623093d1d5698bddc147e11766188b466005a', 'tools/probe-characters-import.mjs'],
+        ['access-log-normal.json', '75f31a64eeb1112413f6642839a531d6e1b78ad8dff9b2425dc37961b96ca2f5', 'tools/record-access-log-normal.mjs'],
+        ['heartbeat-block.json', '28ff7aef62e74154d12c1a2652a6d85a544db6f555f42aac4207c26982fd2331', 'tools/record-heartbeat-block.mjs'],
     ] },
     { version, upstream, captures },
 ].map(p => ({ ...p, captures: p.captures.map(([name, sha256, recorder]) => ({ name, sha256, recorder })) }));

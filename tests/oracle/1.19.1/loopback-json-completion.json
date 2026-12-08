@@ -1,0 +1,75 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "input": {
+    "api_type": "generic",
+    "model": "fixture-model",
+    "prompt": "茶 café",
+    "max_tokens": 8,
+    "stream": false,
+    "stop": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E"
+    ]
+  },
+  "peerSuccessJSON": "{\"id\":\"completion-1\",\"choices\":[{\"text\":\" 茶\",\"index\":0,\"finish_reason\":\"stop\"}]}",
+  "cases": [
+    {
+      "name": "plain",
+      "provider": {
+        "method": "POST",
+        "path": "/v1/completions",
+        "contentType": "application/json",
+        "body": "{\"model\":\"fixture-model\",\"prompt\":\"茶 café\",\"max_tokens\":8,\"stream\":false,\"stop\":[\"A\",\"B\",\"C\",\"D\"]}"
+      },
+      "reply": {
+        "id": "completion-1",
+        "choices": [
+          {
+            "text": " 茶",
+            "index": 0,
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "gzip",
+      "provider": {
+        "method": "POST",
+        "path": "/v1/completions",
+        "contentType": "application/json",
+        "body": "{\"model\":\"fixture-model\",\"prompt\":\"茶 café\",\"max_tokens\":8,\"stream\":false,\"stop\":[\"A\",\"B\",\"C\",\"D\"]}"
+      },
+      "reply": {
+        "id": "completion-1",
+        "choices": [
+          {
+            "text": " 茶",
+            "index": 0,
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "busy",
+      "provider": {
+        "method": "POST",
+        "path": "/v1/completions",
+        "contentType": "application/json",
+        "body": "{\"model\":\"fixture-model\",\"prompt\":\"茶 café\",\"max_tokens\":8,\"stream\":false,\"stop\":[\"A\",\"B\",\"C\",\"D\"]}"
+      },
+      "reply": {
+        "error": true,
+        "status": 429,
+        "response": "{\"error\":\"busy\"}"
+      }
+    }
+  ]
+}

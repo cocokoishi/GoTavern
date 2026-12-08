@@ -51,6 +51,7 @@ import {
 } from './oracle/build-root.mjs';
 
 import { configRunForPin, readUpstreamPin, selectedDefaultConfig } from './lib/upstream-pin.mjs';
+import { bindDeclaredProbe, readSelectedCapture, requireSelectedBaseline } from './oracle/baseline-preflight.mjs';
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pin = readUpstreamPin(repositoryRoot);
@@ -301,6 +302,15 @@ if (sourceCommit !== PINNED_COMMIT) {
     throw new Error(`upstream checkout is ${sourceCommit}; expected ${PINNED_COMMIT}`);
 }
 
+const discoveredProbes = discoverProbes().map(probe => bindDeclaredProbe(pin, configRunForPin(probe, pin)));
+const oracleProbeFilter = parseProbeFilter(process.env.GOTAVERN_ORACLE_PROBES ?? '');
+const { selected: selectedProbes, failures: selectionFailures, selectionIsFull } = selectProbes({
+    discovered: discoveredProbes,
+    filter: oracleProbeFilter,
+});
+if (selectionFailures.length) throw Error(selectionFailures.map(failure => failure.message).join('; '));
+requireSelectedBaseline(pin, selectedProbes);
+
 const dirty = execFileSync('git', ['status', '--porcelain', '--', 'public', 'src/public/lib.js', 'webpack.config.js', 'package.json', 'package-lock.json'], {
     cwd: upstreamRoot,
     encoding: 'utf8',
@@ -452,7 +462,6 @@ try {
     // Discovery replaces the per-probe registration list: every
     // tools/probe-*.mjs declares its own runs, so adding a probe needs no
     // edit to this file. A probe that declares nothing is reported below.
-    const discoveredProbes = discoverProbes().map(probe => configRunForPin(probe, pin));
     // OPTIONAL NARROWING of the RECORDING step, for the per-push gate.
     //
     // A full run re-records every declared probe twice and boots the pinned server for each, which is
@@ -476,12 +485,7 @@ try {
     // Selection is resolved in the execution core, because "this run selected nothing" is an execution
     // outcome and not a formatting decision: zero discovered probes (a broken declaration regex, a moved
     // directory) used to record nothing and exit 0, which the zero-diff gate then read as a pass.
-    const oracleProbeFilter = parseProbeFilter(process.env.GOTAVERN_ORACLE_PROBES ?? '');
-    const { selected: selectedProbes, failures: selectionFailures, selectionIsFull } = selectProbes({
-        discovered: discoveredProbes,
-        filter: oracleProbeFilter,
-    });
-    probeFailures.push(...selectionFailures);
+
     if (oracleProbeFilter.length > 0 && selectedProbes.length > 0) {
         console.log(`oracle probe filter: recording ${selectedProbes.length} of ${discoveredProbes.length} probes`);
         for (const probe of selectedProbes) console.log(`  ${probe.script} -> ${probe.fixture}`);
@@ -525,6 +529,9 @@ try {
         ['probe-server-protocols.mjs', 'binds IPv4 and IPv6 listeners and asserts which family wins, which port/socket contention can perturb'],
         ['probe-access-log-migration.mjs', 'asserts access-log write ordering, which depends on request timing'],
     ]);
+    // The active account recording is isolated and must complete before its
+    // staged observation can replace the repository's copy.
+    if (pin.version === '1.19.1') earlySerialProbes.set('probe-account-session.mjs', 'isolate active account output');
     // Probes that must run alone, after the webpack build.
     const lateSerialProbes = new Map([
         ['probe-node-reference.mjs', 'fetches the generated /lib.js and asserts it matches the vendored artifact, so it needs the webpack build first'],
@@ -547,18 +554,18 @@ try {
             // The SERIAL scheduling shape: same primitive, same accounting, its own single-execution runner.
             const options = probeExecutionOptions(probe, root);
             let serialRunner = runProbeInherited;
-            if (probe.script === 'probe-config-init.mjs') {
-                // Isolate each write so a successful process with a stale
-                // recorder filename cannot be mistaken for a fresh capture.
-                const captureRoot = mkdtempSync(path.join(tempRoot, 'config-capture-'));
-                const captureFile = path.resolve(captureRoot, 'tests', 'oracle', probe.fixture);
-                const fixtureRoot = path.join(captureRoot, 'tests', 'oracle') + path.sep;
-                if (!captureFile.startsWith(fixtureRoot)) throw new Error('config-init fixture lies outside the capture directory');
-                options.repositoryRoot = captureRoot;
-                options.readFixture = () => readFileSync(captureFile);
+            const isolated = probe.script === 'probe-config-init.mjs'
+                || (pin.version === '1.19.1' && probe.script === 'probe-account-session.mjs');
+            if (isolated) {
+                // Use a new empty output directory for EACH execution.
+                // A successful process that writes nothing or only on run 1
+                // must never be able to read a stale capture.
+                let captureRoot;
+                options.readFixture = () => readSelectedCapture(captureRoot, probe.fixture, pin);
                 serialRunner = async invocation => {
-                    rmSync(captureFile, { force: true });
-                    return runProbeInherited(invocation);
+                    captureRoot = mkdtempSync(path.join(tempRoot, 'probe-capture-'));
+                    const [script, stockSource, , ...args] = invocation.argv;
+                    return runProbeInherited({ ...invocation, argv: [script, stockSource, captureRoot, ...args] });
                 };
             }
             const result = await executeProbe({
@@ -566,6 +573,9 @@ try {
                 doubleRun: doubleRunPolicy.double,
                 run: serialRunner,
             });
+            if (isolated && probe.script === 'probe-account-session.mjs' && result.errors.length === 0) {
+                writeFileSync(path.join(repositoryRoot, 'tests', 'oracle', probe.fixture), result.fixture);
+            }
             serialResults.set(probe.fixture, result);
         }
         // A skipped config probe leaves the current default config untouched.

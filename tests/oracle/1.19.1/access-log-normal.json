@@ -1,0 +1,93 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "cases": [
+    {
+      "name": "neither",
+      "legacy": null,
+      "current": null,
+      "runs": [
+        {
+          "moved": false,
+          "legacy": null,
+          "current": null
+        },
+        {
+          "moved": false,
+          "legacy": null,
+          "current": null
+        }
+      ]
+    },
+    {
+      "name": "legacy",
+      "legacy": "合成记录 A\r\nB\n",
+      "current": null,
+      "runs": [
+        {
+          "moved": true,
+          "legacy": null,
+          "current": "合成记录 A\r\nB\n"
+        },
+        {
+          "moved": false,
+          "legacy": null,
+          "current": "合成记录 A\r\nB\n"
+        }
+      ]
+    },
+    {
+      "name": "empty-legacy",
+      "legacy": "",
+      "current": null,
+      "runs": [
+        {
+          "moved": true,
+          "legacy": null,
+          "current": ""
+        },
+        {
+          "moved": false,
+          "legacy": null,
+          "current": ""
+        }
+      ]
+    },
+    {
+      "name": "already-migrated",
+      "legacy": null,
+      "current": "kept\n",
+      "runs": [
+        {
+          "moved": false,
+          "legacy": null,
+          "current": "kept\n"
+        },
+        {
+          "moved": false,
+          "legacy": null,
+          "current": "kept\n"
+        }
+      ]
+    },
+    {
+      "name": "both",
+      "legacy": "before\n",
+      "current": "after\n",
+      "runs": [
+        {
+          "moved": false,
+          "legacy": "before\n",
+          "current": "after\n"
+        },
+        {
+          "moved": false,
+          "legacy": "before\n",
+          "current": "after\n"
+        }
+      ]
+    }
+  ]
+}

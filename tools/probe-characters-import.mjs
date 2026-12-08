@@ -14,23 +14,25 @@ import { createRequire } from 'node:module';
 // Keep the existing declaration on the historical pin; the repeat capture
 // is a separate ordinary 1.19.1 contract during the platform-wide migration.
 const charxRepeat = process.argv[4] === '--charx-repeat-1.19.1';
-const PINNED_COMMIT = charxRepeat ? '82b64a45c34facbc98ff4b9f33c067d3ccab6a17' : '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = charxRepeat ? '1.19.1' : '1.19.0';
+const byafIcons = ['--byaf-icons-1.19.0', '--byaf-icons-1.19.1'].includes(process.argv[4]);
+const newer = charxRepeat || process.argv[4] === '--byaf-icons-1.19.1';
+const PINNED_COMMIT = newer ? '82b64a45c34facbc98ff4b9f33c067d3ccab6a17' : '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
+const PINNED_VERSION = newer ? '1.19.1' : '1.19.0';
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-characters-import.json label="character import"
 const COOKIE_SECRET = 'gotavern-pinned-characters-import-cookie-secret';
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const repositoryRoot = path.resolve(process.argv[3] ?? '');
-if (!process.argv[2] || !process.argv[3] || (process.argv[4] && !charxRepeat) || process.argv.length > 5) {
-    console.error('usage: node tools/probe-characters-import.mjs <pinned-source-clone-with-dependencies> <gotavern-root> [--charx-repeat-1.19.1]');
+if (!process.argv[2] || !process.argv[3] || (process.argv[4] && !charxRepeat && !byafIcons) || process.argv.length > 5) {
+    console.error('usage: node tools/probe-characters-import.mjs <pinned-source-clone-with-dependencies> <gotavern-root> [--charx-repeat-1.19.1 | --byaf-icons-1.19.0 | --byaf-icons-1.19.1]');
     process.exit(2);
 }
 if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim() !== PINNED_COMMIT) {
     throw new Error('upstream checkout is not pinned at ' + PINNED_COMMIT);
 }
 
-if (charxRepeat && execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: sourceRoot, encoding: 'utf8' }).trim()) {
+if ((charxRepeat || byafIcons) && execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: sourceRoot, encoding: 'utf8' }).trim()) {
     throw new Error('refusing to record a modified upstream checkout');
 }
 
@@ -784,7 +786,26 @@ try {
         };
     };
 
-    if (charxRepeat) {
+    if (byafIcons) {
+        await runScenario('byaf', '/api/characters/import', {
+            fields: [['file_type', 'byaf']], file: {field:'avatar', filename:'hero.byaf', bytes:BYAF_ARCHIVE},
+        });
+        const {response,userTree} = scenarios.byaf;
+        if (response.status !== 200 || response.body?.file_name !== 'Byaf Display') throw Error('ordinary BYAF upload failed');
+        const card = userTree.find(entry => entry.path === 'characters/' + response.body.file_name + '.png');
+        const metadata = JSON.parse(card.charaJSON);
+        const icons = userTree.filter(entry => entry.kind === 'file' && entry.path.startsWith('characters/'));
+        if (icons.length !== 1 || icons[0].sha256 !== sha256(tinyPng(90))) throw Error('alternate icon missing or changed');
+        const observed = {
+            baseline: {version: PINNED_VERSION, commit: PINNED_COMMIT},
+            archiveSHA256:sha256(BYAF_ARCHIVE), response,
+            card:{path:card.path, name:metadata.name, dataName:metadata.data.name, pixelSHA256:card.digest},
+            icon:{path:icons[0].path, hex:readFileSync(path.join(dataRoot,'default-user',icons[0].path)).toString('hex')},
+        };
+        const file = path.join(repositoryRoot,'tests','oracle',PINNED_VERSION,'byaf-icons.json');
+        mkdirSync(path.dirname(file), {recursive:true});
+        writeFileSync(file, JSON.stringify(observed,null,2)+'\n');
+    } else if (charxRepeat) {
         const firstPath = path.join(charactersRoot, 'CharX Hero.png');
         const secondPath = path.join(charactersRoot, 'CharX Hero1.png');
         const replacement = tinyPng(130);

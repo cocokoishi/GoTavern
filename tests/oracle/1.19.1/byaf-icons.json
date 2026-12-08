@@ -1,0 +1,42 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "archiveSHA256": "c1d26ae2c037fd0fac6ef86b64b49cf88d381783966d243676c189324771e7be",
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-length": "28",
+      "content-type": "application/json; charset=utf-8",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin",
+      "etag": "W/\"1c-vwYotSwOvbxZhZg8jAc2DEz+KdU\"",
+      "origin-agent-cluster": "?1",
+      "referrer-policy": "no-referrer",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "vary": "Origin, Accept-Encoding",
+      "x-content-type-options": "nosniff",
+      "x-dns-prefetch-control": "off",
+      "x-download-options": "noopen",
+      "x-frame-options": "SAMEORIGIN",
+      "x-permitted-cross-domain-policies": "none",
+      "x-xss-protection": "0"
+    },
+    "body": {
+      "file_name": "Byaf Display"
+    },
+    "bodyIsJSON": true,
+    "bodyText": "{\"file_name\":\"Byaf Display\"}"
+  },
+  "card": {
+    "path": "characters/Byaf Display.png",
+    "name": "ByafHero",
+    "dataName": "ByafHero",
+    "pixelSHA256": "f26759b8376669ad1f9e63264caa8405a44d57a1c52257adac622ea556e69198"
+  },
+  "icon": {
+    "path": "characters/ByafHero/Alt Look (1).png",
+    "hex": "89504e470d0a1a0a0000000d4948445200000002000000020802000000fdd49a7300000019494441547801010e00f1ff005a5b5c5d5e5f006061626364651ec3047b61a16b1f0000000049454e44ae426082"
+  }
+}

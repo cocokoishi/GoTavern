@@ -1,0 +1,23 @@
+{
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "scope": "unmodified postSetupTasks heartbeat branch only; no full server or shutdown",
+  "sha256": "89de478c38ecaa7f887843b1312a719ddd8cedafef25ba9a19af257de31cb5a2",
+  "observations": {
+    "zero": {
+      "filePresent": false,
+      "timers": 0
+    },
+    "enabled": {
+      "created": true,
+      "keys": [
+        "timestamp"
+      ],
+      "integerTimestamp": true,
+      "advanced": true,
+      "unreferencedTimer": true
+    }
+  }
+}
