@@ -81,3 +81,16 @@ test('image folder replays separate scratch output from executable Go source on 
         }
     }
 });
+
+test('catalog and cache recorders agree on pin families without sharing a Go source argument', () => {
+    for (const version of ['1.19.0', '1.19.1']) {
+        for (const name of ['backgrounds-all', 'character-disk-cache', 'settings-get']) {
+            const [row] = plan(version, [name]);
+            const file = version === '1.19.1' ? '1.19.1/' + name + '.json' : 'sillytavern-1.19.0-' + name + '.json';
+            assert.equal(row.file, file);
+            assert.equal(row.recorder, 'tools/probe-' + name + '.mjs');
+            const args = ['scratch output', version, ...(name === 'backgrounds-all' ? ['production source'] : [])];
+            assert.deepEqual(captureArguments(row, 'scratch output', 'production source'), { mkdir: null, args });
+        }
+    }
+});

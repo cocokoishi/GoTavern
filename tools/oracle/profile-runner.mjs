@@ -53,6 +53,11 @@ export function plan(version, names) {
             file: version === '1.19.1' ? '1.19.1/' + name + '.json' : 'sillytavern-1.19.0-' + name + '.json',
             args: [version], useGoSource: true,
         };
+        if (['character-disk-cache', 'settings-get', 'backgrounds-all'].includes(name)) return {
+            name, recorder: 'tools/probe-' + name + '.mjs',
+            file: version === '1.19.1' ? '1.19.1/' + name + '.json' : 'sillytavern-1.19.0-' + name + '.json',
+            args: [version], ...(name === 'backgrounds-all' ? { useGoSource: true } : {}),
+        };
         if (name === 'config-init') return { name, recorder: 'tools/probe-config-init.mjs', file: version === '1.19.0' ? 'sillytavern-1.19.0-config-init.json' : '1.19.1/config-init.json', args: [version] };
         if (name === 'account-session-ordinary' && version === '1.19.1') return { name, recorder: 'tools/account-session-191/record.mjs', file: '1.19.1/account-session-ordinary.json', args: [] };
         if (name === 'worldinfo-ordinary' && version === '1.19.1') return { name, recorder: 'tools/probe-worldinfo-routes.mjs', file: '1.19.1/worldinfo-ordinary.json', args: ['--ordinary', version] };

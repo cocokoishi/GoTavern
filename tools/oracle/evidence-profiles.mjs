@@ -10,6 +10,9 @@ const version = '1.19.1';
 const upstream = '82b64a45c34facbc98ff4b9f33c067d3ccab6a17';
 // filename, observed-byte digest, recorder (null = external observation; no committed recorder).
 const captures = [
+    ['settings-get.json', '6b7cf5136020d7e6ea093349d119839dc3fb8c43f8aa5dda98a8232e4c07fbd5', 'tools/probe-settings-get.mjs'],
+    ['backgrounds-all.json', 'e529d63fa8e88523508c65e2886648105fdb8eac59ad2f5701cd08a4dbc717b7', 'tools/probe-backgrounds-all.mjs'],
+    ['character-disk-cache.json', '288fa671c01dcf047b642e6a74b7a479dbd47778acf06a1da9e7f29c5ea5cc70', 'tools/probe-character-disk-cache.mjs'],
     ['image-metadata-folder-create.json', '8035512627d17d5ff4594a8d907ab84e8a8eaea3ce45740c0dfe18ab90eed9f0', 'tools/probe-image-metadata-folder-create.mjs'],
     ['image-metadata-folder-delete.json', 'b2e16c84adb8e03433bb957306f25ca613365efbc82e4211e4bb3ba9bd366501', 'tools/probe-image-metadata-folder-delete.mjs'],
     ['image-metadata-folder-update.json', '9e6a00059e4051e54bf3d2611e4bfb7e2c4c0efff5feb09caff09915bb9960fb', 'tools/probe-image-metadata-folder-update.mjs'],
