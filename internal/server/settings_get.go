@@ -1,7 +1,6 @@
 package server
 
 import (
-	"bytes"
 	"encoding/json"
 	"math"
 	"net/http"
@@ -247,14 +246,19 @@ func readAndParseSettingsDirectory(directory string) ([]json.RawMessage, error) 
 			continue
 		}
 		body, err = decodeNodeUTF8(body)
-		if err != nil || !json.Valid(body) {
+		if err != nil {
 			continue
 		}
-		var compact bytes.Buffer
-		if err := json.Compact(&compact, body); err != nil {
+		// Stock parses catalog entries before sending them; only raw presets are verbatim.
+		parsed, err := decodeOrderedNodeJSON(body)
+		if err != nil {
 			continue
 		}
-		values = append(values, append(json.RawMessage(nil), compact.Bytes()...))
+		encoded, err := marshalOrderedNodeJSON(parsed)
+		if err != nil {
+			continue
+		}
+		values = append(values, json.RawMessage(encoded))
 	}
 	return values, nil
 }

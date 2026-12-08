@@ -1,0 +1,8 @@
+{
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "input": "{\"name\":\"Evening\",\"font_scale\":1.00,\"blur_strength\":2e0,\"swatches\":{\"12\":\"violet\",\"2\":\"blue\"},\"label\":\"Caf\\u00e9\"}\n",
+  "wire": "{\"name\":\"Evening\",\"font_scale\":1,\"blur_strength\":2,\"swatches\":{\"2\":\"blue\",\"12\":\"violet\"},\"label\":\"Café\"}"
+}
