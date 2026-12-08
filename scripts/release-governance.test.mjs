@@ -138,16 +138,24 @@ test('gates: a cancelled run is not success', () => {
     assert.equal(verdict.ok, false);
 });
 
-test('gates: a stale green run at the SHA does not hide a newer failed run at the SHA', () => {
-    // Preference is a completed success, so one success is enough -- but if the only runs are a failure then the gate
-    // must refuse. This case pins the second half.
-    const verdict = evaluateGates({
-        manifest: manifest(['Workflow A']),
-        sha: SHA,
-        runs: [run('Workflow A', { conclusion: 'timed_out', createdAt: '2026-10-31T02:00:00Z' })],
-    });
-    assert.equal(verdict.ok, false);
-    assert.ok(/timed_out/.test(JSON.stringify(verdict.problems)));
+test('gates: only successes on the requested SHA can supersede a failed dispatch', () => {
+    const failed = run('Workflow A', { id: 17, conclusion: 'timed_out', createdAt: '2026-10-31T02:00:00Z' });
+    const other = run('Workflow B', { id: 18 });
+    const green = run('Workflow A', { id: 16 });
+    for (const [candidate, expectedId, expectedVerdict] of [
+        [[], 17, 'not-green'],
+        [[{ ...green, head_sha: OTHER_SHA }], 17, 'not-green'],
+        [[green], 16, 'success'], // The policy accepts any fully qualifying run on this SHA.
+    ]) {
+        for (const runs of [[failed, other, ...candidate], [...candidate, other, failed]]) {
+            const verdict = evaluateGates({ manifest: manifest(), sha: SHA, runs });
+            assert.equal(verdict.ok, expectedVerdict === 'success');
+            assert.deepEqual(verdict.rows.map(row => [row.workflow, row.runId, row.verdict]), [
+                ['Workflow A', expectedId, expectedVerdict], ['Workflow B', 18, 'success'],
+            ]);
+            if (!verdict.ok) assert.match(verdict.problems.join(' '), /timed_out/);
+        }
+    }
 });
 
 test('gates: manifest validation refuses a gate that does not demand one SHA', () => {
@@ -303,6 +311,35 @@ test('rails: the positive control passes with jobs, artifact and embedded eviden
     assert.equal(verdict.rows[0].verdict, 'success');
     assert.equal(verdict.rows[0].artifact, 'longlived-medium-evidence');
     assert.equal(verdict.rows[0].evidence, LONG_EVIDENCE_KIND);
+});
+
+test('rails: jobs and artifacts must coexist on one eligible run, independent of API ordering', () => {
+    const at = (hour) => `2026-11-05T0${hour}:00:00Z`;
+    const incomplete = [
+        longRun({ id: 101, createdAt: at(1), artifacts: [] }), // eligible, green job only
+        longRun({ id: 102, createdAt: at(2), jobs: [] }), // eligible, intact evidence only
+        longRun({ id: 103, createdAt: at(3), sha: OTHER_SHA }),
+        longRun({ id: 104, createdAt: at(4), event: 'push' }),
+        { ...longRun({ id: 105, createdAt: at(5) }), name: 'Workflow B' },
+    ];
+    const good = longRun({ id: 100, createdAt: at(0) });
+    for (const extras of [[], [good]]) {
+        const inputs = [...incomplete, ...extras];
+        for (const runs of [inputs, [...inputs].reverse()]) {
+            const result = evaluateGates({ manifest: longGateEntry(), sha: SHA, runs });
+            assert.equal(result.rows.length, 1);
+            const [row] = result.rows;
+            assert.equal(result.ok, extras.length > 0, JSON.stringify(result.problems));
+            if (!result.ok) {
+                assert.ok([101, 102].includes(row.runId), 'show an incomplete eligible run, never a decoy');
+                assert.equal(row.verdict, row.runId === 101 ? 'missing-artifact' : 'missing-job');
+            } else {
+                assert.equal(row.runId, 100);
+                assert.equal(row.evidenceHeadSha, SHA);
+                assert.equal(row.tier, 'medium');
+            }
+        }
+    }
 });
 
 test('rails: a SKIPPED required job fails closed even though the run concluded success', () => {
