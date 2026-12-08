@@ -1,0 +1,70 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "time": 1700000000,
+  "seeds": [
+    [
+      "Aster/Joy-1.png",
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII="
+    ],
+    [
+      "Aster/calm.soft.gif",
+      "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+    ],
+    [
+      "Aster/notes.txt",
+      "U3ludGhldGljIG5vdGUu"
+    ],
+    [
+      "Aster/Winter/SURPRISE.png",
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII="
+    ]
+  ],
+  "cases": [
+    {
+      "name": "Aster",
+      "rows": [
+        {
+          "label": "joy",
+          "path": "/characters/Aster/Joy-1.png?t=20231114221320"
+        },
+        {
+          "label": "calm",
+          "path": "/characters/Aster/calm.soft.gif?t=20231114221320"
+        }
+      ]
+    },
+    {
+      "name": "Aster/Winter",
+      "rows": [
+        {
+          "label": "surprise",
+          "path": "/characters/Aster/Winter/SURPRISE.png?t=20231114221320"
+        }
+      ]
+    },
+    {
+      "name": "Quiet",
+      "rows": []
+    },
+    {
+      "name": "Absent",
+      "rows": []
+    },
+    {
+      "name": "Aster",
+      "rows": [
+        {
+          "label": "joy",
+          "path": "/characters/Aster/Joy-1.png?t=20231114221320"
+        },
+        {
+          "label": "calm",
+          "path": "/characters/Aster/calm.soft.gif?t=20231114221320"
+        }
+      ]
+    }
+  ]
+}
