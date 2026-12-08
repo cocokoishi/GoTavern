@@ -242,10 +242,15 @@ func servePinnedFrontendStatic(w http.ResponseWriter, r *http.Request, notFoundP
 	sendPinnedFrontendStaticBytes(w, r, clean, file)
 }
 
-// The embedded webpack output has no filesystem mtime. Give it a stable weak
-// content validator rather than inventing a date or rehashing it on each load.
-var generatedLibETag = sync.OnceValue(func() string {
-	reader, err := upstream.Assets.Open("generated/lib.js")
+// Go-only installs have no disk mtime for either lib representation. Cache
+// opaque tags separately because GET and HEAD use different backing bytes.
+var (
+	generatedLibETag = sync.OnceValue(func() string { return embeddedAssetETag("generated/lib.js") })
+	publicLibETag    = sync.OnceValue(func() string { return embeddedAssetETag("public/lib.js") })
+)
+
+func embeddedAssetETag(name string) string {
+	reader, err := upstream.Assets.Open(name)
 	if err != nil {
 		return ""
 	}
@@ -255,7 +260,7 @@ var generatedLibETag = sync.OnceValue(func() string {
 		return ""
 	}
 	return fmt.Sprintf(`W/"sha256-%x"`, hash.Sum(nil))
-})
+}
 
 // readPinnedFrontendStaticFile resolves one asset. The pinned middleware reads
 // <serverDirectory>/public from disk; GoTavern reads <InstallRoot>/public first
@@ -310,8 +315,13 @@ func readPinnedFrontendStaticFile(options HTTPHandlerOptions, method, clean stri
 	if info.IsDir() {
 		return frontendStaticFile{isDirectory: true}, true
 	}
+	etag := ""
+	if clean == "lib.js" {
+		etag = publicLibETag()
+	}
 	return frontendStaticFile{
 		size: info.Size(),
+		etag: etag,
 		open: func() (io.ReadSeekCloser, error) { return openEmbeddedAsset(embedded) },
 		read: func() ([]byte, error) { return upstream.Assets.ReadFile(embedded) },
 	}, true
