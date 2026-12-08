@@ -43,6 +43,7 @@ const captures = [
     ['extension-metadata.json', '0ea6d4ae6883eafc9b578b8b3afc7a0b8e1d45ebc74f7b54516f92fe87ccf7f1', 'tools/scoped/record-extension-metadata.mjs'],
     ['loopback-json-completion.json', '9692aea05e229c24b8bfb0d9067684a84ee824e963fa539d74c00432453f4bbd', 'tools/record-loopback-json-completion.mjs'],
     ['byaf-icons.json', '0c12c7954191bfed6f1878b976ce5b1492570e163711b22dfead92b6d7f104f9', 'tools/probe-characters-import.mjs'],
+    ['access-log-migration.json', 'a73e9a5e4bfb60009301a0180880c330ad1022a1837833f86ab19e9edfa158d0', 'tools/probe-access-log-migration.mjs'],
     ['access-log-normal.json', '748a72f1d58d9959421cd57bda307069defe7ca0c5c5629385d87eb1faf8a261', 'tools/record-access-log-normal.mjs'],
     ['heartbeat-block.json', '9fb0edfcc1f0e5223bf504a7bf11cfc314de2d31a1b6d75e4613d1ac022a1393', 'tools/record-heartbeat-block.mjs'],
     ['settings-backup.json', 'bf24718dff8660ebb48aec0ae0c70132e9184ffb8beb21cc3a917308a58e029d', 'tools/probe-settings-backup.mjs'],
