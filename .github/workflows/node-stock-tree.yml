@@ -165,6 +165,9 @@ jobs:
             --report "$work/roundtrip/report.json" \
             --keep
 
+      - name: Verify moving-layout settings survive switching servers
+        run: node tools/scoped/check-moving-layout-handoff.mjs .reference/SillyTavern "$RUNNER_TEMP/node-stock-tree/subject/gotavern"
+
       - name: Print the tree hash and the round-trip verdict
         if: always()
         # A red job must be READ, not guessed at. The verdict and the failing assertion name are printed in the

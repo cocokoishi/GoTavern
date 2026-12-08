@@ -48,6 +48,11 @@ export function plan(version, names) {
         if (name === 'fresh-start' && version === '1.19.1') return {
             name, recorder: 'tools/probe-node-reference.mjs', file: version + '/fresh-start.json', args: ['fresh-start-1.19.1'], seedLibrary: true,
         };
+        if (name === 'image-metadata-folder-update') return {
+            name, recorder: 'tools/probe-image-metadata-folder-update.mjs',
+            file: version === '1.19.1' ? '1.19.1/image-metadata-folder-update.json' : 'sillytavern-1.19.0-image-metadata-folder-update.json',
+            args: [version], useGoSource: true,
+        };
         if (name === 'config-init') return { name, recorder: 'tools/probe-config-init.mjs', file: version === '1.19.0' ? 'sillytavern-1.19.0-config-init.json' : '1.19.1/config-init.json', args: [version] };
         if (name === 'account-session-ordinary' && version === '1.19.1') return { name, recorder: 'tools/account-session-191/record.mjs', file: '1.19.1/account-session-ordinary.json', args: [] };
         if (name === 'worldinfo-ordinary' && version === '1.19.1') return { name, recorder: 'tools/probe-worldinfo-routes.mjs', file: '1.19.1/worldinfo-ordinary.json', args: ['--ordinary', version] };
@@ -127,7 +132,7 @@ function run(version, checkout, names) {
             }
             const destination = row.outputFile ? path.join(out, 'tests/oracle', row.file) : out;
             if (row.outputFile) mkdirSync(path.dirname(destination), { recursive: true });
-            execFileSync(process.execPath, [recorder, src, destination, ...row.args], { cwd: tmp, stdio: 'inherit' });
+            execFileSync(process.execPath, [recorder, src, destination, ...row.args, ...(row.useGoSource ? [root] : [])], { cwd: tmp, stdio: 'inherit' });
             console.log(JSON.stringify({ version, upstream: profile.sha, fixture: row.file, sha256: verifyOutput(out, row.file, expected, inputs) }));
         } finally { rmSync(tmp, { recursive: true, force: true }); }
     }
