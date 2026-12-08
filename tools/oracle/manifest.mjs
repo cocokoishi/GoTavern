@@ -25,6 +25,7 @@
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { checkEvidence } from './evidence-profiles.mjs';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
@@ -235,7 +236,7 @@ export function buildManifest({ repositoryRoot = repositoryRootDefault, classifi
             });
         }
     }
-    return createManifest({
+    const manifest = createManifest({
         repositoryRoot,
         scripts,
         fixtures,
@@ -245,6 +246,8 @@ export function buildManifest({ repositoryRoot = repositoryRootDefault, classifi
         skippedDeclarationLines,
         unknownDeclarationFields,
     });
+    manifest.evidence = checkEvidence(repositoryRoot);
+    return manifest;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -255,7 +258,7 @@ export function buildManifest({ repositoryRoot = repositoryRootDefault, classifi
 // ---------------------------------------------------------------------------------------------
 
 export function validate(manifest) {
-    const errors = [];
+    const errors = [...(manifest.evidence?.errors ?? [])];
     const warnings = [];
     const error = (code, subject, message) => errors.push({ code, subject, message });
 
@@ -390,6 +393,7 @@ function main(argv) {
             console.error(`oracle manifest is not a total function from fixture to owner: ${result.errors.length} error(s)`);
             return 1;
         }
+        console.log(`evidence profiles: ${manifest.evidence.historicalFiles} immutable ${manifest.evidence.historicalVersion} fixtures; ${manifest.evidence.captures.length} scoped ${manifest.evidence.version} captures`);
         console.log('oracle manifest is consistent');
         return 0;
     }
@@ -408,6 +412,7 @@ function main(argv) {
                 goProduct: entry.goProduct,
                 inputs: entry.inputs,
             })),
+            evidence: manifest.evidence,
             classifications: Object.fromEntries(manifest.classifications),
             sharedFixtures: Object.fromEntries(manifest.sharedFixtures),
         }, null, 2));
