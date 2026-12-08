@@ -42,3 +42,28 @@ test('same-named observation from other version or external owner never authoriz
         assert.throws(() => verify({...profile, ...patch}), /not registered/);
     }
 });
+
+test('fresh startup is a separate verified scope, not the custom-404 declaration', () => {
+    const [row] = plan('1.19.1', ['fresh-start']);
+    assert.equal(row.file, '1.19.1/fresh-start.json');
+    assert.deepEqual(row.args, ['fresh-start-1.19.1']);
+    assert.equal(row.seedLibrary, true);
+    assert.throws(() => plan('1.19.1', ['custom-404']), /no verified scoped recorder/);
+});
+
+test('only the unchanged stock bundle can accompany fresh-start output', t => {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'profile-seed-test-'));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const seed = 'upstream/generated/lib.js';
+    const file = '1.19.1/fresh-start.json';
+    const body = Buffer.from('{}\n');
+    const bytes = Buffer.from('stock library');
+    const inputs = new Map([[seed, bytes]]);
+    mkdirSync(path.join(root, 'upstream/generated'), { recursive: true });
+    mkdirSync(path.join(root, 'tests/oracle/1.19.1'), { recursive: true });
+    writeFileSync(path.join(root, seed), bytes);
+    writeFileSync(path.join(root, 'tests/oracle', file), body);
+    assert.match(verifyOutput(root, file, body, inputs), /^[a-f0-9]{64}$/);
+    writeFileSync(path.join(root, seed), 'replacement');
+    assert.throws(() => verifyOutput(root, file, body, inputs), /modified a seeded oracle input/);
+});

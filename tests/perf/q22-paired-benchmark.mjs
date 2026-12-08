@@ -22,11 +22,14 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import http from 'node:http';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { readUpstreamPin } from '../../tools/lib/upstream-pin.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..', '..');
+const pin = readUpstreamPin(repoRoot);
 
 function argumentValue(name, fallback = null) {
     const index = process.argv.indexOf(name);
@@ -40,15 +43,41 @@ const requestsPerRound = Number(argumentValue('--requests', '30'));
 const reportPath = path.resolve(argumentValue('--report', path.join(here, 'q22-paired-benchmark.json')));
 const binarySetting = process.env.GOTAVERN_BINARY;
 if (!binarySetting) throw new Error('GOTAVERN_BINARY is required: this benchmark measures the product, not a mock');
+if (![rounds, requestsPerRound].every(n => Number.isSafeInteger(n) && n > 0)) {
+    throw Error('rounds and requests must both be positive integers');
+}
+// These are measurements of a fresh data root seeded with the same explicit
+// offline-safe settings, not measurements of an unconfigured default install.
+const seedConfig = `listen: false
+skipContentCheck: true
+enableUserAccounts: false
+autoConnect: false
+browserLaunch:
+  enabled: false
+extensions:
+  enabled: false
+  autoUpdate: false
+  models:
+    autoDownload: false
+`;
 
 async function resolveReference() {
-    for (const candidate of [path.join(repoRoot, '.reference', 'SillyTavern'), path.resolve(repoRoot, '..', 'SillyTavern')]) {
+    const choices = process.env.GOTAVERN_REFERENCE ? [process.env.GOTAVERN_REFERENCE] : [path.join(repoRoot, '.reference', 'SillyTavern'), path.resolve(repoRoot, '..', 'SillyTavern')];
+    for (const candidate of choices) {
         try {
             await fs.access(path.join(candidate, 'server.js'));
-            return candidate;
-        } catch {
+        } catch (error) {
+            if (error.code !== 'ENOENT') throw error;
             continue;
         }
+        const ref = await fs.realpath(candidate);
+        const git = (...args) => execFileSync('git', args, { cwd: ref, encoding: 'utf8' }).trim();
+        if (git('rev-parse', 'HEAD') !== pin.commit) throw Error('pinned reference checkout does not match the active SHA');
+        if (git('status', '--porcelain', '--untracked-files=no')) throw Error('pinned reference checkout has tracked modifications');
+        if (await fs.realpath(path.join(ref, 'node_modules')) !== path.join(ref, 'node_modules')) {
+            throw Error('pinned reference needs physical locked dependencies');
+        }
+        return ref;
     }
     throw new Error('the pinned SillyTavern checkout must be at .reference/SillyTavern or ../SillyTavern');
 }
@@ -79,14 +108,20 @@ async function residentBytes(pid) {
 async function waitForVersion(port, deadlineMs) {
     const deadline = Date.now() + deadlineMs;
     while (Date.now() < deadline) {
+        let response = null;
         try {
-            const response = await fetch(`http://127.0.0.1:${port}/version`);
-            if (response.ok) {
-                await response.text();
-                return Date.now();
-            }
+            response = await fetch(`http://127.0.0.1:${port}/version`, {
+                redirect: 'error', signal: AbortSignal.timeout(1500),
+            });
         } catch {
             // not listening yet
+        }
+        if (response?.ok) {
+            const body = await response.json();
+            if (body.pkgVersion !== pin.version || body.gitRevision !== pin.commit.slice(0, 9)) {
+                throw Error(`unrelated /version identity at port ${port}`);
+            }
+            return Date.now();
         }
         await new Promise(resolve => setTimeout(resolve, 25));
     }
@@ -122,11 +157,12 @@ function percentile(values, fraction) {
 // difference in the numbers cannot come from a difference in how they were driven.
 async function measureRound(subject, reference) {
     const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), `gotavern-q22-${subject}-`));
+    await fs.writeFile(path.join(dataRoot, 'config.yaml'), seedConfig);
     const port = await freePort();
     const startedAt = Date.now();
     const child = subject === 'gotavern'
-        ? spawn(path.resolve(binarySetting), ['start', '--port', String(port), '--dataRoot', dataRoot, '--configPath', path.join(dataRoot, 'config.yaml'), '--browserLaunchEnabled', 'false'], { cwd: repoRoot, stdio: ['ignore', 'pipe', 'pipe'] })
-        : spawn(process.execPath, ['server.js', '--port', String(port), '--dataRoot', dataRoot, '--configPath', path.join(dataRoot, 'config.yaml'), '--browserLaunchEnabled', 'false'], { cwd: reference, stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
+        ? spawn(path.resolve(binarySetting), ['start', '--port', String(port), '--dataRoot', dataRoot, '--configPath', path.join(dataRoot, 'config.yaml'), '--listen', 'false', '--browserLaunchEnabled', 'false'], { cwd: repoRoot, stdio: ['ignore', 'pipe', 'pipe'] })
+        : spawn(process.execPath, ['server.js', '--port', String(port), '--dataRoot', dataRoot, '--configPath', path.join(dataRoot, 'config.yaml'), '--listen', 'false', '--browserLaunchEnabled', 'false'], { cwd: reference, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.abbrev', GIT_CONFIG_VALUE_0: '9' } });
     child.stdout.on('data', () => {});
     child.stderr.on('data', () => {});
 
@@ -159,11 +195,12 @@ async function measureRound(subject, reference) {
 // them apart. Nothing here asserts a drift ceiling -- that would encode the runner and the GC into the product.
 async function soak(subject, reference, { windowMs, sampleEveryMs, requestsPerSample }) {
     const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), `gotavern-q22-soak-${subject}-`));
+    await fs.writeFile(path.join(dataRoot, 'config.yaml'), seedConfig);
     const port = await freePort();
     const startedAt = Date.now();
     const child = subject === 'gotavern'
-        ? spawn(path.resolve(binarySetting), ['start', '--port', String(port), '--dataRoot', dataRoot, '--configPath', path.join(dataRoot, 'config.yaml'), '--browserLaunchEnabled', 'false'], { cwd: repoRoot, stdio: ['ignore', 'pipe', 'pipe'] })
-        : spawn(process.execPath, ['server.js', '--port', String(port), '--dataRoot', dataRoot, '--configPath', path.join(dataRoot, 'config.yaml'), '--browserLaunchEnabled', 'false'], { cwd: reference, stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
+        ? spawn(path.resolve(binarySetting), ['start', '--port', String(port), '--dataRoot', dataRoot, '--configPath', path.join(dataRoot, 'config.yaml'), '--listen', 'false', '--browserLaunchEnabled', 'false'], { cwd: repoRoot, stdio: ['ignore', 'pipe', 'pipe'] })
+        : spawn(process.execPath, ['server.js', '--port', String(port), '--dataRoot', dataRoot, '--configPath', path.join(dataRoot, 'config.yaml'), '--listen', 'false', '--browserLaunchEnabled', 'false'], { cwd: reference, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.abbrev', GIT_CONFIG_VALUE_0: '9' } });
     child.stdout.on('data', () => {});
     child.stderr.on('data', () => {});
     const series = [];
@@ -216,6 +253,8 @@ const report = {
     schemaVersion: 1,
     question: 'With the same runner, the same fresh data root and the same requests, how do pinned Node SillyTavern and GoTavern compare on boot, RSS and latency?',
     runnerImage,
+    upstream: pin,
+    seedConfigSha256: createHash('sha256').update(seedConfig).digest('hex'),
     rounds,
     requestsPerRound,
     binary: path.resolve(binarySetting),
@@ -234,7 +273,7 @@ const report = {
 
 try {
     for (let round = 0; round < rounds; round++) {
-        for (const subject of ['pinned', 'gotavern']) {
+        for (const subject of (round % 2 === 0 ? ['pinned', 'gotavern'] : ['gotavern', 'pinned'])) {
             report.samples.push({ round, ...(await measureRound(subject, reference)) });
         }
     }
@@ -268,7 +307,8 @@ try {
         };
     };
     report.summary = { pinned: summarise('pinned'), gotavern: summarise('gotavern') };
-    report.asserted.everyRoundAnswered = bySubject('pinned').every(sample => !sample.failure) && bySubject('gotavern').every(sample => !sample.failure);
+    report.asserted.everyRoundAnswered = ['pinned', 'gotavern'].every(subject =>
+        bySubject(subject).length === rounds && bySubject(subject).every(sample => !sample.failure));
     if (Array.isArray(report.soak) && report.soak.length === 2) {
         // ONLY STRUCTURAL: both subjects completed the window without a drive failure, and produced series of the
         // same length. The DRIFT VALUES are reported, never asserted.

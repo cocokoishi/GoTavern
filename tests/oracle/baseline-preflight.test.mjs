@@ -19,6 +19,11 @@ test('a newer sweep cannot overwrite or reuse the old family', () => {
     assert.doesNotThrow(() => requireSelectedBaseline(b, prepared));
     assert.throws(() => requireSelectedBaseline(b, [...prepared, log]), /probe-access-log-migration.*No historical fixture was rewritten/);
     assert.throws(() => requireSelectedBaseline(b, [session]), /probe-account-session/);
+    for (const name of ['account-backup', 'horde']) {
+        const probe = bindDeclaredProbe(b, { script: 'probe-' + name + '.mjs', fixture: 'sillytavern-1.19.0-' + name + '.json', args: [] });
+        assert.deepEqual([probe.fixture, probe.args], ['1.19.1/' + name + '.json', ['1.19.1']]);
+        assert.doesNotThrow(() => requireSelectedBaseline(b, [probe]));
+    }
     assert.throws(() => requireSelectedBaseline(a, prepared), /unexpected non-historical output/);
     assert.throws(() => requireSelectedBaseline({ ...b, commit: a.commit }, prepared), /no oracle recording family/);
     assert.throws(() => requireSelectedBaseline(b, []), /selection is empty/);

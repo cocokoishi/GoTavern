@@ -531,7 +531,9 @@ try {
     ]);
     // The active account recording is isolated and must complete before its
     // staged observation can replace the repository's copy.
-    if (pin.version === '1.19.1') earlySerialProbes.set('probe-account-session.mjs', 'isolate active account output');
+    if (pin.version === '1.19.1') {
+        for (const probe of selectedProbes) earlySerialProbes.set(probe.script, 'isolate the active recording');
+    }
     // Probes that must run alone, after the webpack build.
     const lateSerialProbes = new Map([
         ['probe-node-reference.mjs', 'fetches the generated /lib.js and asserts it matches the vendored artifact, so it needs the webpack build first'],
@@ -554,8 +556,7 @@ try {
             // The SERIAL scheduling shape: same primitive, same accounting, its own single-execution runner.
             const options = probeExecutionOptions(probe, root);
             let serialRunner = runProbeInherited;
-            const isolated = probe.script === 'probe-config-init.mjs'
-                || (pin.version === '1.19.1' && probe.script === 'probe-account-session.mjs');
+            const isolated = probe.script === 'probe-config-init.mjs' || pin.version === '1.19.1';
             if (isolated) {
                 // Use a new empty output directory for EACH execution.
                 // A successful process that writes nothing or only on run 1
@@ -573,7 +574,7 @@ try {
                 doubleRun: doubleRunPolicy.double,
                 run: serialRunner,
             });
-            if (isolated && probe.script === 'probe-account-session.mjs' && result.errors.length === 0) {
+            if (isolated && probe.script !== 'probe-config-init.mjs' && result.errors.length === 0) {
                 writeFileSync(path.join(repositoryRoot, 'tests', 'oracle', probe.fixture), result.fixture);
             }
             serialResults.set(probe.fixture, result);

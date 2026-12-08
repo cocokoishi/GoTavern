@@ -2,7 +2,7 @@
 // node tools/oracle/profile-runner.mjs VERSION PHYSICAL_RELEASE_CHECKOUT EXPECTED_FIXTURE [EXPECTED_FIXTURE...]
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,6 +41,12 @@ export function plan(version, names) {
         if (name === 'byaf-icons') return {
             name, recorder: 'tools/probe-characters-import.mjs', file: version + '/byaf-icons.json', args: ['--byaf-icons-' + version],
         };
+        if ((name === 'account-backup' || name === 'horde') && version === '1.19.1') return {
+            name, recorder: 'tools/probe-' + name + '.mjs', file: version + '/' + name + '.json', args: [version],
+        };
+        if (name === 'fresh-start' && version === '1.19.1') return {
+            name, recorder: 'tools/probe-node-reference.mjs', file: version + '/fresh-start.json', args: ['fresh-start-1.19.1'], seedLibrary: true,
+        };
         if (name === 'config-init') return { name, recorder: 'tools/probe-config-init.mjs', file: version === '1.19.0' ? 'sillytavern-1.19.0-config-init.json' : '1.19.1/config-init.json', args: [version] };
         if (name === 'account-session-ordinary' && version === '1.19.1') return { name, recorder: 'tools/account-session-191/record.mjs', file: '1.19.1/account-session-ordinary.json', args: [] };
         if (name === 'worldinfo-ordinary' && version === '1.19.1') return { name, recorder: 'tools/probe-worldinfo-routes.mjs', file: '1.19.1/worldinfo-ordinary.json', args: ['--ordinary', version] };
@@ -53,7 +59,7 @@ export function verifyOwner(evidence, version, row) {
     if (!scoped?.captures.some(x => version + '/' + x.name === row.file && x.recorder === row.recorder)) throw Error('scoped recorder not registered: ' + row.name);
 }
 const hash = b => createHash('sha256').update(b).digest('hex');
-export function verifyOutput(dir, expectedFile, expectedBytes) {
+export function verifyOutput(dir, expectedFile, expectedBytes, inputs = new Map()) {
     const files = [];
     const visit = rel => {
         for (const e of readdirSync(path.join(dir, rel), { withFileTypes: true })) {
@@ -65,7 +71,14 @@ export function verifyOutput(dir, expectedFile, expectedBytes) {
     };
     visit('');
     const rel = 'tests/oracle/' + expectedFile;
-    if (files.length !== 1 || files[0] !== rel) throw Error('unexpected or missing recorder outputs: ' + JSON.stringify(files));
+    const expected = [rel, ...inputs.keys()].sort();
+    files.sort();
+    if (files.length !== expected.length || files.some((name, i) => name !== expected[i])) {
+        throw Error('unexpected or missing recorder outputs: ' + JSON.stringify(files));
+    }
+    for (const [input, bytes] of inputs) {
+        if (!readFileSync(path.join(dir, input)).equals(bytes)) throw Error('modified a seeded oracle input: ' + input);
+    }
     const actual = readFileSync(path.join(dir, rel));
     if (!actual.equals(expectedBytes)) throw Error('capture drift ' + expectedFile + ': actual ' + hash(actual) + ', expected ' + hash(expectedBytes));
     return hash(actual);
@@ -88,6 +101,19 @@ function run(version, checkout, names) {
         try {
             const out = path.join(tmp, 'out');
             mkdirSync(out);
+            const inputs = new Map();
+            if (row.seedLibrary) {
+                const dir = 'upstream/generated';
+                const artifact = dir + '/lib.js';
+                const build = JSON.parse(readFileSync(path.join(root, dir, 'build-info.json'), 'utf8'));
+                const bytes = readFileSync(path.join(root, artifact));
+                if (build.commit !== profile.sha || build.version !== version || build.sha256 !== hash(bytes)) {
+                    throw Error('fresh-start requires an independently verified active stock library');
+                }
+                mkdirSync(path.join(out, dir), { recursive: true });
+                writeFileSync(path.join(out, artifact), bytes, { mode: 0o444 });
+                inputs.set(artifact, bytes);
+            }
             let recorder = path.join(root, row.recorder);
             if (row.name === 'config-init') {
                 // Bare npm imports resolve beside this disposable script, not the caller's module tree.
@@ -101,7 +127,7 @@ function run(version, checkout, names) {
             const destination = row.outputFile ? path.join(out, 'tests/oracle', row.file) : out;
             if (row.outputFile) mkdirSync(path.dirname(destination), { recursive: true });
             execFileSync(process.execPath, [recorder, src, destination, ...row.args], { cwd: tmp, stdio: 'inherit' });
-            console.log(JSON.stringify({ version, upstream: profile.sha, fixture: row.file, sha256: verifyOutput(out, row.file, expected) }));
+            console.log(JSON.stringify({ version, upstream: profile.sha, fixture: row.file, sha256: verifyOutput(out, row.file, expected, inputs) }));
         } finally { rmSync(tmp, { recursive: true, force: true }); }
     }
     console.log('Scoped replay: ' + rows.length + ' requested, ' + rows.length + ' matched; not full release qualification.');

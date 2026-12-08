@@ -9,14 +9,16 @@ const active = { version: '1.19.1', commit: '82b64a45c34facbc98ff4b9f33c067d3cca
 const prepared = new Map([
     ['probe-config-init.mjs', ['sillytavern-1.19.0-config-init.json', '1.19.1/config-init.json']],
     ['probe-account-session.mjs', ['sillytavern-1.19.0-account-session.json', '1.19.1/account-session.json']],
+    ['probe-account-backup.mjs', ['sillytavern-1.19.0-account-backup.json', '1.19.1/account-backup.json', ['1.19.1']]],
+    ['probe-horde.mjs', ['sillytavern-1.19.0-horde.json', '1.19.1/horde.json', ['1.19.1']]],
 ]);
 const samePin = (a, b) => a.version === b.version && a.commit === b.commit;
 
 export function bindDeclaredProbe(pin, probe) {
-    if (samePin(pin, active) && probe.script === 'probe-account-session.mjs') {
-        const [before, after] = prepared.get(probe.script);
-        if (probe.fixture !== before || probe.args?.length) throw Error('unexpected historical account-session declaration');
-        return { ...probe, fixture: after };
+    if (samePin(pin, active) && probe.script !== 'probe-config-init.mjs' && prepared.has(probe.script)) {
+        const [before, after, args = []] = prepared.get(probe.script);
+        if (probe.fixture !== before || probe.args?.length) throw Error('unexpected historical declaration for ' + probe.script);
+        return { ...probe, fixture: after, args };
     }
     return probe;
 }
