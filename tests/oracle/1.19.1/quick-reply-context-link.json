@@ -1,0 +1,194 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "parent": "Travel notes",
+  "target": "Cafe choices",
+  "steps": [
+    {
+      "action": "save",
+      "body": {
+        "version": 2,
+        "name": "Cafe choices",
+        "disableSend": true,
+        "qrList": [
+          {
+            "id": 1,
+            "label": "Coffee",
+            "message": "Coffee please."
+          }
+        ],
+        "idIndex": 1
+      },
+      "reply": "OK",
+      "catalog": [
+        {
+          "version": 2,
+          "name": "Cafe choices",
+          "disableSend": true,
+          "qrList": [
+            {
+              "id": 1,
+              "label": "Coffee",
+              "message": "Coffee please."
+            }
+          ],
+          "idIndex": 1
+        }
+      ],
+      "disk": {
+        "Travel notes": null,
+        "Cafe choices": "1419c7e1d971afe71fe632fca4974f1bb91c127dfae8f0688dd3e0b464765992"
+      }
+    },
+    {
+      "action": "save",
+      "body": {
+        "version": 2,
+        "name": "Travel notes",
+        "disableSend": true,
+        "qrList": [
+          {
+            "id": 1,
+            "label": "Menu",
+            "message": "Choose a drink:",
+            "contextList": [
+              {
+                "set": "Cafe choices",
+                "isChained": true
+              }
+            ]
+          }
+        ],
+        "idIndex": 1
+      },
+      "reply": "OK",
+      "catalog": [
+        {
+          "version": 2,
+          "name": "Cafe choices",
+          "disableSend": true,
+          "qrList": [
+            {
+              "id": 1,
+              "label": "Coffee",
+              "message": "Coffee please."
+            }
+          ],
+          "idIndex": 1
+        },
+        {
+          "version": 2,
+          "name": "Travel notes",
+          "disableSend": true,
+          "qrList": [
+            {
+              "id": 1,
+              "label": "Menu",
+              "message": "Choose a drink:",
+              "contextList": [
+                {
+                  "set": "Cafe choices",
+                  "isChained": true
+                }
+              ]
+            }
+          ],
+          "idIndex": 1
+        }
+      ],
+      "disk": {
+        "Travel notes": "3c32546923d20caaebce10f5487a83b4f5032333a5639e7e9e7e0bde16a9b5d3",
+        "Cafe choices": "1419c7e1d971afe71fe632fca4974f1bb91c127dfae8f0688dd3e0b464765992"
+      }
+    },
+    {
+      "action": "delete",
+      "body": {
+        "name": "Cafe choices"
+      },
+      "reply": "OK",
+      "catalog": [
+        {
+          "version": 2,
+          "name": "Travel notes",
+          "disableSend": true,
+          "qrList": [
+            {
+              "id": 1,
+              "label": "Menu",
+              "message": "Choose a drink:",
+              "contextList": [
+                {
+                  "set": "Cafe choices",
+                  "isChained": true
+                }
+              ]
+            }
+          ],
+          "idIndex": 1
+        }
+      ],
+      "disk": {
+        "Travel notes": "3c32546923d20caaebce10f5487a83b4f5032333a5639e7e9e7e0bde16a9b5d3",
+        "Cafe choices": null
+      }
+    },
+    {
+      "action": "save",
+      "body": {
+        "version": 2,
+        "name": "Cafe choices",
+        "disableSend": true,
+        "qrList": [
+          {
+            "id": 1,
+            "label": "Tea",
+            "message": "红茶，谢谢。"
+          }
+        ],
+        "idIndex": 1
+      },
+      "reply": "OK",
+      "catalog": [
+        {
+          "version": 2,
+          "name": "Cafe choices",
+          "disableSend": true,
+          "qrList": [
+            {
+              "id": 1,
+              "label": "Tea",
+              "message": "红茶，谢谢。"
+            }
+          ],
+          "idIndex": 1
+        },
+        {
+          "version": 2,
+          "name": "Travel notes",
+          "disableSend": true,
+          "qrList": [
+            {
+              "id": 1,
+              "label": "Menu",
+              "message": "Choose a drink:",
+              "contextList": [
+                {
+                  "set": "Cafe choices",
+                  "isChained": true
+                }
+              ]
+            }
+          ],
+          "idIndex": 1
+        }
+      ],
+      "disk": {
+        "Travel notes": "3c32546923d20caaebce10f5487a83b4f5032333a5639e7e9e7e0bde16a9b5d3",
+        "Cafe choices": "f119dc780c742840e3ae647eadf1b3e6958e84d0cc13248718414505bee2b80a"
+      }
+    }
+  ]
+}

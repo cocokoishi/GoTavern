@@ -1,0 +1,53 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "name": "Garden Guide",
+  "file": "Evening chat.jsonl",
+  "sourceText": "{\"user_name\":\"User\",\"character_name\":\"Garden Guide\",\"chat_metadata\":{\"note\":\"synthetic legacy chat\"}}\r\n{\"name\":\"User\",\"is_user\":true,\"mes\":\"你好 🌿\\r\\nTea?\"}\r\n{\"name\":\"System\",\"is_system\":true,\"mes\":\"Scene change\"}\r\n{\"name\":\"Garden Guide\",\"mes\":\"Long draft\",\"swipe_id\":1,\"swipes\":[\"First draft\",\"Long draft\"],\"extra\":{\"display_text\":\"Garden at dusk.\\r\\n来杯茶？\"}}\r\n{\"name\":\"User\",\"mes\":\"Sounds good\",\"extra\":{\"display_text\":\"\"}}\r\n",
+  "steps": [
+    {
+      "body": {
+        "file": "Evening chat.jsonl",
+        "avatar_url": "Garden Guide.png",
+        "is_group": false,
+        "format": "txt",
+        "exportfilename": "Evening chat.txt"
+      },
+      "status": 200,
+      "reply": {
+        "message": "Chat saved to Evening chat.txt",
+        "result": "User: 你好 🌿\nTea?\n\nGarden Guide: Garden at dusk.\n来杯茶？\n\nUser: Sounds good\n\n"
+      }
+    },
+    {
+      "body": {
+        "file": "Evening chat.jsonl",
+        "avatar_url": "Garden Guide.png",
+        "is_group": false,
+        "format": "jsonl",
+        "exportfilename": "Evening chat.jsonl"
+      },
+      "status": 200,
+      "reply": {
+        "message": "Chat saved to Evening chat.jsonl",
+        "result": "{\"user_name\":\"User\",\"character_name\":\"Garden Guide\",\"chat_metadata\":{\"note\":\"synthetic legacy chat\"}}\r\n{\"name\":\"User\",\"is_user\":true,\"mes\":\"你好 🌿\\r\\nTea?\"}\r\n{\"name\":\"System\",\"is_system\":true,\"mes\":\"Scene change\"}\r\n{\"name\":\"Garden Guide\",\"mes\":\"Long draft\",\"swipe_id\":1,\"swipes\":[\"First draft\",\"Long draft\"],\"extra\":{\"display_text\":\"Garden at dusk.\\r\\n来杯茶？\"}}\r\n{\"name\":\"User\",\"mes\":\"Sounds good\",\"extra\":{\"display_text\":\"\"}}\r\n"
+      }
+    },
+    {
+      "body": {
+        "file": "Evening chat.jsonl",
+        "avatar_url": "Garden Guide.png",
+        "is_group": false,
+        "format": "txt",
+        "exportfilename": "Evening chat.txt"
+      },
+      "status": 200,
+      "reply": {
+        "message": "Chat saved to Evening chat.txt",
+        "result": "User: 你好 🌿\nTea?\n\nGarden Guide: Garden at dusk.\n来杯茶？\n\nUser: Sounds good\n\n"
+      }
+    }
+  ]
+}

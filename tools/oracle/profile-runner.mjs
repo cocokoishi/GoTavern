@@ -47,8 +47,8 @@ export function plan(version, names) {
         if (Object.hasOwn(portable, name)) return {
             name, recorder: portable[name], file: version + '/' + name + '.json', outputFile: true, args: [],
         };
-        if (['sprites-delete-ordinary', 'character-duplicate-ordinary', 'reasoning-recreate', 'background-rename-conflict', 'theme-selection', 'admin-delete-lifecycle', 'lib-method-validators', 'chat-backup-retention', 'css-edit-validators', 'background-folder-membership', 'gallery-import-order', 'avatar-image-reopen', 'gallery-gif-reopen'].includes(name)) return {
-            name, recorder: 'tools/' + (['reasoning-recreate', 'background-rename-conflict', 'admin-delete-lifecycle', 'chat-backup-retention', 'background-folder-membership', 'avatar-image-reopen', 'gallery-gif-reopen'].includes(name) ? 'scoped/' : '') + 'record-' + name + '.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
+        if (['sprites-delete-ordinary', 'character-duplicate-ordinary', 'reasoning-recreate', 'background-rename-conflict', 'theme-selection', 'admin-delete-lifecycle', 'lib-method-validators', 'chat-backup-retention', 'css-edit-validators', 'background-folder-membership', 'gallery-import-order', 'avatar-image-reopen', 'gallery-gif-reopen', 'chat-transcript-export', 'quick-reply-context-link'].includes(name)) return {
+            name, recorder: 'tools/' + (['reasoning-recreate', 'background-rename-conflict', 'admin-delete-lifecycle', 'chat-backup-retention', 'background-folder-membership', 'avatar-image-reopen', 'gallery-gif-reopen', 'chat-transcript-export'].includes(name) ? 'scoped/' : '') + 'record-' + name + '.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
         };
         if (name === 'byaf-icons') return {
             name, recorder: 'tools/probe-characters-import.mjs', file: version + '/byaf-icons.json', args: ['--byaf-icons-' + version],

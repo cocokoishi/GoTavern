@@ -110,6 +110,8 @@ test('ordinary storage and settings recorders use only scoped evidence on both p
             ['gallery-import-order', 'tools/record-gallery-import-order.mjs'],
             ['avatar-image-reopen', 'tools/scoped/record-avatar-image-reopen.mjs'],
             ['gallery-gif-reopen', 'tools/scoped/record-gallery-gif-reopen.mjs'],
+            ['chat-transcript-export', 'tools/scoped/record-chat-transcript-export.mjs'],
+            ['quick-reply-context-link', 'tools/record-quick-reply-context-link.mjs'],
             ['admin-delete-lifecycle', 'tools/scoped/record-admin-delete-lifecycle.mjs'],
         ]) {
             const [row] = plan(version, [name]);
