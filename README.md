@@ -6,7 +6,7 @@
 
 ### 1. Drop it into the SillyTavern you already run (fastest)
 
-Stop the Node server, download the archive for your platform from the [releases page](https://github.com/cocokoishi/GoTavern/releases), and copy **two pieces** into your existing SillyTavern folder: the binary, and the archive's `src/tokenizers/` data. A stock SillyTavern tree ships 9 of the 23 tokenizer files this server needs, so a binary-only copy would silently answer empty token counts for the rest.
+Stop Node and back up the installation, including any external data root. Keep the original Node launcher and dependencies. Extract your platform's [release archive](https://github.com/cocokoishi/GoTavern/releases) separately. Copy **both** the binary and its tokenizer files; stock 1.19.0 ships only 9 of the 23 needed.
 
 ```sh
 # Linux / macOS: extract to a temporary folder, then copy the two pieces in
@@ -24,9 +24,17 @@ Copy-Item $env:TEMP\gotavern-beta1\src\tokenizers\* <your-sillytavern-folder>\sr
 cd <your-sillytavern-folder>; .\gotavern.exe
 ```
 
-That is the whole install: no config edit, no data conversion, and no Node.js, npm or Go on the machine. The binary embeds the pinned frontend and `default/`, reads `config.yaml` and `data/` from the folder it sits in, and uses your cards, chats, world info, presets and third-party extensions in place. The first start **adds** the scaffold the pinned server would create (default profiles, themes, presets, user data) and neither modifies nor deletes existing files; `config.yaml` is read, not rewritten. Run `./gotavern assets verify` (Windows: `.\gotavern.exe assets verify`) after copying: it must report the tokenizers path it verified and refuses a tree that is missing them.
+GoTavern replaces the **server process**, not `server.js`. It serves its embedded, pinned frontend, not local frontend patches. Run `./gotavern assets verify` (Windows: `.\gotavern.exe assets verify`); it must report the installed tokenizer directory. No Node.js or Go is needed for the Go server. It cannot run arbitrary Node server plugins, including plugin-dependent features of some [browser extensions](docs/extension-route-coverage.md).
 
-The stock config opens a browser tab on start; add `--browserLaunchEnabled false` to suppress it. The Windows recipe above was executed end-to-end against a stock `1.19.0` tree for this release; the Linux/macOS recipe copies the same two archive members and is layout-verified by the release gates, not executed here (record: [`docs/beta1/install-verification.md`](docs/beta1/install-verification.md)).
+**Service managers:** in standalone mode relative config paths start at the working directory; relative runtime data paths start at the executable’s directory. Launch in the stock folder as above, or pass both absolute paths:
+
+```sh
+/path/to/SillyTavern/gotavern --configPath /path/to/SillyTavern/config.yaml --dataRoot /path/to/SillyTavern/data --browserLaunchEnabled false
+```
+
+Use your actual data root. Global mode ignores both overrides. First boot can add profiles, presets and other scaffold files: try a copy first. Never run both servers against the same writable data.
+
+**Back to Node:** stop GoTavern, then use the original launcher with the same config and data to keep changes. To undo changes, restore the backup while both servers are stopped. [Windows stock-tree verification](docs/beta1/install-verification.md).
 
 ### 2. Installer script into a fresh folder
 
@@ -67,7 +75,7 @@ docker pull ghcr.io/cocokoishi/gotavern:v0.1.0-beta.1
 
 ## Release status
 
-**`v0.1.0-beta.1` is the release this tree ships.** It is a **prerelease**: the [releases page](https://github.com/cocokoishi/GoTavern/releases/latest) still serves the newest stable release to unpinned installs, and `:latest` images and `releases/latest` do not move for a Beta. Install it by version (above) or download its assets directly. Notes: [`docs/release-notes-v0.1.0-beta.1.md`](docs/release-notes-v0.1.0-beta.1.md). Earlier releases stay downloadable by version, and updating or rolling back is the same operation with a newer or older archive: `config.yaml`, `data/`, `extensions/` and `certs/` are never replaced.
+Install examples pin the [`v0.1.0-beta.1` prerelease](docs/release-notes-v0.1.0-beta.1.md). The current [upstream pin](upstream/SILLYTAVERN_VERSION) is **1.19.0**. The [1.19.1 observations](tests/oracle/1.19.1/) on this preparation branch do not switch the embedded frontend or qualify 1.19.1 as a drop-in target. They are not a formal Beta 2 release. For stable assets see [latest release](https://github.com/cocokoishi/GoTavern/releases/latest).
 
 [![GoTavern CI](https://github.com/cocokoishi/GoTavern/actions/workflows/ci.yml/badge.svg)](https://github.com/cocokoishi/GoTavern/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/cocokoishi/GoTavern?label=release)](https://github.com/cocokoishi/GoTavern/releases)
@@ -86,7 +94,7 @@ docker pull ghcr.io/cocokoishi/gotavern:v0.1.0-beta.1
 | `GET /version` latency | 65.55 ms | **0.429 ms** | median of 90 sequential requests (p95: 70.33 / 0.596) |
 | `GET /` latency (HTML shell) | 13.78 ms | **8.59 ms** | median of 90 sequential requests; GoTavern's number includes gzip CPU |
 
-Memory is decimal MB (1 MB = 1,000,000 bytes); every other number is milliseconds. One committed artifact, [`tests/perf/q22-baseline.json`](tests/perf/q22-baseline.json), is the source of this table and both figure variants; [`tools/check-perf-docs.mjs`](tools/check-perf-docs.mjs) recomputes every value in CI. The record is `GoTavern smoke metrics` run `42012475880` (success) at commit `f1396ce`: one shared runner, both servers booted from the same pinned checkout. Read it as a same-machine comparison, not a promise.
+Memory is decimal MB (1 MB = 1,000,000 bytes); every other number is milliseconds. One committed artifact, [`tests/perf/q22-baseline.json`](tests/perf/q22-baseline.json), is the source of this table and both figure variants; [`tools/check-perf-docs.mjs`](tools/check-perf-docs.mjs) recomputes every value in CI. The record is `GoTavern smoke metrics` run `42012475880` (success) at commit `f1396ce`: one shared runner, both servers booted from the same pinned checkout. These are server measurements, not minimum RAM requirements: they exclude the browser and any local inference service. Budget separately for those and for your own data and concurrent clients.
 
 - **Regressions are shown, not hidden.** `/` carries gzip CPU because the HTML shell is compressed, and this release does not claim an improvement in these four headline metrics: every delta from the previous record is 1-6%, inside this harness's run-to-run variation.
 - A ten-minute soak per subject recorded GoTavern RSS drift `-0.1 MB` and p95 `+0.35 ms` (pinned: `-571.3 MB` RSS, `-3.29 ms` p95). Method, the shipped optimization's on/off arms with the cost beside the gain, and every UNPROVEN row are in [`docs/performance.md`](docs/performance.md).
