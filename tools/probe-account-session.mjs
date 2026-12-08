@@ -3,14 +3,18 @@
 
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, scryptSync } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+// The unadorned historical invocation remains reproducible. A new recording
+// is written to a separate checked path, never over the historical observation.
+const ORACLES = new Map([
+    ['06bde939fb1e9c4c8d8641d810f0a916b5bce127', ['1.19.0', 'sillytavern-1.19.0-account-session.json']],
+    ['82b64a45c34facbc98ff4b9f33c067d3ccab6a17', ['1.19.1', '1.19.1/account-session.json']],
+]);
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-account-session.json label="account session"
@@ -33,8 +37,23 @@ if (!process.argv[2] || !process.argv[3]) {
     console.error('usage: node tools/probe-account-session.mjs <pinned-source-clone> <gotavern-root>');
     process.exit(2);
 }
-if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim() !== PINNED_COMMIT) {
-    throw new Error(`upstream checkout is not pinned at ${PINNED_COMMIT}`);
+const PINNED_COMMIT = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim();
+const oracle = ORACLES.get(PINNED_COMMIT);
+if (!oracle) throw new Error(`unsupported account-session oracle commit: ${PINNED_COMMIT}`);
+const [PINNED_VERSION, fixturePath] = oracle;
+const repositoryBranch = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'],
+    { cwd: sourceRoot, encoding: 'utf8' }).trim();
+if (repositoryBranch !== 'release') throw new Error('account-session oracle checkout must use the release branch name');
+execFileSync('git', ['diff', '--quiet', 'HEAD', '--'], { cwd: sourceRoot });
+// A local copy of a shallow repository can lack both its parents and its
+// shallow marker. Git still reports HEAD, but Node then reports a null date.
+const gitDate = execFileSync('git', ['show', '-s', '--format=%ci', PINNED_COMMIT],
+    { cwd: sourceRoot, encoding: 'utf8' }).trim();
+if (!gitDate) throw new Error('account-session oracle needs readable upstream commit metadata');
+const manifest = JSON.parse(readFileSync(path.join(sourceRoot, 'package.json'), 'utf8'));
+if (manifest.version !== PINNED_VERSION) throw new Error(`account-session oracle package version is not ${PINNED_VERSION}`);
+if (realpathSync(path.join(sourceRoot, 'node_modules')) !== path.join(realpathSync(sourceRoot), 'node_modules')) {
+    throw new Error('account-session oracle requires dependencies installed inside the pinned checkout');
 }
 
 const runtimeRoot = mkdtempSync(path.join(os.tmpdir(), 'gotavern-account-session-oracle-'));
@@ -175,6 +194,12 @@ try {
     const authenticatedCookie = successfulCookies.map(cookie => cookie.split(';', 1)[0]).join('; ');
     const authenticatedHeaders = { Cookie: authenticatedCookie, 'X-CSRF-Token': token };
     const authenticatedVersion = await getResponse(`${origin}/version`, 'GET', authenticatedHeaders);
+    const authenticatedIdentity = JSON.parse(Buffer.from(authenticatedVersion.bytes).toString('utf8'));
+    if (authenticatedVersion.response.status !== 200 || authenticatedIdentity.pkgVersion !== PINNED_VERSION
+        || authenticatedIdentity.gitRevision !== PINNED_COMMIT.slice(0, 9)
+        || authenticatedIdentity.gitBranch !== repositoryBranch || authenticatedIdentity.commitDate !== gitDate) {
+        throw new Error('account-session oracle observed non-canonical upstream version identity');
+    }
     const authenticatedPing = await getResponse(`${origin}/api/ping`, 'POST', authenticatedHeaders);
     const passwordVector = {
         source: 'src/users.js:getPasswordHash uses crypto.scryptSync(password.normalize(), salt, 64)',
@@ -288,9 +313,8 @@ try {
             setCookieCount: invalidatedCookies.length,
         },
     };
-    const outputDirectory = path.join(outputRoot, 'tests', 'oracle');
-    mkdirSync(outputDirectory, { recursive: true });
-    const outputFile = path.join(outputDirectory, 'sillytavern-1.19.0-account-session.json');
+    const outputFile = path.join(outputRoot, 'tests', 'oracle', fixturePath);
+    mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(outputRoot, outputFile)} from the pinned account-enabled server`);
 } finally {

@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"github.com/cocokoishi/gotavern/internal/httpx"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -17,6 +16,8 @@ import (
 	"time"
 
 	"github.com/cocokoishi/gotavern/internal/commandline"
+	"github.com/cocokoishi/gotavern/internal/httpx"
+	"github.com/cocokoishi/gotavern/upstream"
 )
 
 type accountSessionFixture struct {
@@ -113,7 +114,16 @@ type accountSessionFixture struct {
 
 func readAccountSessionFixture(t *testing.T) accountSessionFixture {
 	t.Helper()
-	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-account-session.json"))
+	var file string
+	switch upstream.SillyTavernVersion {
+	case "1.19.0":
+		file = "sillytavern-1.19.0-account-session.json"
+	case "1.19.1":
+		file = filepath.Join("1.19.1", "account-session.json")
+	default:
+		t.Fatalf("no broad account session oracle for active upstream %s", upstream.SillyTavernVersion)
+	}
+	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +131,7 @@ func readAccountSessionFixture(t *testing.T) accountSessionFixture {
 	if err := json.Unmarshal(fixtureBytes, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.Baseline.Version != upstream.SillyTavernVersion || fixture.Baseline.Commit != upstream.SillyTavernCommit {
 		t.Fatalf("account session oracle baseline = %+v", fixture.Baseline)
 	}
 	return fixture
@@ -247,11 +257,14 @@ func TestPinnedNodeAccountsEnabledLoginAndSessionContract(t *testing.T) {
 	if err := json.Unmarshal(listResponse.Body.Bytes(), &listedUsers); err != nil {
 		t.Fatal(err)
 	}
-	if len(listedUsers) != 1 || listedUsers[0]["handle"] != "default-user" || listedUsers[0]["name"] != "User" || listedUsers[0]["avatar"] != publicUserAvatar || listedUsers[0]["password"] != false {
-		t.Fatalf("POST /api/users/list body = %#v; pinned Node has %#v", listedUsers, fixture.UserList.Body)
+	for _, user := range listedUsers {
+		if _, ok := user["created"].(float64); !ok {
+			t.Fatalf("user list created field = %#v; expected a stored numeric timestamp", user["created"])
+		}
+		user["created"] = "<timestamp>"
 	}
-	if _, ok := listedUsers[0]["created"].(float64); !ok {
-		t.Fatalf("user list created field = %#v; expected a stored numeric timestamp", listedUsers[0]["created"])
+	if !reflect.DeepEqual(listedUsers, fixture.UserList.Body) {
+		t.Fatalf("POST /api/users/list body = %#v; pinned Node has %#v", listedUsers, fixture.UserList.Body)
 	}
 
 	loginRequest := func(body string) *http.Request {
