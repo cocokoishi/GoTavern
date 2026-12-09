@@ -378,3 +378,10 @@ Use `background` to verify ordinary wallpaper upload and selection in the
 browser. In the [recorded case](../tests/compat/evidence/browser-background-9b253-linux.json), stock
 uploads a PNG, GoTavern switches away and back and changes the fitting mode,
 and stock reopens the selected image, fit setting and exact image bytes.
+
+The `stream-restart` browser mode follows one profile through stock, GoTavern,
+a GoTavern restart and the return to stock. Its [recording](../tests/compat/evidence/browser-stream-restart-78c515-linux.json)
+checks that the third loopback model request contains both earlier exchanges in
+order. The displayed conversation, saved chat bytes and message-sound setting
+survive the handoff. This is an offline browser smoke, not the full release
+whole-session gate.

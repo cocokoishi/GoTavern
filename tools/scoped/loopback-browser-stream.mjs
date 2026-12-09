@@ -6,25 +6,41 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 
-export async function checkStreamHandoff({page, openList, boot, stop, data, origin, partial=false, setEndpoint}) {
+export async function checkStreamHandoff({page, openList, boot, stop, data, origin, partial=false, restart=false, setEndpoint}) {
     const name='Stream Tea QA', greeting='Welcome to the tea tasting.', model='local-qa-stream';
     const turns=[
         {user:'Please describe jasmine tea.',first:'Jasmine blooms',last:' in warm water.'},
         {user:'And what about roasted tea?',first:'Roasted leaves',last:' smell like toasted grain.'},
     ];
+    const prompts=[];
+    let sound;
+    if(restart){assert.equal(partial,false);turns.push({user:'Which tea goes with an evening meal?',first:'Choose roasted tea',last:' for a mellow finish.'});}
     const observations=[]; let phase=-1, release=null, active=null; const upstreamClosed=[];
     const server=http.createServer(async(req,res)=>{
         console.error('mock request',req.method,req.url);
         if(req.method==='GET' && req.url==='/v1/models'){
             res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({object:'list',data:[{id:model,object:'model',owned_by:'fixture'}]})); return;
         }
-        if(req.method!=='POST'||req.url!=='/v1/chat/completions'||phase<0||phase>1||active===phase){res.writeHead(404).end();return;}
+        if(req.method!=='POST'||req.url!=='/v1/chat/completions'||phase<0||phase>=turns.length||active===phase){res.writeHead(404).end();return;}
         try {
             const chunks=[];for await(const chunk of req)chunks.push(chunk);
             const b=JSON.parse(Buffer.concat(chunks));
             assert.equal(b.stream,true);assert.equal(b.model,model);
             const t=turns[phase];assert.ok(b.messages.some(m=>m.role==='user'&&typeof m.content==='string'&&m.content.includes(t.user)));
             if(phase===1) assert.ok(b.messages.some(m=>m.role==='assistant'&&m.content.includes(turns[0].first+(partial?'':turns[0].last))));
+            if(restart){
+                const wanted=turns.slice(0,phase).flatMap(t=>[{role:'user',text:t.user},{role:'assistant',text:t.first+t.last}]);
+                wanted.push({role:'user',text:t.user});
+                // Match the chronological sequence in the actual HTTP request to the model,
+                // not in a second read from UI/storage. Templates may prepend a speaker name.
+                let cursor=-1;
+                for(const {role,text} of wanted){
+                    const i=b.messages.findIndex((m,j)=>j>cursor&&m.role===role&&typeof m.content==='string'&&m.content.includes(text));
+                    assert.ok(i>cursor,'model request missing ordered turn: '+text);
+                    cursor=i;
+                }
+                prompts.push({phase,orderedMessages:wanted});
+            }
             active=phase;
             const send=(delta,finish_reason=null)=>res.write('data: '+JSON.stringify({id:'sample-'+phase,object:'chat.completion.chunk',created:1,model,choices:[{index:0,delta,finish_reason}]})+'\n\n');
             res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache'});
@@ -74,6 +90,26 @@ export async function checkStreamHandoff({page, openList, boot, stop, data, orig
         await mes().filter({hasText:t.first+t.last}).last().waitFor({state:'visible'});
         await page.locator('#mes_stop').waitFor({state:'hidden'});
     }
+    async function soundSetting(toggle=false){
+        const icon=page.locator('#user-settings-button .drawer-toggle').first();
+        if(!await page.locator('#user-settings-block').isVisible())await icon.click();
+        const box=page.locator('#play_message_sound');
+        if(toggle){
+            sound=!await box.isChecked();
+            await box.setChecked(sound);
+        }
+        assert.equal(await box.isChecked(),sound,'message-sound control drifted');
+        const file=path.join(data,'default-user','settings.json');
+        let saved;
+        for(let i=0;i<100;i++){
+            const settings=JSON.parse(await fs.readFile(file,'utf8'));
+            saved=settings.power_user?.play_message_sound;
+            if(saved===sound)break;
+            await delay(80);
+        }
+        assert.equal(saved,sound,'persisted message-sound preference');
+        await icon.click();
+    }
     async function snapshot(label,count){
         const expected=[greeting,...turns.slice(0,count).flatMap(t=>[t.user,t.first+(partial?'':t.last)])];
         const dir=path.join(data,'default-user','chats',name);
@@ -87,15 +123,22 @@ export async function checkStreamHandoff({page, openList, boot, stop, data, orig
         }
         assert.deepEqual(actual.map(r=>r.text),expected);assert.deepEqual(actual.map(r=>r.user),expected.map((_,i)=>i%2===1));
         for(const text of expected)await mes().filter({hasText:text}).last().waitFor({state:'visible'});
-        observations.push({label,...(partial?{upstreamDisconnects:upstreamClosed.length}:{}),rows:actual,sha256:createHash('sha256').update(buf).digest('hex')});
+        if(restart)assert.deepEqual((await mes().allInnerTexts()).map(t=>t.trim()),expected,'rendered visible message order');
+        observations.push({label,...(restart?{messageSound:sound}:{}),...(partial?{upstreamDisconnects:upstreamClosed.length}:{}),rows:actual,sha256:createHash('sha256').update(buf).digest('hex')});
     }
     try{
         await boot('stock');await openList();await page.locator('#rm_button_create').click();
         await page.locator('#character_name_pole').fill(name);await page.locator('#description_textarea').fill('A tea taster.');await page.locator('#firstmessage_textarea').fill(greeting);
-        await page.locator('#create_button_label').click();await openCard();await connect();await generate(0);await snapshot('stock-stream',1);await stop();
-        await boot('go');await openCard();await connect();await generate(1);await snapshot('go-stream',2);await stop();
-        await boot('stock');await openCard();await snapshot('stock-reopen',2);await stop();
-        assert.equal(observations[1].sha256,observations[2].sha256);
+        await page.locator('#create_button_label').click();await openCard();if(restart)await soundSetting(true);await connect();await generate(0);await snapshot('stock-stream',1);await stop();
+        await boot('go');await openCard();if(restart){await soundSetting();await snapshot('go-reopen-before-turn-two',1);}await connect();await generate(1);await snapshot('go-stream',2);await stop();
+        if(restart){
+            await boot('go');await openCard();await soundSetting();await snapshot('go-restarted-before-turn-three',2);
+            assert.equal(observations.at(-2).sha256,observations.at(-1).sha256);
+            await connect();await generate(2);await snapshot('go-restarted-third-turn',3);await stop();
+            assert.equal(prompts.length,3);observations.at(-1).modelRequests=prompts;
+        }
+        await boot('stock');await openCard();if(restart)await soundSetting();await snapshot('stock-reopen',restart?3:2);await stop();
+        assert.equal(observations.at(-2).sha256,observations.at(-1).sha256);
         return observations;
     } finally {release?.();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
 }
