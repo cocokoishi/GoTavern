@@ -7,6 +7,7 @@ Older receipts do not count as evidence for a later binary. **Scoped evidence do
 
 ## Preview results: stock folder and saved worldbook
 
+- [Native Windows ARM64 settings handback](https://github.com/cocokoishi/GoTavern/actions/runs/48274693691/job/148201285301) on `cdcc65ed`: Go first booted inside a copy of the stock 1.19.1 installation without Node dependencies. Native Node 24.19.0 then read the Unicode settings written by Go, wrote its own marker, and reopened it after restart. Go reopened the same Node marker after switching back. The stock launcher, all tracked stock files, and the complete configuration stayed unchanged. This is a synthetic settings handback with process cleanup, not a graceful Windows shutdown claim or a whole-session check.
 - [Native Windows ARM64 startup inside a copy of the stock installation](https://github.com/cocokoishi/GoTavern/actions/runs/48257601409) on `b2e867c7`: Go booted without Node dependencies, left the launcher, tracked files and existing tokenizer files untouched, and saved Unicode settings. This does not prove graceful shutdown or switching back to Node on that platform.
 - [Chromium worldbook comparison](https://github.com/cocokoishi/GoTavern/actions/runs/48256297838) on `c1cc29a2`: stock and Go opened identical saved chat history and sent byte-identical model requests to a local fixture. No live model provider was used.
 
