@@ -97,3 +97,18 @@ jobs:
         run: |
           set -euo pipefail
           go test -race ./internal/server -count=2 -run '^(TestPinnedNodeBackgroundUpload|TestPinnedNodeSettingsSave|TestPinnedNodeImageMetadataFolderSetThumbnails|TestOrdinarySpriteDeletionSurvivesHandlerReopen|TestCharacterDuplicateAndExportOrdinary|TestReasoningPresetDeleteThenRecreate|TestBackgroundRenameConflictAndRetrySurviveReopen|TestStockThemeSelectionPersists|TestImageUploadOverwriteIsNeverObservedTorn|TestStockLibMethodValidators|TestStockAuthenticatedAdminDeleteLifecycle|TestStockCSSFractionalEditValidators|TestStockChatBackupRetentionAcrossReopens|TestOrdinaryBackgroundMembershipPersistsAcrossReopens|TestStockLocalizedSettingsCatalog|TestCatalogCollationFallbacks|TestStockImportedGalleryChronology|TestOrdinaryAvatarReplacementPersistsAfterReopen|TestStockGalleryAnimatedGIFAcrossReopen|TestStockChatTranscriptExportFromCopiedJSONL|TestStockQuickReplyContextLinkLifecycle|TestStockCompressionQualityAtThreshold|TestChatFilenameClockAgainstStock|TestStockRepeatSameNamedChatUpload|TestStockCharacterTagRenamePersists|TestOrdinaryStatisticsStillWorkWithExtensionsDisabled)$'
+
+  windows-installer-staging:
+    name: Windows installer staging
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Rehearse staging and rollback in PowerShell 7
+        shell: pwsh
+        run: ./scripts/test-install-staging-ps1.ps1
+      - name: Rehearse staging and rollback in Windows PowerShell
+        shell: powershell
+        run: ./scripts/test-install-staging-ps1.ps1
