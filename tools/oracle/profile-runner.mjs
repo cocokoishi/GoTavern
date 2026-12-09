@@ -19,6 +19,9 @@ export function plan(version, names) {
         if (version === '1.19.1' && name === 'stats-init') {
             return {name, recorder:'tools/probe-stats-init.mjs', file:version+'/stats-init.json', args:[version], useGoSource:true};
         }
+        if (version === '1.19.1' && name === 'access-log-migration') {
+            return {name, recorder:'tools/probe-access-log-migration.mjs', file:version+'/access-log-migration.json', args:[version]};
+        }
         if (version === '1.19.1' && name === 'heartbeat') {
             return {name, recorder:'tools/probe-heartbeat.mjs', file:version+'/heartbeat.json', args:[version]};
         }
