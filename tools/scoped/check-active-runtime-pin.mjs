@@ -108,22 +108,25 @@ try {
     console.log(JSON.stringify({ preview: candidate, upstream: pin, trackedStockFiles: byTree,
         versionResponseSha256: fixture.get.sha256, generatedBundleSha256: sha(bundle), checkedDiskTokenizers: true }));
 } finally {
-    if (child && child.exitCode === null && child.signalCode === null) {
-        child.kill('SIGTERM');
-        let timer;
-        try {
-            const state = await Promise.race([exited, new Promise(resolve => {
-                timer = setTimeout(() => resolve(null), 8000);
-            })]);
-            if (state === null) {
-                child.kill('SIGKILL');
-                await exited;
-                throw Error('preview did not stop cleanly');
+    try {
+        if (child && child.exitCode === null && child.signalCode === null) {
+            child.kill('SIGTERM');
+            let timer;
+            try {
+                const state = await Promise.race([exited, new Promise(resolve => {
+                    timer = setTimeout(() => resolve(null), 8000);
+                })]);
+                if (state === null) {
+                    child.kill('SIGKILL');
+                    await exited;
+                    throw Error('preview did not stop cleanly');
+                }
+                assert.deepEqual(state, [0, null]);
+            } finally {
+                clearTimeout(timer);
             }
-            assert.deepEqual(state, [0, null]);
-        } finally {
-            clearTimeout(timer);
         }
+    } finally {
+        await fs.rm(work, { recursive: true, force: true });
     }
-    await fs.rm(work, { recursive: true, force: true });
 }

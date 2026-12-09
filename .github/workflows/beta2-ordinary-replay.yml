@@ -72,6 +72,12 @@ jobs:
         run: |
           set -euo pipefail
           CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/gotavern-backup-boot" ./cmd/gotavern
+          node tools/generate-upstream-pin-go.mjs --check
+          packaged="$RUNNER_TEMP/gotavern-active-package"
+          mkdir -p "$packaged/src"
+          cp "$RUNNER_TEMP/gotavern-backup-boot" "$packaged/gotavern"
+          cp -R upstream/tokenizers "$packaged/src/tokenizers"
+          node tools/scoped/check-active-runtime-pin.mjs "$RUNNER_TEMP/upstream-stock" "$packaged/gotavern" "$GITHUB_SHA"
           node tools/scoped/check-chat-backup-boot.mjs "$RUNNER_TEMP/upstream-stock" \
             "$RUNNER_TEMP/go-backup-boot.json" go "$RUNNER_TEMP/gotavern-backup-boot" "$GITHUB_SHA"
           node tools/scoped/check-extension-config-restart.mjs "$RUNNER_TEMP/upstream-stock" \

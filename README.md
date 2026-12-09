@@ -1,30 +1,46 @@
 # GoTavern
 
-**SillyTavern 1.19.0's server, rewritten in Go: one prebuilt binary, no Node.js at runtime, the unmodified upstream frontend, and your existing `config.yaml` and `data/` used in place.**
+**GoTavern replaces the SillyTavern server, not your chats or browser UI.** The prebuilt Go executable uses the original `config.yaml` and `data/` without Node.js. Keep the Node installation to switch back.
 
 ## Install
 
 ### 1. Drop it into the SillyTavern you already run (fastest)
 
-Stop Node and back up the installation, including any external data root. Keep the original Node launcher and dependencies. Extract your platform's [release archive](https://github.com/cocokoishi/GoTavern/releases) separately. Copy **both** the binary and its tokenizer files; stock 1.19.0 ships only 9 of the 23 needed.
+Stop Node and back up config, data (including external roots), and any custom tokenizers. Extract the matching [release archive](https://github.com/cocokoishi/GoTavern/releases) separately and copy **both** the executable and tokenizers. Leave Node’s launcher and dependencies in place.
 
 ```sh
-# Linux / macOS: extract to a temporary folder, then copy the two pieces in
-mkdir -p /tmp/gotavern-beta1 && tar -xzf gotavern-linux-amd64.tar.gz -C /tmp/gotavern-beta1
-cp /tmp/gotavern-beta1/gotavern            /path/to/SillyTavern/
-cp -r /tmp/gotavern-beta1/src/tokenizers/. /path/to/SillyTavern/src/tokenizers/
-cd /path/to/SillyTavern && ./gotavern
+# Linux amd64 example; use the matching archive on macOS or ARM64.
+(
+  set -eu
+  st="/path/to/SillyTavern"
+  test -d "$st"
+  stage="$(mktemp -d)"
+  trap 'rm -rf -- "$stage"' EXIT
+  tar -xzf gotavern-linux-amd64.tar.gz -C "$stage"
+  cp "$stage/gotavern" "$st/"
+  mkdir -p "$st/src/tokenizers"
+  cp -r "$stage/src/tokenizers/." "$st/src/tokenizers/"
+  cd "$st"
+  ./gotavern assets verify
+  ./gotavern
+)
 ```
 
 ```powershell
-# Windows (PowerShell): same two pieces
-Expand-Archive gotavern-windows-amd64.zip -DestinationPath $env:TEMP\gotavern-beta1 -Force
-Copy-Item $env:TEMP\gotavern-beta1\gotavern.exe     <your-sillytavern-folder>\
-Copy-Item $env:TEMP\gotavern-beta1\src\tokenizers\* <your-sillytavern-folder>\src\tokenizers\ -Recurse -Force
-cd <your-sillytavern-folder>; .\gotavern.exe
+# Windows amd64 example.
+$st = 'C:\path\to\SillyTavern'
+if (-not (Test-Path -LiteralPath $st -PathType Container)) { throw "SillyTavern folder does not exist: $st" }
+$stage = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
+Expand-Archive -LiteralPath 'gotavern-windows-amd64.zip' -DestinationPath $stage -ErrorAction Stop
+Copy-Item -LiteralPath "$stage\gotavern.exe" -Destination $st -ErrorAction Stop
+New-Item -ItemType Directory -Path "$st\src\tokenizers" -Force -ErrorAction Stop | Out-Null
+Copy-Item "$stage\src\tokenizers\*" "$st\src\tokenizers" -Recurse -Force -ErrorAction Stop
+Set-Location -LiteralPath $st -ErrorAction Stop
+.\gotavern.exe assets verify
+if ($LASTEXITCODE -eq 0) { .\gotavern.exe }
 ```
 
-GoTavern replaces the **server process**, not `server.js`. It serves ordinary files from the installation's `public/` before falling back to the embedded frontend; `GET /lib.js` uses the embedded bundle. Local frontend patches are not guaranteed to work. Run `./gotavern assets verify` (Windows: `.\gotavern.exe assets verify`); it must report the installed tokenizer directory. No Node.js or Go is needed for the Go server. It cannot run arbitrary Node server plugins, including plugin-dependent features of some [browser extensions](docs/extension-route-coverage.md).
+Keep `server.js`. GoTavern serves ordinary files from `public/` before falling back to its embedded UI; `GET /lib.js` uses the embedded bundle. The verification command above must report the installed tokenizer directory. Custom UI patches are not guaranteed to work. GoTavern cannot run Node plugins required by some [extensions](docs/extension-route-coverage.md).
 
 **Service managers:** in standalone mode relative config paths start at the working directory; relative runtime data paths start at the executable’s directory. Launch in the stock folder as above, or pass both absolute paths:
 
@@ -32,9 +48,9 @@ GoTavern replaces the **server process**, not `server.js`. It serves ordinary fi
 /path/to/SillyTavern/gotavern --configPath /path/to/SillyTavern/config.yaml --dataRoot /path/to/SillyTavern/data --browserLaunchEnabled false
 ```
 
-Use your actual data root. Global mode ignores both overrides. First boot can add profiles, presets and other scaffold files: try a copy first. Never run both servers against the same writable data. Keep the same browser profile and URL (scheme, host, and port) to retain browser-only preferences such as the interface language.
+The `--config-path` and `--data-root` spellings also work. Use your actual data root. Global mode ignores both overrides. First boot reports the path if it creates a config. It can add profiles, presets and other scaffold files: try a copy first. Never run both servers against the same writable data. Keep the same browser profile and URL (scheme, host, and port) to retain browser-only preferences such as the interface language.
 
-**Back to Node:** stop GoTavern, then use the original launcher with the same config and data to keep changes. To undo changes, restore the backup while both servers are stopped. [Windows stock-tree verification](docs/beta1/install-verification.md).
+**Back to Node:** stop GoTavern and use the original launcher with the same config and data. To undo changes, restore the backup while both servers are stopped. See the [Beta 1 Windows stock-tree verification](docs/beta1/install-verification.md) and the [1.19.1 candidate Linux round-trip](docs/node-stock-tree.md).
 
 ### 2. Installer script into a fresh folder
 
@@ -51,7 +67,7 @@ irm https://raw.githubusercontent.com/cocokoishi/GoTavern/main/install.ps1 -OutF
 .\Start.cmd
 ```
 
-Both installers download the prebuilt archive and verify `checksums.txt`; nothing compiles. Omit `--version` (Linux/macOS) or `-Version` (Windows) to install the newest stable release instead: `releases/latest` never serves a prerelease.
+Both installers verify the prebuilt archive with `checksums.txt`. Omit the version flag to install the [latest stable release](https://github.com/cocokoishi/GoTavern/releases/latest).
 
 ### 3. Docker
 
@@ -65,17 +81,15 @@ docker pull ghcr.io/cocokoishi/gotavern:v0.1.0-beta.1
 
 `gotavern migrate` copies a SillyTavern installation without writing to the source. Symlinks are refused rather than followed, and a destination holding runtime state is refused unless `--force` backs it up first. Platform matrix, update, rollback and preflight refusals: [`docs/INSTALLATION.md`](docs/INSTALLATION.md).
 
-> Compatibility scope: GoTavern is qualified against pinned SillyTavern on synthetic corpora and recorded Node captures. The strong [`GOAL.md` §14](GOAL.md) bar — a real, long-used user directory — is **not met** yet, so back up data you cannot lose before pointing GoTavern at it.
+> The tests use synthetic data. The [`GOAL.md` §14](GOAL.md) requirement for a real, long-used user directory is **not met**. Back up before switching.
 
-## What it is
+## Compatibility
 
-- **Same data, no conversion layer.** GoTavern reads and writes SillyTavern's own files; unknown fields and unknown files are preserved, and there is no private database or schema.
-- **Drop-in frontend.** Pinned `public/**` is served byte-identically; the browser is the unmodified upstream SillyTavern UI.
-- **Judged against upstream, not a mock.** Behaviour is compared with pinned SillyTavern `1.19.0` (`06bde939`) on five observer surfaces: browser, HTTP, provider wire, disk state and lifecycle.
+GoTavern writes SillyTavern files directly, with no private database. Differential tests compare browser behavior, HTTP, provider traffic, disk state, and lifecycle against original Node. See [scoped stock-tree and browser verification](docs/node-stock-tree.md).
 
 ## Release status
 
-Install examples pin the [`v0.1.0-beta.1` prerelease](docs/release-notes-v0.1.0-beta.1.md). The current [upstream pin](upstream/SILLYTAVERN_VERSION) is **1.19.0**. The [1.19.1 observations](tests/oracle/1.19.1/) on this preparation branch do not switch the embedded frontend or qualify 1.19.1 as a drop-in target. They are not a formal Beta 2 release. For stable assets see [latest release](https://github.com/cocokoishi/GoTavern/releases/latest).
+Install examples use the published [`v0.1.0-beta.1` prerelease](docs/release-notes-v0.1.0-beta.1.md), pinned to SillyTavern 1.19.0. Source builds on this validation branch pin original [SillyTavern 1.19.1](upstream/SILLYTAVERN_VERSION) (`82b64a45c`). CI compares assets and runtime identity with stock. [Node observations](tests/oracle/1.19.1/) and [Linux rollback tests](docs/node-stock-tree.md) are scoped; past measurements do not become 1.19.1 results. **This is a runtime preview, not the Beta 2 release.**
 
 [![GoTavern CI](https://github.com/cocokoishi/GoTavern/actions/workflows/ci.yml/badge.svg)](https://github.com/cocokoishi/GoTavern/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/cocokoishi/GoTavern?label=release)](https://github.com/cocokoishi/GoTavern/releases)
