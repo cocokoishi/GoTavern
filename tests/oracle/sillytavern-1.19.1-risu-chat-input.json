@@ -1,0 +1,13 @@
+{
+  "type": "risuChat",
+  "data": {
+    "message": [
+      {"role":"user","name":"","time":0,"data":"Tea · 茶"},
+      {"role":"char","name":null,"time":1000,"data":null},
+      {"role":"user","time":2000},
+      {"role":"char","name":"星野","time":3000,"data":""},
+      {"role":"user","name":"Room 0","time":4000,"data":0},
+      {"role":"char","name":"Room 1","time":5000,"data":false}
+    ]
+  }
+}

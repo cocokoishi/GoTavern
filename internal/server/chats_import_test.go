@@ -359,3 +359,25 @@ func assertChatsImportTree(t *testing.T, label string, got []chatsTreeEntry, wan
 		t.Fatalf("%s tree differs from the pinned oracle:\n got: %s\nwant: %s", label, gotJSON, wantJSON)
 	}
 }
+
+// Exact file bytes recorded from the ordinary multipart import endpoint in
+// SillyTavern 1.19.1, commit 82b64a45c34facbc98ff4b9f33c067d3ccab6a17.
+// Explicit timestamps make the imported rows independent of the server clock.
+func TestRisuChatImportNullishFieldsMatchStock(t *testing.T) {
+	fixtureRoot := filepath.Join("..", "..", "tests", "oracle")
+	input, err := os.ReadFile(filepath.Join(fixtureRoot, "sillytavern-1.19.1-risu-chat-input.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.ReadFile(filepath.Join(fixtureRoot, "sillytavern-1.19.1-risu-chat-import.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, ok := pinnedImportJSON("Alice", "Tea Archive", input)
+	if !ok || len(got) != 1 {
+		t.Fatalf("Risu import accepted=%v and returned %d chats; expected one", ok, len(got))
+	}
+	if got[0] != string(want) {
+		t.Fatalf("Risu import differs from stock\n got: %s\nwant: %s", got[0], want)
+	}
+}

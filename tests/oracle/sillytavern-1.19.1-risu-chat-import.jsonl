@@ -1,0 +1,7 @@
+{"chat_metadata":{},"user_name":"unused","character_name":"unused"}
+{"name":"","is_user":true,"send_date":"1970-01-01T00:00:00.000Z","mes":"Tea · 茶","extra":{}}
+{"name":"Tea Archive","is_user":false,"send_date":"1970-01-01T00:00:01.000Z","mes":"","extra":{}}
+{"name":"Alice","is_user":true,"send_date":"1970-01-01T00:00:02.000Z","mes":"","extra":{}}
+{"name":"星野","is_user":false,"send_date":"1970-01-01T00:00:03.000Z","mes":"","extra":{}}
+{"name":"Room 0","is_user":true,"send_date":"1970-01-01T00:00:04.000Z","mes":0,"extra":{}}
+{"name":"Room 1","is_user":false,"send_date":"1970-01-01T00:00:05.000Z","mes":false,"extra":{}}

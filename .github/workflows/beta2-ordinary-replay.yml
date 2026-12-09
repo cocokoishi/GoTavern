@@ -587,6 +587,10 @@ jobs:
         run: >-
           go test -race ./internal/startup -count=2
           -run '^(TestMigrateAccessLogMatchesPinnedNode|TestMigrateGroupChatsMetadataFormatMatchesPinnedNode|TestInitializeStatisticsMatchesPinnedNode|TestMigrateSystemPromptsMatchesPinnedNode)$'
+      - name: Replay ordinary chat imports against historical and active stock bytes
+        run: >-
+          go test -race ./internal/server -count=2
+          -run '^(TestPinnedNodeChatsImport|TestRisuChatImportNullishFieldsMatchStock)$'
       - name: Reopen synthetic data and check concurrent overwrite integrity
         run: |
           set -euo pipefail

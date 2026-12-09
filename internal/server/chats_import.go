@@ -303,12 +303,14 @@ func importRisuChat(userName, characterName string, jsonData orderedNodeJSON) (s
 	for _, message := range nodeGet(jsonData, "data", "message").array {
 		role, _ := nodeGet(message, "role").stringValue()
 		isUser := role == "user"
-		name := characterName
-		if isUser {
-			name = userName
-		}
-		if explicit, ok := nodeGet(message, "name").stringValue(); ok && jsTruthy(nodeGet(message, "name")) {
-			name = explicit
+		// Stock uses nullish coalescing: an explicit empty name is retained.
+		name := nodeGet(message, "name")
+		if name.isUndefined() || name.isNull() {
+			if isUser {
+				name = nodeString(userName)
+			} else {
+				name = nodeString(characterName)
+			}
 		}
 		timeValue := nodeGet(message, "time")
 		milliseconds := float64(time.Now().UnixMilli())
@@ -317,18 +319,17 @@ func importRisuChat(userName, characterName string, jsonData orderedNodeJSON) (s
 				milliseconds = parsed
 			}
 		}
-		text, err := characterString(nodeGet(message, "data"))
-		if err != nil {
-			return "", false
-		}
-		if nodeGet(message, "data").isUndefined() {
-			text = ""
+		// Keep the JSON value, including legacy zero/false values, not a
+		// string conversion. Only null or absent data becomes empty text.
+		text := nodeGet(message, "data")
+		if text.isUndefined() || text.isNull() {
+			text = nodeString("")
 		}
 		entry := nodeObject()
-		entry.setMember("name", nodeString(name))
+		entry.setMember("name", name)
 		entry.setMember("is_user", nodeBool(isUser))
 		entry.setMember("send_date", nodeString(isoStringFromMilliseconds(milliseconds)))
-		entry.setMember("mes", nodeString(text))
+		entry.setMember("mes", text)
 		entry.setMember("extra", nodeObject())
 		messages = append(messages, entry)
 	}
