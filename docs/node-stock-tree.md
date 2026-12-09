@@ -373,3 +373,8 @@ uninterrupted 30-hour requirement.
 See the [1.19.1 evidence ledger](compatibility-matrix-1.19.1.md) for the Go commit
 and known gap behind each observation. The 1.19.0 declaration matrix remains a
 separate historical record.
+
+Use `background` to verify ordinary wallpaper upload and selection in the
+browser. In the [recorded case](../tests/compat/evidence/browser-background-9b253-linux.json), stock
+uploads a PNG, GoTavern switches away and back and changes the fitting mode,
+and stock reopens the selected image, fit setting and exact image bytes.

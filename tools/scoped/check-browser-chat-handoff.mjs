@@ -1,5 +1,5 @@
 // Offline Chromium smoke test for a real stock → Go → stock chat handoff.
-// Usage: node check-browser-chat-handoff.mjs STOCK EXTRACTED_PACKAGE GO_COMMIT NEW_REPORT [PLAYWRIGHT_CORE] [chat|characters|theme|stream|stop|formatting|client-extension|worldinfo|tokenizer|group-history]
+// Usage: node check-browser-chat-handoff.mjs STOCK EXTRACTED_PACKAGE GO_COMMIT NEW_REPORT [PLAYWRIGHT_CORE] [chat|characters|theme|stream|stop|formatting|client-extension|worldinfo|tokenizer|group-history|background]
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync,spawn} from 'node:child_process';
@@ -11,7 +11,7 @@ import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
 const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
-assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history'].includes(scenario), 'unknown scenario');
+assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background'].includes(scenario), 'unknown scenario');
 const useTrustedExtensions = ['client-extension', 'tokenizer'].includes(scenario);
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
@@ -130,6 +130,9 @@ try {
                 } else if (scenario === 'tokenizer') {
                     const {checkTokenizerSelection} = await import('./browser-tokenizer-selection.mjs');
                     phases = await checkTokenizerSelection({page, boot, stop, data, origin});
+                } else if (scenario === 'background') {
+                    const {checkBrowserBackground} = await import('./browser-background-selection.mjs');
+                    phases = await checkBrowserBackground({page, boot, stop, data, origin});
                 } else if (scenario === 'group-history') {
                     const {runBrowserGroupHistory} = await import('./browser-group-history.mjs');
                     await runBrowserGroupHistory({page, boot, stop, openList, data, origin, reports});

@@ -1,0 +1,49 @@
+{
+  "scenario": "background",
+  "stock": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "goCommit": "9b253f6616dbeabf3a997da700800e96d12bc303",
+  "browser": "141.0.7390.37",
+  "goBinarySHA256": "b29d586fe0f30788058a9cd5ca6e76b241503af7ce0465911cd401494badce94",
+  "phases": [
+    {
+      "label": "stock-upload-and-select",
+      "file": "Afternoon Tea.png",
+      "fitting": "classic",
+      "width": 4,
+      "height": 3,
+      "pngSHA256": "42a9ad906b4f3387710870fbce118cd3f9d98efd982b5fd585ceeae3347566bd"
+    },
+    {
+      "label": "go-reopen",
+      "file": "Afternoon Tea.png",
+      "fitting": "classic",
+      "width": 4,
+      "height": 3,
+      "pngSHA256": "42a9ad906b4f3387710870fbce118cd3f9d98efd982b5fd585ceeae3347566bd"
+    },
+    {
+      "label": "go-select-stock-image",
+      "file": "__transparent.png",
+      "fitting": "classic",
+      "width": 1,
+      "height": 1,
+      "pngSHA256": "42a9ad906b4f3387710870fbce118cd3f9d98efd982b5fd585ceeae3347566bd"
+    },
+    {
+      "label": "go-set-contain",
+      "file": "Afternoon Tea.png",
+      "fitting": "contain",
+      "width": 4,
+      "height": 3,
+      "pngSHA256": "42a9ad906b4f3387710870fbce118cd3f9d98efd982b5fd585ceeae3347566bd"
+    },
+    {
+      "label": "stock-reopen-go-selection",
+      "file": "Afternoon Tea.png",
+      "fitting": "contain",
+      "width": 4,
+      "height": 3,
+      "pngSHA256": "42a9ad906b4f3387710870fbce118cd3f9d98efd982b5fd585ceeae3347566bd"
+    }
+  ]
+}
