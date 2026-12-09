@@ -363,3 +363,9 @@ A separate [Linux stock-tree run](../tests/compat/evidence/stock-tree-roundtrip-
 used 1,044 synthetic files made by stock 1.19.1. Both backends wrote state that
 the other reopened; all 194 checks passed. This is scoped to that exact tested
 binary and corpus.
+
+The [ten-minute Linux diagnostic](../tests/compat/evidence/mixed-load-smoke-9b253-linux.json)
+on that same binary ran eight accounts through repeated writes, reads and
+static requests. It completed 33,184 requests, including 11,360 static
+requests, with no errors. The short run does not qualify or count toward the
+uninterrupted 30-hour requirement.
