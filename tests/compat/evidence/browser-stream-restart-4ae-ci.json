@@ -1,0 +1,224 @@
+{
+  "scenario": "stream-restart",
+  "stock": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "goCommit": "4ae098b564e9dd34cb1ee7568a550c84b9a07121",
+  "browser": "141.0.7390.37",
+  "goBinarySHA256": "32d5daaf61cfe6a0263fcda5954198a854261b6a91c85eb94ddd460c5ebf9771",
+  "phases": [
+    {
+      "label": "stock-stream",
+      "messageSound": true,
+      "rows": [
+        {
+          "user": false,
+          "text": "Welcome to the tea tasting."
+        },
+        {
+          "user": true,
+          "text": "Please describe jasmine tea."
+        },
+        {
+          "user": false,
+          "text": "Jasmine blooms in warm water."
+        }
+      ],
+      "sha256": "40f7526692c1d2e8ee0749b009bb22b09185d1e0dc97402e649793b4713e1ec5"
+    },
+    {
+      "label": "go-reopen-before-turn-two",
+      "messageSound": true,
+      "rows": [
+        {
+          "user": false,
+          "text": "Welcome to the tea tasting."
+        },
+        {
+          "user": true,
+          "text": "Please describe jasmine tea."
+        },
+        {
+          "user": false,
+          "text": "Jasmine blooms in warm water."
+        }
+      ],
+      "sha256": "40f7526692c1d2e8ee0749b009bb22b09185d1e0dc97402e649793b4713e1ec5"
+    },
+    {
+      "label": "go-stream",
+      "messageSound": true,
+      "rows": [
+        {
+          "user": false,
+          "text": "Welcome to the tea tasting."
+        },
+        {
+          "user": true,
+          "text": "Please describe jasmine tea."
+        },
+        {
+          "user": false,
+          "text": "Jasmine blooms in warm water."
+        },
+        {
+          "user": true,
+          "text": "And what about roasted tea?"
+        },
+        {
+          "user": false,
+          "text": "Roasted leaves smell like toasted grain."
+        }
+      ],
+      "sha256": "016b7f35c0466665c1237e1ec8876c40fd2a43831d99e5298d898cc162adfe66"
+    },
+    {
+      "label": "go-restarted-before-turn-three",
+      "messageSound": true,
+      "rows": [
+        {
+          "user": false,
+          "text": "Welcome to the tea tasting."
+        },
+        {
+          "user": true,
+          "text": "Please describe jasmine tea."
+        },
+        {
+          "user": false,
+          "text": "Jasmine blooms in warm water."
+        },
+        {
+          "user": true,
+          "text": "And what about roasted tea?"
+        },
+        {
+          "user": false,
+          "text": "Roasted leaves smell like toasted grain."
+        }
+      ],
+      "sha256": "016b7f35c0466665c1237e1ec8876c40fd2a43831d99e5298d898cc162adfe66"
+    },
+    {
+      "label": "go-restarted-third-turn",
+      "messageSound": true,
+      "rows": [
+        {
+          "user": false,
+          "text": "Welcome to the tea tasting."
+        },
+        {
+          "user": true,
+          "text": "Please describe jasmine tea."
+        },
+        {
+          "user": false,
+          "text": "Jasmine blooms in warm water."
+        },
+        {
+          "user": true,
+          "text": "And what about roasted tea?"
+        },
+        {
+          "user": false,
+          "text": "Roasted leaves smell like toasted grain."
+        },
+        {
+          "user": true,
+          "text": "Which tea goes with an evening meal?"
+        },
+        {
+          "user": false,
+          "text": "Choose roasted tea for a mellow finish."
+        }
+      ],
+      "sha256": "acacdb8a0cc815478f3d5039897d03bc4e2b282bf2b382681ebe41ef7e600214",
+      "modelRequests": [
+        {
+          "phase": 0,
+          "orderedMessages": [
+            {
+              "role": "user",
+              "text": "Please describe jasmine tea."
+            }
+          ]
+        },
+        {
+          "phase": 1,
+          "orderedMessages": [
+            {
+              "role": "user",
+              "text": "Please describe jasmine tea."
+            },
+            {
+              "role": "assistant",
+              "text": "Jasmine blooms in warm water."
+            },
+            {
+              "role": "user",
+              "text": "And what about roasted tea?"
+            }
+          ]
+        },
+        {
+          "phase": 2,
+          "orderedMessages": [
+            {
+              "role": "user",
+              "text": "Please describe jasmine tea."
+            },
+            {
+              "role": "assistant",
+              "text": "Jasmine blooms in warm water."
+            },
+            {
+              "role": "user",
+              "text": "And what about roasted tea?"
+            },
+            {
+              "role": "assistant",
+              "text": "Roasted leaves smell like toasted grain."
+            },
+            {
+              "role": "user",
+              "text": "Which tea goes with an evening meal?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "stock-reopen",
+      "messageSound": true,
+      "rows": [
+        {
+          "user": false,
+          "text": "Welcome to the tea tasting."
+        },
+        {
+          "user": true,
+          "text": "Please describe jasmine tea."
+        },
+        {
+          "user": false,
+          "text": "Jasmine blooms in warm water."
+        },
+        {
+          "user": true,
+          "text": "And what about roasted tea?"
+        },
+        {
+          "user": false,
+          "text": "Roasted leaves smell like toasted grain."
+        },
+        {
+          "user": true,
+          "text": "Which tea goes with an evening meal?"
+        },
+        {
+          "user": false,
+          "text": "Choose roasted tea for a mellow finish."
+        }
+      ],
+      "sha256": "acacdb8a0cc815478f3d5039897d03bc4e2b282bf2b382681ebe41ef7e600214"
+    }
+  ]
+}

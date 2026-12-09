@@ -392,6 +392,14 @@
           "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
           "upstreamVersion": "1.19.1",
           "scope": "Eight accounts performed reads and writes during a ten-minute local diagnostic. This is not continuous qualification."
+        },
+        {
+          "file": "tests/compat/evidence/browser-two-account-4ae-linux.json",
+          "sha256": "ab706c0b3051b5a9265d92c47821a7f594ab915e9a0788b14122a535c2a64895",
+          "goCommit": "4ae098b564e9dd34cb1ee7568a550c84b9a07121",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Two ordinary synthetic accounts retained separate theme selections and file bytes through stock Node, Go and stock Node again."
         }
       ],
       "reason": "Synthetic profile captures and an eight-account diagnostic are recorded. Exact final package stress and mixed user journeys still need separate qualification."
@@ -545,6 +553,14 @@
           "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
           "upstreamVersion": "1.19.1",
           "scope": "One Chromium profile carried three loopback model turns across a Go restart; preceding user/assistant rows were sent in order."
+        },
+        {
+          "file": "tests/compat/evidence/browser-stream-restart-4ae-ci.json",
+          "sha256": "d855735212993b9b8ad08061975e6d3f706227ffd025922444b7e0e6932bc470",
+          "goCommit": "4ae098b564e9dd34cb1ee7568a550c84b9a07121",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Ubuntu 24.04 preview CI ran one Chromium profile across a Go restart and returned to stock with the same seven rows and settings; no live provider."
         }
       ],
       "reason": "A composed four-launch Chromium journey and synthetic stock handoff are measured. Neither qualifies the full required whole-session test on the final candidate."

@@ -1,0 +1,40 @@
+{
+  "scenario": "two-account-browser-theme-handoff",
+  "stock": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "goCommit": "4ae098b564e9dd34cb1ee7568a550c84b9a07121",
+  "goBinarySHA256": "32d5daaf61cfe6a0263fcda5954198a854261b6a91c85eb94ddd460c5ebf9771",
+  "browser": "141.0.7390.37",
+  "rawReportSHA256": "c133cff8b58983a5a1223c15ffad2e1ef4908c0ee23ea9c3e7b78d7be67b85fa",
+  "samples": [
+    {
+      "phase": "stock",
+      "handle": "acct-luna",
+      "selected": "月夜 · Luna",
+      "sha256": "d9f6046498ded5da8fff25c58012b5002bbac9fe745ede2b4a827c018d68a7a2"
+    },
+    {
+      "phase": "go",
+      "handle": "acct-sole",
+      "selected": "日光 · Sole",
+      "sha256": "04a33329d0bbda36cd013bb494c830556bd3e1f24f95f5045b3160e4b8cf6aae"
+    },
+    {
+      "phase": "go",
+      "handle": "acct-luna",
+      "selected": "月夜 · Luna",
+      "sha256": "d9f6046498ded5da8fff25c58012b5002bbac9fe745ede2b4a827c018d68a7a2"
+    },
+    {
+      "phase": "stock",
+      "handle": "acct-sole",
+      "selected": "日光 · Sole",
+      "sha256": "04a33329d0bbda36cd013bb494c830556bd3e1f24f95f5045b3160e4b8cf6aae"
+    },
+    {
+      "phase": "stock",
+      "handle": "acct-luna",
+      "selected": "月夜 · Luna",
+      "sha256": "d9f6046498ded5da8fff25c58012b5002bbac9fe745ede2b4a827c018d68a7a2"
+    }
+  ]
+}
