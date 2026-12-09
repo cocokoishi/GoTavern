@@ -469,6 +469,19 @@ jobs:
           path: ${{ runner.temp }}/chromium-group-append-templates.json
           if-no-files-found: error
 
+      - name: Restore visible settings snapshots in both backend directions
+        run: |
+          set -euo pipefail
+          node tools/scoped/check-browser-chat-handoff.mjs "$RUNNER_TEMP/browser-stock" \
+            "$RUNNER_TEMP/GoTavern browser preview" "$GITHUB_SHA" \
+            "$RUNNER_TEMP/chromium-settings-snapshot-handoff.json" \
+            "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" settings-snapshot-handoff
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-settings-snapshot-handoff-preview
+          path: ${{ runner.temp }}/chromium-settings-snapshot-handoff.json
+          if-no-files-found: error
+
       - name: Preserve each chat's independent Author's Note when returning to stock
         run: |
           set -euo pipefail
