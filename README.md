@@ -52,7 +52,7 @@ Keep `server.js`. GoTavern prefers your `public/` files but serves its embedded 
 
 Global mode ignores the path flags. First boot may add files; try a copy first. Never run both servers against the same writable data. Keep the same browser profile and URL to retain browser-only preferences.
 
-**Back to Node:** stop GoTavern and use the original launcher with the same config and data. To undo changes, restore the backup while both servers are stopped. See the [Beta 1 Windows stock-tree verification](docs/beta1/install-verification.md) and the 1.19.1 preview results: [Linux round-trip](docs/node-stock-tree.md) and [native Windows ARM64 settings handback](docs/compatibility-matrix-1.19.1.md#preview-results-stock-folder-and-saved-worldbook).
+**Back to Node:** stop GoTavern and back up the current config and data, including any external data root. Start the matching SillyTavern installation with its original launcher and the same config and data paths. Leave the data in place: open a chat you edited under GoTavern and check that its latest message is there. Restore the pre-switch backup only if you intend to undo later changes, while both servers are stopped. See the [rollback checklist](docs/INSTALLATION.md#9-rollback-to-sillytavern), [Beta 1 Windows stock-tree verification](docs/beta1/install-verification.md) and the 1.19.1 preview results: [Linux round-trip](docs/node-stock-tree.md) and [native Windows ARM64 settings handback](docs/compatibility-matrix-1.19.1.md#preview-results-stock-folder-and-saved-worldbook).
 
 ### 2. Installer script into a fresh folder
 
