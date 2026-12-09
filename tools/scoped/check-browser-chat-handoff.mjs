@@ -1,5 +1,5 @@
 // Offline Chromium smoke test for a real stock → Go → stock chat handoff.
-// Usage: node check-browser-chat-handoff.mjs STOCK EXTRACTED_PACKAGE GO_COMMIT NEW_REPORT [PLAYWRIGHT_CORE] [chat|characters|theme]
+// Usage: node check-browser-chat-handoff.mjs STOCK EXTRACTED_PACKAGE GO_COMMIT NEW_REPORT [PLAYWRIGHT_CORE] [chat|characters|theme|stream]
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync,spawn} from 'node:child_process';
@@ -11,7 +11,7 @@ import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
 const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
-assert.ok(['chat', 'characters', 'theme'].includes(scenario), 'unknown scenario');
+assert.ok(['chat', 'characters', 'theme', 'stream'].includes(scenario), 'unknown scenario');
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
 const require = createRequire(new URL('../../tests/browser/package.json', import.meta.url));
@@ -48,7 +48,7 @@ try {
     await fs.writeFile(config,'enableUserAccounts: false\nlisten: false\nskipContentCheck: false\nextensions:\n  enabled: false\n  autoUpdate: false\n');
     const socket=net.createServer(); socket.listen(0,'127.0.0.1'); await once(socket,'listening'); const port=socket.address().port; await new Promise(r=>socket.close(r));
     const origin='http://127.0.0.1:'+port;
-    let current, exits, latestLog='';
+    let current, exits, latestLog='', streamEndpoint='';
     try{
         browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
         const profile=await browser.newContext({viewport:{width:1360,height:920},serviceWorkers:'block'});
@@ -57,6 +57,13 @@ try {
             if(['data:','blob:'].includes(url.protocol)){await route.continue();return;}
             if(url.origin!==origin){await route.abort();return;}
             // The fresh UI polls optional external provider status. Keep this workflow self-contained.
+            if (scenario === 'stream' && url.pathname === '/api/ping') { await route.continue(); return; }
+            if (scenario === 'stream' && ['/api/backends/chat-completions/status','/api/backends/chat-completions/generate'].includes(url.pathname)) {
+                const body = route.request().postDataJSON();
+                if (streamEndpoint && body?.custom_url === streamEndpoint && body?.chat_completion_source === 'custom' && !body?.reverse_proxy) await route.continue();
+                else await route.abort();
+                return;
+            }
             if(url.pathname==='/api/horde/status'){await route.fulfill({json:{ok:false}});return;}
             if(url.pathname==='/api/horde/text-models'){await route.fulfill({json:[]});return;}
             if(url.pathname.startsWith('/api/')&&!/^\/api\/(settings|characters|chats|groups|users|user|avatars|backgrounds|worldinfo|presets|themes|moving-ui|quick-replies|extensions|prompts|secrets|tokenizers|plugins|stats|i18n|styles|fonts|image-metadata|files|chat-completions\/presets|novelai\/presets)(?:\/|$)/.test(url.pathname)){ console.error('unneeded optional API',url.pathname);await route.abort();return;}
@@ -111,6 +118,9 @@ try {
                 if (scenario === 'characters') {
                     const {checkCharacterHandoff} = await import('./character-editor-handoff.mjs');
                     phases = await checkCharacterHandoff({page, origin, openList, boot, stop, data, source});
+                } else if (scenario === 'stream') {
+                    const {checkStreamHandoff} = await import('./loopback-browser-stream.mjs');
+                    phases = await checkStreamHandoff({page, openList, boot, stop, data, origin, setEndpoint: value => { assert.match(value, /^http:\/\/127\.0\.0\.1:\d+\/v1$/); streamEndpoint = value; }});
                 } else {
                     const {runBrowserTheme} = await import('./browser-theme-selection.mjs');
                     await runBrowserTheme({page, boot, stop, data, origin, reports});

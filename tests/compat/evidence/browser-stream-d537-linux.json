@@ -1,0 +1,79 @@
+{
+  "scenario": "stream",
+  "stock": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "goCommit": "d53705e7fb9748b1c671133e3c68012776655b65",
+  "browser": "141.0.7390.37",
+  "goBinarySHA256": "8e23444b99a790637795ceebaf6200b81d20bdf88422f40636054ff916c6543d",
+  "phases": [
+    {
+      "label": "stock-stream",
+      "rows": [
+        {
+          "user": false,
+          "text": "Welcome to the tea tasting."
+        },
+        {
+          "user": true,
+          "text": "Please describe jasmine tea."
+        },
+        {
+          "user": false,
+          "text": "Jasmine blooms in warm water."
+        }
+      ],
+      "sha256": "aea2f56dd4f12052d56802a24f37601d8c923b4fcaa022508ea446f41066e80d"
+    },
+    {
+      "label": "go-stream",
+      "rows": [
+        {
+          "user": false,
+          "text": "Welcome to the tea tasting."
+        },
+        {
+          "user": true,
+          "text": "Please describe jasmine tea."
+        },
+        {
+          "user": false,
+          "text": "Jasmine blooms in warm water."
+        },
+        {
+          "user": true,
+          "text": "And what about roasted tea?"
+        },
+        {
+          "user": false,
+          "text": "Roasted leaves smell like toasted grain."
+        }
+      ],
+      "sha256": "c2a7f2bf6f7844936b5e15598af031dd058142612c66537f84c49e1080e9c6f5"
+    },
+    {
+      "label": "stock-reopen",
+      "rows": [
+        {
+          "user": false,
+          "text": "Welcome to the tea tasting."
+        },
+        {
+          "user": true,
+          "text": "Please describe jasmine tea."
+        },
+        {
+          "user": false,
+          "text": "Jasmine blooms in warm water."
+        },
+        {
+          "user": true,
+          "text": "And what about roasted tea?"
+        },
+        {
+          "user": false,
+          "text": "Roasted leaves smell like toasted grain."
+        }
+      ],
+      "sha256": "c2a7f2bf6f7844936b5e15598af031dd058142612c66537f84c49e1080e9c6f5"
+    }
+  ]
+}
