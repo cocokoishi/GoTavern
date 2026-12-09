@@ -155,3 +155,42 @@ jobs:
           test -x "$packaged/gotavern"
           go version -m "$packaged/gotavern" | grep -Fx $'\tbuild\tGOARCH=arm64'
           node tools/scoped/check-active-runtime-pin.mjs "$stock" "$packaged/gotavern" "$GITHUB_SHA"
+
+  windows-arm64-runtime:
+    name: Native Windows ARM64 packaged runtime
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build, extract and boot the pinned ARM64 runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ARCH -ne 'ARM64' -or (go env GOHOSTARCH).Trim() -ne 'arm64') {
+            throw 'Expected native Windows ARM64 Go runner'
+          }
+          $stage = Join-Path $env:RUNNER_TEMP 'stage-windows-arm64'
+          $archiveDir = Join-Path $env:RUNNER_TEMP 'archive'
+          $archive = Join-Path $archiveDir 'gotavern-windows-arm64.zip'
+          New-Item -ItemType Directory -Path (Join-Path $stage 'src'), $archiveDir -Force | Out-Null
+          $env:GOOS = 'windows'
+          $env:GOARCH = 'arm64'
+          $env:CGO_ENABLED = '0'
+          go build -mod=readonly -trimpath -buildvcs=true -ldflags '-s -w -X main.version=v0.1.0-beta.2' -o (Join-Path $stage 'gotavern.exe') ./cmd/gotavern
+          if ($LASTEXITCODE -ne 0) { throw "Go build failed: $LASTEXITCODE" }
+          Copy-Item -LiteralPath upstream/tokenizers -Destination (Join-Path $stage 'src/tokenizers') -Recurse
+          Copy-Item -LiteralPath Start.cmd, LICENSE, THIRD_PARTY_NOTICES.txt -Destination $stage
+          Set-Content -Path (Join-Path $stage 'BUILD-INFO.txt') -Value 'GoTavern 1.19.1 runtime preview'
+          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $archive
+          $report = Join-Path $env:RUNNER_TEMP 'windows-arm64-report.json'
+          ./scripts/check-native-windows-arm64.ps1 -Archive $archive -ExpectedCommit $env:GITHUB_SHA -Report $report
+          Get-Content -Raw -LiteralPath $report
