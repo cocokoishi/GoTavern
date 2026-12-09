@@ -381,3 +381,28 @@ func TestRisuChatImportNullishFieldsMatchStock(t *testing.T) {
 		t.Fatalf("Risu import differs from stock\n got: %s\nwant: %s", got[0], want)
 	}
 }
+
+// SillyTavern 1.19.1 (82b64a45c34facbc98ff4b9f33c067d3ccab6a17)
+// imports the Agnai message value as-is. Only the live wall clock is masked in
+// these two independently captured ordinary multipart import observations.
+func TestAgnaiChatImportPreservesStockMessageValues(t *testing.T) {
+	fixtureRoot := filepath.Join("..", "..", "tests", "oracle")
+	input, err := os.ReadFile(filepath.Join(fixtureRoot, "sillytavern-1.19.1-agnai-chat-input.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.ReadFile(filepath.Join(fixtureRoot, "sillytavern-1.19.1-agnai-chat-import.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, ok := pinnedImportJSON("Alice", "Tea Archive", input)
+	if !ok || len(got) != 1 {
+		t.Fatalf("Agnai import accepted=%v with %d chats; expected one", ok, len(got))
+	}
+	if actual := len(isoDatePattern.FindAllStringIndex(got[0], -1)); actual != 6 {
+		t.Fatalf("Agnai import emitted %d ISO timestamps, want 6", actual)
+	}
+	if actual := isoDatePattern.ReplaceAllString(got[0], "<DATE>"); actual != string(want) {
+		t.Fatalf("Agnai import differs from stock\n got: %s\nwant: %s", actual, want)
+	}
+}

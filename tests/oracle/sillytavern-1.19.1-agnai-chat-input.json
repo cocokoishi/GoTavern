@@ -1,0 +1,10 @@
+{
+  "messages": [
+    {"userId":"local-user","msg":"Tea · 茶"},
+    {"msg":null},
+    {"userId":"local-user"},
+    {"msg":""},
+    {"userId":"local-user","msg":0},
+    {"msg":false}
+  ]
+}

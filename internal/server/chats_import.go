@@ -289,11 +289,10 @@ func importAgnaiChat(userName, characterName string, jsonData orderedNodeJSON) (
 		if isUser {
 			name = userName
 		}
-		text, err := characterString(nodeGet(message, "msg"))
-		if err != nil {
-			return "", false
-		}
-		messages = append(messages, pinnedImportMessage(name, isUser, text))
+		// Stock preserves the JSON type of msg and omits mes if msg is absent.
+		entry := pinnedImportMessage(name, isUser, "")
+		entry.setMember("mes", nodeGet(message, "msg"))
+		messages = append(messages, entry)
 	}
 	return pinnedImportedChat(messages)
 }

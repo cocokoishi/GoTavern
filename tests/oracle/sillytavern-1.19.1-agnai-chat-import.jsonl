@@ -1,0 +1,7 @@
+{"chat_metadata":{},"user_name":"unused","character_name":"unused"}
+{"name":"Alice","is_user":true,"send_date":"<DATE>","mes":"Tea · 茶","extra":{}}
+{"name":"Tea Archive","is_user":false,"send_date":"<DATE>","mes":null,"extra":{}}
+{"name":"Alice","is_user":true,"send_date":"<DATE>","extra":{}}
+{"name":"Tea Archive","is_user":false,"send_date":"<DATE>","mes":"","extra":{}}
+{"name":"Alice","is_user":true,"send_date":"<DATE>","mes":0,"extra":{}}
+{"name":"Tea Archive","is_user":false,"send_date":"<DATE>","mes":false,"extra":{}}
