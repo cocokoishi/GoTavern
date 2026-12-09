@@ -141,7 +141,7 @@ jobs:
       # THE PIN IS THE AUTHORITY FILE'S VALUE, named once for the cache keys and the pinned checkout exactly
       # as browser-differential.yml names it. The composite action ASSERTS the value it is given against
       # upstream/SILLYTAVERN_COMMIT, so a transcription error fails there instead of measuring another oracle.
-      PINNED_BASELINE_COMMIT: 06bde939fb1e9c4c8d8641d810f0a916b5bce127
+      PINNED_BASELINE_COMMIT: 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
     steps:
       - uses: actions/checkout@v4
 
@@ -166,6 +166,23 @@ jobs:
       - uses: ./.github/actions/checkout-pinned
         with:
           commit: ${{ env.PINNED_BASELINE_COMMIT }}
+
+      - name: Bind the derived install-tree seeds to the untouched stock checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$PWD"
+          stock="$repo/.reference/SillyTavern"
+          test "$(git -C "$stock" rev-parse HEAD)" = "$PINNED_BASELINE_COMMIT"
+          # Check the shipped seed and the original files before npm builds or mutates anything.
+          # public/lib.js here is the original tracked placeholder, not the separately generated bundle.
+          for area in public default; do
+            for source in "$repo/upstream" "$stock"; do
+              (cd "$source/$area" && sha256sum --strict --quiet -c "$repo/upstream/manifests/$area.sha256")
+            done
+          done
+          # Includes GoTavern provenance and supplemental models; not a claim of stock-file equality.
+          (cd upstream/tokenizers && sha256sum --strict --quiet -c "$repo/upstream/manifests/tokenizers.sha256")
 
       - uses: actions/setup-node@v4
         with:
