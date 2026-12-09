@@ -16,6 +16,7 @@ import { meetsQualificationDuration, observeSoakProgress, qualificationMinimumSe
 import { qualificationBuild } from './soak-release-build.mjs';
 import { readBootHash, readKernelSubject, sameKernelSubject } from './soak-subject-linux.mjs';
 import { appendSoakVolumeSample, sampleSoakVolumes } from './soak-resource-headroom.mjs';
+import { settingsSaveProblem } from './settings-save-outcome.mjs';
 
 const [binary, commit, output, argSeconds, profile, ...extra] = process.argv.slice(2);
 const seconds = Number(argSeconds);
@@ -143,7 +144,9 @@ try {
                 const extra = Array.from({length: Math.min(wave, 64)}, (_, turn) =>
                     ({ name: 'User', is_user: true, mes: `Synthetic history turn ${turn} for ${handle}` }));
                 chat.body.chat.splice(1, 0, ...extra);
-                await expect(session, '/api/settings/save', JSON.parse(settings.text));
+                const settingsSave = await expect(session, '/api/settings/save', JSON.parse(settings.text));
+                const saveProblem = settingsSaveProblem(settingsSave);
+                if (saveProblem) throw Error(`${session.label} /api/settings/save: ${saveProblem}`);
                 await expect(session, '/api/chats/save', chat.body);
                 const got = await expect(session, '/api/chats/get', { avatar_url, file_name });
                 if (!Array.isArray(got.body) || got.body.at(-1)?.mes !== `ack ${chat.marker}`) {

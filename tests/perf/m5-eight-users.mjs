@@ -88,6 +88,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
+import { settingsSaveProblem } from './settings-save-outcome.mjs';
 import { existsSync, readFileSync, statSync, openSync, writeSync, fsyncSync, closeSync, unlinkSync, mkdirSync } from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
@@ -511,8 +512,9 @@ async function driveWaves({ origin, sessions, handles, waves, bodyBytes, deadlin
             ]);
             for (const [route, response] of [['settingsSave', save], ['settingsGet', read], ['chatsSave', chatSave]]) {
                 routes[route].samples.push(response.ms);
-                if (response.status !== 200) {
-                    routes[route].errors.push({ handle, wave, status: response.status, head: response.text().slice(0, 200) });
+                const saveProblem = route === 'settingsSave' ? settingsSaveProblem(response) : '';
+                if (response.status !== 200 || saveProblem) {
+                    routes[route].errors.push({ handle, wave, status: response.status, head: saveProblem || response.text().slice(0, 200) });
                 }
             }
             lastMarkers.set(handle, { settings: settings.marker, chat: chat.marker });
@@ -608,7 +610,8 @@ async function measure({ origin, dataRoot, users, waves, bodyBytes, deadline, ha
     for (const handle of handles) {
         const warm = settingsBody(handle, 0, bodyBytes);
         const response = await sessions.get(handle).post('/api/settings/save', JSON.parse(warm.text));
-        if (response.status !== 200) refuse(`warmup/${handle}`, `warmup settings/save answered ${response.status}: ${response.text().slice(0, 200)}`);
+        const saveProblem = settingsSaveProblem(response);
+        if (saveProblem) refuse(`warmup/${handle}`, `warmup settings/save: ${saveProblem}`);
     }
 
     const started = Date.now();
