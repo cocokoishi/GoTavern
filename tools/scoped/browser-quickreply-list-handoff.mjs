@@ -31,7 +31,6 @@ export async function checkQuickReplyListHandoff({page,boot,stop,data,origin}){
     async function verify(stage,second,shown){
         assert.equal(await editor.inputValue(),setName);assert.equal(await enabled.isChecked(),true);
         const items=await readRows();assert.deepEqual(items,[fixed,second]);
-        assert.notDeepEqual(items,[second,fixed],'two existing replies must not be interchanged');
         const toggle=(await chosenLink()).locator('.qr--visible input');assert.equal(await toggle.isChecked(),shown);
         for(const entry of [fixed,second]){
             const label=page.locator('#qr--bar .qr--button-label').filter({hasText:entry.label});
@@ -67,8 +66,14 @@ export async function checkQuickReplyListHandoff({page,boot,stop,data,origin}){
     await page.locator('#qr--global-setListAdd').click();await links.last().locator('.qr--set').selectOption(setName);
     await verify('stock-created-and-enabled',before,true);await stop();
     await boot('go');await open();await editor.selectOption(setName);await verify('go-reopened',before,true);
+    // Observe the real stale row before editing. A title-only check could let its old message survive.
+    const beforeEdit=await readRows();
+    assert.throws(()=>assert.deepEqual(beforeEdit,[fixed,{...after,label:before.label}]),assert.AssertionError);
     await fill(1,after);await (await chosenLink()).locator('.qr--visible input').setChecked(false);await verify('go-edited-and-hid',after,false);await stop();
     await boot('stock');await open();await editor.selectOption(setName);await verify('stock-reopened-hidden',after,false);
+    const hiddenToggle=(await chosenLink()).locator('.qr--visible input');
+    const actualVisible=await hiddenToggle.isChecked();
+    assert.throws(()=>assert.equal(actualVisible,true),assert.AssertionError);
     await (await chosenLink()).locator('.qr--visible input').setChecked(true);await verify('stock-shows-edited-replies',after,true);await stop();
     assert.equal(phases[0].sha256,phases[1].sha256);assert.equal(phases[2].sha256,phases[3].sha256);assert.equal(phases[3].sha256,phases[4].sha256);
     for(const p of phases)assert.deepEqual(p.ids,phases[0].ids);return phases;
