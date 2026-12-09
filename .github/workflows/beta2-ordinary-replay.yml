@@ -534,7 +534,7 @@ jobs:
           packaged="$RUNNER_TEMP/GoTavern 茶室 Linux ARM64"
           archive="$RUNNER_TEMP/gotavern-linux-arm64-preview.tar.gz"
           mkdir -p "$stage/src" "$packaged"
-          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=true -o "$stage/gotavern" ./cmd/gotavern
+          GOOS=linux GOARCH=arm64 bash scripts/build-release-binary.sh v0.1.0-beta.2 "$stage/gotavern"
           cp -R upstream/tokenizers "$stage/src/tokenizers"
           cp start.sh LICENSE THIRD_PARTY_NOTICES.txt "$stage/"
           tar -czf "$archive" -C "$stage" .
@@ -542,6 +542,12 @@ jobs:
           test -x "$packaged/gotavern"
           go version -m "$packaged/gotavern" | grep -Fx $'\tbuild\tGOARCH=arm64'
           node tools/scoped/check-active-runtime-pin.mjs "$stock" "$packaged/gotavern" "$GITHUB_SHA"
+          node tools/scoped/check-packaged-stock-copy.mjs "$stock" "$archive" "$GITHUB_SHA" > "$RUNNER_TEMP/linux-arm64-stock-copy.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-linux-arm64-stock-copy-preview
+          path: ${{ runner.temp }}/linux-arm64-stock-copy.json
+          if-no-files-found: error
 
   windows-arm64-runtime:
     name: Native Windows ARM64 packaged runtime
@@ -610,7 +616,7 @@ jobs:
           packaged="$RUNNER_TEMP/GoTavern 茶室 macOS ARM64"
           archive="$RUNNER_TEMP/gotavern-darwin-arm64-preview.tar.gz"
           mkdir -p "$stage/src" "$packaged"
-          GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=true -o "$stage/gotavern" ./cmd/gotavern
+          GOOS=darwin GOARCH=arm64 bash scripts/build-release-binary.sh v0.1.0-beta.2 "$stage/gotavern"
           cp -R upstream/tokenizers "$stage/src/tokenizers"
           cp start.sh LICENSE THIRD_PARTY_NOTICES.txt "$stage/"
           tar -czf "$archive" -C "$stage" .
@@ -618,3 +624,9 @@ jobs:
           test -x "$packaged/gotavern"
           go version -m "$packaged/gotavern" | grep -Fx $'\tbuild\tGOARCH=arm64'
           node tools/scoped/check-active-runtime-pin.mjs "$stock" "$packaged/gotavern" "$GITHUB_SHA"
+          node tools/scoped/check-packaged-stock-copy.mjs "$stock" "$archive" "$GITHUB_SHA" > "$RUNNER_TEMP/macos-arm64-stock-copy.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-macos-arm64-stock-copy-preview
+          path: ${{ runner.temp }}/macos-arm64-stock-copy.json
+          if-no-files-found: error
