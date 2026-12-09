@@ -343,6 +343,19 @@ jobs:
           path: ${{ runner.temp }}/chromium-moving-layout-preset.json
           if-no-files-found: error
 
+      - name: Exercise a real 390px touch-browser chat through both backends
+        run: |
+          set -euo pipefail
+          node tools/scoped/check-browser-chat-handoff.mjs "$RUNNER_TEMP/browser-stock" \
+            "$RUNNER_TEMP/GoTavern browser preview" "$GITHUB_SHA" \
+            "$RUNNER_TEMP/chromium-mobile-chat-handoff.json" \
+            "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" mobile-chat-handoff
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-mobile-chat-handoff-preview
+          path: ${{ runner.temp }}/chromium-mobile-chat-handoff.json
+          if-no-files-found: error
+
   mixed-load-preview:
     name: Eight-account sustained mixed-load preview
     runs-on: ubuntu-24.04

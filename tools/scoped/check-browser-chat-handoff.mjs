@@ -11,12 +11,12 @@ import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
 const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
-assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'persona-default-rename', 'sampler-preset-sibling', 'history-active-rename', 'character-avatar-refresh', 'greeting-swipe-handoff', 'earlier-message-edit', 'chat-authors-note', 'character-lorebook-link', 'quickreply-chat-link', 'moving-layout-preset'].includes(scenario), 'unknown scenario');
+assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'persona-default-rename', 'sampler-preset-sibling', 'history-active-rename', 'character-avatar-refresh', 'greeting-swipe-handoff', 'earlier-message-edit', 'chat-authors-note', 'character-lorebook-link', 'quickreply-chat-link', 'moving-layout-preset', 'mobile-chat-handoff'].includes(scenario), 'unknown scenario');
 const useTrustedExtensions = ['client-extension', 'tokenizer', 'quickreply-list', 'quickreply-chat-link'].includes(scenario);
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
 const require = createRequire(new URL('../../tests/browser/package.json', import.meta.url));
-const {chromium} = require(pwRoot ? path.resolve(pwRoot) : 'playwright-core');
+const {chromium,devices} = require(pwRoot ? path.resolve(pwRoot) : 'playwright-core');
 const source = await fs.realpath(sourceArg);
 const packageDir = await fs.realpath(packageArg);
 const binary = path.join(packageDir, 'gotavern');
@@ -52,7 +52,7 @@ try {
     let current, exits, latestLog='', streamEndpoint='';
     try{
         browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
-        const profile=await browser.newContext({viewport:{width:1360,height:920},serviceWorkers:'block'});
+        const profile=await browser.newContext({...(scenario==='mobile-chat-handoff'?{...devices['Pixel 7'],viewport:{width:390,height:844},screen:{width:390,height:844}}:{viewport:{width:1360,height:920}}),serviceWorkers:'block'});
         await profile.route('**/*',async route=>{
             const url=new URL(route.request().url());
             if(['data:','blob:'].includes(url.protocol)){await route.continue();return;}
@@ -109,7 +109,10 @@ try {
         if (scenario !== 'chat') {
             try {
                 let phases;
-                if (scenario === 'moving-layout-preset') {
+                if (scenario === 'mobile-chat-handoff') {
+                    const {checkMobileChatHandoff}=await import('./browser-mobile-chat-handoff.mjs');
+                    phases=await checkMobileChatHandoff({page,origin,boot,stop,data});
+                } else if (scenario === 'moving-layout-preset') {
                     const {checkMovingLayoutPreset}=await import('./browser-moving-layout-preset.mjs');
                     phases=await checkMovingLayoutPreset({page,origin,boot,stop,data});
                 } else if (scenario === 'quickreply-chat-link') {
