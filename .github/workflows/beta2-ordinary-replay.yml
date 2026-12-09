@@ -636,6 +636,8 @@ jobs:
         run: >-
           go test -race ./internal/startup -count=2
           -run '^(TestMigrateAccessLogMatchesPinnedNode|TestMigrateGroupChatsMetadataFormatMatchesPinnedNode|TestInitializeStatisticsMatchesPinnedNode|TestMigrateSystemPromptsMatchesPinnedNode)$'
+      - name: Keep restored settings backups in stock API filename order
+        run: go test -race ./internal/startup -run '^TestRestoredSettingsSnapshotListOrder$' -count=2
       - name: Replay ordinary chat imports against historical and active stock bytes
         run: >-
           go test -race ./internal/server -count=2

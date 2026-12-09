@@ -25,8 +25,8 @@ func SettingsSnapshotPrefix(handle string) string {
 	return "settings_" + handle + "_"
 }
 
-// ListSettingsSnapshots returns the user-owned backup entries in native
-// directory order, including matching non-regular entries like Node's
+// ListSettingsSnapshots returns the user-owned backup entries in filename
+// order, including matching non-regular entries like Node's
 // readdirSync/statSync path does.
 func ListSettingsSnapshots(dataRoot, handle string) ([]SettingsSnapshot, error) {
 	directories, err := DirectoriesForUser(dataRoot, handle)
@@ -34,7 +34,7 @@ func ListSettingsSnapshots(dataRoot, handle string) ([]SettingsSnapshot, error) 
 		return nil, err
 	}
 	backupsDirectory := directories["backups"]
-	entries, err := readDirectoryInNativeOrder(backupsDirectory)
+	entries, err := os.ReadDir(backupsDirectory)
 	if err != nil {
 		return nil, err
 	}
