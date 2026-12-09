@@ -241,6 +241,39 @@ jobs:
           name: chromium-sampler-preset-sibling-preview
           path: ${{ runner.temp }}/chromium-sampler-preset-sibling.json
           if-no-files-found: error
+
+  chromium-edit-round-trip:
+    name: Chromium edited chat and UI handback
+    # The locked Playwright 1.56.1 supports Ubuntu 24.04, not the moving ubuntu-latest.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - name: Prepare exact stock, Chromium and packaged Go
+        run: |
+          set -euo pipefail
+          stock="$RUNNER_TEMP/browser-stock"
+          upstream=82b64a45c34facbc98ff4b9f33c067d3ccab6a17
+          git init -q "$stock"
+          git -C "$stock" fetch --no-tags --depth=1 https://github.com/SillyTavern/SillyTavern.git "$upstream"
+          git -C "$stock" checkout -B release FETCH_HEAD
+          git -C "$stock" config core.abbrev 9
+          test "$(git -C "$stock" rev-parse HEAD)" = "$upstream"
+          (cd "$stock" && npm ci --no-audit --no-fund)
+          npm ci --prefix tests/browser --no-audit --no-fund
+          (cd tests/browser && ./node_modules/.bin/playwright install --with-deps chromium)
+          package="$RUNNER_TEMP/GoTavern browser preview"
+          mkdir -p "$package/src"
+          bash scripts/build-release-binary.sh v0.1.0-beta.2 "$package/gotavern"
+          cp -R upstream/tokenizers "$package/src/tokenizers"
       - name: Reopen the active renamed history when returning to stock
         run: |
           set -euo pipefail
