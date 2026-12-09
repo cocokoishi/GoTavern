@@ -1,0 +1,252 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "historicalClaimsSHA256": "17c17672f18c50e1aa8238e55fb2986e72f638ba4f8a88fece571a7fde8398ca",
+  "rows": [
+    {
+      "id": "core-http-static",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "version-wire.json",
+        "lib-method-validators.json",
+        "css-edit-validators.json",
+        "custom-404.json",
+        "compression-ordinary.json",
+        "compression-preferences.json",
+        "ui-read-aliases.json",
+        "chats-static-validators.json",
+        "icon-cache.json",
+        "css-overlay.json",
+        "redirect-aliases.json"
+      ]
+    },
+    {
+      "id": "auth-session-csrf",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "account-session.json",
+        "app-basic-auth.json",
+        "basic-auth-scope.json",
+        "cookie-secret.json"
+      ]
+    },
+    {
+      "id": "settings",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "settings-roundtrip.json",
+        "profile-settings-catalog.json",
+        "settings-snapshots-ordinary.json",
+        "settings-get.json",
+        "settings-save.json",
+        "localized-settings-en_US.json",
+        "localized-settings-sv_SE.json",
+        "localized-settings-zh_CN.json"
+      ]
+    },
+    {
+      "id": "secrets",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "secret-lifecycle.json",
+        "flat-secret-restart.json"
+      ]
+    },
+    {
+      "id": "characters",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "charx-repeat.json",
+        "byaf-icons.json",
+        "character-cache-reopen.json",
+        "character-disk-cache.json",
+        "character-duplicate-ordinary.json",
+        "character-tag-rename.json"
+      ]
+    },
+    {
+      "id": "chats",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "chats-ordinary.json",
+        "chat-transcript-export.json",
+        "chat-branch-parent.json",
+        "chat-branch-snapshot.json",
+        "chat-rename-reopen.json",
+        "chat-filename-clock.json",
+        "stats-disabled-extensions.json",
+        "repeat-chat-upload.json"
+      ]
+    },
+    {
+      "id": "groups",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "group-lifecycle.json",
+        "group-membership.json",
+        "group-metadata-migration.json"
+      ]
+    },
+    {
+      "id": "world-info",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "worldinfo-ordinary.json",
+        "world-import-edit.json"
+      ]
+    },
+    {
+      "id": "presets-and-ui-content",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "presets-ordinary.json",
+        "preset-category-isolation.json",
+        "preset-save-slash.json",
+        "quick-replies-ordinary.json",
+        "quick-reply-context-link.json",
+        "quick-reply-v2.json",
+        "theme-edit.json",
+        "parsed-theme-export.json",
+        "system-prompt-migration.json",
+        "moving-ui-ordinary.json",
+        "context-restore.json",
+        "reasoning-recreate.json",
+        "theme-selection.json"
+      ]
+    },
+    {
+      "id": "providers-transport",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "loopback-json-completion.json"
+      ]
+    },
+    {
+      "id": "providers-per-source-wire",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "horde.json"
+      ]
+    },
+    {
+      "id": "streaming-and-cancel",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "loopback-sse.json"
+      ]
+    },
+    {
+      "id": "tokenization",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "local-tiktoken.json",
+        "sentencepiece-ordinary.json"
+      ]
+    },
+    {
+      "id": "files-and-media",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "gallery-ordinary.json",
+        "gallery-import-order.json",
+        "gallery-gif-reopen.json",
+        "avatar-image-reopen.json",
+        "avatars-get.json",
+        "backgrounds-ordinary.json",
+        "background-rename-roundtrip.json",
+        "background-folder-picker.json",
+        "background-folder-edit.json",
+        "background-folder-membership.json",
+        "owned-attachments.json",
+        "sprites-list-ordinary.json",
+        "sprites-delete-ordinary.json",
+        "user-avatar-data-url.json",
+        "backgrounds-all.json",
+        "backgrounds-upload.json",
+        "image-metadata-folder-create.json",
+        "image-metadata-folder-delete.json",
+        "image-metadata-folder-update.json",
+        "background-rename-conflict.json",
+        "image-metadata-set-thumbnails.json"
+      ]
+    },
+    {
+      "id": "extensions",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "extension-metadata.json",
+        "extensions-discovery.json",
+        "extension-config-restart.json"
+      ]
+    },
+    {
+      "id": "server-plugins",
+      "status": "UNVERIFIED",
+      "captures": []
+    },
+    {
+      "id": "embeddings-vector",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "vector-maintenance.json"
+      ]
+    },
+    {
+      "id": "accounts-multi-user",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "account-admin.json",
+        "admin-delete-lifecycle.json",
+        "account-session-ordinary.json",
+        "user-storage-roundtrip.json"
+      ]
+    },
+    {
+      "id": "import-export-backups",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "account-backup.json",
+        "chat-backup-retrieval.json",
+        "chat-backup-retention.json",
+        "chat-backup-boot.json",
+        "backups-chat-get.json",
+        "settings-backup.json"
+      ]
+    },
+    {
+      "id": "startup",
+      "status": "SCOPED_CAPTURE",
+      "captures": [
+        "config-init.json",
+        "config-duplicate-key.json",
+        "commandline-paths.json",
+        "security-settings.json",
+        "fresh-start.json",
+        "fresh-config-notice.json",
+        "path-flag-aliases.json",
+        "access-log-normal.json",
+        "access-log-migration.json",
+        "public-overrides-migration.json",
+        "heartbeat-block.json",
+        "heartbeat.json",
+        "user-data-migration.json",
+        "upload-cleanup.json",
+        "server-protocols.json",
+        "stats-init.json",
+        "stats-replacement.json"
+      ]
+    },
+    {
+      "id": "packaging-release",
+      "status": "UNVERIFIED",
+      "captures": []
+    },
+    {
+      "id": "whole-session-e2e",
+      "status": "UNVERIFIED",
+      "captures": []
+    }
+  ]
+}

@@ -1,0 +1,528 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "rows": [
+    {
+      "id": "core-http-static",
+      "status": "SCOPED",
+      "captures": [
+        "version-wire.json",
+        "lib-method-validators.json",
+        "css-edit-validators.json",
+        "custom-404.json",
+        "compression-ordinary.json",
+        "compression-preferences.json",
+        "ui-read-aliases.json",
+        "chats-static-validators.json",
+        "icon-cache.json",
+        "css-overlay.json",
+        "redirect-aliases.json"
+      ],
+      "receipts": [
+        {
+          "file": "tests/compat/evidence/native-arm64-preview-5458.json",
+          "sha256": "b24edce7d75bcec7b25f20efe1ba29b99db1e8a40ffef631c39b6fdcc0ce1a0a",
+          "goCommit": "5458a437f5665fb288b75fb457a2f8d0b6ffe633",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Native Linux and Windows ARM64 preview archives served the pinned version and UI. Windows verified a Unicode setting on disk."
+        },
+        {
+          "file": "tests/compat/evidence/native-macos-arm64-preview-3ff359.json",
+          "sha256": "a8110cd04cbbf67f8bb7bc51ece5d4851eea34faeaa9fc1e0c367d318083eb6c",
+          "goCommit": "3ff359d8d0cbcdff420993cf626a8c4c6d0e94a0",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Native Apple Silicon preview archive booted; tracked assets and exact version response matched stock."
+        }
+      ],
+      "reason": "Pinned static routes, assets and representation checks are scoped. Full HTTP header and cache parity are not established."
+    },
+    {
+      "id": "auth-session-csrf",
+      "status": "SCOPED",
+      "captures": [
+        "account-session.json",
+        "app-basic-auth.json",
+        "basic-auth-scope.json",
+        "cookie-secret.json"
+      ],
+      "receipts": [],
+      "reason": "Stock account, challenge and session captures are available. The full active multi-account browser journey is not attested here."
+    },
+    {
+      "id": "settings",
+      "status": "SCOPED",
+      "captures": [
+        "settings-roundtrip.json",
+        "profile-settings-catalog.json",
+        "settings-snapshots-ordinary.json",
+        "settings-get.json",
+        "settings-save.json",
+        "localized-settings-en_US.json",
+        "localized-settings-sv_SE.json",
+        "localized-settings-zh_CN.json"
+      ],
+      "receipts": [
+        {
+          "file": "tests/compat/evidence/browser-formatting-77c-linux.json",
+          "sha256": "8f6c1293bbe106e851caca14d1ed33306e1e1b7be4c094adb18d54a83ca7788f",
+          "goCommit": "77c937faaa5e89de38c8f2146f6e2bfce46327c3",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Both browser UIs consumed the other backend’s exported formatting settings."
+        }
+      ],
+      "reason": "Ordinary reads, writes and formatting export/import are covered. Not every profile setting is exercised on the final package."
+    },
+    {
+      "id": "secrets",
+      "status": "SCOPED",
+      "captures": [
+        "secret-lifecycle.json",
+        "flat-secret-restart.json"
+      ],
+      "receipts": [],
+      "reason": "Synthetic secret-state and restart recordings only; this does not establish a complete provider integration."
+    },
+    {
+      "id": "characters",
+      "status": "SCOPED",
+      "captures": [
+        "charx-repeat.json",
+        "byaf-icons.json",
+        "character-cache-reopen.json",
+        "character-disk-cache.json",
+        "character-duplicate-ordinary.json",
+        "character-tag-rename.json"
+      ],
+      "receipts": [
+        {
+          "file": "tests/compat/evidence/browser-character-editor-d537-linux.json",
+          "sha256": "618e12019650b11df0bfb651c9b7a13679cb099c13ba05fce7cfa46f5a115f3a",
+          "goCommit": "d53705e7fb9748b1c671133e3c68012776655b65",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Real Chromium changed Unicode character details; the other backend reopened the result."
+        }
+      ],
+      "reason": "Ordinary edit and selected import variants are covered. The complete import corpus and native platform matrix remain separate."
+    },
+    {
+      "id": "chats",
+      "status": "SCOPED",
+      "captures": [
+        "chats-ordinary.json",
+        "chat-transcript-export.json",
+        "chat-branch-parent.json",
+        "chat-branch-snapshot.json",
+        "chat-rename-reopen.json",
+        "chat-filename-clock.json",
+        "stats-disabled-extensions.json",
+        "repeat-chat-upload.json"
+      ],
+      "receipts": [
+        {
+          "file": "tests/compat/evidence/browser-ordinary-handoff-2535-linux.json",
+          "sha256": "3b0d2b225b08f8bf1b9d1017ecc42b292e4cefe8088a5da3997931a94f3e92ee",
+          "goCommit": "253504ba028332f1aa86b6d43216bc000855188b",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "One real Chromium chat continued across both backends with extensions disabled."
+        },
+        {
+          "file": "tests/compat/evidence/stock-tree-roundtrip-9b253-linux.json",
+          "sha256": "9f8b3c82b58ddbdcb9b1e810c1b5e8d16a8eb19b2d92cdbad8491ac794a5a45e",
+          "goCommit": "9b253f6616dbeabf3a997da700800e96d12bc303",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Both backends wrote and reopened a 1,044-file synthetic tree. All 194 exact checks passed in the local preview."
+        }
+      ],
+      "reason": "Ordinary chat continuation and saved data reopen checks are scoped. Long-running and candidate-wide integrity results must still be qualified."
+    },
+    {
+      "id": "groups",
+      "status": "SCOPED",
+      "captures": [
+        "group-lifecycle.json",
+        "group-membership.json",
+        "group-metadata-migration.json"
+      ],
+      "receipts": [
+        {
+          "file": "tests/compat/evidence/browser-group-history-9b253-linux.json",
+          "sha256": "f8fad78b5c7c90a06dd34b9a630ec27ddc2b83a4812497a1d142869459d0c2e9",
+          "goCommit": "9b253f6616dbeabf3a997da700800e96d12bc303",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "A group created on stock was renamed and continued on Go; its IDs, members and chat bytes persisted."
+        }
+      ],
+      "reason": "The real UI preserves one renamed group and its history. Full multi-member generation and group controls are outside this receipt."
+    },
+    {
+      "id": "world-info",
+      "status": "SCOPED",
+      "captures": [
+        "worldinfo-ordinary.json",
+        "world-import-edit.json"
+      ],
+      "receipts": [
+        {
+          "file": "tests/compat/evidence/browser-worldinfo-064d-linux.json",
+          "sha256": "154ee5e949bcd4924871bc73b7cacdebe841ef5c644a2dd4375f175889f638ee",
+          "goCommit": "064d1cd4d2716d5cb690c945affa58d52e210048",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "A Unicode world-book entry was created on stock, edited on Go and reopened on stock."
+        }
+      ],
+      "reason": "The editor and file persistence are covered. Prompt insertion and ordering in a full session are separate."
+    },
+    {
+      "id": "presets-and-ui-content",
+      "status": "SCOPED",
+      "captures": [
+        "presets-ordinary.json",
+        "preset-category-isolation.json",
+        "preset-save-slash.json",
+        "quick-replies-ordinary.json",
+        "quick-reply-context-link.json",
+        "quick-reply-v2.json",
+        "theme-edit.json",
+        "parsed-theme-export.json",
+        "system-prompt-migration.json",
+        "moving-ui-ordinary.json",
+        "context-restore.json",
+        "reasoning-recreate.json",
+        "theme-selection.json"
+      ],
+      "receipts": [
+        {
+          "file": "tests/compat/evidence/browser-theme-d537-linux.json",
+          "sha256": "878481531fbf3f29ce11b0f6acfade72d97612b13615229b9742cea041e8e518",
+          "goCommit": "d53705e7fb9748b1c671133e3c68012776655b65",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Real browser theme selection survived the switch; duplicate input was refused without overwrite."
+        },
+        {
+          "file": "tests/compat/evidence/browser-formatting-77c-linux.json",
+          "sha256": "8f6c1293bbe106e851caca14d1ed33306e1e1b7be4c094adb18d54a83ca7788f",
+          "goCommit": "77c937faaa5e89de38c8f2146f6e2bfce46327c3",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Both browser UIs consumed the other backend’s exported formatting settings."
+        }
+      ],
+      "reason": "Selected theme, preset isolation and formatting exchanges are covered. This does not qualify every saved preset and mode."
+    },
+    {
+      "id": "providers-transport",
+      "status": "SCOPED",
+      "captures": [
+        "loopback-json-completion.json"
+      ],
+      "receipts": [
+        {
+          "file": "tests/compat/evidence/browser-stream-d537-linux.json",
+          "sha256": "b1f32f930c60276e3f9f42210ed2c0af4de024bd47a0c6b4acd710a6a62b7ad7",
+          "goCommit": "d53705e7fb9748b1c671133e3c68012776655b65",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Both backends streamed a reply from a deterministic loopback stub. No live provider was tested."
+        }
+      ],
+      "reason": "Loopback transport evidence only. Actual provider reachability and behavior are not established."
+    },
+    {
+      "id": "providers-per-source-wire",
+      "status": "SCOPED",
+      "captures": [
+        "horde.json"
+      ],
+      "receipts": [],
+      "reason": "The registered observation is scoped; the full provider-by-provider wire contract has not been qualified for the release candidate."
+    },
+    {
+      "id": "streaming-and-cancel",
+      "status": "SCOPED",
+      "captures": [
+        "loopback-sse.json"
+      ],
+      "receipts": [
+        {
+          "file": "tests/compat/evidence/browser-stream-d537-linux.json",
+          "sha256": "b1f32f930c60276e3f9f42210ed2c0af4de024bd47a0c6b4acd710a6a62b7ad7",
+          "goCommit": "d53705e7fb9748b1c671133e3c68012776655b65",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Both backends streamed a reply from a deterministic loopback stub. No live provider was tested."
+        },
+        {
+          "file": "tests/compat/evidence/browser-stop-d537-linux.json",
+          "sha256": "4ea27eca06c8153c76ed9ed45599f062cd04280eee631919f837a5887a89afd5",
+          "goCommit": "d53705e7fb9748b1c671133e3c68012776655b65",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Real Stop clicks disconnected the loopback stub and preserved the partial displayed replies."
+        }
+      ],
+      "reason": "The real UI streamed and stopped local replies. The full transport/provider matrix and same-candidate gates remain separate."
+    },
+    {
+      "id": "tokenization",
+      "status": "SCOPED",
+      "captures": [
+        "local-tiktoken.json",
+        "sentencepiece-ordinary.json"
+      ],
+      "receipts": [
+        {
+          "file": "tests/compat/evidence/browser-tokenizer-064d-linux.json",
+          "sha256": "0f2331c6ae997847cc8acc6673eb75acdaf7de6250ccfb803fb27299753ee2a4",
+          "goCommit": "064d1cd4d2716d5cb690c945affa58d52e210048",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "GPT-2 and Llama 1/2 gave identical token IDs and counts in the real browser dialog."
+        }
+      ],
+      "reason": "Two bundled tokenizers match on the recorded input. Other model tokenizers, inputs and routes are not universally covered."
+    },
+    {
+      "id": "files-and-media",
+      "status": "SCOPED",
+      "captures": [
+        "gallery-ordinary.json",
+        "gallery-import-order.json",
+        "gallery-gif-reopen.json",
+        "avatar-image-reopen.json",
+        "avatars-get.json",
+        "backgrounds-ordinary.json",
+        "background-rename-roundtrip.json",
+        "background-folder-picker.json",
+        "background-folder-edit.json",
+        "background-folder-membership.json",
+        "owned-attachments.json",
+        "sprites-list-ordinary.json",
+        "sprites-delete-ordinary.json",
+        "user-avatar-data-url.json",
+        "backgrounds-all.json",
+        "backgrounds-upload.json",
+        "image-metadata-folder-create.json",
+        "image-metadata-folder-delete.json",
+        "image-metadata-folder-update.json",
+        "background-rename-conflict.json",
+        "image-metadata-set-thumbnails.json"
+      ],
+      "receipts": [],
+      "reason": "Selected stock file and media observations are recorded. They do not cover every file action or platform."
+    },
+    {
+      "id": "extensions",
+      "status": "SCOPED",
+      "captures": [
+        "extension-metadata.json",
+        "extensions-discovery.json",
+        "extension-config-restart.json"
+      ],
+      "receipts": [
+        {
+          "file": "tests/compat/evidence/browser-client-extension-064d-linux.json",
+          "sha256": "9891b3c9fd7e1f91cbdcbde7fed6e7919c62380ad68eb312b1d1ca547d94cdaa",
+          "goCommit": "064d1cd4d2716d5cb690c945affa58d52e210048",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "A trusted local client extension loaded on both backends; its disabled and re-enabled state persisted on restart."
+        }
+      ],
+      "reason": "The local trusted client extension starts and preserves its toggle. Third-party extensions are not qualified as a whole."
+    },
+    {
+      "id": "server-plugins",
+      "status": "EXCLUDED",
+      "captures": [],
+      "receipts": [],
+      "reason": "GoTavern deliberately does not execute arbitrary Node server plugins. This does not exclude ordinary browser client extensions."
+    },
+    {
+      "id": "embeddings-vector",
+      "status": "SCOPED",
+      "captures": [
+        "vector-maintenance.json"
+      ],
+      "receipts": [],
+      "reason": "The scoped local maintenance observation is not a live remote embedding/provider claim."
+    },
+    {
+      "id": "accounts-multi-user",
+      "status": "SCOPED",
+      "captures": [
+        "account-admin.json",
+        "admin-delete-lifecycle.json",
+        "account-session-ordinary.json",
+        "user-storage-roundtrip.json"
+      ],
+      "receipts": [
+        {
+          "file": "tests/compat/evidence/mixed-load-smoke-9b253-linux.json",
+          "sha256": "6dfac6f950d237720e7a28ce921e5867124e0720be9bc4125392ef7a20fe2498",
+          "goCommit": "9b253f6616dbeabf3a997da700800e96d12bc303",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Eight accounts performed reads and writes during a ten-minute local diagnostic. This is not continuous qualification."
+        }
+      ],
+      "reason": "Synthetic profile captures and an eight-account diagnostic are recorded. Exact final package stress and mixed user journeys still need separate qualification."
+    },
+    {
+      "id": "import-export-backups",
+      "status": "SCOPED",
+      "captures": [
+        "account-backup.json",
+        "chat-backup-retrieval.json",
+        "chat-backup-retention.json",
+        "chat-backup-boot.json",
+        "backups-chat-get.json",
+        "settings-backup.json"
+      ],
+      "receipts": [
+        {
+          "file": "tests/compat/evidence/stock-tree-roundtrip-9b253-linux.json",
+          "sha256": "9f8b3c82b58ddbdcb9b1e810c1b5e8d16a8eb19b2d92cdbad8491ac794a5a45e",
+          "goCommit": "9b253f6616dbeabf3a997da700800e96d12bc303",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Both backends wrote and reopened a 1,044-file synthetic tree. All 194 exact checks passed in the local preview."
+        },
+        {
+          "file": "tests/compat/evidence/browser-formatting-77c-linux.json",
+          "sha256": "8f6c1293bbe106e851caca14d1ed33306e1e1b7be4c094adb18d54a83ca7788f",
+          "goCommit": "77c937faaa5e89de38c8f2146f6e2bfce46327c3",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Both browser UIs consumed the other backend’s exported formatting settings."
+        }
+      ],
+      "reason": "Selected real import/export and handback paths passed. Full backup retention and all archives still require exact-candidate qualification."
+    },
+    {
+      "id": "startup",
+      "status": "SCOPED",
+      "captures": [
+        "config-init.json",
+        "config-duplicate-key.json",
+        "commandline-paths.json",
+        "security-settings.json",
+        "fresh-start.json",
+        "fresh-config-notice.json",
+        "path-flag-aliases.json",
+        "access-log-normal.json",
+        "access-log-migration.json",
+        "public-overrides-migration.json",
+        "heartbeat-block.json",
+        "heartbeat.json",
+        "user-data-migration.json",
+        "upload-cleanup.json",
+        "server-protocols.json",
+        "stats-init.json",
+        "stats-replacement.json"
+      ],
+      "receipts": [
+        {
+          "file": "tests/compat/evidence/native-arm64-preview-5458.json",
+          "sha256": "b24edce7d75bcec7b25f20efe1ba29b99db1e8a40ffef631c39b6fdcc0ce1a0a",
+          "goCommit": "5458a437f5665fb288b75fb457a2f8d0b6ffe633",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Native Linux and Windows ARM64 preview archives served the pinned version and UI. Windows verified a Unicode setting on disk."
+        },
+        {
+          "file": "tests/compat/evidence/native-macos-arm64-preview-3ff359.json",
+          "sha256": "a8110cd04cbbf67f8bb7bc51ece5d4851eea34faeaa9fc1e0c367d318083eb6c",
+          "goCommit": "3ff359d8d0cbcdff420993cf626a8c4c6d0e94a0",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Native Apple Silicon preview archive booted; tracked assets and exact version response matched stock."
+        }
+      ],
+      "reason": "Packaged previews boot on native runtimes. The final package and all config/lifecycle modes are not attested."
+    },
+    {
+      "id": "packaging-release",
+      "status": "OPEN",
+      "captures": [],
+      "receipts": [
+        {
+          "file": "tests/compat/evidence/native-arm64-preview-5458.json",
+          "sha256": "b24edce7d75bcec7b25f20efe1ba29b99db1e8a40ffef631c39b6fdcc0ce1a0a",
+          "goCommit": "5458a437f5665fb288b75fb457a2f8d0b6ffe633",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Native Linux and Windows ARM64 preview archives served the pinned version and UI. Windows verified a Unicode setting on disk."
+        },
+        {
+          "file": "tests/compat/evidence/native-macos-arm64-preview-3ff359.json",
+          "sha256": "a8110cd04cbbf67f8bb7bc51ece5d4851eea34faeaa9fc1e0c367d318083eb6c",
+          "goCommit": "3ff359d8d0cbcdff420993cf626a8c4c6d0e94a0",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Native Apple Silicon preview archive booted; tracked assets and exact version response matched stock."
+        },
+        {
+          "file": "tests/compat/evidence/stock-tree-roundtrip-9b253-linux.json",
+          "sha256": "9f8b3c82b58ddbdcb9b1e810c1b5e8d16a8eb19b2d92cdbad8491ac794a5a45e",
+          "goCommit": "9b253f6616dbeabf3a997da700800e96d12bc303",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Both backends wrote and reopened a 1,044-file synthetic tree. All 194 exact checks passed in the local preview."
+        }
+      ],
+      "reason": "Native preview boots and synthetic handoff are recorded. The six same-run formal release archives and final release gates have not been qualified."
+    },
+    {
+      "id": "whole-session-e2e",
+      "status": "OPEN",
+      "captures": [],
+      "receipts": [
+        {
+          "file": "tests/compat/evidence/browser-ordinary-handoff-2535-linux.json",
+          "sha256": "3b0d2b225b08f8bf1b9d1017ecc42b292e4cefe8088a5da3997931a94f3e92ee",
+          "goCommit": "253504ba028332f1aa86b6d43216bc000855188b",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "One real Chromium chat continued across both backends with extensions disabled."
+        },
+        {
+          "file": "tests/compat/evidence/browser-stream-d537-linux.json",
+          "sha256": "b1f32f930c60276e3f9f42210ed2c0af4de024bd47a0c6b4acd710a6a62b7ad7",
+          "goCommit": "d53705e7fb9748b1c671133e3c68012776655b65",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Both backends streamed a reply from a deterministic loopback stub. No live provider was tested."
+        },
+        {
+          "file": "tests/compat/evidence/browser-stop-d537-linux.json",
+          "sha256": "4ea27eca06c8153c76ed9ed45599f062cd04280eee631919f837a5887a89afd5",
+          "goCommit": "d53705e7fb9748b1c671133e3c68012776655b65",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Real Stop clicks disconnected the loopback stub and preserved the partial displayed replies."
+        },
+        {
+          "file": "tests/compat/evidence/stock-tree-roundtrip-9b253-linux.json",
+          "sha256": "9f8b3c82b58ddbdcb9b1e810c1b5e8d16a8eb19b2d92cdbad8491ac794a5a45e",
+          "goCommit": "9b253f6616dbeabf3a997da700800e96d12bc303",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Both backends wrote and reopened a 1,044-file synthetic tree. All 194 exact checks passed in the local preview."
+        }
+      ],
+      "reason": "Short scoped browser sessions and data handoff are not the complete required whole-session run on the final candidate."
+    }
+  ]
+}

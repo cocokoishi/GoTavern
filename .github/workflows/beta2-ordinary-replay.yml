@@ -83,6 +83,14 @@ jobs:
           node tools/scoped/check-extension-config-restart.mjs "$RUNNER_TEMP/upstream-stock" \
             "$RUNNER_TEMP/go-extension-config-restart.json" go "$RUNNER_TEMP/gotavern-backup-boot" "$GITHUB_SHA"
 
+      - name: Verify scoped 1.19.1 receipt identities
+        if: matrix.version == '1.19.1'
+        run: |
+          set -euo pipefail
+          node --test tools/compat-matrix/active-ledger.test.mjs tools/compat-matrix/provisional.test.mjs
+          node tools/compat-matrix/active-ledger.mjs --candidate "$GITHUB_SHA"
+
+
   go-race:
     runs-on: ubuntu-latest
     timeout-minutes: 30

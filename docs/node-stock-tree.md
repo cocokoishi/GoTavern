@@ -369,3 +369,7 @@ on that same binary ran eight accounts through repeated writes, reads and
 static requests. It completed 33,184 requests, including 11,360 static
 requests, with no errors. The short run does not qualify or count toward the
 uninterrupted 30-hour requirement.
+
+See the [1.19.1 evidence ledger](compatibility-matrix-1.19.1.md) for the Go commit
+and known gap behind each observation. The 1.19.0 declaration matrix remains a
+separate historical record.
