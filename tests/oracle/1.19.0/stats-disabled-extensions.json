@@ -1,0 +1,18 @@
+{
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "observations": {
+    "extensionsDiscoveryStatus": 404,
+    "readStatus": 200,
+    "updateStatus": 200,
+    "updatedEntry": {
+      "total_gen_time": 42
+    },
+    "refreshedTimestamp": true,
+    "recreateStatus": 200,
+    "recreatedReadStatus": 200,
+    "recreatedRetainsOldStats": false
+  }
+}

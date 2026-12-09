@@ -8795,7 +8795,7 @@
       "path": "/api/stats/get",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/stats.go:33"
+      "evidence": "internal/server/stats.go:32"
     },
     {
       "pattern": "/api/stats/recreate",
@@ -8803,7 +8803,7 @@
       "path": "/api/stats/recreate",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/stats.go:35"
+      "evidence": "internal/server/stats.go:34"
     },
     {
       "pattern": "/api/stats/update",
@@ -8811,7 +8811,7 @@
       "path": "/api/stats/update",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/stats.go:34"
+      "evidence": "internal/server/stats.go:33"
     },
     {
       "pattern": "/api/tokenizers/claude/decode",

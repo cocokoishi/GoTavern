@@ -6,17 +6,16 @@ package server
 //
 // The pinned server keeps a per-user in-memory copy loaded from `<user>/stats.json` at startup and
 // answers the stored object, falling back to `{}` when the user has no stats entry. This route
-// reads the same file and applies the same fallback. It does NOT implement the in-memory cache or
-// the write/recreate routes: those are separate pinned behaviours with their own observables, and
-// this route exists because the frontend calls it while building the chat view for a send.
+// reads the same file and applies the same fallback without a separate cache. Update and recreate
+// use the same file directly. These routes do not depend on the optional extensions feature.
 
 import (
-	"github.com/cocokoishi/gotavern/internal/httpx"
 	"net/http"
 	"os"
 	"path/filepath"
 	"time"
 
+	"github.com/cocokoishi/gotavern/internal/httpx"
 	"github.com/cocokoishi/gotavern/internal/startup"
 )
 
@@ -35,9 +34,24 @@ func registerStatsRoutes(mux *http.ServeMux, accounts *accountRuntime, notFoundP
 	post("/api/stats/recreate", accounts.serveStatsRecreate)
 }
 
+// The stock stats router is mounted separately from the extensions router.
+// Resolve the same request user without inheriting the extensions feature guard.
+func (runtime *accountRuntime) statisticsDirectories(w http.ResponseWriter, request *http.Request) (startup.UserDirectories, bool) {
+	account, ok := runtime.settingsRequestAccount(w, request)
+	if !ok {
+		return nil, false
+	}
+	directories, err := startup.DirectoriesForUser(runtime.options.DataRoot, account.string("handle"))
+	if err != nil {
+		httpx.WriteStatusText(w, http.StatusInternalServerError)
+		return nil, false
+	}
+	return directories, true
+}
+
 // serveStatsGet answers the user's stats object, or `{}` when the user has none.
 func (runtime *accountRuntime) serveStatsGet(w http.ResponseWriter, request *http.Request) {
-	_, directories, ok := runtime.extensionAccount(w, request)
+	directories, ok := runtime.statisticsDirectories(w, request)
 	if !ok {
 		return
 	}
@@ -69,7 +83,7 @@ func readStatsFile(directories startup.UserDirectories) ([]byte, error) {
 // Keep the original member order, including the position of an existing timestamp,
 // matching the JSON.stringify representation flushed by the stock server.
 func (runtime *accountRuntime) serveStatsUpdate(w http.ResponseWriter, request *http.Request) {
-	_, directories, ok := runtime.extensionAccount(w, request)
+	directories, ok := runtime.statisticsDirectories(w, request)
 	if !ok {
 		return
 	}
@@ -106,7 +120,7 @@ func (runtime *accountRuntime) serveStatsUpdate(w http.ResponseWriter, request *
 // Express's sendStatus body. A failure answers 500 with the same body shape. It recomputes even
 // when a valid stats.json already exists, which is what separates it from the startup path.
 func (runtime *accountRuntime) serveStatsRecreate(w http.ResponseWriter, request *http.Request) {
-	_, directories, ok := runtime.extensionAccount(w, request)
+	directories, ok := runtime.statisticsDirectories(w, request)
 	if !ok {
 		return
 	}
