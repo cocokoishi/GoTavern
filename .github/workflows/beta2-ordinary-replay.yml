@@ -178,6 +178,18 @@ jobs:
           name: chromium-worldinfo-prompt-order-preview
           path: ${{ runner.temp }}/chromium-worldinfo-prompt-order.json
           if-no-files-found: error
+      - name: Keep the selected background when a different image is renamed
+        run: |
+          set -euo pipefail
+          node tools/scoped/check-browser-chat-handoff.mjs "$RUNNER_TEMP/browser-stock" \
+            "$RUNNER_TEMP/GoTavern browser preview" "$GITHUB_SHA" \
+            "$RUNNER_TEMP/chromium-background-inactive-rename.json" \
+            "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" background-inactive-rename
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-background-inactive-rename-preview
+          path: ${{ runner.temp }}/chromium-background-inactive-rename.json
+          if-no-files-found: error
 
   mixed-load-preview:
     name: Eight-account sustained mixed-load preview
