@@ -214,6 +214,11 @@ jobs:
         run: python3 tools/scoped/check-installer-staging.py
       - name: Reject mixed Windows archive provenance in synthetic fixtures
         run: python3 scripts/test-native-archive-evidence.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - name: Reject substitutions in the synthetic Linux soak publication checks
+        run: node --test scripts/release-governance/linux-soak-publication-binding.test.mjs scripts/release-governance/beta2-soak-attestation.test.mjs scripts/check-beta2-candidate.test.mjs tests/perf/verify-beta2-soak.test.mjs
       - name: Validate config creation notice and quiet restart
         run: go test -race ./cmd/gotavern -run '^(TestFreshConfigCreationNotice|TestFreshConfigNoticeOnSuccessfulRestart)$' -count=2
       - name: Verify stock-compatible config and data path aliases
