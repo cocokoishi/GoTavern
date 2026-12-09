@@ -1,0 +1,296 @@
+{
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "cases": [
+    {
+      "size": 1023,
+      "accept": "gzip",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1023",
+      "sha256": "97c9d367e67d0cff2f99f4c97ddff45250552d880b0d2c57caf78b1483da8c56"
+    },
+    {
+      "size": 1023,
+      "accept": "gzip;q=0.3, deflate;q=0.9",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1023",
+      "sha256": "97c9d367e67d0cff2f99f4c97ddff45250552d880b0d2c57caf78b1483da8c56"
+    },
+    {
+      "size": 1023,
+      "accept": "gzip;q=0.2, identity;q=1",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1023",
+      "sha256": "97c9d367e67d0cff2f99f4c97ddff45250552d880b0d2c57caf78b1483da8c56"
+    },
+    {
+      "size": 1023,
+      "accept": "deflate;q=0.4, gzip;q=0.8",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1023",
+      "sha256": "97c9d367e67d0cff2f99f4c97ddff45250552d880b0d2c57caf78b1483da8c56"
+    },
+    {
+      "size": 1023,
+      "accept": "deflate, gzip",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1023",
+      "sha256": "97c9d367e67d0cff2f99f4c97ddff45250552d880b0d2c57caf78b1483da8c56"
+    },
+    {
+      "size": 1023,
+      "accept": "identity;q=1, deflate;q=1",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1023",
+      "sha256": "97c9d367e67d0cff2f99f4c97ddff45250552d880b0d2c57caf78b1483da8c56"
+    },
+    {
+      "size": 1023,
+      "accept": "deflate;q=1, identity;q=1",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1023",
+      "sha256": "97c9d367e67d0cff2f99f4c97ddff45250552d880b0d2c57caf78b1483da8c56"
+    },
+    {
+      "size": 1023,
+      "accept": "gzip;q=0, deflate;q=1",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1023",
+      "sha256": "97c9d367e67d0cff2f99f4c97ddff45250552d880b0d2c57caf78b1483da8c56"
+    },
+    {
+      "size": 1023,
+      "accept": "identity",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1023",
+      "sha256": "97c9d367e67d0cff2f99f4c97ddff45250552d880b0d2c57caf78b1483da8c56"
+    },
+    {
+      "size": 1023,
+      "accept": "deflate;q=0.2",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1023",
+      "sha256": "97c9d367e67d0cff2f99f4c97ddff45250552d880b0d2c57caf78b1483da8c56"
+    },
+    {
+      "size": 1023,
+      "accept": "gzip;q=0.2",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1023",
+      "sha256": "97c9d367e67d0cff2f99f4c97ddff45250552d880b0d2c57caf78b1483da8c56"
+    },
+    {
+      "size": 1023,
+      "accept": "deflate;q=0, gzip;q=0",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1023",
+      "sha256": "97c9d367e67d0cff2f99f4c97ddff45250552d880b0d2c57caf78b1483da8c56"
+    },
+    {
+      "size": 1024,
+      "accept": "gzip",
+      "encoding": "gzip",
+      "vary": "Accept-Encoding",
+      "length": null,
+      "sha256": "49abd65bbf7f7e40c7055093ed2e3fd75f2f602f2c5fcf955c213e3135eb03f7"
+    },
+    {
+      "size": 1024,
+      "accept": "gzip;q=0.3, deflate;q=0.9",
+      "encoding": "deflate",
+      "vary": "Accept-Encoding",
+      "length": null,
+      "sha256": "49abd65bbf7f7e40c7055093ed2e3fd75f2f602f2c5fcf955c213e3135eb03f7"
+    },
+    {
+      "size": 1024,
+      "accept": "gzip;q=0.2, identity;q=1",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1024",
+      "sha256": "49abd65bbf7f7e40c7055093ed2e3fd75f2f602f2c5fcf955c213e3135eb03f7"
+    },
+    {
+      "size": 1024,
+      "accept": "deflate;q=0.4, gzip;q=0.8",
+      "encoding": "gzip",
+      "vary": "Accept-Encoding",
+      "length": null,
+      "sha256": "49abd65bbf7f7e40c7055093ed2e3fd75f2f602f2c5fcf955c213e3135eb03f7"
+    },
+    {
+      "size": 1024,
+      "accept": "deflate, gzip",
+      "encoding": "gzip",
+      "vary": "Accept-Encoding",
+      "length": null,
+      "sha256": "49abd65bbf7f7e40c7055093ed2e3fd75f2f602f2c5fcf955c213e3135eb03f7"
+    },
+    {
+      "size": 1024,
+      "accept": "identity;q=1, deflate;q=1",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1024",
+      "sha256": "49abd65bbf7f7e40c7055093ed2e3fd75f2f602f2c5fcf955c213e3135eb03f7"
+    },
+    {
+      "size": 1024,
+      "accept": "deflate;q=1, identity;q=1",
+      "encoding": "deflate",
+      "vary": "Accept-Encoding",
+      "length": null,
+      "sha256": "49abd65bbf7f7e40c7055093ed2e3fd75f2f602f2c5fcf955c213e3135eb03f7"
+    },
+    {
+      "size": 1024,
+      "accept": "gzip;q=0, deflate;q=1",
+      "encoding": "deflate",
+      "vary": "Accept-Encoding",
+      "length": null,
+      "sha256": "49abd65bbf7f7e40c7055093ed2e3fd75f2f602f2c5fcf955c213e3135eb03f7"
+    },
+    {
+      "size": 1024,
+      "accept": "identity",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1024",
+      "sha256": "49abd65bbf7f7e40c7055093ed2e3fd75f2f602f2c5fcf955c213e3135eb03f7"
+    },
+    {
+      "size": 1024,
+      "accept": "deflate;q=0.2",
+      "encoding": "deflate",
+      "vary": "Accept-Encoding",
+      "length": null,
+      "sha256": "49abd65bbf7f7e40c7055093ed2e3fd75f2f602f2c5fcf955c213e3135eb03f7"
+    },
+    {
+      "size": 1024,
+      "accept": "gzip;q=0.2",
+      "encoding": "gzip",
+      "vary": "Accept-Encoding",
+      "length": null,
+      "sha256": "49abd65bbf7f7e40c7055093ed2e3fd75f2f602f2c5fcf955c213e3135eb03f7"
+    },
+    {
+      "size": 1024,
+      "accept": "deflate;q=0, gzip;q=0",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1024",
+      "sha256": "49abd65bbf7f7e40c7055093ed2e3fd75f2f602f2c5fcf955c213e3135eb03f7"
+    },
+    {
+      "size": 1025,
+      "accept": "gzip",
+      "encoding": "gzip",
+      "vary": "Accept-Encoding",
+      "length": null,
+      "sha256": "c6d8e9905300876046729949cc95c2385221270d389176f7234fe7ac00c4e430"
+    },
+    {
+      "size": 1025,
+      "accept": "gzip;q=0.3, deflate;q=0.9",
+      "encoding": "deflate",
+      "vary": "Accept-Encoding",
+      "length": null,
+      "sha256": "c6d8e9905300876046729949cc95c2385221270d389176f7234fe7ac00c4e430"
+    },
+    {
+      "size": 1025,
+      "accept": "gzip;q=0.2, identity;q=1",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1025",
+      "sha256": "c6d8e9905300876046729949cc95c2385221270d389176f7234fe7ac00c4e430"
+    },
+    {
+      "size": 1025,
+      "accept": "deflate;q=0.4, gzip;q=0.8",
+      "encoding": "gzip",
+      "vary": "Accept-Encoding",
+      "length": null,
+      "sha256": "c6d8e9905300876046729949cc95c2385221270d389176f7234fe7ac00c4e430"
+    },
+    {
+      "size": 1025,
+      "accept": "deflate, gzip",
+      "encoding": "gzip",
+      "vary": "Accept-Encoding",
+      "length": null,
+      "sha256": "c6d8e9905300876046729949cc95c2385221270d389176f7234fe7ac00c4e430"
+    },
+    {
+      "size": 1025,
+      "accept": "identity;q=1, deflate;q=1",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1025",
+      "sha256": "c6d8e9905300876046729949cc95c2385221270d389176f7234fe7ac00c4e430"
+    },
+    {
+      "size": 1025,
+      "accept": "deflate;q=1, identity;q=1",
+      "encoding": "deflate",
+      "vary": "Accept-Encoding",
+      "length": null,
+      "sha256": "c6d8e9905300876046729949cc95c2385221270d389176f7234fe7ac00c4e430"
+    },
+    {
+      "size": 1025,
+      "accept": "gzip;q=0, deflate;q=1",
+      "encoding": "deflate",
+      "vary": "Accept-Encoding",
+      "length": null,
+      "sha256": "c6d8e9905300876046729949cc95c2385221270d389176f7234fe7ac00c4e430"
+    },
+    {
+      "size": 1025,
+      "accept": "identity",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1025",
+      "sha256": "c6d8e9905300876046729949cc95c2385221270d389176f7234fe7ac00c4e430"
+    },
+    {
+      "size": 1025,
+      "accept": "deflate;q=0.2",
+      "encoding": "deflate",
+      "vary": "Accept-Encoding",
+      "length": null,
+      "sha256": "c6d8e9905300876046729949cc95c2385221270d389176f7234fe7ac00c4e430"
+    },
+    {
+      "size": 1025,
+      "accept": "gzip;q=0.2",
+      "encoding": "gzip",
+      "vary": "Accept-Encoding",
+      "length": null,
+      "sha256": "c6d8e9905300876046729949cc95c2385221270d389176f7234fe7ac00c4e430"
+    },
+    {
+      "size": 1025,
+      "accept": "deflate;q=0, gzip;q=0",
+      "encoding": "identity",
+      "vary": "Accept-Encoding",
+      "length": "1025",
+      "sha256": "c6d8e9905300876046729949cc95c2385221270d389176f7234fe7ac00c4e430"
+    }
+  ]
+}

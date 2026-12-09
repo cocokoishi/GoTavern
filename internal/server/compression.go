@@ -222,16 +222,23 @@ func pinnedAppendVaryAcceptEncoding(header http.Header) {
 // pinnedNegotiateEncoding returns the encoding GoTavern will serve for this Accept-Encoding header, or "" for
 // identity. It follows the pinned negotiator's q-value rules over the encodings GoTavern can produce:
 //   - no Accept-Encoding header: pinned's enforceEncoding is identity, so no compression;
-//   - gzip is chosen when acceptable, else deflate;
+//   - higher quality wins; at equal quality gzip is preferred, then deflate/identity follow specificity and request order;
 //   - brotli is deliberately not produced (no standard-library encoder); a br-only client receives identity.
 //     tools/probe-compression.mjs records pinned's br answer and the replay test asserts BOTH halves.
 func pinnedNegotiateEncoding(acceptEncoding string) string {
 	if strings.TrimSpace(acceptEncoding) == "" {
 		return ""
 	}
-	quality := map[string]float64{}
-	wildcard := -1.0
-	for _, entry := range strings.Split(acceptEncoding, ",") {
+	type choice struct {
+		name  string
+		q     float64
+		order int
+		exact bool
+	}
+	accepted := map[string]choice{}
+	minQ := 1.0
+	entries := strings.Split(acceptEncoding, ",")
+	for i, entry := range entries {
 		parts := strings.Split(strings.TrimSpace(entry), ";")
 		name := strings.ToLower(strings.TrimSpace(parts[0]))
 		if name == "" {
@@ -246,29 +253,43 @@ func pinnedNegotiateEncoding(acceptEncoding string) string {
 			if parsed, err := strconv.ParseFloat(strings.TrimSpace(parameter[2:]), 64); err == nil {
 				q = parsed
 			}
+			break
 		}
-		if name == "*" {
-			wildcard = q
+		// Stock negotiator gives omitted identity the lowest positive quality.
+		if q > 0 && q < minQ {
+			minQ = q
+		}
+		if old, ok := accepted[name]; !ok || q > old.q {
+			accepted[name] = choice{name, q, i, true}
+		}
+	}
+	var best choice
+	for _, name := range []string{"gzip", "deflate", "identity"} {
+		c, ok := accepted[name]
+		if !ok {
+			if wildcard, exists := accepted["*"]; exists {
+				c = choice{name, wildcard.q, wildcard.order, false}
+			} else if name == "identity" {
+				c = choice{name, minQ, len(entries), true}
+			} else {
+				continue
+			}
+		}
+		if c.q <= 0 {
 			continue
 		}
-		quality[name] = q
-	}
-	acceptable := func(name string) float64 {
-		if q, ok := quality[name]; ok {
-			return q
+		// Of the encodings Go serves, only gzip is in stock's preferred list.
+		// Between deflate and identity, prefer an explicit match then the
+		// earlier entry (the provided order above breaks an exact tie).
+		if c.q > best.q || c.q == best.q && best.name != "gzip" &&
+			(c.name == "gzip" || c.exact && !best.exact || c.exact == best.exact && c.order < best.order) {
+			best = c
 		}
-		if wildcard >= 0 {
-			return wildcard
-		}
-		return 0
 	}
-	if acceptable("gzip") > 0 {
-		return "gzip"
+	if best.name == "identity" {
+		return ""
 	}
-	if acceptable("deflate") > 0 {
-		return "deflate"
-	}
-	return ""
+	return best.name
 }
 
 // flushPinnedResponseWriter reaches the real http.ResponseWriter through wrappers that do not expose Flusher

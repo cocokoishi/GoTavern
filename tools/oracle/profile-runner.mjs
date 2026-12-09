@@ -31,6 +31,9 @@ export function plan(version, names) {
             name, recorder: 'tools/scoped/record-chats-ordinary.mjs', file: version + '/' + name + '.json', outputFile: true,
             args: name === 'chats-ordinary' ? [] : [name.slice('chat-'.length)],
         };
+        if (name === 'compression-preferences') return {
+            name, recorder: 'tools/scoped/record-compression-preferences.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
+        };
         const portable = {
             'access-log-normal': 'tools/record-access-log-normal.mjs',
             'heartbeat-block': 'tools/record-heartbeat-block.mjs',
