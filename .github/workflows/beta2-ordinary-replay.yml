@@ -214,6 +214,18 @@ jobs:
           name: chromium-persona-default-rename-preview
           path: ${{ runner.temp }}/chromium-persona-default-rename.json
           if-no-files-found: error
+      - name: Keep sampler preset edits separate from a sibling preset
+        run: |
+          set -euo pipefail
+          node tools/scoped/check-browser-chat-handoff.mjs "$RUNNER_TEMP/browser-stock" \
+            "$RUNNER_TEMP/GoTavern browser preview" "$GITHUB_SHA" \
+            "$RUNNER_TEMP/chromium-sampler-preset-sibling.json" \
+            "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" sampler-preset-sibling
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-sampler-preset-sibling-preview
+          path: ${{ runner.temp }}/chromium-sampler-preset-sibling.json
+          if-no-files-found: error
 
   mixed-load-preview:
     name: Eight-account sustained mixed-load preview

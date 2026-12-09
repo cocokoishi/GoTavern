@@ -11,7 +11,7 @@ import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
 const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
-assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'persona-default-rename'].includes(scenario), 'unknown scenario');
+assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'persona-default-rename', 'sampler-preset-sibling'].includes(scenario), 'unknown scenario');
 const useTrustedExtensions = ['client-extension', 'tokenizer', 'quickreply-list'].includes(scenario);
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
@@ -129,6 +129,9 @@ try {
                 } else if (scenario === 'persona-default-rename') {
                     const {checkPersonaDefaultRename}=await import('./browser-persona-default-rename.mjs');
                     phases=await checkPersonaDefaultRename({page,boot,stop,data});
+                } else if (scenario === 'sampler-preset-sibling') {
+                    const {checkSamplerPresetSibling}=await import('./browser-sampler-preset-sibling.mjs');
+                    phases=await checkSamplerPresetSibling({page,boot,stop,data,origin});
                 } else if (scenario === 'characters') {
                     const {checkCharacterHandoff} = await import('./character-editor-handoff.mjs');
                     phases = await checkCharacterHandoff({page, origin, openList, boot, stop, data, source});
