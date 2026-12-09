@@ -51,6 +51,7 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
     const worldFile = path.join(data, 'default-user', 'worlds', worldName + '.json');
     const world = {before:'[EARLY_STEAM]', after:'[LATE_STEAM]', depth:'[CUP_WITHIN]', forbidden:'[NO_WINTER_CUP]'};
     const worldCaptures = [];
+    const replyFor=(backend)=>worldPair ? fixtureReply+' '+(backend==='stock'?'Stock receipt.':'Go receipt.') : fixtureReply;
     let pairFixture;
     let originalSettings;
     let expected = null;
@@ -85,18 +86,19 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
                     worldCaptures.push({subject: expected.backend, candidate: worldPair.candidate, upstream: worldPair.upstream,
                         collectorReceipt: digest(Buffer.concat([raw, Buffer.from(expected.backend + ':' + request.socket.localPort
                             + ':' + request.socket.remotePort + ':' + Date.now())])),
-                        ingressPort: request.socket.localPort, starting: snapshot, body: raw});
+                        ingressPort: request.socket.localPort, method:request.method,requestPath:request.url, starting: snapshot, body: raw});
 
                 }
                 calls.push({checks, messages: body.messages, bodySHA256: digest(raw)});
+                const reply = replyFor(expected.backend);
                 if (body.stream) {
                     response.writeHead(200, {'Content-Type': 'text/event-stream'});
                     const frame = (delta, finish = null) => 'data: ' + JSON.stringify({id: 'history-fixture', object: 'chat.completion.chunk', created: 1, model, choices: [{index: 0, delta, finish_reason: finish}]}) + '\n\n';
-                    response.end(': ' + ' '.repeat(2048) + '\n\n' + frame({role: 'assistant', content: fixtureReply}) + frame({}, 'stop') + 'data: [DONE]\n\n');
+                    response.end(': ' + ' '.repeat(2048) + '\n\n' + frame({role: 'assistant', content: reply}) + frame({}, 'stop') + 'data: [DONE]\n\n');
                 } else {
                     response.writeHead(200, {'Content-Type': 'application/json'});
                     response.end(JSON.stringify({id: 'history-fixture', object: 'chat.completion', created: 1, model,
-                        choices: [{index: 0, message: {role: 'assistant', content: fixtureReply}, finish_reason: 'stop'}]}));
+                        choices: [{index: 0, message: {role: 'assistant', content: reply}, finish_reason: 'stop'}]}));
                 }
             } catch (error) {
                 requestError = error;
@@ -249,20 +251,28 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
             // Observed on exact original 1.19.1 with this named preset and seeded
             // two-row history. The older user follows the inserted user-role
             // entry, then the latest user. Not inherited from the 1.19.0 fixture.
-            pairFixture={upstream:worldPair.upstream,startingSHA256,depthOffset:2,depthRole:'user',neighborRole:'user',
+            pairFixture={upstream:worldPair.upstream,startingSHA256,requestedDepth:2,depthOffset:2,depthRole:'user',neighborRole:'user',
                 markers:{...world,card:descriptionMark,user:latestUser,neighbor:oldUser}};
         }
         const legs=worldPair ? [['stock',true],['go',true]] : [['stock', true], ['stock', false], ['go', true], ['go', false]];
         for (const [backend, enabled] of legs) {
             const starting = worldPair ? await snapshotStarting() : undefined;
+            const driveSteps=[];
             if (worldPair) await makeLocalPeer();
             await boot(backend);
+            if (worldPair) driveSteps.push('exact-backend-ready');
             await pick();
             await displayed.filter({hasText: oldUser}).waitFor();
+            if (worldPair) driveSteps.push('saved-chat-visible');
             await connect();
+            if (worldPair) driveSteps.push('local-model-connected');
             await selectHistory(enabled);
             assert.deepEqual(await fs.readFile(file), baseline, 'toggling history changed the saved chat');
-            if(worldPair) assert.deepEqual(await page.locator('#world_info option:checked').allTextContents(),[worldName]);
+            if (worldPair) {
+                assert.deepEqual(await page.locator('#world_info option:checked').allTextContents(),[worldName]);
+                driveSteps.push('worldbook-selected');
+            }
+            const reply=replyFor(backend);
             expected = {enabled, backend, starting};
             await input.fill(latestUser);
             const [generated] = await Promise.all([
@@ -271,20 +281,33 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
             ]);
             if (requestError) throw requestError;
             assert.equal(generated.status(), 200);
-            await displayed.filter({hasText: fixtureReply}).waitFor({timeout: 25000});
             const sent = calls.at(-1);
             assert.equal(calls.length, reports.length + 1, 'loopback saw an unexpected generation count');
+            if (worldPair) {
+                assert.equal(worldCaptures.length,reports.length+1);
+                assert.equal(worldCaptures.at(-1).subject,backend);
+                driveSteps.push('expected-model-post-recorded');
+            }
+            const rendered = displayed.filter({hasText: reply});
+            await rendered.waitFor({timeout: 25000});
+            assert.equal(await rendered.innerText(),reply);
+            if (worldPair) driveSteps.push('subject-reply-rendered');
             // Rendering the reply does not imply the debounced save is on disk yet.
             for (let retry = 0; retry < 100; retry++) {
-                if (messageRows(await fs.readFile(file)).at(-1)?.mes === fixtureReply) break;
+                if (messageRows(await fs.readFile(file)).at(-1)?.mes === reply) break;
                 if (retry === 99) assert.fail('generated reply did not reach the shared chat file');
                 await delay(100);
             }
             await stop();
             const final = messageRows(await fs.readFile(file));
             assert.deepEqual(final.slice(0, older.length), older, 'existing history rows changed during generation');
-            assert.deepEqual(final.slice(older.length).map(row => row.mes), [latestUser, fixtureReply]);
+            assert.deepEqual(final.slice(older.length).map(row => row.mes), [latestUser, reply]);
             assert.deepEqual(await fs.readFile(presetPath), presetBaseline, 'toggling the active prompt changed the saved preset bytes');
+            if (worldPair) {
+                driveSteps.push('rows-preserved-and-backend-stopped');
+                worldCaptures.at(-1).driveSteps=driveSteps;
+                worldCaptures.at(-1).replySHA256=digest(reply);
+            }
             reports.push({backend, enabled, ...sent.checks, bodySHA256: sent.bodySHA256, initialJSONL: digest(baseline)});
             expected = null;
             // Restore only the disposable synthetic chat while both backends are stopped.
@@ -297,21 +320,50 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
             const judge=(stock,go)=>compareWorldInfoOnSameHistory({candidate:worldPair.candidate,fixture:pairFixture,stock,go});
             const verdict=judge(...worldCaptures);
             assert.equal(verdict.match,true,'same-history worldbook POST bodies must match');
-            function alterEvery(change) {
-                const altered=worldCaptures.map(c=>{
-                    const dto=JSON.parse(c.body);
-                    const index=dto.messages.findIndex(m=>typeof m.content==='string'&&m.content.includes(world.depth));
-                    assert.ok(index>=0);
-                    change(dto,index);
-                    return {...c,body:Buffer.from(JSON.stringify(dto))};
-                });
-                return judge(...altered);
+            const indexOf=(dto,mark)=>{
+                const index=dto.messages.findIndex(m=>typeof m.content==='string'&&m.content.includes(mark));
+                assert.ok(index>=0,'missing control marker');
+                return index;
+            };
+            function alterOne(c,change) {
+                const dto=JSON.parse(c.body);
+                change(dto,indexOf(dto,world.depth));
+                return {...c,body:Buffer.from(JSON.stringify(dto))};
             }
-            assert.throws(()=>alterEvery((dto,i)=>{dto.messages[i].role='system';}),/stock: atDepth role/);
-            assert.throws(()=>alterEvery((dto,i)=>{dto.messages.splice(i+1,0,{role:'assistant',content:'synthetic drift control'});}),/stock: atDepth distance/);
+            const controls=[];
+            function rejectBoth(label,change,error) {
+                assert.throws(()=>judge(...worldCaptures.map(c=>alterOne(c,change))),error);
+                controls.push(label);
+            }
+            rejectBoth('joint wrong role',(dto,i)=>{dto.messages[i].role='system';},/stock: atDepth role/);
+            rejectBoth('move depth one position',(dto,i)=>{
+                [dto.messages[i],dto.messages[i+1]]=[dto.messages[i+1],dto.messages[i]];
+            },/stock: atDepth distance/);
+            rejectBoth('swap before and after',dto=>{
+                const first=indexOf(dto,world.before),last=indexOf(dto,world.after);
+                [dto.messages[first],dto.messages[last]]=[dto.messages[last],dto.messages[first]];
+            },/stock: incorrect worldbook order/);
+            rejectBoth('drop depth',(dto,i)=>dto.messages.splice(i,1),/stock: atDepth must occur exactly once/);
+            rejectBoth('move depth inside system block',(dto,i)=>{
+                const lastSystem=dto.messages.findLastIndex(m=>m.role==='system');
+                const [entry]=dto.messages.splice(i,1);
+                dto.messages.splice(lastSystem,0,entry);
+            },/stock: atDepth must follow the last system message/);
+            rejectBoth('merge the distinct system slots',dto=>{
+                const i=indexOf(dto,world.before),j=indexOf(dto,descriptionMark),k=indexOf(dto,world.after);
+                assert.ok(i<j&&j<k);
+                dto.messages[i].content=[i,j,k].map(x=>dto.messages[x].content).join('\n');
+                dto.messages.splice(k,1);dto.messages.splice(j,1);
+            },/stock: before and after must occupy different messages/);
+            const changed=judge(worldCaptures[0],alterOne(worldCaptures[1],dto=>{dto.worldWireControl='different';}));
+            assert.equal(changed.semanticEqual,false);
+            assert.equal(changed.bodyEqual,false);
+            assert.equal(changed.match,false);
+            controls.push('one subject changes non-message request bytes');
             return {reports,verdict,startingSHA256:pairFixture.startingSHA256,distinctCollectors:true,
-                collectorReceipts:worldCaptures.map(c=>c.collectorReceipt),depthOffset:pairFixture.depthOffset,
-                controlsRejected:['joint wrong role','joint wrong depth']};
+                driveReceipts:worldCaptures.map(({subject,collectorReceipt,method,requestPath,replySHA256,driveSteps})=>
+                    ({subject,collectorReceipt,method,requestPath,replySHA256,driveSteps})),
+                requestedDepth:pairFixture.requestedDepth,depthOffset:pairFixture.depthOffset,controlsRejected:controls};
         }
         assert.throws(() => assertWire(calls[0].messages, false), /disabled history leaked prior assistant marker/);
         assert.throws(() => assertWire(calls[1].messages, true), /previous assistant history missing/);

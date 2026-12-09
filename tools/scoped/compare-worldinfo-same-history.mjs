@@ -7,6 +7,10 @@ import {isDeepStrictEqual} from 'node:util';
 const activeStock = '82b64a45c34facbc98ff4b9f33c067d3ccab6a17';
 const sha = input => createHash('sha256').update(input).digest('hex');
 const hashes = ['history', 'character', 'worldbook', 'preset', 'settings'];
+export const worldDriveSteps = Object.freeze([
+    'exact-backend-ready', 'saved-chat-visible', 'local-model-connected', 'worldbook-selected',
+    'expected-model-post-recorded', 'subject-reply-rendered', 'rows-preserved-and-backend-stopped',
+]);
 const token = /^[a-f0-9]{64}$/;
 
 function parseWire(wire, label) {
@@ -45,9 +49,11 @@ function inspectMarkers(dto, fixture, label) {
     const f = unique(before, 'before'), c = unique(card, 'card'), a = unique(after, 'after');
     const d = unique(depth, 'atDepth'), u = unique(user, 'latest user'), n = unique(neighbor, 'neighbor');
     assert.ok(earlier(f,c) && earlier(c,a) && earlier(a,d) && earlier(d,u), label + ': incorrect worldbook order');
+    assert.notEqual(f.index, a.index, label + ': before and after must occupy different messages');
     assert.equal(f.role, 'system', label + ': before role');
     assert.equal(a.role, 'system', label + ': after role');
     assert.equal(d.role, fixture.depthRole, label + ': atDepth role');
+    assert.ok(messages.findLastIndex(m=>m.role==='system') < d.index, label + ': atDepth must follow the last system message');
     assert.equal(messages.length-1-d.index, fixture.depthOffset, label + ': atDepth distance');
     assert.equal(n.index, d.index+1, label + ': atDepth neighbor position');
     assert.equal(n.role, fixture.neighborRole, label + ': atDepth neighbor role');
@@ -59,6 +65,7 @@ function inspectMarkers(dto, fixture, label) {
 export function compareWorldInfoOnSameHistory({candidate, fixture, stock, go}) {
     assert.match(candidate ?? '', /^[a-f0-9]{40}$/, 'expected a full exact Go candidate SHA');
     assert.equal(fixture?.upstream, activeStock, 'fixture is not a fresh SillyTavern 1.19.1 contract');
+    assert.ok(Number.isSafeInteger(fixture.requestedDepth) && fixture.requestedDepth >= 0, 'invalid requested fixture depth');
     assert.ok(Number.isSafeInteger(fixture.depthOffset) && fixture.depthOffset >= 2 && fixture.depthOffset <= 64, 'invalid expected depth');
     for (const role of [fixture.depthRole, fixture.neighborRole]) assert.ok(['user','assistant','system'].includes(role), 'invalid expected role');
     const markerNames = ['before','card','after','depth','user','forbidden','neighbor'];
@@ -72,6 +79,13 @@ export function compareWorldInfoOnSameHistory({candidate, fixture, stock, go}) {
     assert.match(stock.collectorReceipt ?? '', token, 'missing stock collector receipt');
     assert.match(go.collectorReceipt ?? '', token, 'missing Go collector receipt');
     assert.notEqual(stock.collectorReceipt, go.collectorReceipt, 'copied collector receipt');
+    for (const record of [stock,go]) {
+        assert.equal(record.method,'POST',record.subject+': wrong captured method');
+        assert.equal(record.requestPath,'/v1/chat/completions',record.subject+': wrong captured path');
+        assert.deepEqual(record.driveSteps,worldDriveSteps,record.subject+': incomplete actual drive');
+        assert.match(record.replySHA256 ?? '',token,record.subject+': missing distinct rendered reply');
+    }
+    assert.notEqual(stock.replySHA256,go.replySHA256,'model replies do not distinguish the subjects');
     // The launcher is responsible for binding each receipt to a separate local
     // process and actual raw request. These identifiers are necessary, not a
     // magic substitute for real acquisition.
@@ -82,6 +96,18 @@ export function compareWorldInfoOnSameHistory({candidate, fixture, stock, go}) {
             assert.ok(Buffer.isBuffer(record.starting?.[key]), record.subject+': missing observed starting '+key);
             assert.equal(sha(record.starting[key]),expected,record.subject+': starting '+key+' mismatch');
         }
+    }
+    for (const record of [stock,go]) {
+        const book=JSON.parse(record.starting.worldbook.toString('utf8'));
+        assert.ok(book?.entries && typeof book.entries==='object' && !Array.isArray(book.entries),
+            record.subject+': invalid starting worldbook');
+        const matching=Object.values(book.entries).filter(entry=>entry?.content===fixture.markers.depth);
+        assert.equal(matching.length,1,record.subject+': expected one pinned at-depth entry in the starting book');
+        const entry=matching[0];
+        const role={system:0,user:1,assistant:2}[fixture.depthRole];
+        assert.equal(entry.position,4,record.subject+': starting book is not configured for atDepth');
+        assert.equal(entry.depth,fixture.requestedDepth,record.subject+': starting worldbook requested depth');
+        assert.equal(entry.role,role,record.subject+': starting worldbook requested role');
     }
     const a=parseWire(stock.body,'stock'), b=parseWire(go.body,'go');
     inspectMarkers(a,fixture,'stock');inspectMarkers(b,fixture,'go');
