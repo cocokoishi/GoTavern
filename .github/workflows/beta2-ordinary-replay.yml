@@ -96,8 +96,15 @@ jobs:
         if: matrix.version == '1.19.1'
         run: |
           set -euo pipefail
-          node --test tools/compat-matrix/active-ledger.test.mjs tools/compat-matrix/provisional.test.mjs
+          node --test tools/compat-matrix/active-ledger.test.mjs tools/compat-matrix/provisional.test.mjs tools/oracle/profile-coverage.test.mjs
           node tools/compat-matrix/active-ledger.mjs --candidate "$GITHUB_SHA"
+          node tools/oracle/profile-coverage.mjs > "$RUNNER_TEMP/static-oracle-selector-coverage.json"
+      - uses: actions/upload-artifact@v4
+        if: matrix.version == '1.19.1'
+        with:
+          name: static-oracle-selector-coverage-preview
+          path: ${{ runner.temp }}/static-oracle-selector-coverage.json
+          if-no-files-found: error
 
 
   chromium-restart-round-trip:
