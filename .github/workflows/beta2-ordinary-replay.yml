@@ -263,6 +263,19 @@ jobs:
           path: ${{ runner.temp }}/chromium-greeting-swipe-handoff.json
           if-no-files-found: error
 
+      - name: Preserve later chat turns after editing an earlier message across backends
+        run: |
+          set -euo pipefail
+          node tools/scoped/check-browser-chat-handoff.mjs "$RUNNER_TEMP/browser-stock" \
+            "$RUNNER_TEMP/GoTavern browser preview" "$GITHUB_SHA" \
+            "$RUNNER_TEMP/chromium-earlier-message-edit.json" \
+            "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" earlier-message-edit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-earlier-message-edit-preview
+          path: ${{ runner.temp }}/chromium-earlier-message-edit.json
+          if-no-files-found: error
+
   mixed-load-preview:
     name: Eight-account sustained mixed-load preview
     runs-on: ubuntu-24.04
