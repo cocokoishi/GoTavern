@@ -1,6 +1,7 @@
 // Offline Chromium smoke test for a real stock → Go → stock chat handoff.
 // Usage: node check-browser-chat-handoff.mjs STOCK EXTRACTED_PACKAGE GO_COMMIT NEW_REPORT [PLAYWRIGHT_CORE] [chat|characters|theme|stream|stop|formatting|client-extension|worldinfo|tokenizer|group-history|background|stream-restart]
 import assert from 'node:assert/strict';
+import {handoffDeparture} from './browser-handoff-departure.mjs';
 import {createHash} from 'node:crypto';
 import {execFileSync,spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -77,7 +78,7 @@ try {
         page.on('pageerror',e=>console.error('pageerror',e.message));
         page.on('response',r=>{if(r.url()===origin+'/api/stats/get') (statsStatuses[phase]??=[]).push(r.status()); if(r.status()>=400&&r.url().startsWith(origin))console.error('http',r.status(),r.url().slice(0,180));});
         page.on('framenavigated',f=>{if(f===page.mainFrame())console.error('navigation',f.url().slice(0,180));});
-        page.on('dialog', d=>console.error('dialog',d.type(),d.message()));
+        const depart=handoffDeparture(page);
         async function boot(kind) {
             phase=kind;
             const args=['--configPath',config,'--dataRoot',data,'--port',String(port),'--listen','false','--enableIPv4','true','--enableIPv6','false','--listenAddressIPv4','127.0.0.1','--browserLaunchEnabled','false','--heartbeatInterval','0'];
@@ -96,11 +97,15 @@ try {
         }
         async function stop(){
             if(!current)return;
-            await page.goto('about:blank');
-            current.kill('SIGTERM');
-            let timer;
-            try{const code=await Promise.race([exits,new Promise((_,no)=>timer=setTimeout(()=>no(Error(latestLog)),15000))]);assert.deepEqual(code,[0,null],latestLog);}
-            finally{clearTimeout(timer);if(current.exitCode===null&&current.signalCode===null)current.kill('SIGKILL');current=null;}
+            // Even if the browser cannot leave, stop the server and propagate
+            // the failure rather than letting a stuck child outlive its phase.
+            try { await depart(); }
+            finally {
+                current.kill('SIGTERM');
+                let timer;
+                try{const code=await Promise.race([exits,new Promise((_,no)=>timer=setTimeout(()=>no(Error(latestLog)),15000))]);assert.deepEqual(code,[0,null],latestLog);}
+                finally{clearTimeout(timer);if(current.exitCode===null&&current.signalCode===null){current.kill('SIGKILL');await exits;}current=null;}
+            }
         }
         async function openList(){
             if(!(await page.locator('#rm_button_characters').isVisible())) await page.locator('#rightNavDrawerIcon').click({timeout:20000});
@@ -195,6 +200,7 @@ try {
                     await runBrowserTheme({page, boot, stop, data, origin, reports});
                     phases = reports;
                 }
+                await stop(); // no receipt before the final process exit
                 await fs.writeFile(report, JSON.stringify({scenario, stock, goCommit: expectedGo, browser: browser.version(), goBinarySHA256: digest(await fs.readFile(go)), phases}, null, 2) + '\n', {flag: 'wx'});
                 if (['preset-history-wire', 'worldinfo-same-history'].includes(scenario)) {
                     console.log('Real Chromium: %s stock and Go model requests compared.', scenario);
