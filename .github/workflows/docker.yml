@@ -82,6 +82,11 @@ jobs:
       IMAGE_REPOSITORY: ghcr.io/${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - name: Check that the smoke assertion rejects a wrong upstream identity
+        run: node tools/scoped/check-docker-runtime-pin.mjs --self-test
 
       - name: Build the release image stamped with this ref's build identity
         env:
@@ -149,9 +154,10 @@ jobs:
               report_failure
               exit 1
             fi
-            if docker exec gotavern-docker-smoke wget -q -O - http://127.0.0.1:8000/version > /tmp/gotavern-version.json 2>/dev/null; then
+            if docker exec gotavern-docker-smoke wget -S -O - http://127.0.0.1:8000/version > /tmp/gotavern-version.json 2>/tmp/gotavern-version.headers; then
               echo "GET /version inside the container:"
               cat /tmp/gotavern-version.json
+              node tools/scoped/check-docker-runtime-pin.mjs image-version.json /tmp/gotavern-version.headers /tmp/gotavern-version.json
               exit 0
             fi
             sleep 2

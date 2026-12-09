@@ -463,6 +463,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24.19.0
+      - name: Reject mismatched container version observations without starting Docker
+        run: node tools/scoped/check-docker-runtime-pin.mjs --self-test
       - name: Reject substitutions in the synthetic Linux soak publication checks
         run: node --test scripts/release-governance/linux-soak-publication-binding.test.mjs scripts/release-governance/beta2-soak-attestation.test.mjs scripts/check-beta2-candidate.test.mjs tests/perf/verify-beta2-soak.test.mjs
       - name: Reject mismatched world-info source blob identities
