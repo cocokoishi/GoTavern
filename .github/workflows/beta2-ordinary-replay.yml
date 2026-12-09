@@ -137,6 +137,18 @@ jobs:
           name: chromium-stream-restart-preview
           path: ${{ runner.temp }}/chromium-stream-restart.json
           if-no-files-found: error
+      - name: Keep two ordinary browser profiles separate after rollback
+        run: |
+          set -euo pipefail
+          node tools/scoped/browser-two-account-handoff.mjs "$RUNNER_TEMP/browser-stock" \
+            "$RUNNER_TEMP/GoTavern browser preview" "$GITHUB_SHA" \
+            "$RUNNER_TEMP/chromium-two-account-rollback.json" \
+            "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-two-account-rollback-preview
+          path: ${{ runner.temp }}/chromium-two-account-rollback.json
+          if-no-files-found: error
 
   go-race:
     runs-on: ubuntu-latest

@@ -6,7 +6,7 @@
 
 ### 1. Drop it into the SillyTavern you already run (fastest)
 
-Stop Node and back up config, data (including external roots), and any custom tokenizers. Extract the matching [release archive](https://github.com/cocokoishi/GoTavern/releases) separately and copy **both** the executable and tokenizers. Leave Node’s launcher and dependencies in place.
+Stop Node and back up config, data (including external roots), and any custom tokenizers. Extract the matching [release archive](https://github.com/cocokoishi/GoTavern/releases) separately and copy **both** the executable and tokenizers. Keep the Node launcher and dependencies.
 
 ```sh
 # Linux amd64 example; use the matching archive on macOS or ARM64.
@@ -67,7 +67,7 @@ irm https://raw.githubusercontent.com/cocokoishi/GoTavern/main/install.ps1 -OutF
 .\Start.cmd
 ```
 
-Both installers verify the prebuilt archive with `checksums.txt`. Omit the version flag to install the [latest stable release](https://github.com/cocokoishi/GoTavern/releases/latest).
+Both installers verify `checksums.txt`. Omit the version flag for the [latest stable release](https://github.com/cocokoishi/GoTavern/releases/latest).
 
 ### 3. Docker
 
@@ -85,7 +85,7 @@ docker pull ghcr.io/cocokoishi/gotavern:v0.1.0-beta.1
 
 ## Compatibility
 
-GoTavern writes SillyTavern files directly, with no private database. Differential tests compare browser behavior, HTTP, provider traffic, disk state, and lifecycle against original Node. See [scoped stock-tree and browser verification](docs/node-stock-tree.md).
+GoTavern writes SillyTavern files directly, with no private database. Differential tests compare browser behavior, HTTP, provider traffic, disk state, and lifecycle against original Node. See [1.19.1 evidence by measured commit](docs/compatibility-matrix-1.19.1.md).
 
 ## Release status
 
@@ -95,6 +95,8 @@ Install examples use the published [`v0.1.0-beta.1` prerelease](docs/release-not
 [![Latest release](https://img.shields.io/github/v/release/cocokoishi/GoTavern?label=release)](https://github.com/cocokoishi/GoTavern/releases)
 
 ## Performance
+
+These benchmarks use the 1.19.0 baseline, not Beta 2.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/benchmark.svg">
@@ -115,7 +117,7 @@ Memory is decimal MB (1 MB = 1,000,000 bytes); every other number is millisecond
 
 ## Evidence
 
-Recorded against the pinned Node server and replayed in CI: <!-- BEGIN GENERATED: provider-wire.summary -->`25` sources with recorded provider-wire captures; `262` recorded scenarios.<!-- END GENERATED: provider-wire.summary --> · <!-- BEGIN GENERATED: browser.sources -->`15`<!-- END GENERATED: browser.sources --> source pairs with generation and streaming browser comparisons · <!-- BEGIN GENERATED: startup.requests -->`353`<!-- END GENERATED: startup.requests --> startup requests compared at boot. Per-route ledgers: [`docs/compat-matrix.md`](docs/compat-matrix.md), [`docs/surface-coverage.md`](docs/surface-coverage.md), [`docs/goal-scorecard.md`](docs/goal-scorecard.md).
+Historical regression counts, not 1.19.1 coverage: <!-- BEGIN GENERATED: provider-wire.summary -->`25` sources with recorded provider-wire captures; `262` recorded scenarios.<!-- END GENERATED: provider-wire.summary --> · <!-- BEGIN GENERATED: browser.sources -->`15`<!-- END GENERATED: browser.sources --> source pairs with generation and streaming browser comparisons · <!-- BEGIN GENERATED: startup.requests -->`353`<!-- END GENERATED: startup.requests --> startup requests compared at boot. Per-route ledgers: [`docs/compat-matrix.md`](docs/compat-matrix.md), [`docs/surface-coverage.md`](docs/surface-coverage.md), [`docs/goal-scorecard.md`](docs/goal-scorecard.md).
 
 ## Documentation
 
