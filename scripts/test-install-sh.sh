@@ -269,6 +269,67 @@ if ln -s "$WORK_ROOT/node-start.sh" "$CASE_G/start.sh" 2>/dev/null; then
     ok 'case G: existing launcher symlink and its target were not touched'
 fi
 
+# ---- CASE H: different archives, checksum refusal, then explicit rollback --------------------------
+NEXT_TAG="v9.9.10-test"
+BAD_TAG="v9.9.11-bad-checksum"
+NEXT_STAGE="$WORK_ROOT/next-stage"
+mkdir -p "$NEXT_STAGE" "$MIRROR_ROOT/$NEXT_TAG" "$MIRROR_ROOT/$BAD_TAG"
+cp -R "$STAGE/." "$NEXT_STAGE/"
+printf 'second-synthetic-gotavern-binary\n' > "$NEXT_STAGE/gotavern"
+printf 'second-synthetic-tokenizer\n' > "$NEXT_STAGE/src/tokenizers/llama.model"
+printf 'version=%s\ncommit=next-synthetic\n' "$NEXT_TAG" > "$NEXT_STAGE/BUILD-INFO.txt"
+(cd "$NEXT_STAGE" && tar -czf "$MIRROR_ROOT/$NEXT_TAG/$ASSET" .)
+if [ "$sha256_program" = "sha256sum" ]; then
+    NEXT_HASH=$(sha256sum "$MIRROR_ROOT/$NEXT_TAG/$ASSET" | awk '{print $1}')
+else
+    NEXT_HASH=$(shasum -a 256 "$MIRROR_ROOT/$NEXT_TAG/$ASSET" | awk '{print $1}')
+fi
+[ "$HASH" != "$NEXT_HASH" ] || fail "case H: the two installer payloads must differ"
+printf '%s  %s\n' "$NEXT_HASH" "$ASSET" > "$MIRROR_ROOT/$NEXT_TAG/checksums.txt"
+# The mismatched download is the OLD payload. If accepted, it would replace the
+# newer executable and tokenizers even if the installer's summary looked right.
+cp "$TAG_DIR/$ASSET" "$MIRROR_ROOT/$BAD_TAG/$ASSET"
+cp "$MIRROR_ROOT/$NEXT_TAG/checksums.txt" "$MIRROR_ROOT/$BAD_TAG/checksums.txt"
+CASE_H="$WORK_ROOT/case-h-共享目录"
+CASE_H_EXPECTED="$WORK_ROOT/case-h-expected"
+for dir in "$CASE_H" "$CASE_H_EXPECTED"; do
+    mkdir -p "$dir/data/default-user" "$dir/extensions/user" "$dir/certs"
+done
+printf 'listen: false\n' > "$CASE_H_EXPECTED/config.yaml"
+printf '{"theme":"茶"}\n' > "$CASE_H_EXPECTED/data/default-user/settings.json"
+printf '{"name":"user extension"}\n' > "$CASE_H_EXPECTED/extensions/user/manifest.json"
+printf 'synthetic certificate marker, not a key\n' > "$CASE_H_EXPECTED/certs/marker.txt"
+cp "$WORK_ROOT/node-start.sh" "$CASE_H_EXPECTED/start.sh"
+cp -R "$CASE_H_EXPECTED/." "$CASE_H/"
+chmod 0755 "$CASE_H/start.sh"
+
+assert_h_payload() {
+    stage="$1"
+    for file in gotavern src/tokenizers/llama.model BUILD-INFO.txt; do
+        cmp -s "$stage/$file" "$CASE_H/$file" || fail "case H: installed payload differs at $file"
+    done
+    for file in config.yaml data/default-user/settings.json extensions/user/manifest.json certs/marker.txt start.sh; do
+        cmp -s "$CASE_H_EXPECTED/$file" "$CASE_H/$file" || fail "case H: pre-existing state changed at $file"
+    done
+    [ -x "$CASE_H/start.sh" ] && [ -x "$CASE_H/start-gotavern.sh" ] || fail "case H: a required launcher lost executable mode"
+    leftover=$(find "$CASE_H" -name '.gotavern.new.*' -o -name '.tokenizers.old.*' -o -name '.tokenizers.new.*')
+    [ -z "$leftover" ] || fail "case H: the installer left staging files behind"
+    assert_tmpdir_clean
+}
+
+run_installer "$CASE_H" "$WORK_ROOT/case-h-install.log" --version "$TAG" || fail 'case H: initial install failed'
+assert_h_payload "$STAGE"
+run_installer "$CASE_H" "$WORK_ROOT/case-h-update.log" --version "$NEXT_TAG" || fail 'case H: different-payload update failed'
+assert_h_payload "$NEXT_STAGE"
+if run_installer "$CASE_H" "$WORK_ROOT/case-h-checksum.log" --version "$BAD_TAG"; then
+    fail 'case H: bad checksum install succeeded instead of refusing' "$WORK_ROOT/case-h-checksum.log"
+fi
+grep -Fq 'SHA-256 verification failed' "$WORK_ROOT/case-h-checksum.log" || fail 'case H: expected checksum refusal' "$WORK_ROOT/case-h-checksum.log"
+assert_h_payload "$NEXT_STAGE"
+run_installer "$CASE_H" "$WORK_ROOT/case-h-rollback.log" --version "$TAG" || fail 'case H: explicit rollback failed'
+assert_h_payload "$STAGE"
+ok 'case H: update, checksum refusal and explicit rollback preserved all original runtime files and the Node launcher'
+
 # ---- the mirror was honoured, so no case reached github.com ------------------------------------------
 MIRROR_TEXT=$(cat "$MIRROR_LOG" 2>/dev/null || true)
 case "$MIRROR_TEXT" in
@@ -279,6 +340,10 @@ case "$MIRROR_TEXT" in
     *"/$TAG/$ASSET"*) ;;
     *) fail "the loopback mirror never served /$TAG/$ASSET" "$MIRROR_LOG" ;;
 esac
+for version in "$NEXT_TAG" "$BAD_TAG"; do
+    grep -Fq "/$version/checksums.txt" "$MIRROR_LOG" || fail "mirror did not serve the requested $version checksum"
+    grep -Fq "/$version/$ASSET" "$MIRROR_LOG" || fail "mirror did not serve the requested $version archive"
+done
 ok 'the loopback mirror served the checksum and the asset (the seam was honoured in every case)'
 
 assert_tmpdir_clean
