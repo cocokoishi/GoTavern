@@ -11,7 +11,7 @@ import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
 const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
-assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'persona-default-rename', 'sampler-preset-sibling', 'history-active-rename', 'character-avatar-refresh'].includes(scenario), 'unknown scenario');
+assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'persona-default-rename', 'sampler-preset-sibling', 'history-active-rename', 'character-avatar-refresh', 'greeting-swipe-handoff'].includes(scenario), 'unknown scenario');
 const useTrustedExtensions = ['client-extension', 'tokenizer', 'quickreply-list'].includes(scenario);
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
@@ -117,7 +117,10 @@ try {
         if (scenario !== 'chat') {
             try {
                 let phases;
-                if (scenario === 'character-avatar-refresh') {
+                if (scenario === 'greeting-swipe-handoff') {
+                    const {checkGreetingSwipeHandoff}=await import('./browser-greeting-swipe-handoff.mjs');
+                    phases=await checkGreetingSwipeHandoff({page,origin,openList,boot,stop,data});
+                } else if (scenario === 'character-avatar-refresh') {
                     const {checkCharacterAvatarRefresh}=await import('./browser-character-avatar-refresh.mjs');
                     phases=await checkCharacterAvatarRefresh({page,origin,openList,boot,stop,data});
                 } else if (scenario === 'history-active-rename') {

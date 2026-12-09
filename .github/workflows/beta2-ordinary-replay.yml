@@ -102,7 +102,7 @@ jobs:
     name: Chromium shared data after Go restart
     # The locked Playwright 1.56.1 supports Ubuntu 24.04, not the moving ubuntu-latest.
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 17
     steps:
       - uses: actions/checkout@v4
         with:
@@ -249,6 +249,18 @@ jobs:
         with:
           name: chromium-character-avatar-refresh-preview
           path: ${{ runner.temp }}/chromium-character-avatar-refresh.json
+          if-no-files-found: error
+      - name: Restore authored greeting swipe selection after returning to stock
+        run: |
+          set -euo pipefail
+          node tools/scoped/check-browser-chat-handoff.mjs "$RUNNER_TEMP/browser-stock" \
+            "$RUNNER_TEMP/GoTavern browser preview" "$GITHUB_SHA" \
+            "$RUNNER_TEMP/chromium-greeting-swipe-handoff.json" \
+            "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" greeting-swipe-handoff
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-greeting-swipe-handoff-preview
+          path: ${{ runner.temp }}/chromium-greeting-swipe-handoff.json
           if-no-files-found: error
 
   mixed-load-preview:
