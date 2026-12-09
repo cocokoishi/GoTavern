@@ -1,0 +1,150 @@
+{
+  "ciRun": 48231958574,
+  "stock": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "goCommit": "b5247291ccada152d8980cd5d752bde96e5b453f",
+  "goBinarySHA256": "4b8a35fa10afee6f43de670fbef056ee6f377f4294a2115ecbf3c2fb160ba3f3",
+  "qualifiedSoak": false,
+  "twoAccountHandback": {
+    "artifactID": 16251010284,
+    "zipSHA256": "41d4bacc1e96c8c724c40a738628a6ab3cc4269abba85f2839abbb979e7938a9",
+    "reportSHA256": "44e422b9787a79338ba5bcc92331770d1ad7cbf4333f5ecd1cb923987d5aacad",
+    "samples": [
+      {
+        "phase": "stock",
+        "handle": "acct-luna",
+        "selected": "月夜 · Luna",
+        "sha256": "d9f6046498ded5da8fff25c58012b5002bbac9fe745ede2b4a827c018d68a7a2"
+      },
+      {
+        "phase": "go",
+        "handle": "acct-sole",
+        "selected": "日光 · Sole",
+        "sha256": "04a33329d0bbda36cd013bb494c830556bd3e1f24f95f5045b3160e4b8cf6aae"
+      },
+      {
+        "phase": "go",
+        "handle": "acct-luna",
+        "selected": "月夜 · Luna",
+        "sha256": "d9f6046498ded5da8fff25c58012b5002bbac9fe745ede2b4a827c018d68a7a2"
+      },
+      {
+        "phase": "stock",
+        "handle": "acct-sole",
+        "selected": "日光 · Sole",
+        "sha256": "04a33329d0bbda36cd013bb494c830556bd3e1f24f95f5045b3160e4b8cf6aae"
+      },
+      {
+        "phase": "stock",
+        "handle": "acct-luna",
+        "selected": "月夜 · Luna",
+        "sha256": "d9f6046498ded5da8fff25c58012b5002bbac9fe745ede2b4a827c018d68a7a2"
+      }
+    ]
+  },
+  "characterAvatarHandback": {
+    "artifactID": 16251555103,
+    "zipSHA256": "2acc0fa3e331b5475533b72307f3a86c0705f2341f3834a81471dd31fd360167",
+    "reportSHA256": "88468f6a345b3923069c49f60367f17dc19331abb6b89d5dd47db468edc88034",
+    "phases": [
+      {
+        "phase": "stock-created",
+        "initial": {
+          "rgb": [
+            211,
+            34,
+            52
+          ],
+          "url": "/thumbnail"
+        },
+        "neighbor": {
+          "rgb": [
+            43,
+            70,
+            201
+          ],
+          "url": "/thumbnail"
+        },
+        "first": "3bf4a67413ffc241cef0810f0e70cca9037490e2fbd514d8b7004de544fdfbe0",
+        "other": "7ea965ea1109b37d6659d4ee39d14ff2060fc8d4aa0cc0806c6cfd77d740953f",
+        "saved": {
+          "name": "Tea Portrait - 2026-12-09@05h02m33s003ms.jsonl",
+          "sha256": "617d87633e9983a7ea827182526c451482dca07569a5f0a069055fd1b84285b6"
+        }
+      },
+      {
+        "phase": "go-replaced",
+        "current": "a690f88723ba4b15606be4d7708ec26197fbecef2fe4fa1a81f3dd33e79ddeb2",
+        "seen": {
+          "rgb": [
+            33,
+            190,
+            61
+          ],
+          "url": "/thumbnail"
+        },
+        "sib": {
+          "rgb": [
+            43,
+            70,
+            201
+          ],
+          "url": "/thumbnail"
+        },
+        "chat": {
+          "name": "Tea Portrait - 2026-12-09@05h02m33s003ms.jsonl",
+          "sha256": "617d87633e9983a7ea827182526c451482dca07569a5f0a069055fd1b84285b6"
+        }
+      },
+      {
+        "phase": "stock-handback",
+        "current": "a690f88723ba4b15606be4d7708ec26197fbecef2fe4fa1a81f3dd33e79ddeb2",
+        "seen": {
+          "rgb": [
+            33,
+            190,
+            61
+          ],
+          "url": "/thumbnail"
+        },
+        "sib": {
+          "rgb": [
+            43,
+            70,
+            201
+          ],
+          "url": "/thumbnail"
+        },
+        "chat": {
+          "name": "Tea Portrait - 2026-12-09@05h02m33s003ms.jsonl",
+          "sha256": "617d87633e9983a7ea827182526c451482dca07569a5f0a069055fd1b84285b6"
+        }
+      }
+    ]
+  },
+  "mixedLoadPreview": {
+    "artifactID": 16250498668,
+    "zipSHA256": "286e7872e815d329eafa331ec0cb580a402f6a45ea3ae4e8683ec1d774929dff",
+    "reportSHA256": "f8dc5cd788e6d0343f0cbb32496d1f00b898287f410adfaf32c9760821b001d6",
+    "requestedSeconds": 300,
+    "workSeconds": 300.645340961,
+    "workWallSeconds": 300.645,
+    "waves": 429,
+    "http": 16008,
+    "static": 5472,
+    "diskClosures": 240,
+    "errors": [],
+    "staticCoverage": {
+      "GET /script.js": 608,
+      "HEAD /script.js": 608,
+      "RANGE /script.js": 607,
+      "GET /style.css": 607,
+      "HEAD /style.css": 608,
+      "RANGE /style.css": 609,
+      "GET /lib.js": 609,
+      "HEAD /lib.js": 608,
+      "RANGE /lib.js": 608
+    },
+    "shutdownExitCode": 0,
+    "profilesOnDiskAfterShutdown": 8
+  }
+}
