@@ -302,6 +302,19 @@ jobs:
           path: ${{ runner.temp }}/chromium-character-lorebook-link.json
           if-no-files-found: error
 
+      - name: Restore independent chat-scoped Quick Reply set selections on stock
+        run: |
+          set -euo pipefail
+          node tools/scoped/check-browser-chat-handoff.mjs "$RUNNER_TEMP/browser-stock" \
+            "$RUNNER_TEMP/GoTavern browser preview" "$GITHUB_SHA" \
+            "$RUNNER_TEMP/chromium-quickreply-chat-link.json" \
+            "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" quickreply-chat-link
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-quickreply-chat-link-preview
+          path: ${{ runner.temp }}/chromium-quickreply-chat-link.json
+          if-no-files-found: error
+
   mixed-load-preview:
     name: Eight-account sustained mixed-load preview
     runs-on: ubuntu-24.04

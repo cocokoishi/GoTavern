@@ -11,8 +11,8 @@ import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
 const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
-assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'persona-default-rename', 'sampler-preset-sibling', 'history-active-rename', 'character-avatar-refresh', 'greeting-swipe-handoff', 'earlier-message-edit', 'chat-authors-note', 'character-lorebook-link'].includes(scenario), 'unknown scenario');
-const useTrustedExtensions = ['client-extension', 'tokenizer', 'quickreply-list'].includes(scenario);
+assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'persona-default-rename', 'sampler-preset-sibling', 'history-active-rename', 'character-avatar-refresh', 'greeting-swipe-handoff', 'earlier-message-edit', 'chat-authors-note', 'character-lorebook-link', 'quickreply-chat-link'].includes(scenario), 'unknown scenario');
+const useTrustedExtensions = ['client-extension', 'tokenizer', 'quickreply-list', 'quickreply-chat-link'].includes(scenario);
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
 const require = createRequire(new URL('../../tests/browser/package.json', import.meta.url));
@@ -117,7 +117,10 @@ try {
         if (scenario !== 'chat') {
             try {
                 let phases;
-                if (scenario === 'character-lorebook-link') {
+                if (scenario === 'quickreply-chat-link') {
+                    const {checkQuickReplyChatLink}=await import('./browser-quickreply-chat-link.mjs');
+                    phases=await checkQuickReplyChatLink({page,origin,openList,boot,stop,data});
+                } else if (scenario === 'character-lorebook-link') {
                     const {checkCharacterLorebookLink}=await import('./browser-character-lorebook-link.mjs');
                     phases=await checkCharacterLorebookLink({page,origin,openList,boot,stop,data,source});
                 } else if (scenario === 'chat-authors-note') {
