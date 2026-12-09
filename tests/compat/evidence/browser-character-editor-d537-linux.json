@@ -1,0 +1,60 @@
+{
+  "scenario": "characters",
+  "stock": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "goCommit": "d53705e7fb9748b1c671133e3c68012776655b65",
+  "browser": "141.0.7390.37",
+  "goBinarySHA256": "8e23444b99a790637795ceebaf6200b81d20bdf88422f40636054ff916c6543d",
+  "phases": [
+    {
+      "label": "stock-created-and-edited",
+      "cards": [
+        {
+          "name": "冬茶 QA",
+          "description": "秋茶・抹茶 🍂\r\nDeuxième ligne。",
+          "greeting": "慢慢喝。",
+          "pngSha256": "b02ee6a75cb676a15141c3763787c1558046fc95b69ebbc939eba932e5d18b70"
+        },
+        {
+          "name": "夏茶 QA",
+          "description": "冰茶与薄荷 🧊",
+          "greeting": "请坐。",
+          "pngSha256": "01298ae03600bf96f69060eb8fc450d6e910bc51abc04e064214da631a6f819a"
+        }
+      ]
+    },
+    {
+      "label": "go-edited-and-switched",
+      "cards": [
+        {
+          "name": "冬茶 QA",
+          "description": "春茶・Café 🍃\r\n第二行：おかえり。",
+          "greeting": "慢慢喝。",
+          "pngSha256": "3cdff30943a329c3ab543593298494099f04b3318ecb67e71cace68c0fe4e474"
+        },
+        {
+          "name": "夏茶 QA",
+          "description": "冰茶与薄荷 🧊",
+          "greeting": "请坐。",
+          "pngSha256": "01298ae03600bf96f69060eb8fc450d6e910bc51abc04e064214da631a6f819a"
+        }
+      ]
+    },
+    {
+      "label": "stock-reopened",
+      "cards": [
+        {
+          "name": "冬茶 QA",
+          "description": "春茶・Café 🍃\r\n第二行：おかえり。",
+          "greeting": "慢慢喝。",
+          "pngSha256": "3cdff30943a329c3ab543593298494099f04b3318ecb67e71cace68c0fe4e474"
+        },
+        {
+          "name": "夏茶 QA",
+          "description": "冰茶与薄荷 🧊",
+          "greeting": "请坐。",
+          "pngSha256": "01298ae03600bf96f69060eb8fc450d6e910bc51abc04e064214da631a6f819a"
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 // Offline Chromium smoke test for a real stock → Go → stock chat handoff.
-// Usage: node check-browser-chat-handoff.mjs STOCK EXTRACTED_PACKAGE GO_COMMIT NEW_REPORT [PLAYWRIGHT_CORE]
+// Usage: node check-browser-chat-handoff.mjs STOCK EXTRACTED_PACKAGE GO_COMMIT NEW_REPORT [PLAYWRIGHT_CORE] [chat|characters|theme]
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync,spawn} from 'node:child_process';
@@ -10,7 +10,8 @@ import path from 'node:path';
 import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
-const [sourceArg, packageArg, expectedGo, reportArg, pwRoot] = process.argv.slice(2);
+const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
+assert.ok(['chat', 'characters', 'theme'].includes(scenario), 'unknown scenario');
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
 const require = createRequire(new URL('../../tests/browser/package.json', import.meta.url));
@@ -104,6 +105,21 @@ try {
             if(!(await page.locator('#rm_button_characters').isVisible())) await page.locator('#rightNavDrawerIcon').click({timeout:20000});
             await page.locator('#rm_button_characters').click();
         }
+        if (scenario !== 'chat') {
+            try {
+                let phases;
+                if (scenario === 'characters') {
+                    const {checkCharacterHandoff} = await import('./character-editor-handoff.mjs');
+                    phases = await checkCharacterHandoff({page, origin, openList, boot, stop, data, source});
+                } else {
+                    const {runBrowserTheme} = await import('./browser-theme-selection.mjs');
+                    await runBrowserTheme({page, boot, stop, data, origin, reports});
+                    phases = reports;
+                }
+                await fs.writeFile(report, JSON.stringify({scenario, stock, goCommit: expectedGo, browser: browser.version(), goBinarySHA256: digest(await fs.readFile(go)), phases}, null, 2) + '\n', {flag: 'wx'});
+                console.log('Real Chromium: %s stock -> Go -> stock handoff passed.', scenario);
+            } finally { await stop(); }
+        } else {
         const name='Tea Browser Browser QA';
         const greeting='Good evening from the tea room.';
         const sel=()=>page.locator('.character_select').filter({hasText:name}).first();
@@ -153,5 +169,6 @@ try {
             console.error(latestLog);
             console.error(await page.locator('body').innerText({timeout:1200}).then(x=>x.slice(0,1600)).catch(()=>'')); throw e;
         }finally{await stop();}
+        }
     }finally{await browser?.close();}
 } finally { await fs.rm(stockRoot, {recursive: true, force: true}); }

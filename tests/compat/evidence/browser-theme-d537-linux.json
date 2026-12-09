@@ -1,0 +1,57 @@
+{
+  "scenario": "theme",
+  "stock": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "goCommit": "d53705e7fb9748b1c671133e3c68012776655b65",
+  "browser": "141.0.7390.37",
+  "goBinarySHA256": "8e23444b99a790637795ceebaf6200b81d20bdf88422f40636054ff916c6543d",
+  "phases": [
+    {
+      "label": "stock-import-and-select",
+      "selected": "月下の喫茶 · Café",
+      "name": "月下の喫茶 · Café",
+      "options": 1,
+      "blur": 3,
+      "sha256": "ccf60df1d55e99384f511e0211c6602f468012f031c4c68cc74e6f1421ecfb69"
+    },
+    {
+      "label": "go-reopened",
+      "selected": "月下の喫茶 · Café",
+      "name": "月下の喫茶 · Café",
+      "options": 1,
+      "blur": 3,
+      "sha256": "ccf60df1d55e99384f511e0211c6602f468012f031c4c68cc74e6f1421ecfb69"
+    },
+    {
+      "label": "go-duplicate-refused",
+      "selected": "月下の喫茶 · Café",
+      "name": "月下の喫茶 · Café",
+      "options": 1,
+      "blur": 3,
+      "sha256": "ccf60df1d55e99384f511e0211c6602f468012f031c4c68cc74e6f1421ecfb69"
+    },
+    {
+      "label": "go-new-selection",
+      "selected": "雨あがり · 朝",
+      "name": "雨あがり · 朝",
+      "options": 1,
+      "blur": 8,
+      "sha256": "9e7364c51a84c8b1325c87d7cbd7f9abf2e9b70f558944f1d47031f8a834664b"
+    },
+    {
+      "label": "stock-reopened-second",
+      "selected": "雨あがり · 朝",
+      "name": "雨あがり · 朝",
+      "options": 1,
+      "blur": 8,
+      "sha256": "9e7364c51a84c8b1325c87d7cbd7f9abf2e9b70f558944f1d47031f8a834664b"
+    },
+    {
+      "label": "stock-retained-first",
+      "selected": "雨あがり · 朝",
+      "name": "月下の喫茶 · Café",
+      "options": 1,
+      "blur": 3,
+      "sha256": "ccf60df1d55e99384f511e0211c6602f468012f031c4c68cc74e6f1421ecfb69"
+    }
+  ]
+}
