@@ -47,17 +47,13 @@ name: Browser differential
 # mode runs the SAME `differential` job, so neither the job list nor any artifact distinguishes them and the Actions
 # API exposes no dispatch inputs. This run-name is evaluated from the input and becomes the run's `display_title`,
 # which the manifest's `requiredSelection.titleIncludes: ["mode=all"]` reads: a narrowed dispatch says mode=<surface>
-# and is refused, and a push-labelled run says `auto` (the push path drives the assets surface only) because a push
-# run can never satisfy a requiredEvent: workflow_dispatch gate.
-run-name: Browser differential mode=${{ github.event_name == 'workflow_dispatch' && (inputs.mode || 'all') || 'auto' }}
+# and is refused. Automatic runs say `mode=static-catalogue`; they check only committed evidence
+# and can never satisfy the live workflow_dispatch gate.
+run-name: Browser differential mode=${{ github.event_name == 'workflow_dispatch' && (inputs.mode || 'all') || 'static-catalogue' }}
 
 on:
-  # A PUSH THAT CHANGES THE ASSET GATE MUST PROVE THE ASSET GATE. The picture surface has its own files and
-  # its own cheap drive (two browser boots and one comparison, ~5 minutes), and it is the ONE surface whose
-  # evidence could not be produced any other way: this workflow has no `push` trigger, `workflow_dispatch`
-  # cannot be fired from a branch that does not have it on the default branch, and a lane that adds a gate it
-  # cannot run is a gate nobody has seen execute (AGENTS.md 7). A push run therefore narrows itself to the
-  # asset surface -- see the `MODE` env in the job -- so this costs minutes, not the hour a full sweep costs.
+  # Keep automatic catalogue checks for these inputs. Live qualification
+  # remains unqualified until its upstream producer and captures actually migrate.
   push:
     paths:
       - 'tests/browser/asset-probe.mjs'
@@ -234,8 +230,7 @@ on:
         default: '0'
         type: string
   schedule:
-    # Nightly, off-peak and at a non-round minute. The freshness report is the thing that tells us the
-    # committed evidence has drifted from HEAD; without a schedule it only runs when someone remembers.
+    # Check the committed catalogue nightly, not historical live claims.
     - cron: '43 5 * * *'
 
 permissions:
@@ -252,12 +247,30 @@ env:
   PINNED_BASELINE_COMMIT: 06bde939fb1e9c4c8d8641d810f0a916b5bce127
 
 jobs:
+  static-catalogue:
+    if: ${{ github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - name: Check committed comparison claims without starting a browser or a server
+        run: |
+          set -euo pipefail
+          node --test tests/browser/catalog.test.mjs
+          node tools/verify-browser-comparisons.mjs
+          echo "Static catalogue only: no live browser or release qualification." >> "$GITHUB_STEP_SUMMARY"
+
   differential:
     # A STABILITY DISPATCH RUNS ONLY THE HAND-BACK LEG (`handback-stability` below). Running the whole suite
     # as well would make the stability run pay for surfaces its question never touches, and would muddy the
     # claim: this job is skipped when `stability_runs` is non-zero, so the only Q21 evidence in such a run
     # is the repeated one.
-    if: ${{ (inputs.stability_runs || '0') == '0' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.stability_runs || '0') == '0' }}
     runs-on: ubuntu-24.04
     # THE HELPER SURFACE NARROWS ITSELF THE SAME WAY THE ASSET SURFACE DOES, and it must be declared at JOB
     # level: the first version put MODE_HELPER in the record step's own env, so the helper steps' `if:`
@@ -294,6 +307,16 @@ jobs:
 
       # THE PINNED REFERENCE IS THE ORACLE, at the baseline commit AGENTS.md names. Same checkout the
       # oracle job uses, so the two lanes cannot drift onto different baselines.
+      - name: Refuse to qualify on a historical browser baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          active="$(tr -d '[:space:]' < upstream/SILLYTAVERN_COMMIT)"
+          if [[ "$active" != "$PINNED_BASELINE_COMMIT" ]]; then
+            echo "::error::Live browser qualification is not yet migrated to the active pin. The static catalogue is not a substitute."
+            exit 1
+          fi
+
       - uses: ./.github/actions/checkout-pinned
         with:
           commit: ${{ env.PINNED_BASELINE_COMMIT }}
@@ -401,6 +424,7 @@ jobs:
         run: node --test tests/browser/catalog.test.mjs
 
       - name: Build the binaries the drives run
+        id: live-ready
         env:
           CGO_ENABLED: '0'
         run: |
@@ -1025,7 +1049,7 @@ jobs:
         id: helper-generation
         # !cancelled() so a red RENDER comparison still yields the generation verdict in the same run: two
         # independent claims, one expensive setup, and a run that answers both questions.
-        if: ${{ !cancelled() && (env.MODE_HELPER == 'helper' || env.MODE_HELPER == 'all') }}
+        if: ${{ !cancelled() && steps.live-ready.outcome == 'success' && (env.MODE_HELPER == 'helper' || env.MODE_HELPER == 'all') }}
         run: |
           set -uo pipefail
           work="$RUNNER_TEMP/browser-differential"
@@ -1066,7 +1090,7 @@ jobs:
 
       - name: Compare the helper generation legs
         id: helper-generation-compare
-        if: ${{ !cancelled() && (env.MODE_HELPER == 'helper' || env.MODE_HELPER == 'all') }}
+        if: ${{ !cancelled() && steps.live-ready.outcome == 'success' && (env.MODE_HELPER == 'helper' || env.MODE_HELPER == 'all') }}
         run: |
           set -uo pipefail
           work="$RUNNER_TEMP/browser-differential"
@@ -1119,7 +1143,7 @@ jobs:
       # ---------------------------------------------------------------------------------------------------------
       - name: Record the helper variable legs -- narrow vehicle (both subjects, on/off, restarted)
         id: helper-vars
-        if: ${{ !cancelled() && (env.MODE_HELPER == 'helper' || env.MODE_HELPER == 'all') }}
+        if: ${{ !cancelled() && steps.live-ready.outcome == 'success' && (env.MODE_HELPER == 'helper' || env.MODE_HELPER == 'all') }}
         timeout-minutes: 30
         run: |
           set -uo pipefail
@@ -1179,7 +1203,7 @@ jobs:
 
       - name: Compare the helper variable legs
         id: helper-vars-compare
-        if: ${{ !cancelled() && (env.MODE_HELPER == 'helper' || env.MODE_HELPER == 'all') }}
+        if: ${{ !cancelled() && steps.live-ready.outcome == 'success' && (env.MODE_HELPER == 'helper' || env.MODE_HELPER == 'all') }}
         run: |
           set -uo pipefail
           work="$RUNNER_TEMP/browser-differential"
@@ -1703,7 +1727,7 @@ jobs:
       # absence of a report is a FAILURE HERE rather than a quietly skipped comparison. `always()` is what makes it
       # run when the recording step failed, which is exactly the case it exists for.
       - name: Judge the Q20 regenerate legs
-        if: ${{ always() && ((github.event_name == 'push' && 'assets' || (inputs.mode || 'all')) == 'preset' || (github.event_name == 'push' && 'assets' || (inputs.mode || 'all')) == 'all') }}
+        if: ${{ always() && steps.live-ready.outcome == 'success' && ((github.event_name == 'push' && 'assets' || (inputs.mode || 'all')) == 'preset' || (github.event_name == 'push' && 'assets' || (inputs.mode || 'all')) == 'all') }}
         run: |
           set -uo pipefail
           work="$RUNNER_TEMP/browser-differential"
@@ -1884,7 +1908,7 @@ jobs:
           exit "$status"
 
       - name: Judge the Q20 continue legs
-        if: ${{ always() && ((github.event_name == 'push' && 'assets' || (inputs.mode || 'all')) == 'preset' || (github.event_name == 'push' && 'assets' || (inputs.mode || 'all')) == 'all') }}
+        if: ${{ always() && steps.live-ready.outcome == 'success' && ((github.event_name == 'push' && 'assets' || (inputs.mode || 'all')) == 'preset' || (github.event_name == 'push' && 'assets' || (inputs.mode || 'all')) == 'all') }}
         run: |
           set -uo pipefail
           work="$RUNNER_TEMP/browser-differential"
@@ -2181,7 +2205,7 @@ jobs:
           fi
 
       - name: Upload the extension asset-serving reports
-        if: ${{ always() && (env.MODE_HELPER == 'helper' || env.MODE_HELPER == 'all') }}
+        if: ${{ always() && steps.live-ready.outcome == 'success' && (env.MODE_HELPER == 'helper' || env.MODE_HELPER == 'all') }}
         uses: actions/upload-artifact@v4
         with:
           name: extension-assets-reports
@@ -2193,7 +2217,7 @@ jobs:
       # job: a freshly recorded artefact that does not support its own claim is a defect in the product
       # or in the harness, not a stale document.
       - name: Verify the FRESH artefacts support their claims
-        if: ${{ !cancelled() && (steps.record.outputs.failures == '0' || steps.record.outputs.failures == '') && (steps.preset.outputs.failures == '0' || steps.preset.outputs.failures == '') && (steps.asset.outputs.failures == '0' || steps.asset.outputs.failures == '') && (steps.helper.outputs.failures == '0' || steps.helper.outputs.failures == '') && (steps.helper-vars.outputs.variable_failures == '0' || steps.helper-vars.outputs.variable_failures == '') && (steps.framing.outputs.framing_failures == '0' || steps.framing.outputs.framing_failures == '') }}
+        if: ${{ !cancelled() && steps.live-ready.outcome == 'success' && (steps.record.outputs.failures == '0' || steps.record.outputs.failures == '') && (steps.preset.outputs.failures == '0' || steps.preset.outputs.failures == '') && (steps.asset.outputs.failures == '0' || steps.asset.outputs.failures == '') && (steps.helper.outputs.failures == '0' || steps.helper.outputs.failures == '') && (steps.helper-vars.outputs.variable_failures == '0' || steps.helper-vars.outputs.variable_failures == '') && (steps.framing.outputs.framing_failures == '0' || steps.framing.outputs.framing_failures == '') }}
         run: node tools/verify-browser-comparisons.mjs
 
       # DOES THE Q17 VERIFIER HAVE TEETH? The verifier is the gate that re-reads the COMMITTED artefact, so a
@@ -2205,13 +2229,13 @@ jobs:
       # every run including one that failed earlier, and a red run should still tell you whether its artefact
       # describes what it claims.
       - name: Prove the Q17 artefact verifier has teeth
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.live-ready.outcome == 'success' }}
         run: node tools/authors-note-surface-selftest.mjs
 
       # FRESHNESS: does the fresh artefact still say what the committed one says? Report-only, with the
       # verdict written to the job summary and the files uploaded.
       - name: Freshness report (committed vs freshly recorded)
-        if: always()
+        if: ${{ always() && steps.live-ready.outcome == 'success' }}
         continue-on-error: true
         run: |
           set -uo pipefail
@@ -2259,7 +2283,7 @@ jobs:
           echo "freshness: $fresh fresh, $stale stale, $missing not re-recorded"
 
       - name: Upload the freshly recorded artefacts and legs
-        if: always()
+        if: ${{ always() && steps.live-ready.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: browser-differential-${{ github.run_id }}
@@ -2323,7 +2347,7 @@ jobs:
   handback-stability:
     # Non-zero `stability_runs` selects THIS job and skips `differential`, so a stability dispatch measures the
     # hand-back and nothing else. On push/schedule `inputs` is empty, so this is false and nothing changes.
-    if: ${{ (inputs.stability_runs || '0') != '0' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.stability_runs || '0') != '0' }}
     runs-on: ubuntu-24.04
     # Measured: the whole hand-back leg (two browser drives and two server boots) took ~66 s in run
     # 41179659240. 20 iterations therefore fit in a fraction of this; the cap is a wedge bound sized so the
@@ -2331,6 +2355,16 @@ jobs:
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
+
+      - name: Refuse to qualify on a historical browser baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          active="$(tr -d '[:space:]' < upstream/SILLYTAVERN_COMMIT)"
+          if [[ "$active" != "$PINNED_BASELINE_COMMIT" ]]; then
+            echo "::error::Live browser qualification is not yet migrated to the active pin. The static catalogue is not a substitute."
+            exit 1
+          fi
 
       - uses: ./.github/actions/checkout-pinned
         with:

@@ -243,3 +243,23 @@ test('the differential workflow is structurally sound (a file nobody can parse r
         assert.match(body, /^ {4}runs-on:/m, `job ${job} has no "runs-on:"; the job would never start`);
     }
 });
+
+test('automatic checks validate committed declarations only; live modes require manual dispatch and matching pins', () => {
+    const workflow = readFileSync(path.join(repoRoot, '.github', 'workflows', 'browser-differential.yml'), 'utf8');
+    const jobs = workflow.split('\njobs:\n').at(-1);
+    const position = [...jobs.matchAll(/^ {2}([\w-]+):\s*$/gm)];
+    const blocks = Object.fromEntries(position.map((m, i) => [m[1], jobs.slice(m.index, position[i + 1]?.index)]));
+    const catalogue = blocks['static-catalogue'];
+    assert.match(catalogue, /github\.event_name != 'workflow_dispatch'/);
+    assert.match(catalogue, /node tools\/verify-browser-comparisons\.mjs/);
+    assert.doesNotMatch(catalogue, /checkout-pinned|playwright install|actions\/upload-artifact|run-against-pinned/);
+    for (const name of ['differential', 'handback-stability']) {
+        const block = blocks[name];
+        assert.match(block, /github\.event_name == 'workflow_dispatch'/);
+        const refuse = block.indexOf('Live browser qualification is not yet migrated');
+        assert.ok(refuse > 0 && refuse < block.indexOf('uses: ./.github/actions/checkout-pinned'), name);
+    }
+    const modeHelperAfterFailure = blocks.differential.split('\n').filter(line => line.includes('!cancelled()') && line.includes('env.MODE_HELPER'));
+    assert.equal(modeHelperAfterFailure.length, 4);
+    assert.ok(modeHelperAfterFailure.every(line => line.includes("steps.live-ready.outcome == 'success'")));
+});
