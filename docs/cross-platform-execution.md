@@ -16,6 +16,16 @@ the exact preview commit and jobs. These were preview archives, not the archive 
 that ships at release. A release run must still test the archives it actually built
 and satisfy its separate same-commit and duration gates.
 
+### Apple Silicon preview
+
+[Job 147974099130](https://github.com/cocokoishi/GoTavern/actions/runs/48207234248/job/147974099130)
+repeated the package boot on native macOS ARM64 at preview commit
+`3ff359d8d0cbcdff420993cf626a8c4c6d0e94a0`. Its
+[receipt](../tests/compat/evidence/native-macos-arm64-preview-3ff359.json) records
+the same stock version and JS bundle, installed tokenizers, and all 792 stock
+tree comparisons. It does not cover the third-party extension lifecycle or
+qualify a later release archive.
+
 ## Historical release workflow
 
 

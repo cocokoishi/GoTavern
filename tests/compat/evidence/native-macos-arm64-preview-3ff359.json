@@ -1,0 +1,21 @@
+{
+  "repo": "cocokoishi/GoTavern",
+  "run": 48207234248,
+  "job": 147974099130,
+  "scope": "native Apple Silicon preview runtime, not final release",
+  "image": "Image: macos-15-arm64",
+  "result": {
+    "preview": "3ff359d8d0cbcdff420993cf626a8c4c6d0e94a0",
+    "upstream": {
+      "version": "1.19.1",
+      "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+    },
+    "trackedStockFiles": {
+      "public": 592,
+      "default": 200
+    },
+    "versionResponseSha256": "f829910571919c0ee2908c94fcd8a0b87756d3062f12d8f481562aeb0629333e",
+    "generatedBundleSha256": "2d5fb1eedcbefe7062421e8ca54b90a23312f64df8d480c16538714c5157e0bf",
+    "checkedDiskTokenizers": true
+  }
+}
