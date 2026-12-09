@@ -3,11 +3,11 @@
 package upstream
 
 const (
-	SillyTavernVersion    = "1.19.0"
-	SillyTavernCommit     = "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
-	SillyTavernAgent      = "SillyTavern:1.19.0:Cohee#1207"
-	SillyTavernRevision   = "06bde939f"
+	SillyTavernVersion    = "1.19.1"
+	SillyTavernCommit     = "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+	SillyTavernAgent      = "SillyTavern:1.19.1:Cohee#1207"
+	SillyTavernRevision   = "82b64a45c"
 	SillyTavernBranch     = "release"
-	SillyTavernCommitDate = "2026-09-14 21:01:34 +0200"
+	SillyTavernCommitDate = "2026-11-19 23:08:08 +0100"
 	SillyTavernIsLatest   = true
 )

@@ -1,8 +1,8 @@
 {
   "source": "SillyTavern",
-  "version": "1.19.0",
-  "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127",
-  "packageVersion": "1.19.0",
+  "version": "1.19.1",
+  "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "packageVersion": "1.19.1",
   "nodeVersion": "v24.19.0",
   "npmVersion": "11.17.0",
   "webpackVersion": "5.105.4",

@@ -9,7 +9,13 @@ const repositoryRoot = path.resolve(import.meta.dirname, '..');
 
 export function renderPinGo(root) {
     const pin = readUpstreamPin(root);
-    const name = `sillytavern-${pin.version}-fresh-start.json`;
+    // Historical files stay in place. Never fall back to an available capture
+    // from a different release or infer ownership from its filename.
+    const name = new Map([
+        ['1.19.0:06bde939fb1e9c4c8d8641d810f0a916b5bce127', 'sillytavern-1.19.0-fresh-start.json'],
+        ['1.19.1:82b64a45c34facbc98ff4b9f33c067d3ccab6a17', '1.19.1/fresh-start.json'],
+    ]).get(`${pin.version}:${pin.commit}`);
+    if (!name) throw new Error(`no registered fresh-start capture for ${pin.version} at ${pin.commit}`);
     const fixture = JSON.parse(readFileSync(path.join(root, 'tests', 'oracle', name), 'utf8'));
     const observed = fixture.http?.responses?.['/version'];
     const body = observed?.body;
