@@ -5,6 +5,15 @@ Active upstream: `1.19.1` at `82b64a45c34facbc98ff4b9f33c067d3ccab6a17`. The [1.
 This index separates pinned stock observations from Go preview receipts. Each receipt names the Go commit it actually measured.
 Older receipts do not count as evidence for a later binary. **Scoped evidence does not qualify a release.**
 
+## Preview results: stock folder and saved worldbook
+
+- [Native Windows ARM64 startup inside a copy of the stock installation](https://github.com/cocokoishi/GoTavern/actions/runs/48257601409) on `b2e867c7`: Go booted without Node dependencies, left the launcher, tracked files and existing tokenizer files untouched, and saved Unicode settings. This does not prove graceful shutdown or switching back to Node on that platform.
+- [Chromium worldbook comparison](https://github.com/cocokoishi/GoTavern/actions/runs/48256297838) on `c1cc29a2`: stock and Go opened identical saved chat history and sent byte-identical model requests to a local fixture. No live model provider was used.
+
+These are preview results on the linked commits, not final-package qualification or a 30-hour soak.
+
+## Capability ledger
+
 | Capability | Status | Pinned stock captures | Selected Go receipts and remaining gap |
 |---|---|---:|---|
 | Core HTTP surface, pinned frontend and static assets | SCOPED | 11 | [`5458a437f`](../tests/compat/evidence/native-arm64-preview-5458.json) [`3ff359d8d`](../tests/compat/evidence/native-macos-arm64-preview-3ff359.json) [`148b1042a`](../tests/compat/evidence/disk-chat-validators-148b-linux.json) Stock assets and recorded disk caching agree for the scoped routes. Embedded-only assets with a manifest digest have weak content ETags, so repeated conditional GET/HEAD can return 304 without a body; they still have no modification date. Disk validators are separate and take precedence. This does not establish complete header parity. |

@@ -29,7 +29,7 @@ Stop Node and back up config, data (including external roots), and any custom to
 ```
 
 ```powershell
-# Windows amd64 example.
+# Windows amd64 example; use gotavern-windows-arm64.zip on Windows ARM64.
 $st = 'C:\path\to\SillyTavern'
 if (-not (Test-Path -LiteralPath $st -PathType Container)) { throw "SillyTavern folder does not exist: $st" }
 $stage = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
