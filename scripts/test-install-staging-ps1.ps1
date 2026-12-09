@@ -8,18 +8,26 @@ $fixture = Join-Path $work 'fixture'
 $prefix = Join-Path $work 'install'
 $failure = $null
 $oldMirror = $env:GOTAVERN_RELEASES_BASE_URL
+$releases = @{}
+$requests = New-Object 'System.Collections.Generic.List[string]'
 function Assert-True($actual, [string]$message) { if (-not $actual) { throw $message } }
 function Put-Text([string]$file, [string]$text) { [IO.File]::WriteAllText($file, $text) }
 
 # Exercise the real extraction, checksum and activation logic on a valid small archive.
 # Only the download transport and one selected I/O failure are test doubles.
 function Invoke-WebRequest([switch]$UseBasicParsing, [string]$Uri, [string]$OutFile) {
-    $base = ([Uri]$Uri).Segments[-1]
+    $url = [Uri]$Uri
+    $tag = $url.Segments[-2].TrimEnd('/')
+    $base = $url.Segments[-1]
+    if ($url.GetLeftPart([UriPartial]::Path) -cne "$env:GOTAVERN_RELEASES_BASE_URL/$tag/$base" -or
+        -not $releases.ContainsKey($tag)) { throw "Unexpected fixture URL: $Uri" }
+    $requests.Add("$tag/$base")
+    $release = $releases[$tag]
     if ($base -eq 'checksums.txt') {
-        Put-Text $OutFile ("$archiveHash  gotavern-windows-amd64.zip" + [Environment]::NewLine +
-                           "$archiveHash  gotavern-windows-arm64.zip" + [Environment]::NewLine)
+        Put-Text $OutFile ("$($release.Hash)  gotavern-windows-amd64.zip" + [Environment]::NewLine +
+                           "$($release.Hash)  gotavern-windows-arm64.zip" + [Environment]::NewLine)
     } elseif ($base -in @('gotavern-windows-amd64.zip','gotavern-windows-arm64.zip')) {
-        [IO.File]::Copy($zip, $OutFile)
+        [IO.File]::Copy($release.Zip, $OutFile)
     } else { throw "Unexpected download: $Uri" }
 }
 function Copy-Item([string]$LiteralPath, [string]$Destination, [switch]$Recurse, [switch]$Force) {
@@ -65,7 +73,14 @@ try {
     Put-Text (Join-Path $prefix 'Start.cmd') 'original Node launcher'
     $zip = Join-Path $work 'valid-release.zip'
     Compress-Archive -Path (Join-Path $fixture '*') -DestinationPath $zip
-    $archiveHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+    $releases['staging-rehearsal'] = @{ Zip = $zip; Hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash }
+    $oldFixture = Join-Path $work 'old-fixture'
+    [IO.Directory]::CreateDirectory((Join-Path $oldFixture 'src/tokenizers')) | Out-Null
+    Put-Text (Join-Path $oldFixture 'gotavern.exe') 'old exe'
+    Put-Text (Join-Path $oldFixture 'src/tokenizers/old.model') 'old tokens'
+    $oldZip = Join-Path $work 'old-release.zip'
+    Compress-Archive -Path (Join-Path $oldFixture '*') -DestinationPath $oldZip
+    $releases['previous-rehearsal'] = @{ Zip = $oldZip; Hash = (Get-FileHash -LiteralPath $oldZip -Algorithm SHA256).Hash }
     $env:GOTAVERN_RELEASES_BASE_URL = 'http://127.0.0.1/unused-local-fixture'
     foreach ($mode in @('staging','activation')) {
         $failure = $mode
@@ -88,6 +103,7 @@ try {
     Check-Old
     Write-Output 'PASS: exclusive file lock leaves the complete prior payload intact'
 
+    $requests.Clear()
     & $installer -InstallDir $prefix -Version 'staging-rehearsal'
     Assert-True ([IO.File]::ReadAllText((Join-Path $prefix 'gotavern.exe')) -ceq 'new exe') 'Retry did not install executable'
     Assert-True ([IO.File]::ReadAllText((Join-Path $prefix 'src/tokenizers/new.model')) -ceq 'new tokens') 'Retry did not install tokens'
@@ -98,6 +114,37 @@ try {
     Assert-True (Test-Path -LiteralPath (Join-Path $prefix 'Start-GoTavern.cmd') -PathType Leaf) 'Retry did not install separate Go launcher'
     Check-NoStaging
     Write-Output 'PASS: retry installs both payload components and preserves user files'
+
+    # A user explicitly selects the prior version after editing the upgraded installation.
+    # Replace application files only; do not rewind user files or the stock Node launcher.
+    Put-Text (Join-Path $prefix 'config.yaml') "extraSetting: retained`r`n"
+    Put-Text (Join-Path $prefix 'data/settings.json') '{"theme":"edited after upgrade"}'
+    [IO.Directory]::CreateDirectory((Join-Path $prefix 'data/chats')) | Out-Null
+    Put-Text (Join-Path $prefix 'data/chats/after.jsonl') "{`"mes`":`"new chat`"}`n"
+    $preserve = @{}
+    foreach ($file in @('config.yaml','data/settings.json','data/chats/after.jsonl','Start.cmd','Start-GoTavern.cmd')) {
+        $preserve[$file] = (Get-FileHash -LiteralPath (Join-Path $prefix $file) -Algorithm SHA256).Hash
+    }
+    Assert-True ($requests.Count -eq 2 -and $requests[0] -ceq 'staging-rehearsal/checksums.txt' -and
+        $requests[1] -cmatch '^staging-rehearsal/(gotavern-windows-(?:amd64|arm64)\.zip)$') 'Unexpected upgrade downloads'
+    $archiveName = ($requests[1] -split '/')[-1]
+    foreach ($pass in @('downgrade','repeat')) {
+        $requests.Clear()
+        & $installer -InstallDir $prefix -Version 'previous-rehearsal'
+        Assert-True ($requests.Count -eq 2 -and $requests[0] -ceq 'previous-rehearsal/checksums.txt' -and
+            $requests[1] -ceq "previous-rehearsal/$archiveName") "$pass fetched the wrong version"
+        foreach ($file in @('gotavern.exe','src/tokenizers/old.model')) {
+            $expected = (Get-FileHash -LiteralPath (Join-Path $oldFixture $file) -Algorithm SHA256).Hash
+            Assert-True ((Get-FileHash -LiteralPath (Join-Path $prefix $file) -Algorithm SHA256).Hash -ceq $expected) "$pass did not restore $file"
+        }
+        $tokens = @(Get-ChildItem -LiteralPath (Join-Path $prefix 'src/tokenizers') -Recurse -Force)
+        Assert-True ($tokens.Count -eq 1 -and $tokens[0].Name -ceq 'old.model') "$pass left stale tokenizers"
+        foreach ($file in $preserve.Keys) {
+            Assert-True ((Get-FileHash -LiteralPath (Join-Path $prefix $file) -Algorithm SHA256).Hash -ceq $preserve[$file]) "$pass changed $file"
+        }
+        Check-NoStaging
+    }
+    Write-Output 'PASS: explicit downgrade and retry install the prior payload and preserve edited state and both launchers'
 
     $prefix = Join-Path $work 'fresh'
     $failure = 'staging'
