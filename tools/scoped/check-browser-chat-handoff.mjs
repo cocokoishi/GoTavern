@@ -12,7 +12,7 @@ import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
 const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
-assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'persona-default-rename', 'sampler-preset-sibling', 'history-active-rename', 'character-avatar-refresh', 'greeting-swipe-handoff', 'earlier-message-edit', 'chat-authors-note', 'character-lorebook-link', 'quickreply-chat-link', 'moving-layout-preset', 'mobile-chat-handoff', 'message-display', 'preset-history-wire', 'worldinfo-same-history'].includes(scenario), 'unknown scenario');
+assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'persona-default-rename', 'sampler-preset-sibling', 'history-active-rename', 'character-avatar-refresh', 'greeting-swipe-handoff', 'earlier-message-edit', 'chat-authors-note', 'character-lorebook-link', 'quickreply-chat-link', 'moving-layout-preset', 'mobile-chat-handoff', 'message-display', 'message-style', 'preset-history-wire', 'worldinfo-same-history'].includes(scenario), 'unknown scenario');
 const useTrustedExtensions = ['client-extension', 'tokenizer', 'quickreply-list', 'quickreply-chat-link'].includes(scenario);
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
@@ -119,6 +119,9 @@ try {
                     phases=await checkPresetHistoryWire({page,origin,openList,boot,stop,data,
                         worldPair:scenario==='worldinfo-same-history'?{upstream:stock,candidate:expectedGo}:null,
                         setEndpoint:value=>{assert.match(value,/^http:\/\/127\.0\.0\.1:\d+\/v1$/);streamEndpoint=value;}});
+                } else if (scenario === 'message-style') {
+                    const {checkMessageStyle}=await import('./browser-message-style.mjs');
+                    phases=await checkMessageStyle({page,origin,boot,stop});
                 } else if (scenario === 'message-display') {
                     const {checkMessageDisplay}=await import('./browser-message-display.mjs');
                     phases=await checkMessageDisplay({page,origin,openList,boot,stop,data});
