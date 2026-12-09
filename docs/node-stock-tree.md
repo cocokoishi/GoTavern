@@ -321,3 +321,13 @@ fixed a false failure in the soak checker: upstream GET serves the webpack
 bundle while HEAD reports the smaller on-disk entry. After checking each
 representation independently, the eight-account smoke completed 6,800 HTTP
 requests with zero errors. It does not qualify as any part of the 30-hour run.
+
+The same command also accepts `stream` or `formatting` as the last argument.
+In the [stream recording](../tests/compat/evidence/browser-stream-d537-linux.json),
+a disposable local model stub pauses between chunks until the first chunk is
+visible in Chromium. Both implementations stream a reply, Go sends the prior
+Node turn as context, and stock reopens both replies without changing the chat
+file. No provider account, live service, or Stop-button behavior is tested.
+In the [formatting recording](../tests/compat/evidence/browser-formatting-77c-linux.json),
+the two UIs import each other's exported settings, preserve the Unicode reply
+prefix and its display toggle, and leave the unrelated theme unchanged.

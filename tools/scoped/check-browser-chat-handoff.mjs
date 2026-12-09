@@ -1,5 +1,5 @@
 // Offline Chromium smoke test for a real stock → Go → stock chat handoff.
-// Usage: node check-browser-chat-handoff.mjs STOCK EXTRACTED_PACKAGE GO_COMMIT NEW_REPORT [PLAYWRIGHT_CORE] [chat|characters|theme|stream]
+// Usage: node check-browser-chat-handoff.mjs STOCK EXTRACTED_PACKAGE GO_COMMIT NEW_REPORT [PLAYWRIGHT_CORE] [chat|characters|theme|stream|formatting]
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync,spawn} from 'node:child_process';
@@ -11,7 +11,7 @@ import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
 const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
-assert.ok(['chat', 'characters', 'theme', 'stream'].includes(scenario), 'unknown scenario');
+assert.ok(['chat', 'characters', 'theme', 'stream', 'formatting'].includes(scenario), 'unknown scenario');
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
 const require = createRequire(new URL('../../tests/browser/package.json', import.meta.url));
@@ -121,6 +121,10 @@ try {
                 } else if (scenario === 'stream') {
                     const {checkStreamHandoff} = await import('./loopback-browser-stream.mjs');
                     phases = await checkStreamHandoff({page, openList, boot, stop, data, origin, setEndpoint: value => { assert.match(value, /^http:\/\/127\.0\.0\.1:\d+\/v1$/); streamEndpoint = value; }});
+                } else if (scenario === 'formatting') {
+                    const {runBrowserFormatting} = await import('./browser-formatting-portability.mjs');
+                    await runBrowserFormatting({page, boot, stop, data, reports});
+                    phases = reports;
                 } else {
                     const {runBrowserTheme} = await import('./browser-theme-selection.mjs');
                     await runBrowserTheme({page, boot, stop, data, origin, reports});

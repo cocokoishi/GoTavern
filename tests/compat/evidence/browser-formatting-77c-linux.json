@@ -1,0 +1,61 @@
+{
+  "scenario": "formatting",
+  "stock": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "goCommit": "77c937faaa5e89de38c8f2146f6e2bfce46327c3",
+  "browser": "141.0.7390.37",
+  "goBinarySHA256": "ee58d235bcb9ba97b5fc21b61459ac4d576788cc4a0fd7fe7561bc233db3d41c",
+  "phases": [
+    {
+      "label": "stock-seeded",
+      "value": "海沿いの喫茶店 · Café\n第二行 🐈",
+      "show": true,
+      "theme": "Dark Lite"
+    },
+    {
+      "label": "selective-download",
+      "bytes": 110,
+      "sha256": "d438ee2e40b3818b6102cd963dd5fe2a8b5a2e57aec04a29c1de684a0a4dde88"
+    },
+    {
+      "label": "go-reopened",
+      "value": "海沿いの喫茶店 · Café\n第二行 🐈",
+      "show": true,
+      "theme": "Dark Lite"
+    },
+    {
+      "label": "go-cancelled",
+      "value": "海沿いの喫茶店 · Café\n第二行 🐈",
+      "show": true,
+      "theme": "Dark Lite"
+    },
+    {
+      "label": "go-edited",
+      "value": "午後の手紙 · Thé\nまた明日。",
+      "show": false,
+      "theme": "Dark Lite"
+    },
+    {
+      "label": "selective-download",
+      "bytes": 105,
+      "sha256": "04f6b23f07517cdf12612154707edd9953312f86c5d3b2a621601f3c53525561"
+    },
+    {
+      "label": "go-restored-stock-download",
+      "value": "海沿いの喫茶店 · Café\n第二行 🐈",
+      "show": true,
+      "theme": "Dark Lite"
+    },
+    {
+      "label": "stock-reopened-restored",
+      "value": "海沿いの喫茶店 · Café\n第二行 🐈",
+      "show": true,
+      "theme": "Dark Lite"
+    },
+    {
+      "label": "stock-imported-go-download",
+      "value": "午後の手紙 · Thé\nまた明日。",
+      "show": false,
+      "theme": "Dark Lite"
+    }
+  ]
+}
