@@ -40,6 +40,9 @@ export function plan(version, names) {
         if (version === '1.19.1' && name === 'chat-backup-boot') return {
             name, recorder: 'tools/scoped/check-chat-backup-boot.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
         };
+        if (version === '1.19.1' && name === 'repeat-chat-upload') return {
+            name, recorder: 'tools/scoped/record-repeat-chat-upload.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
+        };
         const portable = {
             'access-log-normal': 'tools/record-access-log-normal.mjs',
             'heartbeat-block': 'tools/record-heartbeat-block.mjs',

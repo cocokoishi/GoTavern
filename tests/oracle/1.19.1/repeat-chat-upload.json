@@ -1,0 +1,42 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "name": "茶 Room",
+  "upload": "旅途 记录.jsonl",
+  "cases": [
+    {
+      "raw": "{\"user_name\":\"Visitor\",\"character_name\":\"茶 Room\",\"chat_metadata\":{}}\n{\"name\":\"Visitor\",\"is_user\":true,\"mes\":\"第一段：在车站见。\"}\n",
+      "records": [
+        {
+          "user_name": "Visitor",
+          "character_name": "茶 Room",
+          "chat_metadata": {}
+        },
+        {
+          "name": "Visitor",
+          "is_user": true,
+          "mes": "第一段：在车站见。"
+        }
+      ]
+    },
+    {
+      "raw": "{\"user_name\":\"Visitor\",\"character_name\":\"茶 Room\",\"chat_metadata\":{}}\n{\"name\":\"Visitor\",\"is_user\":true,\"mes\":\"第二段：去看海。\"}\n",
+      "records": [
+        {
+          "user_name": "Visitor",
+          "character_name": "茶 Room",
+          "chat_metadata": {}
+        },
+        {
+          "name": "Visitor",
+          "is_user": true,
+          "mes": "第二段：去看海。"
+        }
+      ]
+    }
+  ],
+  "filenameTemplate": "茶 Room - <local-ms> imported.jsonl",
+  "distinctFiles": 2
+}

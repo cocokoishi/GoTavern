@@ -64,7 +64,7 @@ jobs:
             css-edit-validators chat-backup-retention background-folder-membership gallery-import-order avatar-image-reopen gallery-gif-reopen chat-transcript-export quick-reply-context-link compression-preferences chat-filename-clock
           if [ "$STOCK_VERSION" = 1.19.1 ]; then
             node tools/oracle/profile-runner.mjs "$STOCK_VERSION" "$RUNNER_TEMP/upstream-stock" \
-              localized-settings-en_US localized-settings-sv_SE localized-settings-zh_CN fresh-config-notice path-flag-aliases chat-backup-boot
+              localized-settings-en_US localized-settings-sv_SE localized-settings-zh_CN fresh-config-notice path-flag-aliases chat-backup-boot repeat-chat-upload
           fi
 
       - name: Replay ordinary backup flush and config reload on the Go binary
@@ -92,4 +92,4 @@ jobs:
       - name: Reopen synthetic data and check concurrent overwrite integrity
         run: |
           set -euo pipefail
-          go test -race ./internal/server -count=2 -run '^(TestPinnedNodeBackgroundUpload|TestPinnedNodeSettingsSave|TestPinnedNodeImageMetadataFolderSetThumbnails|TestOrdinarySpriteDeletionSurvivesHandlerReopen|TestCharacterDuplicateAndExportOrdinary|TestReasoningPresetDeleteThenRecreate|TestBackgroundRenameConflictAndRetrySurviveReopen|TestStockThemeSelectionPersists|TestImageUploadOverwriteIsNeverObservedTorn|TestStockLibMethodValidators|TestStockAuthenticatedAdminDeleteLifecycle|TestStockCSSFractionalEditValidators|TestStockChatBackupRetentionAcrossReopens|TestOrdinaryBackgroundMembershipPersistsAcrossReopens|TestStockLocalizedSettingsCatalog|TestCatalogCollationFallbacks|TestStockImportedGalleryChronology|TestOrdinaryAvatarReplacementPersistsAfterReopen|TestStockGalleryAnimatedGIFAcrossReopen|TestStockChatTranscriptExportFromCopiedJSONL|TestStockQuickReplyContextLinkLifecycle|TestStockCompressionQualityAtThreshold|TestChatFilenameClockAgainstStock)$'
+          go test -race ./internal/server -count=2 -run '^(TestPinnedNodeBackgroundUpload|TestPinnedNodeSettingsSave|TestPinnedNodeImageMetadataFolderSetThumbnails|TestOrdinarySpriteDeletionSurvivesHandlerReopen|TestCharacterDuplicateAndExportOrdinary|TestReasoningPresetDeleteThenRecreate|TestBackgroundRenameConflictAndRetrySurviveReopen|TestStockThemeSelectionPersists|TestImageUploadOverwriteIsNeverObservedTorn|TestStockLibMethodValidators|TestStockAuthenticatedAdminDeleteLifecycle|TestStockCSSFractionalEditValidators|TestStockChatBackupRetentionAcrossReopens|TestOrdinaryBackgroundMembershipPersistsAcrossReopens|TestStockLocalizedSettingsCatalog|TestCatalogCollationFallbacks|TestStockImportedGalleryChronology|TestOrdinaryAvatarReplacementPersistsAfterReopen|TestStockGalleryAnimatedGIFAcrossReopen|TestStockChatTranscriptExportFromCopiedJSONL|TestStockQuickReplyContextLinkLifecycle|TestStockCompressionQualityAtThreshold|TestChatFilenameClockAgainstStock|TestStockRepeatSameNamedChatUpload)$'
