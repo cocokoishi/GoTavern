@@ -155,13 +155,61 @@ try {
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
     $targetExe = Join-Path $InstallDir 'gotavern.exe'
     $newExe = Join-Path $InstallDir ('.gotavern.new.' + [Guid]::NewGuid().ToString('N') + '.exe')
-    Copy-Item -LiteralPath $sourceExe -Destination $newExe -Force
+    $srcDirectory = Join-Path $InstallDir 'src'
+    New-Item -ItemType Directory -Path $srcDirectory -Force | Out-Null
+    $tokenizersTarget = Join-Path $srcDirectory 'tokenizers'
+    $tokenizersNew = Join-Path $srcDirectory ('.tokenizers.new.' + [Guid]::NewGuid().ToString('N'))
+    $tokenizersOld = Join-Path $srcDirectory ('.tokenizers.old.' + [Guid]::NewGuid().ToString('N'))
+    $oldExe = Join-Path $InstallDir ('.gotavern.old.' + [Guid]::NewGuid().ToString('N') + '.exe')
+    $savedTokens = $false
+    $installedTokens = $false
+    $savedExe = $false
 
+    # The executable and the tokenizer tree form one payload. Copy both to their
+    # destination filesystem before moving either live component or a launcher.
     try {
-        Move-Item -LiteralPath $newExe -Destination $targetExe -Force
-    } catch {
+        Copy-Item -LiteralPath $sourceExe -Destination $newExe -Force
+        Copy-Item -LiteralPath $sourceTokenizers -Destination $tokenizersNew -Recurse -Force
+
+        try {
+            # Windows can sometimes rename an in-use executable. Keep the installer's
+            # existing refusal to replace a running binary rather than moving it aside.
+            if (Test-Path -LiteralPath $targetExe -PathType Leaf) {
+                $probe = [IO.File]::Open($targetExe, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+                $probe.Dispose()
+            }
+            if (Test-Path -LiteralPath $tokenizersTarget) {
+                Move-Item -LiteralPath $tokenizersTarget -Destination $tokenizersOld
+                $savedTokens = $true
+            }
+            Move-Item -LiteralPath $tokenizersNew -Destination $tokenizersTarget
+            $installedTokens = $true
+            if (Test-Path -LiteralPath $targetExe) {
+                Move-Item -LiteralPath $targetExe -Destination $oldExe
+                $savedExe = $true
+            }
+            Move-Item -LiteralPath $newExe -Destination $targetExe
+        } catch {
+            $activationError = $_.Exception.Message
+            # Restore components independently. Never delete a backup when recovery
+            # itself fails; the warning names the path for manual recovery.
+            if ($savedExe) {
+                try { Move-Item -LiteralPath $oldExe -Destination $targetExe }
+                catch { Write-Warning "Could not restore the original executable from ${oldExe}: $($_.Exception.Message)" }
+            }
+            try {
+                if ($installedTokens) { Move-Item -LiteralPath $tokenizersTarget -Destination $tokenizersNew }
+                if ($savedTokens) { Move-Item -LiteralPath $tokenizersOld -Destination $tokenizersTarget }
+            } catch {
+                Write-Warning "Could not restore the tokenizer layout at ${tokenizersTarget}. Check ${tokenizersOld}: $($_.Exception.Message)"
+            }
+            throw "Could not replace $targetExe or its tokenizers. If GoTavern is currently running, stop it and re-run the installer. Original error: $activationError"
+        }
+        if ($savedExe) { Remove-Item -LiteralPath $oldExe -Force }
+        if ($savedTokens) { Remove-Item -LiteralPath $tokenizersOld -Recurse -Force }
+    } finally {
         Remove-Item -LiteralPath $newExe -Force -ErrorAction SilentlyContinue
-        throw "Could not replace $targetExe. If GoTavern is currently running, stop it and re-run the installer. Original error: $($_.Exception.Message)"
+        Remove-Item -LiteralPath $tokenizersNew -Recurse -Force -ErrorAction SilentlyContinue
     }
 
     $launcher = @'
@@ -208,20 +256,6 @@ cd /d "%~dp0"
             Copy-Item -LiteralPath $source -Destination (Join-Path $InstallDir $name) -Force
         }
     }
-
-    # Replace the immutable tokenizer tree at src/tokenizers. Staged inside src/ and swapped, so an interrupted
-    # install leaves either the old tree or the new one rather than a half-copied directory.
-    $srcDirectory = Join-Path $InstallDir 'src'
-    New-Item -ItemType Directory -Path $srcDirectory -Force | Out-Null
-    $tokenizersNew = Join-Path $srcDirectory ('.tokenizers.new.' + [Guid]::NewGuid().ToString('N'))
-    $tokenizersOld = Join-Path $srcDirectory ('.tokenizers.old.' + [Guid]::NewGuid().ToString('N'))
-    Copy-Item -LiteralPath $sourceTokenizers -Destination $tokenizersNew -Recurse -Force
-    $tokenizersTarget = Join-Path $srcDirectory 'tokenizers'
-    if (Test-Path -LiteralPath $tokenizersTarget) {
-        Move-Item -LiteralPath $tokenizersTarget -Destination $tokenizersOld
-    }
-    Move-Item -LiteralPath $tokenizersNew -Destination $tokenizersTarget
-    Remove-Item -LiteralPath $tokenizersOld -Recurse -Force -ErrorAction SilentlyContinue
 
     # THE SUMMARY NAMES THE THREE THINGS A USER NEEDS: what was installed, WHERE it went, and how to start
     # it. The directory is printed as an absolute path, because the default is the caller's working directory
