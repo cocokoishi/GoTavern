@@ -400,6 +400,14 @@
           "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
           "upstreamVersion": "1.19.1",
           "scope": "Two ordinary synthetic accounts retained separate theme selections and file bytes through stock Node, Go and stock Node again."
+        },
+        {
+          "file": "tests/compat/evidence/mixed-load-smoke-bf2-ci-linux.json",
+          "sha256": "7f4416fd2b9ad1471d55c891fedccc41df437d428c27d622fe0b9b84e6e4bdfb",
+          "goCommit": "bf2b4918c2359a0280ead5d7d18285ef83d4a90f",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Five-minute GitHub Actions preview: eight accounts exercised settings, chats and static requests; all reopened on disk after shutdown. Not formal qualification."
         }
       ],
       "reason": "Synthetic profile captures and an eight-account diagnostic are recorded. Exact final package stress and mixed user journeys still need separate qualification."

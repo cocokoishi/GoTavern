@@ -1,0 +1,25 @@
+{
+  "scope": "GitHub Actions Linux amd64 mixed-load preview; artifact verified and binary independently reproduced. Not part of formal qualification.",
+  "goCommit": "bf2b4918c2359a0280ead5d7d18285ef83d4a90f",
+  "goBinarySha256": "0014f80ef8d9731e51ab1bbd53d0c0e465718f1f8b769a1331abdfb228a45b93",
+  "pinned": {
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+    "version": "1.19.1"
+  },
+  "workflowRunId": 48215919659,
+  "artifactId": 16242847672,
+  "artifactSha256": "a6107eab7228b911d1a9d0a1df44165b951303712d89f7d33da00a701e55ca28",
+  "reportSha256": "f00b26b23e51c339517d680a42f36c2717f43a6e7f389577348e9a90b37508ff",
+  "requestedSeconds": 300,
+  "profile": "smoke",
+  "status": "passed",
+  "qualifiedSoak": false,
+  "workSeconds": 300.38906438299995,
+  "workWallSeconds": 300.39,
+  "waves": 429,
+  "http": 16008,
+  "static": 5472,
+  "errors": [],
+  "maxGapSeconds": 0.835796452999999,
+  "accountsReopened": 8
+}
