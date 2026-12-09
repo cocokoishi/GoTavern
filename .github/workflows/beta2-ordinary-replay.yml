@@ -226,6 +226,18 @@ jobs:
           name: chromium-sampler-preset-sibling-preview
           path: ${{ runner.temp }}/chromium-sampler-preset-sibling.json
           if-no-files-found: error
+      - name: Reopen the active renamed history when returning to stock
+        run: |
+          set -euo pipefail
+          node tools/scoped/check-browser-chat-handoff.mjs "$RUNNER_TEMP/browser-stock" \
+            "$RUNNER_TEMP/GoTavern browser preview" "$GITHUB_SHA" \
+            "$RUNNER_TEMP/chromium-history-active-rename.json" \
+            "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" history-active-rename
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-history-active-rename-preview
+          path: ${{ runner.temp }}/chromium-history-active-rename.json
+          if-no-files-found: error
 
   mixed-load-preview:
     name: Eight-account sustained mixed-load preview
