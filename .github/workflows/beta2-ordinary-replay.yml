@@ -327,6 +327,18 @@ jobs:
           assert.ok(Object.values(report.staticCoverage).every(n => n > 0));
           console.log(JSON.stringify({sha, elapsed:report.workSeconds, http:report.http, static:report.static, disk:report.diskClosures}));
           JS
+      - name: Verify worldbooks and themes stay isolated during concurrent edits
+        run: |
+          set -euo pipefail
+          subject="$RUNNER_TEMP/gotavern-mixed-load-preview"
+          export TMPDIR="$RUNNER_TEMP/gotavern-load-workspace"
+          node tools/perf/ordinary-world-theme-load.mjs "$subject" "$GITHUB_SHA" "$RUNNER_TEMP/world-theme-isolation-preview.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ordinary-world-theme-isolation-preview
+          path: ${{ runner.temp }}/world-theme-isolation-preview.json
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: always()
         with:
