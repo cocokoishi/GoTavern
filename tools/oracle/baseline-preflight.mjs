@@ -3,10 +3,14 @@
 // before any probe can write a capture or reuse an older file.
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const historical = { version: '1.19.0', commit: '06bde939fb1e9c4c8d8641d810f0a916b5bce127' };
 const active = { version: '1.19.1', commit: '82b64a45c34facbc98ff4b9f33c067d3ccab6a17' };
 const prepared = new Map([
+    // Scratch output and the Go source directory are separate for the write/readback.
+    ['probe-image-metadata-set-thumbnails.mjs', ['sillytavern-1.19.0-image-metadata-set-thumbnails.json',
+        '1.19.1/image-metadata-set-thumbnails.json', ['1.19.1', fileURLToPath(new URL('../..', import.meta.url))]]],
     ['probe-config-init.mjs', ['sillytavern-1.19.0-config-init.json', '1.19.1/config-init.json', ['1.19.1']]],
     ['probe-account-session.mjs', ['sillytavern-1.19.0-account-session.json', '1.19.1/account-session.json']],
     ['probe-account-backup.mjs', ['sillytavern-1.19.0-account-backup.json', '1.19.1/account-backup.json', ['1.19.1']]],
