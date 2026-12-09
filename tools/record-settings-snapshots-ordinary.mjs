@@ -5,8 +5,8 @@ import {createHash} from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {setTimeout as delay} from 'node:timers/promises';
 import {choosePort,startPinnedServer} from './node-stock-tree/lib.mjs';
+import {selectNewManualSnapshot, snapshotNames, waitForFreshSnapshotSecond} from './oracle/settings-snapshot-selection.mjs';
 const [checkout,out,version]=process.argv.slice(2);
 const pins={'1.19.0':['06bde939fb1e9c4c8d8641d810f0a916b5bce127','5ee4095a82d2b326e30290480b33529553cba60d2f418bc086ed3c08d874d888'],'1.19.1':['82b64a45c34facbc98ff4b9f33c067d3ccab6a17','a295d25687263c7807018119333eeb93d22c531f998a753a76f8613b09af1877']};
 assert(process.argv.length===5 && Object.hasOwn(pins,version),'usage: CHECKOUT EMPTY_OUTPUT_ROOT VERSION');
@@ -31,12 +31,19 @@ try {
  }
  token=(await call('/csrf-token')).body.token;await call('/api/users/login',{handle:'default-user',password:''});
  const root=path.join(dataRoot,'default-user'),disk=()=>fs.readFile(path.join(root,'settings.json'),'utf8'),post=(route,body={})=>call('/api/settings/'+route,body);
- await delay(1100); // Stock snapshot identifiers have one-second resolution; separate this save from startup.
+ // Separate startup, automatic save, and manual snapshot by observed filename boundaries.
+ const startup=(await post('get-snapshots')).body;
+ await waitForFreshSnapshotSecond(startup);
  const saved=await post('save',a),savedBytes=await disk();assert.deepEqual(JSON.parse(savedBytes),a);
+ const before=(await post('get-snapshots')).body;
+ const backupBytes=name=>fs.readFile(path.join(root,'backups',name),'utf8');
+ const autoBodies=await Promise.all([...snapshotNames(before)].map(backupBytes));
+ assert(autoBodies.includes(savedBytes),'normal save did not make an automatic backup with the saved bytes');
+ await waitForFreshSnapshotSecond(before);
  const made=await post('make-snapshot');assert.equal(made.status,204);
- const list=await post('get-snapshots');assert(Array.isArray(list.body));
- const matches=[];for(const item of list.body){assert.match(item.name,/^settings_default-user_\d{8}-\d{6}\.json$/);if(await fs.readFile(path.join(root,'backups',item.name),'utf8')===savedBytes)matches.push(item);}
- assert.equal(matches.length,1);const item=matches[0];assert.equal(item.size,Buffer.byteLength(savedBytes));assert(Number.isFinite(item.date));
+ const list=await post('get-snapshots'),item=selectNewManualSnapshot(before,list.body);
+ assert.equal(await backupBytes(item.name),savedBytes);
+ assert.equal(item.size,Buffer.byteLength(savedBytes));assert(Number.isFinite(item.date));
  const loaded=await post('load-snapshot',{name:item.name});assert.deepEqual(loaded.body,a);
  const changed=await post('save',b);assert.deepEqual(JSON.parse(await disk()),b);
  const restored=await post('restore-snapshot',{name:item.name});assert.equal(restored.status,204);assert.equal(await disk(),savedBytes);
