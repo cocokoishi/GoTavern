@@ -1,0 +1,123 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "steps": [
+    {
+      "label": "initial",
+      "body": {
+        "tags": [
+          {
+            "id": "1051",
+            "name": "Tea",
+            "folder_type": "CLOSED",
+            "sort_order": 2,
+            "color": "rgba(31, 64, 92, 1)"
+          },
+          {
+            "id": "1052",
+            "name": "Field Notes",
+            "folder_type": "OPEN",
+            "sort_order": 3,
+            "color": "rgba(77, 64, 31, 1)"
+          }
+        ],
+        "tag_map": {
+          "Aya.png": [
+            "1052",
+            "1051"
+          ],
+          "Ren.png": [
+            "1051"
+          ],
+          "Mina.png": []
+        },
+        "extension_settings": {
+          "sample": {
+            "accent": "青"
+          }
+        }
+      },
+      "reply": "{\"result\":\"ok\"}",
+      "stored": "{\n    \"tags\": [\n        {\n            \"id\": \"1051\",\n            \"name\": \"Tea\",\n            \"folder_type\": \"CLOSED\",\n            \"sort_order\": 2,\n            \"color\": \"rgba(31, 64, 92, 1)\"\n        },\n        {\n            \"id\": \"1052\",\n            \"name\": \"Field Notes\",\n            \"folder_type\": \"OPEN\",\n            \"sort_order\": 3,\n            \"color\": \"rgba(77, 64, 31, 1)\"\n        }\n    ],\n    \"tag_map\": {\n        \"Aya.png\": [\n            \"1052\",\n            \"1051\"\n        ],\n        \"Ren.png\": [\n            \"1051\"\n        ],\n        \"Mina.png\": []\n    },\n    \"extension_settings\": {\n        \"sample\": {\n            \"accent\": \"青\"\n        }\n    }\n}"
+    },
+    {
+      "label": "same label",
+      "body": {
+        "tags": [
+          {
+            "id": "1051",
+            "name": "Field Notes",
+            "folder_type": "CLOSED",
+            "sort_order": 2,
+            "color": "rgba(31, 64, 92, 1)"
+          },
+          {
+            "id": "1052",
+            "name": "Field Notes",
+            "folder_type": "OPEN",
+            "sort_order": 3,
+            "color": "rgba(77, 64, 31, 1)"
+          }
+        ],
+        "tag_map": {
+          "Aya.png": [
+            "1052",
+            "1051"
+          ],
+          "Ren.png": [
+            "1051"
+          ],
+          "Mina.png": []
+        },
+        "extension_settings": {
+          "sample": {
+            "accent": "青"
+          }
+        }
+      },
+      "reply": "{\"result\":\"ok\"}",
+      "stored": "{\n    \"tags\": [\n        {\n            \"id\": \"1051\",\n            \"name\": \"Field Notes\",\n            \"folder_type\": \"CLOSED\",\n            \"sort_order\": 2,\n            \"color\": \"rgba(31, 64, 92, 1)\"\n        },\n        {\n            \"id\": \"1052\",\n            \"name\": \"Field Notes\",\n            \"folder_type\": \"OPEN\",\n            \"sort_order\": 3,\n            \"color\": \"rgba(77, 64, 31, 1)\"\n        }\n    ],\n    \"tag_map\": {\n        \"Aya.png\": [\n            \"1052\",\n            \"1051\"\n        ],\n        \"Ren.png\": [\n            \"1051\"\n        ],\n        \"Mina.png\": []\n    },\n    \"extension_settings\": {\n        \"sample\": {\n            \"accent\": \"青\"\n        }\n    }\n}"
+    },
+    {
+      "label": "other id renamed",
+      "body": {
+        "tags": [
+          {
+            "id": "1051",
+            "name": "Field Notes",
+            "folder_type": "CLOSED",
+            "sort_order": 2,
+            "color": "rgba(31, 64, 92, 1)"
+          },
+          {
+            "id": "1052",
+            "name": "旅のノート & 茶",
+            "folder_type": "OPEN",
+            "sort_order": 3,
+            "color": "rgba(77, 64, 31, 1)"
+          }
+        ],
+        "tag_map": {
+          "Aya.png": [
+            "1052",
+            "1051"
+          ],
+          "Ren.png": [
+            "1051"
+          ],
+          "Mina.png": []
+        },
+        "extension_settings": {
+          "sample": {
+            "accent": "青"
+          }
+        }
+      },
+      "reply": "{\"result\":\"ok\"}",
+      "stored": "{\n    \"tags\": [\n        {\n            \"id\": \"1051\",\n            \"name\": \"Field Notes\",\n            \"folder_type\": \"CLOSED\",\n            \"sort_order\": 2,\n            \"color\": \"rgba(31, 64, 92, 1)\"\n        },\n        {\n            \"id\": \"1052\",\n            \"name\": \"旅のノート & 茶\",\n            \"folder_type\": \"OPEN\",\n            \"sort_order\": 3,\n            \"color\": \"rgba(77, 64, 31, 1)\"\n        }\n    ],\n    \"tag_map\": {\n        \"Aya.png\": [\n            \"1052\",\n            \"1051\"\n        ],\n        \"Ren.png\": [\n            \"1051\"\n        ],\n        \"Mina.png\": []\n    },\n    \"extension_settings\": {\n        \"sample\": {\n            \"accent\": \"青\"\n        }\n    }\n}"
+    }
+  ],
+  "reopened": "{\n    \"tags\": [\n        {\n            \"id\": \"1051\",\n            \"name\": \"Field Notes\",\n            \"folder_type\": \"CLOSED\",\n            \"sort_order\": 2,\n            \"color\": \"rgba(31, 64, 92, 1)\"\n        },\n        {\n            \"id\": \"1052\",\n            \"name\": \"旅のノート & 茶\",\n            \"folder_type\": \"OPEN\",\n            \"sort_order\": 3,\n            \"color\": \"rgba(77, 64, 31, 1)\"\n        }\n    ],\n    \"tag_map\": {\n        \"Aya.png\": [\n            \"1052\",\n            \"1051\"\n        ],\n        \"Ren.png\": [\n            \"1051\"\n        ],\n        \"Mina.png\": []\n    },\n    \"extension_settings\": {\n        \"sample\": {\n            \"accent\": \"青\"\n        }\n    }\n}"
+}

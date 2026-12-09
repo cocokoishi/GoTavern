@@ -228,3 +228,18 @@ sh scripts/qualify-node-stock-tree.sh --pinned ../SillyTavern --tree /tmp/tree \
   push runs too, which is why the manifest's required event (dispatch) is load-bearing: a push run must not be able
   to masquerade as release evidence (scripts/verify-release-gates.mjs enforces the event, job, artifact and embedded
   content rails; scripts/release-governance.test.mjs has a fabricated-API negative control for each).
+
+### Local Beta 2 archive rehearsal: upgrade and rollback
+
+On Linux amd64, locally built packages from the published Beta 1 source commit
+(`d97c4d30c36071e05d59da21f420b05e09637d44`) and the 1.19.1 candidate
+(`dc57f2d7828d5bb2d3ab722b1b1aa902ced29b84`) were installed in succession using
+[`scripts/qualify-upgrade-rollback.sh`](../scripts/qualify-upgrade-rollback.sh) and a loopback mirror.
+The rollback restored the old binary byte-for-byte, verified its tokenizer bundle,
+and preserved the 212-file synthetic runtime snapshot. The harness seeds the
+post-upgrade state on disk; it does not test API writes in this step. An independent
+real stock Node/Go API handoff with that same candidate executable passed
+194 assertions, including writes in both directions. The latter report SHA-256
+is `bdaec5b9a273eaea6774e5023cf8476b62c99c76fea65fb1e1346820de8de96c`.
+These are local Linux results, not publication, a current Windows/macOS result,
+or time credited toward the continuous soak.

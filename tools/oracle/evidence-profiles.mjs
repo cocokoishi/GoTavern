@@ -60,6 +60,8 @@ const captures = [
     ['chat-filename-clock.json', '432c44bb252aa2780d101c4b3dd84b597819e1960d946a846c2dec69c2be424c', 'tools/record-chat-filename-clock.mjs'],
     ['chat-backup-boot.json', 'ff5b593a83724285a7a212862fac0281d9442d8f85bdcf8679da99a7dfd41a8e', 'tools/scoped/check-chat-backup-boot.mjs'],
     ['repeat-chat-upload.json', 'f6bfe8b40a5b6e352812b365feb578cd8656d0603991944f87ab106491744dec', 'tools/scoped/record-repeat-chat-upload.mjs'],
+    ['extension-config-restart.json', 'c63c458775cb022ed92d7b1830ce0d079b65937a4076f1471f58d59315cabd68', 'tools/scoped/check-extension-config-restart.mjs'],
+    ['character-tag-rename.json', 'd7f8dd02d2503ad0eba1e9e0dbee3658f55b7789022ab711ea8e9f604152d4d3', 'tools/scoped/record-character-tag-rename.mjs'],
     ['lib-method-validators.json', '6a52004f5dae6e88215076b41405fac160256c277300745080b11b4b9cf1b514', 'tools/record-lib-method-validators.mjs'],
     ['admin-delete-lifecycle.json', '1e381554fab53c68580b2640004e6a84cfb25f06e9e8df9d5a75692435651b28', 'tools/scoped/record-admin-delete-lifecycle.mjs'],
     ['theme-selection.json', '571cf8ef6662d70e4e39cf6322b6b03cf3de171451d36d3562fb68c9e968191b', 'tools/record-theme-selection.mjs'],

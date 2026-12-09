@@ -1,0 +1,110 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "phases": [
+    {
+      "label": "first boot: per-user disabled",
+      "enable": true,
+      "autoUpdate": false,
+      "preferences": {
+        "disabledExtensions": [
+          "third-party/local-tea"
+        ],
+        "localTea": {
+          "labels": [
+            "安静",
+            "晚点"
+          ],
+          "color": "green"
+        }
+      },
+      "username": "茶 Visitor",
+      "discoveryStatus": 200,
+      "matching": [
+        {
+          "type": "local",
+          "name": "third-party/local-tea"
+        }
+      ],
+      "manifestStatus": 200,
+      "manifestBodyMatches": true,
+      "manifestFileSHA256": "09b09110119f71f4aff944e122b73889b0de43068919e3347da38ee64e11f065"
+    },
+    {
+      "label": "second boot: globally disabled",
+      "enable": false,
+      "autoUpdate": false,
+      "preferences": {
+        "disabledExtensions": [
+          "third-party/local-tea"
+        ],
+        "localTea": {
+          "labels": [
+            "安静",
+            "晚点"
+          ],
+          "color": "green"
+        }
+      },
+      "username": "茶 Visitor",
+      "discoveryStatus": 404,
+      "matching": null,
+      "manifestStatus": 404,
+      "manifestBodyMatches": false,
+      "manifestFileSHA256": "09b09110119f71f4aff944e122b73889b0de43068919e3347da38ee64e11f065"
+    },
+    {
+      "label": "preferences saved while globally disabled",
+      "enable": false,
+      "autoUpdate": false,
+      "preferences": {
+        "disabledExtensions": [],
+        "localTea": {
+          "labels": [
+            "午后"
+          ],
+          "color": "blue"
+        }
+      },
+      "username": "茶 Visitor",
+      "discoveryStatus": 404,
+      "matching": null,
+      "manifestStatus": 404,
+      "manifestBodyMatches": false,
+      "manifestFileSHA256": "09b09110119f71f4aff944e122b73889b0de43068919e3347da38ee64e11f065"
+    },
+    {
+      "label": "third boot: global support restored",
+      "enable": true,
+      "autoUpdate": false,
+      "preferences": {
+        "disabledExtensions": [],
+        "localTea": {
+          "labels": [
+            "午后"
+          ],
+          "color": "blue"
+        }
+      },
+      "username": "茶 Visitor",
+      "discoveryStatus": 200,
+      "matching": [
+        {
+          "type": "local",
+          "name": "third-party/local-tea"
+        }
+      ],
+      "manifestStatus": 200,
+      "manifestBodyMatches": true,
+      "manifestFileSHA256": "09b09110119f71f4aff944e122b73889b0de43068919e3347da38ee64e11f065"
+    }
+  ],
+  "subject": {
+    "commit": "8e7feed4641da8e946caf20bb63eb21fa897cf64",
+    "binarySHA256": "66870a789613941da4a6f7bb356075cdc1d77f7bf4d2cb1e141a6dd2db3b2a18",
+    "raceEnabled": true
+  },
+  "cleanExits": 3
+}

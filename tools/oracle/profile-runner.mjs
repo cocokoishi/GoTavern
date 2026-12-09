@@ -43,6 +43,12 @@ export function plan(version, names) {
         if (version === '1.19.1' && name === 'repeat-chat-upload') return {
             name, recorder: 'tools/scoped/record-repeat-chat-upload.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
         };
+        if (version === '1.19.1' && name === 'extension-config-restart') return {
+            name, recorder: 'tools/scoped/check-extension-config-restart.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
+        };
+        if (version === '1.19.1' && name === 'character-tag-rename') return {
+            name, recorder: 'tools/scoped/record-character-tag-rename.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
+        };
         const portable = {
             'access-log-normal': 'tools/record-access-log-normal.mjs',
             'heartbeat-block': 'tools/record-heartbeat-block.mjs',
