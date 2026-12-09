@@ -1,0 +1,201 @@
+{
+  "stock": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "goCommit": "148b1042ac39f89f2a99ca7844027ef1b585d86b",
+  "binarySHA256": "e56088e830f1a2fc485bfa0db81de91ca27d3a0054fadf3413db57ad5bfbf63f",
+  "asset": "/scripts/chats.js",
+  "assetSHA256": "4ca68968def0015f47f0b1663f7c62ba3fc593a2e9da8d5bb9351f6ce5eeb5b3",
+  "rounds": {
+    "1700000000123": {
+      "stock": [
+        {
+          "method": "GET",
+          "condition": "fresh",
+          "status": 200,
+          "etag": "W/\"15521-18bcfe5687b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:20 GMT",
+          "contentLength": "87329",
+          "bodyBytes": 87329
+        },
+        {
+          "method": "GET",
+          "condition": "matching",
+          "status": 304,
+          "etag": "W/\"15521-18bcfe5687b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:20 GMT",
+          "contentLength": null,
+          "bodyBytes": 0
+        },
+        {
+          "method": "HEAD",
+          "condition": "fresh",
+          "status": 200,
+          "etag": "W/\"15521-18bcfe5687b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:20 GMT",
+          "contentLength": "87329",
+          "bodyBytes": 0
+        },
+        {
+          "method": "HEAD",
+          "condition": "matching",
+          "status": 304,
+          "etag": "W/\"15521-18bcfe5687b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:20 GMT",
+          "contentLength": null,
+          "bodyBytes": 0
+        }
+      ],
+      "go": [
+        {
+          "method": "GET",
+          "condition": "fresh",
+          "status": 200,
+          "etag": "W/\"15521-18bcfe5687b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:20 GMT",
+          "contentLength": "87329",
+          "bodyBytes": 87329
+        },
+        {
+          "method": "GET",
+          "condition": "matching",
+          "status": 304,
+          "etag": "W/\"15521-18bcfe5687b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:20 GMT",
+          "contentLength": null,
+          "bodyBytes": 0
+        },
+        {
+          "method": "HEAD",
+          "condition": "fresh",
+          "status": 200,
+          "etag": "W/\"15521-18bcfe5687b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:20 GMT",
+          "contentLength": "87329",
+          "bodyBytes": 0
+        },
+        {
+          "method": "HEAD",
+          "condition": "matching",
+          "status": 304,
+          "etag": "W/\"15521-18bcfe5687b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:20 GMT",
+          "contentLength": null,
+          "bodyBytes": 0
+        }
+      ]
+    },
+    "1700000002123": {
+      "stock": [
+        {
+          "method": "GET",
+          "condition": "fresh",
+          "status": 200,
+          "etag": "W/\"15521-18bcfe5704b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:22 GMT",
+          "contentLength": "87329",
+          "bodyBytes": 87329
+        },
+        {
+          "method": "GET",
+          "condition": "matching",
+          "status": 304,
+          "etag": "W/\"15521-18bcfe5704b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:22 GMT",
+          "contentLength": null,
+          "bodyBytes": 0
+        },
+        {
+          "method": "GET",
+          "condition": "previous",
+          "status": 200,
+          "etag": "W/\"15521-18bcfe5704b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:22 GMT",
+          "contentLength": "87329",
+          "bodyBytes": 87329
+        },
+        {
+          "method": "HEAD",
+          "condition": "fresh",
+          "status": 200,
+          "etag": "W/\"15521-18bcfe5704b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:22 GMT",
+          "contentLength": "87329",
+          "bodyBytes": 0
+        },
+        {
+          "method": "HEAD",
+          "condition": "matching",
+          "status": 304,
+          "etag": "W/\"15521-18bcfe5704b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:22 GMT",
+          "contentLength": null,
+          "bodyBytes": 0
+        },
+        {
+          "method": "HEAD",
+          "condition": "previous",
+          "status": 200,
+          "etag": "W/\"15521-18bcfe5704b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:22 GMT",
+          "contentLength": "87329",
+          "bodyBytes": 0
+        }
+      ],
+      "go": [
+        {
+          "method": "GET",
+          "condition": "fresh",
+          "status": 200,
+          "etag": "W/\"15521-18bcfe5704b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:22 GMT",
+          "contentLength": "87329",
+          "bodyBytes": 87329
+        },
+        {
+          "method": "GET",
+          "condition": "matching",
+          "status": 304,
+          "etag": "W/\"15521-18bcfe5704b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:22 GMT",
+          "contentLength": null,
+          "bodyBytes": 0
+        },
+        {
+          "method": "GET",
+          "condition": "previous",
+          "status": 200,
+          "etag": "W/\"15521-18bcfe5704b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:22 GMT",
+          "contentLength": "87329",
+          "bodyBytes": 87329
+        },
+        {
+          "method": "HEAD",
+          "condition": "fresh",
+          "status": 200,
+          "etag": "W/\"15521-18bcfe5704b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:22 GMT",
+          "contentLength": "87329",
+          "bodyBytes": 0
+        },
+        {
+          "method": "HEAD",
+          "condition": "matching",
+          "status": 304,
+          "etag": "W/\"15521-18bcfe5704b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:22 GMT",
+          "contentLength": null,
+          "bodyBytes": 0
+        },
+        {
+          "method": "HEAD",
+          "condition": "previous",
+          "status": 200,
+          "etag": "W/\"15521-18bcfe5704b\"",
+          "lastModified": "Tue, 14 Nov 2023 22:13:22 GMT",
+          "contentLength": "87329",
+          "bodyBytes": 0
+        }
+      ]
+    }
+  }
+}

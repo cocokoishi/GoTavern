@@ -385,3 +385,9 @@ checks that the third loopback model request contains both earlier exchanges in
 order. The displayed conversation, saved chat bytes and message-sound setting
 survive the handoff. This is an offline browser smoke, not the full release
 whole-session gate.
+
+The [disk cache comparison](../tests/compat/evidence/disk-chat-validators-148b-linux.json)
+uses the original checkout's physical `scripts/chats.js`. Both servers return
+304 for the current weak ETag and 200 after only that file's modification time
+changes. This check does not require a standalone embedded asset to carry a
+filesystem timestamp.

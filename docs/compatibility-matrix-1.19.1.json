@@ -37,9 +37,17 @@
           "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
           "upstreamVersion": "1.19.1",
           "scope": "Native Apple Silicon preview archive booted; tracked assets and exact version response matched stock."
+        },
+        {
+          "file": "tests/compat/evidence/disk-chat-validators-148b-linux.json",
+          "sha256": "88b4ff7efe4ba807cdb02148cb68c97cd315243d85a65d2bcc0f974952eeaf9b",
+          "goCommit": "148b1042ac39f89f2a99ca7844027ef1b585d86b",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "Two normal mtimes and 20 GET/HEAD observations of a stock disk-backed chats.js; both backends match the weak validator and 304 behavior."
         }
       ],
-      "reason": "Pinned static routes, assets and representation checks are scoped. Full HTTP header and cache parity are not established."
+      "reason": "Stock assets and recorded disk caching agree for the scoped routes. Standalone embedded bytes and complete header parity are separate."
     },
     {
       "id": "auth-session-csrf",
