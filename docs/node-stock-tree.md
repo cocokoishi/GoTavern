@@ -322,12 +322,15 @@ bundle while HEAD reports the smaller on-disk entry. After checking each
 representation independently, the eight-account smoke completed 6,800 HTTP
 requests with zero errors. It does not qualify as any part of the 30-hour run.
 
-The same command also accepts `stream` or `formatting` as the last argument.
+The same command also accepts `stream`, `stop` or `formatting` as the last argument.
 In the [stream recording](../tests/compat/evidence/browser-stream-d537-linux.json),
 a disposable local model stub pauses between chunks until the first chunk is
 visible in Chromium. Both implementations stream a reply, Go sends the prior
 Node turn as context, and stock reopens both replies without changing the chat
-file. No provider account, live service, or Stop-button behavior is tested.
+file. The separate [stop recording](../tests/compat/evidence/browser-stop-d537-linux.json)
+clicks Stop after the first chunk on both implementations. The stub observes
+both disconnects, and returning to stock preserves the displayed partial
+messages. Neither test contacts a live provider.
 In the [formatting recording](../tests/compat/evidence/browser-formatting-77c-linux.json),
 the two UIs import each other's exported settings, preserve the Unicode reply
 prefix and its display toggle, and leave the unrelated theme unchanged.

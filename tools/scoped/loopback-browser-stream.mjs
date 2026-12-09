@@ -6,13 +6,13 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 
-export async function checkStreamHandoff({page, openList, boot, stop, data, origin, setEndpoint}) {
+export async function checkStreamHandoff({page, openList, boot, stop, data, origin, partial=false, setEndpoint}) {
     const name='Stream Tea QA', greeting='Welcome to the tea tasting.', model='local-qa-stream';
     const turns=[
         {user:'Please describe jasmine tea.',first:'Jasmine blooms',last:' in warm water.'},
         {user:'And what about roasted tea?',first:'Roasted leaves',last:' smell like toasted grain.'},
     ];
-    const observations=[]; let phase=-1, release=null, active=null;
+    const observations=[]; let phase=-1, release=null, active=null; const upstreamClosed=[];
     const server=http.createServer(async(req,res)=>{
         console.error('mock request',req.method,req.url);
         if(req.method==='GET' && req.url==='/v1/models'){
@@ -24,16 +24,16 @@ export async function checkStreamHandoff({page, openList, boot, stop, data, orig
             const b=JSON.parse(Buffer.concat(chunks));
             assert.equal(b.stream,true);assert.equal(b.model,model);
             const t=turns[phase];assert.ok(b.messages.some(m=>m.role==='user'&&typeof m.content==='string'&&m.content.includes(t.user)));
-            if(phase===1) assert.ok(b.messages.some(m=>m.role==='assistant'&&m.content.includes(turns[0].first+turns[0].last)));
+            if(phase===1) assert.ok(b.messages.some(m=>m.role==='assistant'&&m.content.includes(turns[0].first+(partial?'':turns[0].last))));
             active=phase;
             const send=(delta,finish_reason=null)=>res.write('data: '+JSON.stringify({id:'sample-'+phase,object:'chat.completion.chunk',created:1,model,choices:[{index:0,delta,finish_reason}]})+'\n\n');
             res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache'});
-            const goOn=new Promise(resolve=>{release=resolve;});
+            const goOn=new Promise(resolve=>{release=resolve; res.once('close',()=>{if (!res.writableEnded) upstreamClosed.push(phase); resolve();});});
             // Valid SSE comment avoids browser content sniff buffering a tiny first packet.
             res.write(': ' + ' '.repeat(2048) + '\n\n');
             send({role:'assistant',content:''}); await delay(160);
             send({content:t.first});
-            await goOn; send({content:t.last}); send({},'stop'); res.end('data: [DONE]\n\n');
+            await goOn; if (res.destroyed || partial) return; send({content:t.last}); send({},'stop'); res.end('data: [DONE]\n\n');
         }catch(e){console.error('loopback fixture:',e.message); if(!res.headersSent)res.writeHead(422);res.end();}
     });
     server.listen(0,'127.0.0.1'); await once(server,'listening');
@@ -63,12 +63,19 @@ export async function checkStreamHandoff({page, openList, boot, stop, data, orig
         await mes().filter({hasText:t.first}).last().waitFor({state:'visible',timeout:25000});
         assert.equal(active,i);assert.ok(release);
         assert.equal(await mes().filter({hasText:t.first}).last().innerText(),t.first);
+        if (partial) {
+            await page.locator('#mes_stop').click();
+            await page.locator('#mes_stop').waitFor({state:'hidden'});
+            for (let n=0;n<100&&!upstreamClosed.includes(i);n++) await delay(50);
+            assert.ok(upstreamClosed.includes(i),'local upstream was not disconnected by Stop');
+            release=null;return;
+        }
         release(); release=null;
         await mes().filter({hasText:t.first+t.last}).last().waitFor({state:'visible'});
         await page.locator('#mes_stop').waitFor({state:'hidden'});
     }
     async function snapshot(label,count){
-        const expected=[greeting,...turns.slice(0,count).flatMap(t=>[t.user,t.first+t.last])];
+        const expected=[greeting,...turns.slice(0,count).flatMap(t=>[t.user,t.first+(partial?'':t.last)])];
         const dir=path.join(data,'default-user','chats',name);
         let actual,buf;
         for(let n=0;n<100;n++){
@@ -80,7 +87,7 @@ export async function checkStreamHandoff({page, openList, boot, stop, data, orig
         }
         assert.deepEqual(actual.map(r=>r.text),expected);assert.deepEqual(actual.map(r=>r.user),expected.map((_,i)=>i%2===1));
         for(const text of expected)await mes().filter({hasText:text}).last().waitFor({state:'visible'});
-        observations.push({label,rows:actual,sha256:createHash('sha256').update(buf).digest('hex')});
+        observations.push({label,...(partial?{upstreamDisconnects:upstreamClosed.length}:{}),rows:actual,sha256:createHash('sha256').update(buf).digest('hex')});
     }
     try{
         await boot('stock');await openList();await page.locator('#rm_button_create').click();

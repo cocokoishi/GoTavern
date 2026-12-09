@@ -1,0 +1,82 @@
+{
+  "scenario": "stop",
+  "stock": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "goCommit": "d53705e7fb9748b1c671133e3c68012776655b65",
+  "browser": "141.0.7390.37",
+  "goBinarySHA256": "8e23444b99a790637795ceebaf6200b81d20bdf88422f40636054ff916c6543d",
+  "phases": [
+    {
+      "label": "stock-stream",
+      "upstreamDisconnects": 1,
+      "rows": [
+        {
+          "user": false,
+          "text": "Welcome to the tea tasting."
+        },
+        {
+          "user": true,
+          "text": "Please describe jasmine tea."
+        },
+        {
+          "user": false,
+          "text": "Jasmine blooms"
+        }
+      ],
+      "sha256": "d76e731d7028c453cb744644d3ff8640edc068fccc41623beffde6e4b4f8ae95"
+    },
+    {
+      "label": "go-stream",
+      "upstreamDisconnects": 2,
+      "rows": [
+        {
+          "user": false,
+          "text": "Welcome to the tea tasting."
+        },
+        {
+          "user": true,
+          "text": "Please describe jasmine tea."
+        },
+        {
+          "user": false,
+          "text": "Jasmine blooms"
+        },
+        {
+          "user": true,
+          "text": "And what about roasted tea?"
+        },
+        {
+          "user": false,
+          "text": "Roasted leaves"
+        }
+      ],
+      "sha256": "7f5c8fa01276521a3d179b4130e8eea39b0057535288ad726199d2ca817eb402"
+    },
+    {
+      "label": "stock-reopen",
+      "upstreamDisconnects": 2,
+      "rows": [
+        {
+          "user": false,
+          "text": "Welcome to the tea tasting."
+        },
+        {
+          "user": true,
+          "text": "Please describe jasmine tea."
+        },
+        {
+          "user": false,
+          "text": "Jasmine blooms"
+        },
+        {
+          "user": true,
+          "text": "And what about roasted tea?"
+        },
+        {
+          "user": false,
+          "text": "Roasted leaves"
+        }
+      ],
+      "sha256": "7f5c8fa01276521a3d179b4130e8eea39b0057535288ad726199d2ca817eb402"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 // Offline Chromium smoke test for a real stock → Go → stock chat handoff.
-// Usage: node check-browser-chat-handoff.mjs STOCK EXTRACTED_PACKAGE GO_COMMIT NEW_REPORT [PLAYWRIGHT_CORE] [chat|characters|theme|stream|formatting]
+// Usage: node check-browser-chat-handoff.mjs STOCK EXTRACTED_PACKAGE GO_COMMIT NEW_REPORT [PLAYWRIGHT_CORE] [chat|characters|theme|stream|stop|formatting]
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync,spawn} from 'node:child_process';
@@ -11,7 +11,7 @@ import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
 const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
-assert.ok(['chat', 'characters', 'theme', 'stream', 'formatting'].includes(scenario), 'unknown scenario');
+assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting'].includes(scenario), 'unknown scenario');
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
 const require = createRequire(new URL('../../tests/browser/package.json', import.meta.url));
@@ -57,8 +57,8 @@ try {
             if(['data:','blob:'].includes(url.protocol)){await route.continue();return;}
             if(url.origin!==origin){await route.abort();return;}
             // The fresh UI polls optional external provider status. Keep this workflow self-contained.
-            if (scenario === 'stream' && url.pathname === '/api/ping') { await route.continue(); return; }
-            if (scenario === 'stream' && ['/api/backends/chat-completions/status','/api/backends/chat-completions/generate'].includes(url.pathname)) {
+            if (['stream', 'stop'].includes(scenario) && url.pathname === '/api/ping') { await route.continue(); return; }
+            if (['stream', 'stop'].includes(scenario) && ['/api/backends/chat-completions/status','/api/backends/chat-completions/generate'].includes(url.pathname)) {
                 const body = route.request().postDataJSON();
                 if (streamEndpoint && body?.custom_url === streamEndpoint && body?.chat_completion_source === 'custom' && !body?.reverse_proxy) await route.continue();
                 else await route.abort();
@@ -118,9 +118,9 @@ try {
                 if (scenario === 'characters') {
                     const {checkCharacterHandoff} = await import('./character-editor-handoff.mjs');
                     phases = await checkCharacterHandoff({page, origin, openList, boot, stop, data, source});
-                } else if (scenario === 'stream') {
+                } else if (['stream', 'stop'].includes(scenario)) {
                     const {checkStreamHandoff} = await import('./loopback-browser-stream.mjs');
-                    phases = await checkStreamHandoff({page, openList, boot, stop, data, origin, setEndpoint: value => { assert.match(value, /^http:\/\/127\.0\.0\.1:\d+\/v1$/); streamEndpoint = value; }});
+                    phases = await checkStreamHandoff({page, openList, boot, stop, data, origin, partial: scenario === 'stop', setEndpoint: value => { assert.match(value, /^http:\/\/127\.0\.0\.1:\d+\/v1$/); streamEndpoint = value; }});
                 } else if (scenario === 'formatting') {
                     const {runBrowserFormatting} = await import('./browser-formatting-portability.mjs');
                     await runBrowserFormatting({page, boot, stop, data, reports});
