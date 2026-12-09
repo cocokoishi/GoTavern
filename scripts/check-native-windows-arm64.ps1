@@ -4,7 +4,8 @@
 param(
     [Parameter(Mandatory)][string]$Archive,
     [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}$')][string]$ExpectedCommit,
-    [string]$Report
+    [string]$Report,
+    [string]$StockCheckout
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -28,16 +29,19 @@ function Assert-Arm64Payload([string]$Exe, [string]$Sha) {
     }
 }
 
-function Send-LocalRequest($Client, [string]$Method, [string]$Route, $Body = $null) {
+function Send-LocalRequest($Client, [string]$Method, [string]$Route, $Body = $null, [hashtable]$Headers = @{}) {
     $req = [Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::new($Method), $Route)
     try {
         if ($null -ne $Body) {
             $req.Content = [Net.Http.StringContent]::new(($Body | ConvertTo-Json -Compress -Depth 100), [Text.Encoding]::UTF8, 'application/json')
         }
+        foreach ($key in $Headers.Keys) {
+            if (-not $req.Headers.TryAddWithoutValidation([string]$key, [string]$Headers[$key])) { throw "Could not send local request header $key" }
+        }
         $response = $Client.SendAsync($req).GetAwaiter().GetResult()
         try {
             $bytes = $response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult()
-            return [pscustomobject]@{Status=[int]$response.StatusCode; Bytes=$bytes; Length=$response.Content.Headers.ContentLength}
+            return [pscustomobject]@{Status=[int]$response.StatusCode; Bytes=$bytes; Length=$response.Content.Headers.ContentLength; ETag=[string]$response.Headers.ETag}
         } finally { $response.Dispose() }
     } finally { $req.Dispose() }
 }
@@ -46,10 +50,15 @@ function Read-LocalJson($Client, [string]$Method, [string]$Route, $Body = $null)
     if ($r.Status -ne 200) { throw "$Method $Route returned $($r.Status)" }
     return [Text.Encoding]::UTF8.GetString($r.Bytes) | ConvertFrom-Json -AsHashtable
 }
-function Invoke-LoopbackSmoke([string]$Exe, [string]$Prefix, [string]$TempRoot, $VersionOracle, $BundleOracle) {
+function Invoke-LoopbackSmoke([string]$Exe, [string]$Prefix, [string]$TempRoot, $VersionOracle, $BundleOracle, [switch]$CopiedStock) {
     $config = Join-Path $TempRoot 'config.yaml'
-    $data = Join-Path $TempRoot 'user-data'
-    [IO.File]::WriteAllText($config, "listen: false`nenableUserAccounts: false`nextensions:`n  enabled: false`n  autoUpdate: false`n")
+    if ($CopiedStock) {
+        $data = Join-Path $Prefix 'data'
+        if (-not (Test-Path -LiteralPath $config -PathType Leaf)) { throw 'Prepared stock configuration is missing' }
+    } else {
+        $data = Join-Path $TempRoot 'user-data'
+        [IO.File]::WriteAllText($config, "listen: false`nenableUserAccounts: false`nextensions:`n  enabled: false`n  autoUpdate: false`n")
+    }
     $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
     try { $listener.Start(); $port = $listener.LocalEndpoint.Port } finally { $listener.Stop() }
     $psi = [Diagnostics.ProcessStartInfo]::new($Exe)
@@ -91,6 +100,19 @@ function Invoke-LoopbackSmoke([string]$Exe, [string]$Prefix, [string]$TempRoot, 
             if ($r.Status -ne $case[0].status -or $r.Length -ne [long]$case[0].length -or $r.Bytes.Length -ne $case[0].bodyBytes -or
                 (Get-BytesSha256 $r.Bytes) -cne $case[0].bodySha256) { throw "$method /lib.js does not match pinned bytes and length" }
         }
+        if ($CopiedStock) {
+            $static = [IO.File]::ReadAllBytes((Join-Path $Prefix 'public/scripts/chats.js'))
+            $staticHash = Get-BytesSha256 $static
+            $plain = Send-LocalRequest $client GET '/scripts/chats.js'
+            if ($plain.Status -ne 200 -or (Get-BytesSha256 $plain.Bytes) -cne $staticHash -or
+                $plain.ETag -cnotmatch '^W/"[a-f0-9]+-[a-f0-9]+"$') { throw 'Copied stock script or its disk validator did not match' }
+            $probeHeaders = @{'If-None-Match'=$plain.ETag}
+            $conditional = Send-LocalRequest $client GET '/scripts/chats.js' $null $probeHeaders
+            if ($conditional.Status -ne 304 -or $conditional.Bytes.Length -ne 0) { throw 'Copied stock script did not return its empty 304' }
+            $probeHeaders['Cache-Control'] = 'no-cache'
+            $forced = Send-LocalRequest $client GET '/scripts/chats.js' $null $probeHeaders
+            if ($forced.Status -ne 200 -or (Get-BytesSha256 $forced.Bytes) -cne $staticHash) { throw 'Forced refresh did not return exact copied stock script' }
+        }
         $csrf = Read-LocalJson $client GET '/csrf-token'
         if (-not $csrf.token) { throw 'Missing session CSRF token' }
         $client.DefaultRequestHeaders.Add('X-CSRF-Token', [string]$csrf.token)
@@ -103,7 +125,13 @@ function Invoke-LoopbackSmoke([string]$Exe, [string]$Prefix, [string]$TempRoot, 
         $onDisk = [IO.File]::ReadAllText((Join-Path $data 'default-user/settings.json')) | ConvertFrom-Json -AsHashtable
         if ($save.result -cne 'ok' -or ($reopened.settings | ConvertFrom-Json -AsHashtable).goTavernArmSmokeMarker -cne $marker -or
             $onDisk.goTavernArmSmokeMarker -cne $marker) { throw 'Unicode settings did not survive real HTTP save and disk readback' }
-        return [ordered]@{versionSha256=(Get-BytesSha256 $version.Bytes); libGetAndHeadMatchStock=$true; unicodeSettingsServedAndOnDisk=$true}
+        $result = [ordered]@{versionSha256=(Get-BytesSha256 $version.Bytes); libGetAndHeadMatchStock=$true; unicodeSettingsServedAndOnDisk=$true}
+        if ($CopiedStock) {
+            $result['installedScriptSha256'] = $staticHash
+            $result['installedScriptConditional'] = $true
+            $result['installedScriptForcedReload'] = $true
+        }
+        return $result
     } finally {
         $client.Dispose()
         if ($null -ne $proc) {
@@ -152,7 +180,38 @@ try {
     if ($LASTEXITCODE -ne 0 -or $assets -inotcontains "verified installed tokenizers ($tokenDir)") { throw 'Release-layout tokenizer tree did not verify beside the executable' }
     $checks = Invoke-LoopbackSmoke $exe $prefix $work $vo $bo
     $evidence = [ordered]@{platform='native Windows ARM64'; hostArchitecture=$osArch; processArchitecture=$processArch; commit=$revision; upstreamCommit=$pin; archiveSha256=(Get-FileHash -LiteralPath $archivePath).Hash.ToLowerInvariant(); binarySha256=(Get-FileHash -LiteralPath $exe).Hash.ToLowerInvariant(); checks=$checks}
-    $json = $evidence | ConvertTo-Json -Depth 5
+    if ($StockCheckout) {
+        $copiedRoot = Join-Path $work 'SillyTavern 原版'
+        $prep = (& node (Join-Path $root 'tools/scoped/prepare-windows-stock-copy.mjs') $StockCheckout $prefix $copiedRoot) -join "`n"
+        if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the exact copied stock install' }
+        $copy = $prep | ConvertFrom-Json -AsHashtable
+        if ($copy.stock.commit -cne $pin -or $copy.stock.version -cne '1.19.1' -or $copy.binarySHA256 -cne $evidence.binarySha256) {
+            throw 'Copied install has a wrong stock or executable identity'
+        }
+        $copiedExe = Join-Path $copiedRoot 'gotavern.exe'
+        Assert-Arm64Payload $copiedExe $ExpectedCommit
+        $copyAssets = @(& $copiedExe assets verify)
+        $copyTokenDir = [IO.Path]::GetFullPath((Join-Path $copiedRoot 'src/tokenizers'))
+        if ($LASTEXITCODE -ne 0 -or $copyAssets -inotcontains "verified installed tokenizers ($copyTokenDir)") {
+            throw 'Copied install tokenizer tree did not verify'
+        }
+        $copyChecks = Invoke-LoopbackSmoke $copiedExe $copiedRoot $copiedRoot $vo $bo -CopiedStock
+        & git -C $copiedRoot diff --quiet HEAD --
+        if ($LASTEXITCODE -ne 0) { throw 'Running the packaged binary changed a tracked stock file' }
+        if ((Get-FileHash -LiteralPath (Join-Path $copiedRoot 'config.yaml')).Hash.ToLowerInvariant() -cne $copy.configSHA256 -or
+            (Get-FileHash -LiteralPath (Join-Path $copiedRoot 'Start.bat')).Hash.ToLowerInvariant() -cne $copy.stockLauncherSHA256 -or
+            (Get-FileHash -LiteralPath (Join-Path $copiedRoot 'LICENSE')).Hash.ToLowerInvariant() -cne $copy.stockLicenseSHA256 -or
+            (Test-Path -LiteralPath (Join-Path $copiedRoot 'node_modules'))) {
+            throw 'Copied config or launch assets changed, or unexpected npm dependencies appeared'
+        }
+        $evidence['copiedStock'] = [ordered]@{
+            upstream=$copy.stock; stockTree=$copy.tree; stockTokenizersPreserved=$copy.stockTokenizersPreserved;
+            tokenizersAdded=$copy.tokenizersAdded; configSHA256=$copy.configSHA256; stockLauncherUntouched=$true;
+            allTrackedFilesUntouched=$true; noNpmDependencies=$true; checks=$copyChecks;
+            processStopMode='Windows process cleanup, not a graceful-stop claim'
+        }
+    }
+    $json = $evidence | ConvertTo-Json -Depth 8
     if ($Report) {
         $stream = [IO.File]::Open([IO.Path]::GetFullPath($Report), 'CreateNew', 'Write', 'None')
         try { $out = [Text.Encoding]::UTF8.GetBytes($json + "`n"); $stream.Write($out,0,$out.Length) } finally { $stream.Dispose() }

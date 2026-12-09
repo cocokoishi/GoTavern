@@ -621,6 +621,11 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - name: Validate the copied-stock configuration policy
+        run: node --test tools/scoped/prepare-windows-stock-copy.test.mjs
       - name: Build, extract and boot the pinned ARM64 runtime
         shell: pwsh
         run: |
@@ -642,8 +647,20 @@ jobs:
           Set-Content -Path (Join-Path $stage 'BUILD-INFO.txt') -Value 'GoTavern 1.19.1 runtime preview'
           Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $archive
           $report = Join-Path $env:RUNNER_TEMP 'windows-arm64-report.json'
-          ./scripts/check-native-windows-arm64.ps1 -Archive $archive -ExpectedCommit $env:GITHUB_SHA -Report $report
+          $stock = Join-Path $env:RUNNER_TEMP 'stock-windows-arm64-source'
+          git init --quiet $stock
+          if ($LASTEXITCODE -ne 0) { throw 'Could not initialize stock fixture' }
+          git -C $stock fetch --no-tags --depth=1 https://github.com/SillyTavern/SillyTavern.git 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
+          if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the pinned original stock fixture' }
+          git -C $stock checkout --quiet --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Could not materialize pinned stock files' }
+          ./scripts/check-native-windows-arm64.ps1 -Archive $archive -ExpectedCommit $env:GITHUB_SHA -Report $report -StockCheckout $stock
           Get-Content -Raw -LiteralPath $report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-windows-arm64-stock-copy-preview
+          path: ${{ runner.temp }}/windows-arm64-report.json
+          if-no-files-found: error
 
   macos-arm64-runtime:
     name: Native macOS ARM64 packaged runtime
