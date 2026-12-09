@@ -471,7 +471,18 @@ func migrateConfig(document *yaml.Node) bool {
 }
 
 func mergeDefaults(destinationDocument, defaultsDocument *yaml.Node) bool {
-	return mergeNode(destinationDocument.Content[0], defaultsDocument.Content[0])
+	dest, base := destinationDocument.Content[0], defaultsDocument.Content[0]
+	// Stock treats an existing background dimensions array as one config
+	// key: completing that array alone does not trigger an on-disk rewrite.
+	// Pre-fill only this array before computing whether other edits require
+	// persistence. Keep all unrelated arrays' existing behavior.
+	const bg = "thumbnails.dimensions.bg"
+	value, found := getPath(dest, bg)
+	defaultValue, hasDefault := getPath(base, bg)
+	if found && hasDefault && value.Kind == yaml.SequenceNode && defaultValue.Kind == yaml.SequenceNode {
+		mergeNode(value, defaultValue)
+	}
+	return mergeNode(dest, base)
 }
 
 func mergeNode(destination, defaults *yaml.Node) bool {

@@ -612,6 +612,11 @@ jobs:
         run: node --test scripts/release-governance/linux-soak-publication-binding.test.mjs scripts/release-governance/beta2-soak-attestation.test.mjs scripts/check-beta2-candidate.test.mjs tests/perf/verify-beta2-soak.test.mjs
       - name: Reject mismatched world-info source blob identities
         run: PYTHONDONTWRITEBYTECODE=1 python3 tools/scoped/test-worldinfo-slot-source.py
+      - name: Preserve partial background dimensions and the stock thumbnail fallback
+        run: |
+          set -euo pipefail
+          go test -race ./internal/configinit -run '^TestConfigArrayDefaultsWriteback$' -count=2
+          go test -race ./internal/server -run '^(TestPinnedShortBackgroundDimensionsKeepOriginal|TestPinnedThumbnailServesTheObservableContract)$' -count=2
       - name: Validate config creation notice and quiet restart
         run: go test -race ./cmd/gotavern -run '^(TestFreshConfigCreationNotice|TestFreshConfigNoticeOnSuccessfulRestart)$' -count=2
       - name: Verify stock-compatible config and data path aliases

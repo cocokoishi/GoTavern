@@ -259,6 +259,13 @@ func invalidateThumbnailFirefoxCache(r *http.Request, w http.ResponseWriter, tar
 // generateThumbnail is generateThumbnail+processSingleImage (thumbnails.js:103-242). It returns false
 // on every pinned "no thumbnail" path, and the caller then serves the original.
 func (runtime *accountRuntime) generateThumbnail(originalPath, cachePath, typeValue, extension string, settings ThumbnailSettings) bool {
+	// The stock background generator can't resize when only a width is
+	// configured; on an uncached request it serves the unmodified original.
+	// Default and complete dimensions, and all other thumbnail types, stay
+	// on the normal generation path.
+	if dimensions, ok := runtime.options.ImageMetadataThumbnailDimensions["bg"].([]any); typeValue == "bg" && ok && len(dimensions) == 1 {
+		return false
+	}
 	data, err := os.ReadFile(originalPath)
 	if err != nil {
 		return false

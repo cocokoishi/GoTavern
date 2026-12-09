@@ -35,6 +35,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -270,5 +271,45 @@ func TestPinnedThumbnailJPEGKeepsPartiallyTransparentColor(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// With an explicit width but no height, stock 1.19.1 returns the original
+// background on a cache miss; an already existing cache still wins.
+func TestPinnedShortBackgroundDimensionsKeepOriginal(t *testing.T) {
+	dataRoot := t.TempDir()
+	userRoot := filepath.Join(dataRoot, "default-user")
+	original := writeThumbnailSourcePNG(t, filepath.Join(userRoot, "backgrounds", "blue-room.png"))
+	cached := filepath.Join(userRoot, "thumbnails", "bg", "blue-room.png")
+	h := NewHTTPHandlerWithOptions(HTTPHandlerOptions{
+		InstallRoot: t.TempDir(), DataRoot: dataRoot,
+		ImageMetadataThumbnailDimensions: map[string]any{"bg": []any{240}},
+	})
+	target := "/thumbnail?type=bg&file=blue-room.png"
+	get := func() *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, target, nil))
+		return w
+	}
+	r := get()
+	if r.Code != http.StatusOK || !bytes.Equal(r.Body.Bytes(), original) {
+		t.Fatalf("short background dimensions served %d with %d bytes, want original %d bytes", r.Code, r.Body.Len(), len(original))
+	}
+	if _, err := os.Stat(cached); !os.IsNotExist(err) {
+		t.Fatalf("unexpected cache after fallback: %v", err)
+	}
+	if err := os.MkdirAll(filepath.Dir(cached), 0700); err != nil {
+		t.Fatal(err)
+	}
+	var ready bytes.Buffer
+	if err := png.Encode(&ready, image.NewRGBA(image.Rect(0, 0, 24, 16))); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cached, ready.Bytes(), 0600); err != nil {
+		t.Fatal(err)
+	}
+	r = get()
+	if r.Code != http.StatusOK || !bytes.Equal(r.Body.Bytes(), ready.Bytes()) {
+		t.Fatalf("existing thumbnail cache was not honored (%d, %d bytes)", r.Code, r.Body.Len())
 	}
 }
