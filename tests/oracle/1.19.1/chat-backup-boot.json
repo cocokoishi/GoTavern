@@ -1,0 +1,55 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "samples": [
+    {
+      "label": "disabled after exit",
+      "chat": "881db735e90e5ee889e3a20be56103411ec8d9139a6dc98825d8dd7f7975221e",
+      "backups": []
+    },
+    {
+      "label": "enabled before first save",
+      "chat": "881db735e90e5ee889e3a20be56103411ec8d9139a6dc98825d8dd7f7975221e",
+      "backups": []
+    },
+    {
+      "label": "first save writes immediately",
+      "chat": "efd1bfd9cf08f551f8f9170ec8568ba0a93afbe8b75a4a6598baed237faa86e0",
+      "backups": [
+        "efd1bfd9cf08f551f8f9170ec8568ba0a93afbe8b75a4a6598baed237faa86e0"
+      ]
+    },
+    {
+      "label": "queued before exit",
+      "chat": "a9e1b3e573835de5658e10206d5be8515dade19eaccc90fb90407a981cf23f6f",
+      "backups": [
+        "efd1bfd9cf08f551f8f9170ec8568ba0a93afbe8b75a4a6598baed237faa86e0"
+      ]
+    },
+    {
+      "label": "queued bytes flushed at exit",
+      "chat": "a9e1b3e573835de5658e10206d5be8515dade19eaccc90fb90407a981cf23f6f",
+      "backups": [
+        "efd1bfd9cf08f551f8f9170ec8568ba0a93afbe8b75a4a6598baed237faa86e0",
+        "a9e1b3e573835de5658e10206d5be8515dade19eaccc90fb90407a981cf23f6f"
+      ]
+    },
+    {
+      "label": "smaller limit before any new save",
+      "chat": "a9e1b3e573835de5658e10206d5be8515dade19eaccc90fb90407a981cf23f6f",
+      "backups": [
+        "efd1bfd9cf08f551f8f9170ec8568ba0a93afbe8b75a4a6598baed237faa86e0",
+        "a9e1b3e573835de5658e10206d5be8515dade19eaccc90fb90407a981cf23f6f"
+      ]
+    },
+    {
+      "label": "first new save applies new limit",
+      "chat": "ed02c8fc2371871ed3475748e740e4be83707e6fe032c46f1f821e31c9ee4bff",
+      "backups": [
+        "ed02c8fc2371871ed3475748e740e4be83707e6fe032c46f1f821e31c9ee4bff"
+      ]
+    }
+  ]
+}

@@ -34,6 +34,12 @@ export function plan(version, names) {
         if (name === 'compression-preferences') return {
             name, recorder: 'tools/scoped/record-compression-preferences.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
         };
+        if (name === 'chat-filename-clock') return {
+            name, recorder: 'tools/record-chat-filename-clock.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
+        };
+        if (version === '1.19.1' && name === 'chat-backup-boot') return {
+            name, recorder: 'tools/scoped/check-chat-backup-boot.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
+        };
         const portable = {
             'access-log-normal': 'tools/record-access-log-normal.mjs',
             'heartbeat-block': 'tools/record-heartbeat-block.mjs',

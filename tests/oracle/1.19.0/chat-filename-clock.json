@@ -1,0 +1,128 @@
+{
+  "baseline": {
+    "version": "1.19.0",
+    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  },
+  "observations": [
+    {
+      "zone": "UTC",
+      "instant": "2024-02-29T23:59:59.999Z",
+      "suffix": "2024-02-29@23h59m59s999ms"
+    },
+    {
+      "zone": "UTC",
+      "instant": "2024-03-01T00:00:00.000Z",
+      "suffix": "2024-03-01@00h00m00s000ms"
+    },
+    {
+      "zone": "UTC",
+      "instant": "2024-03-10T06:59:59.999Z",
+      "suffix": "2024-03-10@06h59m59s999ms"
+    },
+    {
+      "zone": "UTC",
+      "instant": "2024-03-10T07:00:00.000Z",
+      "suffix": "2024-03-10@07h00m00s000ms"
+    },
+    {
+      "zone": "UTC",
+      "instant": "2024-11-03T05:30:00.007Z",
+      "suffix": "2024-11-03@05h30m00s007ms"
+    },
+    {
+      "zone": "UTC",
+      "instant": "2024-11-03T06:30:00.007Z",
+      "suffix": "2024-11-03@06h30m00s007ms"
+    },
+    {
+      "zone": "UTC",
+      "instant": "2024-12-31T15:59:59.099Z",
+      "suffix": "2024-12-31@15h59m59s099ms"
+    },
+    {
+      "zone": "UTC",
+      "instant": "2024-12-31T16:00:00.100Z",
+      "suffix": "2024-12-31@16h00m00s100ms"
+    },
+    {
+      "zone": "Asia/Shanghai",
+      "instant": "2024-02-29T23:59:59.999Z",
+      "suffix": "2024-03-01@07h59m59s999ms"
+    },
+    {
+      "zone": "Asia/Shanghai",
+      "instant": "2024-03-01T00:00:00.000Z",
+      "suffix": "2024-03-01@08h00m00s000ms"
+    },
+    {
+      "zone": "Asia/Shanghai",
+      "instant": "2024-03-10T06:59:59.999Z",
+      "suffix": "2024-03-10@14h59m59s999ms"
+    },
+    {
+      "zone": "Asia/Shanghai",
+      "instant": "2024-03-10T07:00:00.000Z",
+      "suffix": "2024-03-10@15h00m00s000ms"
+    },
+    {
+      "zone": "Asia/Shanghai",
+      "instant": "2024-11-03T05:30:00.007Z",
+      "suffix": "2024-11-03@13h30m00s007ms"
+    },
+    {
+      "zone": "Asia/Shanghai",
+      "instant": "2024-11-03T06:30:00.007Z",
+      "suffix": "2024-11-03@14h30m00s007ms"
+    },
+    {
+      "zone": "Asia/Shanghai",
+      "instant": "2024-12-31T15:59:59.099Z",
+      "suffix": "2024-12-31@23h59m59s099ms"
+    },
+    {
+      "zone": "Asia/Shanghai",
+      "instant": "2024-12-31T16:00:00.100Z",
+      "suffix": "2025-01-01@00h00m00s100ms"
+    },
+    {
+      "zone": "America/New_York",
+      "instant": "2024-02-29T23:59:59.999Z",
+      "suffix": "2024-02-29@18h59m59s999ms"
+    },
+    {
+      "zone": "America/New_York",
+      "instant": "2024-03-01T00:00:00.000Z",
+      "suffix": "2024-02-29@19h00m00s000ms"
+    },
+    {
+      "zone": "America/New_York",
+      "instant": "2024-03-10T06:59:59.999Z",
+      "suffix": "2024-03-10@01h59m59s999ms"
+    },
+    {
+      "zone": "America/New_York",
+      "instant": "2024-03-10T07:00:00.000Z",
+      "suffix": "2024-03-10@03h00m00s000ms"
+    },
+    {
+      "zone": "America/New_York",
+      "instant": "2024-11-03T05:30:00.007Z",
+      "suffix": "2024-11-03@01h30m00s007ms"
+    },
+    {
+      "zone": "America/New_York",
+      "instant": "2024-11-03T06:30:00.007Z",
+      "suffix": "2024-11-03@01h30m00s007ms"
+    },
+    {
+      "zone": "America/New_York",
+      "instant": "2024-12-31T15:59:59.099Z",
+      "suffix": "2024-12-31@10h59m59s099ms"
+    },
+    {
+      "zone": "America/New_York",
+      "instant": "2024-12-31T16:00:00.100Z",
+      "suffix": "2024-12-31@11h00m00s100ms"
+    }
+  ]
+}
