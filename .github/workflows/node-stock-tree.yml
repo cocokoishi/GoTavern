@@ -93,7 +93,7 @@ jobs:
         # hand-transcribed SHA in five workflows is how a baseline drifts.
         uses: ./.github/actions/checkout-pinned
         with:
-          commit: 06bde939fb1e9c4c8d8641d810f0a916b5bce127
+          commit: 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
 
       - uses: actions/setup-node@v4
         with:
@@ -211,6 +211,25 @@ jobs:
           const manifestBytes = fs.readFileSync(manifestPath);
           const manifest = JSON.parse(manifestBytes.toString('utf8'));
           const pinned = fs.readFileSync('upstream/SILLYTAVERN_COMMIT', 'utf8').trim();
+          const version = fs.readFileSync('upstream/SILLYTAVERN_VERSION', 'utf8').trim();
+          for (const [name, record] of Object.entries({ treeReport, manifest, roundTrip })) {
+            if (record.pinned?.commit !== pinned || record.pinned?.version !== version) {
+              throw new Error(name + ' was not recorded for the active stock version and commit');
+            }
+          }
+          if (manifest.tree?.sha256 !== treeReport.tree?.sha256) throw new Error('manifest and generator tree digests differ');
+          if (roundTrip.tree?.recorded?.sha256 !== treeReport.tree?.sha256) throw new Error('round trip and generator tree digests differ');
+          // This producer runs on Linux: require successful shutdown after each ordinary handoff.
+          const stops = roundTrip.stops;
+          for (const name of ['goWrite1', 'goWrite2', 'goFinal']) {
+            const stopped = stops?.[name];
+            if (stopped?.mode !== 'SIGTERM' || stopped.exitCode !== 0 || stopped.signal !== null) {
+              throw new Error(name + ' did not record a clean Go shutdown');
+            }
+          }
+          if (stops?.pinned?.signal !== 'SIGINT' || stops.pinned.exitCode !== 0) {
+            throw new Error('stock did not record a clean Node shutdown');
+          }
           if (treeReport.ok !== true) throw new Error(`the tree report is not ok (failure: ${treeReport.failure ?? 'none'})`);
           if (roundTrip.ok !== true) throw new Error(`the round-trip report is not ok (failure: ${roundTrip.failure ?? 'none'})`);
           const treeSha256 = String(treeReport.tree?.sha256 ?? '');
@@ -238,7 +257,7 @@ jobs:
             manifestEntries: Array.isArray(manifest.entries) ? manifest.entries.length : null,
             assertions: Array.isArray(roundTrip.steps) ? roundTrip.steps.length : null,
             failedAssertions: Array.isArray(roundTrip.steps) ? roundTrip.steps.filter((step) => !step.ok).length : null,
-            gracefulShutdown: roundTrip.gracefulShutdown ?? null,
+            gracefulShutdown: true,
           };
           if (evidence.failedAssertions !== 0) throw new Error(`the round-trip report records ${evidence.failedAssertions} failed assertion(s)`);
           if (!/^[0-9a-f]{64}$/.test(evidence.manifestSha256)) throw new Error('the generated tree manifest digest is not a sha256');

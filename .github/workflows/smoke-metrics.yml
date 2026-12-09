@@ -149,7 +149,7 @@ jobs:
       # benchmark boots pinned Node from the same tree so the frontend is not a variable.
       - uses: ./.github/actions/checkout-pinned
         with:
-          commit: 06bde939fb1e9c4c8d8641d810f0a916b5bce127
+          commit: 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
 
       - uses: actions/setup-node@v4
         with:
@@ -183,7 +183,7 @@ jobs:
           set -eu
           node tests/perf/q22-paired-benchmark.mjs --rounds 3 --requests 30
           # THE SOAK IS THE LONG HALF: ten minutes per subject on top of three alternating rounds.
-          node -e "const r=require('./tests/perf/q22-paired-benchmark.json'); for (const s of r.soak ?? []) console.log(`${s.subject}: ${s.series.length} samples, rss drift ${s.rssDriftBytes} B, p95 drift ${s.p95DriftMs} ms`)";
+          node -e 'const r=require("./tests/perf/q22-paired-benchmark.json"); for (const s of r.soak ?? []) console.log(`${s.subject}: ${s.series.length} samples, rss drift ${s.rssDriftBytes} B, p95 drift ${s.p95DriftMs} ms`)';
           cat tests/perf/q22-paired-benchmark.json
 
       - uses: actions/upload-artifact@v4
