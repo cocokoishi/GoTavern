@@ -125,6 +125,7 @@
       "captures": [
         "chats-ordinary.json",
         "chat-transcript-export.json",
+        "group-chat-export.json",
         "chat-branch-parent.json",
         "chat-branch-snapshot.json",
         "chat-rename-reopen.json",

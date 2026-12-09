@@ -1,0 +1,77 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "samples": [
+    {
+      "body": {
+        "file": "Afternoon.jsonl",
+        "is_group": true,
+        "avatar_url": "Alice.png",
+        "format": "jsonl",
+        "exportfilename": "Afternoon.jsonl"
+      },
+      "result": {
+        "message": "Chat saved to Afternoon.jsonl",
+        "result": "{\"chat_metadata\":{\"note\":\"garden group\"}}\r\n{\"name\":\"Alice\",\"mes\":\"Tea?\\r\\n请坐。\"}\r\n{\"name\":\"System\",\"is_system\":true,\"mes\":\"scene transition\"}\r\n{\"name\":\"Bo\",\"mes\":\"First draft\",\"extra\":{\"display_text\":\"Thanks! 🌿\\r\\nMilk, please.\"}}\r\n"
+      }
+    },
+    {
+      "body": {
+        "file": "Afternoon.jsonl",
+        "is_group": false,
+        "avatar_url": "Alice.png",
+        "format": "txt",
+        "exportfilename": "Afternoon.txt"
+      },
+      "result": {
+        "message": "Chat saved to Afternoon.txt",
+        "result": "Alice: Private lemonade.\n\n"
+      }
+    },
+    {
+      "body": {
+        "file": "Afternoon.jsonl",
+        "is_group": true,
+        "avatar_url": "Alice.png",
+        "format": "txt",
+        "exportfilename": "Afternoon.txt"
+      },
+      "result": {
+        "message": "Chat saved to Afternoon.txt",
+        "result": "Alice: Tea?\n请坐。\n\nBo: Thanks! 🌿\nMilk, please.\n\n"
+      }
+    },
+    {
+      "body": {
+        "file": "Afternoon.jsonl",
+        "is_group": false,
+        "avatar_url": "Alice.png",
+        "format": "jsonl",
+        "exportfilename": "Afternoon.jsonl"
+      },
+      "result": {
+        "message": "Chat saved to Afternoon.jsonl",
+        "result": "{\"user_name\":\"Guest\",\"character_name\":\"Alice\",\"chat_metadata\":{}}\r\n{\"name\":\"Alice\",\"mes\":\"Private lemonade.\"}\r\n"
+      }
+    },
+    {
+      "body": {
+        "file": "Afternoon.jsonl",
+        "is_group": true,
+        "avatar_url": "Alice.png",
+        "format": "jsonl",
+        "exportfilename": "Afternoon.jsonl"
+      },
+      "result": {
+        "message": "Chat saved to Afternoon.jsonl",
+        "result": "{\"chat_metadata\":{\"note\":\"garden group\"}}\r\n{\"name\":\"Alice\",\"mes\":\"Tea?\\r\\n请坐。\"}\r\n{\"name\":\"System\",\"is_system\":true,\"mes\":\"scene transition\"}\r\n{\"name\":\"Bo\",\"mes\":\"First draft\",\"extra\":{\"display_text\":\"Thanks! 🌿\\r\\nMilk, please.\"}}\r\n"
+      }
+    }
+  ],
+  "unchanged": {
+    "group": "3e90586ce6341477cf3a931706d18d251b520a2df45bd1238e970cc6d2adae38",
+    "character": "c065e94cc9e841d3f2a2175cc96053f2ea75e82d2cf5a1c39300e8e4652cd3f8"
+  }
+}

@@ -55,6 +55,7 @@ const captures = [
     ['css-edit-validators.json', '88e26bdb77d41c00e3653f719579abd422767579c93dabd461ec0d2fab731226', 'tools/record-css-edit-validators.mjs'],
     ['chat-backup-retention.json', '1c79f9ea3faf0148d16265dd6973f8521f15655358ff397b453eeedc89ca42ce', 'tools/scoped/record-chat-backup-retention.mjs'],
     ['chat-transcript-export.json', 'a3db4cbfbe93c3247fc1808831c530d78898da31f31a5515cd8d74a4f04e0c00', 'tools/scoped/record-chat-transcript-export.mjs'],
+    ['group-chat-export.json', '80ed251fc0224dc942db4d458c732f519f86954d033e9d3f671848f87e742401', 'tools/scoped/check-group-chat-export.mjs'],
     ['quick-reply-context-link.json', '2b4fb9405abfdf23d450de0b2676a5c4f71c52b020d854f4705e424eaabe13df', 'tools/record-quick-reply-context-link.mjs'],
     ['compression-preferences.json', '35157dbf38ae75f62c8cc913ac8f5a3dcf3fd08525ca81a8298e586d04a3eb6c', 'tools/scoped/record-compression-preferences.mjs'],
     ['chat-filename-clock.json', '432c44bb252aa2780d101c4b3dd84b597819e1960d946a846c2dec69c2be424c', 'tools/record-chat-filename-clock.mjs'],

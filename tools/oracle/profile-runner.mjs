@@ -105,6 +105,9 @@ export function plan(version, names) {
         };
         if (name === 'config-init') return { name, recorder: 'tools/probe-config-init.mjs', file: version === '1.19.0' ? 'sillytavern-1.19.0-config-init.json' : '1.19.1/config-init.json', args: [version] };
         if (name === 'account-session-ordinary' && version === '1.19.1') return { name, recorder: 'tools/account-session-191/record.mjs', file: '1.19.1/account-session-ordinary.json', args: [] };
+        if (version === '1.19.1' && name === 'group-chat-export') return {
+            name, recorder: 'tools/scoped/check-group-chat-export.mjs', file: version + '/group-chat-export.json', outputFile: true, args: [version],
+        };
         if (name === 'world-import-edit') return {
             name, recorder: 'tools/scoped/record-world-import-edit.mjs', file: version + '/world-import-edit.json', outputFile: true, args: [],
         };

@@ -64,7 +64,7 @@ jobs:
             css-edit-validators chat-backup-retention background-folder-membership gallery-import-order avatar-image-reopen gallery-gif-reopen chat-transcript-export quick-reply-context-link compression-preferences chat-filename-clock stats-disabled-extensions group-membership sprites-list-ordinary world-import-edit chats-static-validators preset-category-isolation chat-rename-reopen
           if [ "$STOCK_VERSION" = 1.19.1 ]; then
             node tools/oracle/profile-runner.mjs "$STOCK_VERSION" "$RUNNER_TEMP/upstream-stock" \
-              localized-settings-en_US localized-settings-sv_SE localized-settings-zh_CN fresh-config-notice path-flag-aliases chat-backup-boot repeat-chat-upload extension-config-restart character-tag-rename custom-404
+              localized-settings-en_US localized-settings-sv_SE localized-settings-zh_CN fresh-config-notice path-flag-aliases chat-backup-boot repeat-chat-upload extension-config-restart character-tag-rename custom-404 group-chat-export
           fi
 
       - name: Replay ordinary backup and local extension restarts on the Go binary
@@ -84,6 +84,8 @@ jobs:
             "$RUNNER_TEMP/go-backup-boot.json" go "$RUNNER_TEMP/gotavern-backup-boot" "$GITHUB_SHA"
           node tools/scoped/check-extension-config-restart.mjs "$RUNNER_TEMP/upstream-stock" \
             "$RUNNER_TEMP/go-extension-config-restart.json" go "$RUNNER_TEMP/gotavern-backup-boot" "$GITHUB_SHA"
+          node tools/scoped/check-group-chat-export.mjs "$RUNNER_TEMP/upstream-stock" \
+            "$RUNNER_TEMP/go-group-chat-export.json" go "$RUNNER_TEMP/gotavern-backup-boot" "$GITHUB_SHA"
           node tools/scoped/check-settings-backup-recovery.mjs "$RUNNER_TEMP/upstream-stock" \
             "$RUNNER_TEMP/settings-backup-stock.json" 1.19.1
           node tools/scoped/check-settings-backup-recovery.mjs "$RUNNER_TEMP/upstream-stock" \
