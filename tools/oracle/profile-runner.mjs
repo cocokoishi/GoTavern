@@ -19,6 +19,9 @@ export function plan(version, names) {
         if (version === '1.19.1' && name === 'stats-init') {
             return {name, recorder:'tools/probe-stats-init.mjs', file:version+'/stats-init.json', args:[version], useGoSource:true};
         }
+        if (version === '1.19.1' && name === 'group-metadata-migration') {
+            return {name, recorder:'tools/probe-group-metadata-migration.mjs', file:version+'/group-metadata-migration.json', args:[version]};
+        }
         if (version === '1.19.1' && name === 'system-prompt-migration') {
             return {name, recorder:'tools/probe-system-prompt-migration.mjs', file:version+'/system-prompt-migration.json', args:[version]};
         }
