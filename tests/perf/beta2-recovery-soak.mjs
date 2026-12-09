@@ -13,6 +13,8 @@ import {
     bootSubject, stopSubject, provisionUsers, settingsBody, chatBody, verifyIsolation, verifyServedSettings,
 } from './m5-eight-users.mjs';
 import { meetsQualificationDuration, observeSoakProgress, qualificationMinimumSeconds } from './soak-continuity.mjs';
+import { qualificationBuild } from './soak-release-build.mjs';
+import { readBootHash, readKernelSubject, sameKernelSubject } from './soak-subject-linux.mjs';
 
 const [binary, commit, output, argSeconds, profile, ...extra] = process.argv.slice(2);
 const seconds = Number(argSeconds);
@@ -43,7 +45,15 @@ function verifyBuild(filename) {
     if (settings.get('vcs') !== 'git' || revision !== commit || modified !== 'false') {
         throw Error(`binary must be a clean Git build of ${commit}; revision=${revision ?? 'missing'}, modified=${modified ?? 'missing'}`);
     }
-    return { revision, modified: false };
+    const version = JSON.parse(execFileSync(path.resolve(filename), ['version', '--json'], {
+        encoding: 'utf8', timeout: 5_000,
+    })).gotavern_version;
+    const result = { revision, modified: false, version, os: settings.get('GOOS'),
+        arch: settings.get('GOARCH'), cgo: settings.get('CGO_ENABLED'), trimpath: settings.get('-trimpath') };
+    if (qualification && !qualificationBuild(result)) {
+        throw Error('qualification requires the stamped Linux amd64 Beta 2 release build; use scripts/build-release-binary.sh');
+    }
+    return result;
 }
 let build;
 try {
@@ -60,11 +70,11 @@ const staticCases = makeStaticCases({ script, style, generatedLib, publicLib });
 const inputHash = sha256(await fs.readFile(binary));
 const work = await fs.mkdtemp(path.join(os.tmpdir(), 'gotavern-beta2-'));
 const report = {
-    schema: 3, commit, build, binaryHash: inputHash, requestedSeconds: seconds, status: 'booting',
+    schema: 4, commit, build, binaryHash: inputHash, requestedSeconds: seconds, status: 'booting',
     profile: qualification ? 'qualification' : 'smoke', qualifiedSoak: false, workSeconds: null, workWallSeconds: null,
     startedAt: null, updatedAt: null, seconds: 0, waves: 0, http: 0, static: 0, diskClosures: 0, errors: [],
     staticCoverage: Object.fromEntries(staticCases.map(({ key }) => [key, 0])),
-    maxGapSeconds: 0, samples: [], finish: null,
+    maxGapSeconds: 0, samples: [], subject: null, finish: null,
 };
 let subject, start = null;
 async function checkpoint() {
@@ -105,6 +115,7 @@ try {
 }
 try {
     subject = await bootSubject({ binary: path.resolve(binary), workRoot: work, loadLabel: 'beta2-sustained-recovery' });
+    report.subject = await readKernelSubject(subject.child.pid);
     const handles = Array.from({ length: 8 }, (_, i) => `beta2user${i}`);
     const sessions = await provisionUsers({ origin: subject.origin, dataRoot: subject.dataRoot, handles });
     const lastMarkers = new Map();
@@ -153,11 +164,13 @@ try {
         last = start + observation.monotonicMs;
         report.waves = wave;
         if (wave === 1 || wave % 15 === 0) {
+            const identity = await readKernelSubject(subject.child.pid);
+            if (!sameKernelSubject(report.subject, identity)) throw Error('soak subject identity changed');
             const proc = await fs.readFile(`/proc/${subject.child.pid}/status`, 'utf8');
             const rssKiB = Number(proc.match(/^VmRSS:\s+(\d+)/m)?.[1]);
             if (!Number.isInteger(rssKiB) || rssKiB <= 0) throw Error('missing process RSS');
             const fds = (await fs.readdir(`/proc/${subject.child.pid}/fd`)).length;
-            report.samples.push({ wave, pid: subject.child.pid, rssKiB, fds, workSeconds: observation.monotonicMs / 1000, workWallSeconds: observation.wallMs / 1000 });
+            report.samples.push({ wave, ...identity, rssKiB, fds, workSeconds: observation.monotonicMs / 1000, workWallSeconds: observation.wallMs / 1000 });
             await checkpoint();
         }
         if (observation.complete) {
@@ -185,14 +198,18 @@ try {
     const finalObservation = observe('finish');
     report.maxGapSeconds = Math.max(report.maxGapSeconds, finalObservation.gap / 1000);
     if (subject.child.exitCode !== null) throw Error('subject exited before requested stop');
+    const finalIdentity = await readKernelSubject(subject.child.pid);
+    if (!sameKernelSubject(report.subject, finalIdentity)) throw Error('soak subject changed before stop');
     const stop = await stopSubject(subject);
     if (stop.stopMode !== 'sigterm' || subject.child.exitCode !== 0) throw Error(`unclean stop: ${stop.stopMode}/${subject.child.exitCode}`);
     // Re-open and parse the actual stored data after the process has exited.
     const persistence = await verifyIsolation({ dataRoot: subject.dataRoot, handles, lastMarkers });
     const installedHash = sha256(await fs.readFile(subject.installPath));
     if (installedHash !== inputHash) throw Error('installed binary changed after shutdown');
+    const bootHashAfterStop = await readBootHash();
+    if (bootHashAfterStop !== finalIdentity.bootHash) throw Error('kernel boot changed across shutdown');
     report.finish = { wave: report.waves, stopMode: stop.stopMode, exitCode: subject.child.exitCode,
-        pid: subject.child.pid, installedHash, persistence: persistence.perUser };
+        ...finalIdentity, bootHashAfterStop, installedHash, persistence: persistence.perUser };
     subject = null;
     report.status = 'passed';
     report.qualifiedSoak = qualification;

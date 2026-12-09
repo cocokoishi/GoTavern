@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { qualificationMinimumSeconds as floor } from './soak-continuity.mjs';
+import { qualificationBuild } from './soak-release-build.mjs';
+import { validKernelSubject, sameKernelSubject } from './soak-subject-linux.mjs';
 
 const pos = n => Number.isSafeInteger(n) && n > 0;
 const finite = n => typeof n === 'number' && Number.isFinite(n) && n >= 0;
@@ -22,7 +24,8 @@ export function verify(report, commit, digest) {
     const r=report;
     require(r?.commit === commit && r.build?.revision === commit && r.build.modified === false && r.binaryHash === digest, 'candidate/build identity mismatch');
     require(pos(r.requestedSeconds) && r.requestedSeconds >= floor && [r.workSeconds,r.workWallSeconds].every(n=>finite(n) && n>=r.requestedSeconds), 'insufficient requested or observed duration: 30 hours on both workload clocks required');
-    require(r.schema===3 && r.profile==='qualification' && r.status==='passed' && r.qualifiedSoak===true && Array.isArray(r.errors) && !r.errors.length,'incomplete, unqualified or unsupported report');
+    require(r.schema===4 && r.profile==='qualification' && r.status==='passed' && r.qualifiedSoak===true && Array.isArray(r.errors) && !r.errors.length,'incomplete, unqualified or unsupported report');
+    require(qualificationBuild(r.build), 'report does not describe the stamped Linux amd64 Beta 2 release binary');
     const gap=r.maxGapSeconds;
     require(finite(gap) && gap>0 && gap<=20 && Math.abs(r.workWallSeconds-r.workSeconds)<=20, 'workload continuity invalid');
     require(stamp(r.startedAt) && stamp(r.updatedAt) && finite(r.seconds) && r.seconds+.001>=r.workSeconds, 'invalid enclosing monotonic timestamps');
@@ -36,16 +39,16 @@ export function verify(report, commit, digest) {
     require(r.diskClosures===closures && r.http===waves*24+total+closures, 'HTTP/disk counters inconsistent');
     require(Array.isArray(r.samples) && r.samples.length===samples, 'sample count mismatch');
     let priorWave=0, priorMono=0, priorWall=0;
-    const pid=r.samples[0]?.pid;
-    require(pos(pid), 'missing subject pid');
+    require(validKernelSubject(r.subject), 'missing kernel subject identity');
     for (const [i,s] of r.samples.entries()) {
-        require(s && s.wave===(i===0 ? 1 : 15*i) && s.pid===pid && pos(s.rssKiB) && pos(s.fds), 'process/resource sample mismatch');
+        require(s && s.wave===(i===0 ? 1 : 15*i) && sameKernelSubject(r.subject,s) && pos(s.rssKiB) && pos(s.fds), 'process/resource sample mismatch');
         require(finite(s.workSeconds) && finite(s.workWallSeconds) && s.workSeconds>priorMono && s.workWallSeconds>=priorWall && Math.abs(s.workSeconds-s.workWallSeconds)<=20 && s.workSeconds<=r.workSeconds && s.workWallSeconds<=r.workWallSeconds && s.workSeconds-priorMono<=(s.wave-priorWave)*gap+.001, 'sample clock or cadence mismatch');
         priorWave=s.wave; priorMono=s.workSeconds; priorWall=s.workWallSeconds;
     }
     require(r.workSeconds-priorMono<=(waves-priorWave)*gap+.001 && (waves!==priorWave || r.workWallSeconds===priorWall), 'missing final workload span');
     const f=r.finish;
-    require(f?.wave===waves && f.pid===pid && f.stopMode==='sigterm' && f.exitCode===0 && f.installedHash===digest,'missing clean shutdown or final binary identity');
+    require(f?.wave===waves && sameKernelSubject(r.subject,f) && f.bootHashAfterStop===r.subject.bootHash &&
+        f.stopMode==='sigterm' && f.exitCode===0 && f.installedHash===digest,'missing clean shutdown or final binary identity');
     require(Array.isArray(f.persistence) && f.persistence.length===8 && f.persistence.every((u,i)=>u?.handle==='beta2user'+i && pos(u.settingsBytes) && u.settingsBytes>=24*1024 && u.chatMessages===2+Math.min(waves,64)), 'missing final post-exit persistent account data');
     return { commit, binaryHash:digest, workSeconds:r.workSeconds, workWallSeconds:r.workWallSeconds, waves, result:'consistent qualification soak report (not release authorization)' };
 }

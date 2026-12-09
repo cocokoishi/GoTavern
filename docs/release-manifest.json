@@ -5,7 +5,7 @@
   "requiredGates": [
     {
       "workflow": "GoTavern CI",
-      "why": "verify (gofmt, generated facts, compatibility matrix, classifier table, Go suite, vet, build, assets verify), race, browser evidence and the oracle sweep RAIL: the six named jobs must be green IN the cited run (a push/PR run leaves oracle SKIPPED, which is why the dispatch event rail is load-bearing), and the run-name the workflow sets from its probes input must say probes=full -- a `-f probes=<list>` dispatch narrows the oracle sweep while the same jobs stay green, so only the title proves the full selection.",
+      "why": "verify (gofmt, generated facts, compatibility matrix, classifier table, Go suite, vet, build, assets verify), race, browser evidence and the oracle sweep RAIL: the eight named jobs (including actual active-profile capture and the offline static browser shell) must be green IN the cited run (a push/PR run leaves oracle SKIPPED, which is why the dispatch event rail is load-bearing), and the run-name the workflow sets from its probes input must say probes=full -- a `-f probes=<list>` dispatch narrows the oracle sweep while the same jobs stay green, so only the title proves the full selection.",
       "requiredEvent": "workflow_dispatch",
       "requiredJobs": [
         "changes",
@@ -13,7 +13,9 @@
         "verify",
         "crash-gate",
         "race",
-        "oracle"
+        "oracle",
+        "scoped-oracle-replay",
+        "offline-browser-shell"
       ],
       "requiredSelection": {
         "titleIncludes": [
@@ -178,7 +180,7 @@
           }
         ]
       },
-      "requiredPinnedSha": "06bde939fb1e9c4c8d8641d810f0a916b5bce127",
+      "requiredPinnedSha": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
       "requireArtifactDigest": true,
       "requiredArtifactFresh": true
     },
@@ -263,7 +265,7 @@
           "node-stock-tree"
         ]
       },
-      "requiredPinnedSha": "06bde939fb1e9c4c8d8641d810f0a916b5bce127",
+      "requiredPinnedSha": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
       "requireArtifactDigest": true,
       "requiredArtifactFresh": true
     },
@@ -314,10 +316,10 @@
           "corpus.detail.treeSha256"
         ]
       },
-      "requiredPinnedSha": "06bde939fb1e9c4c8d8641d810f0a916b5bce127",
+      "requiredPinnedSha": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
       "requireArtifactDigest": true,
       "requiredArtifactFresh": true
     }
   ],
-  "pinnedSha": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+  "pinnedSha": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
 }

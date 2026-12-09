@@ -24,6 +24,8 @@
 import { readFileSync, appendFileSync, existsSync, writeFileSync } from 'node:fs';
 import { evaluateGates, evidenceQueryNeeds, fetchRunsFromApi, renderEvidence, validateManifest, validateManifestAgainstWorkflowNames, workflowPathMapFromFiles } from './release-governance/gates.mjs';
 import { emitReleaseEvidence } from './release-governance/release-evidence.mjs';
+import { readUpstreamPin } from '../tools/lib/upstream-pin.mjs';
+import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
 function valueOf(flag, fallback = null) {
@@ -41,6 +43,7 @@ const releaseEvidenceMdOut = valueOf('--release-evidence-md-out');
 const workflowName = valueOf('--workflow', process.env.GITHUB_WORKFLOW ?? null);
 const eventName = valueOf('--event', process.env.GITHUB_EVENT_NAME ?? null);
 const pinnedSha = valueOf('--pinned-sha');
+const assertedPin = args.includes('--pinned-sha');
 const repo = process.env.GITHUB_REPOSITORY ?? '';
 const token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN ?? '';
 
@@ -51,6 +54,10 @@ function fail(message) {
 
 if (!sha || !/^[0-9a-f]{40}$/.test(sha)) fail(`--sha must be a 40-hex commit; got ${JSON.stringify(sha)}`);
 if (!existsSync(manifestPath)) fail(`manifest ${manifestPath} does not exist`);
+const canonicalPin = readUpstreamPin(fileURLToPath(new URL('..', import.meta.url)));
+if (assertedPin && pinnedSha !== canonicalPin.commit) {
+    fail(`--pinned-sha may assert, not override, the checkout pin ${canonicalPin.commit}`);
+}
 if (process.exitCode === 1) process.exit(1);
 
 let manifest;
@@ -166,13 +173,8 @@ if (releaseEvidenceOut || releaseEvidenceMdOut) {
             workflow: workflowName,
             event: eventName,
             workflowPaths,
-            // THE MANIFEST IS THE POLICY SOURCE. An explicit --pinned-sha wins for ad-hoc/local runs; otherwise the
-            // baseline recorded in docs/release-manifest.json (`pinnedSha`) is used, so the publish path does not need a
-            // second literal that could drift from the policy. Neither present -> null + derived:false + reason.
-            pinnedSha: pinnedSha ?? manifest.pinnedSha ?? null,
-            pinnedShaSource: pinnedSha
-                ? '--pinned-sha (explicit command-line override)'
-                : (manifest.pinnedSha ? 'manifest.pinnedSha (the release baseline policy)' : null),
+            pinnedSha: canonicalPin.commit,
+            pinnedShaSource: assertedPin ? 'canonical checkout pin (explicitly asserted)' : 'upstream/SILLYTAVERN_COMMIT',
             outPath: releaseEvidenceOut,
             markdownOutPath: releaseEvidenceMdOut,
         });

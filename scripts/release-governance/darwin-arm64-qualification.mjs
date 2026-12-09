@@ -27,7 +27,7 @@
 //     marker whose required release-notes limitation line is absent, all REFUSE publication by name -- and the
 //     publish job runs `--self-test` first, so the refusal path itself is exercised on every release.
 //   * The gate is REVERSIBLE and not a one-way door: a marker in `executed` mode is accepted when it carries real
-//     execution evidence (uname says arm64/aarch64, `gotavern version` output, the pinned 1.19.0 /version record).
+//     execution evidence (uname says arm64/aarch64, `gotavern version` output, the active pinned /version record).
 //     Restoring the real execution job means writing such a marker; the validator then requires execution evidence
 //     instead of the note line. The decision record is docs/release-governance.md section 4.
 //
@@ -43,6 +43,7 @@
 // Exit codes: 0 accepted, 1 refused (each refusal names its rail on stderr as `::error::`), 2 usage/inspection
 // failure that is not a gate verdict.
 
+import { activePin } from './active-pin.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, statSync, readdirSync } from 'node:fs';
@@ -384,8 +385,8 @@ export function evaluateMarker({ markerText, notesText, archiveSha256, expectedV
             if (!/arm64|aarch64/i.test(String(evidence.unameMachine))) {
                 problems.push(`execution-evidence-missing: execution evidence unameMachine is ${JSON.stringify(evidence.unameMachine)} and does not say arm64/aarch64`);
             }
-            if (evidence.pkgVersion !== '1.19.0') {
-                problems.push(`execution-evidence-missing: execution evidence /version pkgVersion is ${JSON.stringify(evidence.pkgVersion)} and not "1.19.0"`);
+            if (evidence.pkgVersion !== activePin.version) {
+                problems.push(`execution-evidence-missing: execution evidence /version pkgVersion is ${JSON.stringify(evidence.pkgVersion)} and not "${activePin.version}"`);
             }
             if (typeof evidence.versionOutput !== 'string' || evidence.versionOutput.trim() === '') {
                 problems.push('execution-evidence-missing: execution evidence carries no `gotavern version` output');
@@ -520,7 +521,7 @@ export function selfTest() {
                     mode: MODE_EXECUTED,
                     execution: {
                         performed: true,
-                        evidence: { unameMachine: 'arm64', pkgVersion: '1.19.0', versionOutput: 'GoTavern v0.1.0-alpha.16\n' },
+                        evidence: { unameMachine: 'arm64', pkgVersion: activePin.version, versionOutput: 'GoTavern v0.1.0-alpha.16\n' },
                     },
                 }),
                 notesText: notesWithoutLine,

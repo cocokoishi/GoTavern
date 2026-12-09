@@ -18,16 +18,13 @@
 // saved "PASS" document that never gated the publication is worse than no document.
 
 import { readFileSync, writeFileSync } from 'node:fs';
+import { activePin } from './active-pin.mjs';
 import { evaluateGates, evidenceQueryNeeds, fetchRunsFromApi } from './gates.mjs';
 
 export const RELEASE_EVIDENCE_KIND = 'gotavern-release-evidence';
 export const RELEASE_EVIDENCE_SCHEMA_VERSION = 1;
 
-// The pinned oracle baseline this program writes against (AGENTS.md hard rule 1). Exported as a CONVENIENCE for the
-// command line and the tests; the contract does not assume it: `--pinned-sha`/`manifest.pinnedSha` supplies the value
-// and the document records where it came from. A hardcoded default that no one could override would be the same defect
-// as an invented field.
-export const KNOWN_PINNED_ORACLE_SHA = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
+export const KNOWN_PINNED_ORACLE_SHA = activePin.commit;
 
 function derivedField(value, source) {
     return { value, derived: true, source };
@@ -112,6 +109,10 @@ function negativeControlOf(row) {
  */
 export function buildReleaseEvidence({ manifest, runs, sha, repo = '', workflow = null, event = null, pinnedSha = null, pinnedShaSource = null, runsFixture = null, workflowPaths = null }) {
     const verdict = evaluateGates({ manifest, runs, sha, workflowPaths });
+    if (pinnedSha !== null && pinnedSha !== activePin.commit) {
+        verdict.ok = false;
+        verdict.problems.push(`requested evidence pin ${pinnedSha} does not match active upstream commit ${activePin.commit}`);
+    }
     const rows = verdict.rows ?? [];
 
     // The evidence documents themselves are needed for per-gate content fields, and they are attached to the artifact
@@ -191,9 +192,7 @@ export function buildReleaseEvidence({ manifest, runs, sha, repo = '', workflow 
             ? notDerived('the Actions API does not name the workflow that produced this document; the publish step supplies GITHUB_WORKFLOW, and it is null when the verifier runs outside Actions')
             : derivedField(workflow, 'the publish step (GITHUB_WORKFLOW / --workflow)'),
         headSha: derivedField(sha, 'the commit the gate judged (--sha)'),
-        pinnedSha: pinnedSha === null
-            ? notDerived('no pinned oracle commit is named by the manifest (pinnedSha) or by --pinned-sha, and the Actions API exposes no run field naming it')
-            : derivedField(pinnedSha, pinnedShaSource ?? 'the manifest (pinnedSha) or --pinned-sha'),
+        pinnedSha: derivedField(activePin.commit, 'target checkout upstream/SILLYTAVERN_COMMIT'),
         event: event === null
             ? notDerived('the publishing run\'s event is read from GITHUB_EVENT_NAME; it is null when the verifier runs outside Actions')
             : derivedField(event, 'the publishing run (GITHUB_EVENT_NAME / --event)'),

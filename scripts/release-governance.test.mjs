@@ -1027,7 +1027,7 @@ test('third-party: the planted limitation cases hold', () => {
 // ===================================================================================================================
 
 const { buildReleaseEvidence, emitReleaseEvidence, renderReleaseEvidenceMarkdown, serializeReleaseEvidence, RELEASE_EVIDENCE_KIND } = await import('./release-governance/release-evidence.mjs');
-const PINNED = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
+const PINNED = readFileSync(path.join(ROOT, 'upstream/SILLYTAVERN_COMMIT'), 'utf8').trim();
 
 function selectionGate(selection, extra = {}) {
     return gateManifest({ requiredSelection: selection, ...extra });
@@ -1100,7 +1100,7 @@ test('pinnedSha: an embedded document that omits the pinned commit is refused by
     });
     const missing = evaluateGates({ manifest: entry, sha: SHA, runs: [longRun()] });
     assert.equal(missing.ok, false);
-    assert.ok(missing.problems.some((problem) => /pinned-sha-missing/.test(problem) && /06bde939/.test(problem)), JSON.stringify(missing.problems));
+    assert.ok(missing.problems.some((problem) => /pinned-sha-missing/.test(problem) && problem.includes(PINNED)), JSON.stringify(missing.problems));
 });
 
 test('pinnedSha: an embedded document naming ANOTHER pinned commit is refused by name, the right one passes', () => {
@@ -1506,3 +1506,87 @@ test('gate 14: the real-UI oracle gate accepts a conforming artifact and refuses
     }
 });
 
+
+test('a historical pin cannot pass an active manifest, document, or command override', () => {
+    const version = readFileSync(path.join(ROOT, 'upstream/SILLYTAVERN_VERSION'), 'utf8').trim();
+    const otherVersion = version === '1.19.1' ? '1.19.0' : '1.19.1';
+    const otherPin = JSON.parse(readFileSync(path.join(ROOT, 'tests/oracle', otherVersion, 'version-wire.json'))).baseline.commit;
+    const expected = JSON.parse(readFileSync(path.join(ROOT, 'tests/oracle', version, 'version-wire.json'))).baseline.commit;
+    assert.equal(PINNED, expected);
+    assert.notEqual(PINNED, otherPin);
+    assert.match(validateManifest({ ...manifest(), pinnedSha: otherPin }).join(';'), /active upstream commit/);
+    const entry = gateManifest({ requiredArtifact: 'longlived-medium-evidence', requiredEvidence: { kind: LONG_EVIDENCE_KIND }, requiredPinnedSha: PINNED });
+    const mixed = longRun({ artifacts: [{ name: 'longlived-medium-evidence', expired: false, evidence: goodLongEvidence({ pinnedSha: PINNED, pinnedCommit: otherPin }) }] });
+    assert.equal(evaluateGates({ manifest: entry, runs: [mixed], sha: SHA }).rows[0].verdict, 'pinned-sha-mismatch');
+    const wrongLabel = buildReleaseEvidence({ manifest: manifest(), runs: [run('Workflow A'), run('Workflow B')], sha: SHA, pinnedSha: otherPin });
+    assert.equal(wrongLabel.publishable, false);
+    assert.match(wrongLabel.overall.problems.join(';'), /requested evidence pin/);
+});
+
+// The preview boot is not the actual archive the release workflow may publish.
+// Check that the Beta 2 publish route waits for and binds native proofs by bytes.
+function assertNativeBeta2ArchiveWiring(workflow) {
+    const job = key => {
+        const prefix = '\n  ' + key + ':\n';
+        const start = workflow.indexOf(prefix);
+        assert.notEqual(start, -1, 'missing job ' + key);
+        const current = workflow.slice(start + prefix.length);
+        const end = current.search(/^  [\w-]+:\s*$/m);
+        return end < 0 ? current : current.slice(0, end);
+    };
+    const step = (yaml, title) => {
+        const prefix = '      - name: ' + title + '\n';
+        const start = yaml.indexOf(prefix);
+        assert.notEqual(start, -1, 'missing step ' + title);
+        const current = yaml.slice(start + prefix.length);
+        const end = current.search(/^      - /m);
+        return end < 0 ? current : current.slice(0, end);
+    };
+    const publish = job('publish');
+    const needs = /^    needs: \[([^\]]+)\]/m.exec(publish)?.[1].split(',').map(s => s.trim()) ?? [];
+    for (const item of [
+        ['execute-linux-arm64', 'ubuntu-24.04-arm', 'linux', 'Linux'],
+        ['darwin-arm64-recorded-downgrade', 'macos-15', 'darwin', 'macOS'],
+        ['execute-windows-arm64', 'windows-11-arm', 'windows', 'Windows'],
+    ]) {
+        const [key, runner, target, label] = item;
+        assert.ok(needs.includes(key), 'publish is not waiting for ' + key);
+        const proof = job(key);
+        assert.match(proof, /^    needs: build$/m);
+        assert.ok(/^    runs-on:.+$/m.exec(proof)?.[0].includes(runner), 'wrong native runner for ' + target);
+        const archive = 'gotavern-' + target + '-arm64.' + (target === 'windows' ? 'zip' : 'tar.gz');
+        assert.ok(proof.includes('name: ' + archive), 'missing same-run build artifact for ' + target);
+        if (target === 'windows') {
+            assert.match(proof, /check-native-windows-arm64\.ps1.*-ExpectedCommit.*-Report/);
+            assert.match(proof, /name: native-windows-arm64-evidence/);
+            const check = step(publish, 'Bind the native Windows result to the exact Beta 2 release bytes');
+            assert.match(check, /archiveSha256'\] == archive_hash/);
+            assert.match(check, /binarySha256'\] == binary_hash/);
+            assert.match(check, /report\['commit'\] == expected/);
+        } else {
+            assert.ok(proof.includes('check-active-runtime-pin.mjs'));
+            assert.match(proof, /candidate_sha=.*GITHUB_OUTPUT/);
+            assert.match(proof, /archive_sha256=.*GITHUB_OUTPUT/);
+            const check = step(publish, 'Bind the native ' + label + ' ARM64 proof to the distributed Beta 2 archive');
+            assert.ok(check.includes('needs.' + key + '.outputs.archive_sha256'), 'missing digest from ' + key);
+            assert.ok(check.includes('needs.' + key + '.outputs.candidate_sha'), 'missing revision from ' + key);
+            assert.ok(check.includes('test "$TESTED_COMMIT" = "$(git rev-parse HEAD)"'), 'missing local revision check for ' + target);
+            assert.ok(check.includes('sha256sum dist/' + archive), 'wrong publish archive for ' + target);
+        }
+    }
+    assert.match(publish, /GOTAVERN_BETA2_SOAK_ATTESTATION/);
+    assert.match(publish, /verify-release-gates\.mjs/);
+}
+
+test('Beta 2 native archive wiring checks the actual matrix packages before publication', () => {
+    const workflow = readFileSync(path.join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
+    assert.doesNotThrow(() => assertNativeBeta2ArchiveWiring(workflow));
+});
+
+test('Beta 2 native archive wiring refuses missing or misrouted proofs', () => {
+    const workflow = readFileSync(path.join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
+    assert.throws(() => assertNativeBeta2ArchiveWiring(workflow.replace('runs-on: windows-11-arm', 'runs-on: windows-latest')));
+    assert.throws(() => assertNativeBeta2ArchiveWiring(workflow.replace('needs.execute-linux-arm64.outputs.archive_sha256', 'needs.execute-linux-arm64.outputs.other_sha256')));
+    assert.throws(() => assertNativeBeta2ArchiveWiring(workflow.replace('sha256sum dist/gotavern-darwin-arm64.tar.gz', 'sha256sum dist/another.tar.gz')));
+    assert.throws(() => assertNativeBeta2ArchiveWiring(workflow.replace("binarySha256'] == binary_hash", "binarySha256'] == archive_hash")));
+});

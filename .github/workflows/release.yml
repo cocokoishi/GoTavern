@@ -43,18 +43,13 @@ name: GoTavern Release
 #   windows/amd64  BUILD + ARCHIVE-INSPECTED here; EXECUTED, launcher-tested (Start.cmd via cmd.exe) and
 #                  stock-tree-tested on a Windows runner by release-qualification.yml's qualify-windows-amd64
 #                  and dropin-qualification.yml's dropin-windows, against archives those jobs build.
-#   linux/arm64    BUILD + ARCHIVE-INSPECTED here; EXECUTED under QEMU by this workflow's execute-linux-arm64
-#                  (the archive is extracted, run, and its /version polled inside an arm64 container).
+#   linux/arm64    BUILD + ARCHIVE-INSPECTED here; EXECUTED by execute-linux-arm64: native ARM64 on Beta 2; QEMU on other releases.
 #   darwin/amd64   BUILD + ARCHIVE-INSPECTED here; EXECUTED on a native x86_64 macOS runner by this workflow's
 #                  execute-darwin-amd64 job against the archive this run built.
-#   darwin/arm64   BUILD + ARCHIVE-INSPECTED here; runtime execution is a RECORDED PLATFORM LIMITATION: the
-#                  arm64 macOS runner configuration is refused by this platform (docs/release-governance.md
-#                  section 4). darwin-arm64-recorded-downgrade proves the archive is a thin arm64 Mach-O and
-#                  records the limitation marker the publish gate requires, together with the release-notes
-#                  limitation line. NOT runtime-qualified until a marker in execution mode carries execution
-#                  evidence.
-#   windows/arm64  BUILD + ARCHIVE-INSPECTED only: no windows/arm64 hosted runner exists. The
-#                  windows-arm64-boundary job asserts this boundary stays stated rather than implied.
+#   darwin/arm64   Beta 2: run the actual matrix archive on native Apple silicon; publish checks its receipt.
+#                  Other channels retain the documented archive inspection and release-note limitation.
+#   windows/arm64  Beta 2 executes the same-run archive on native windows-11-arm. Non-Beta-2
+#                  versions retain the historical build + archive-inspection contract.
 
 on:
   push:
@@ -103,7 +98,7 @@ jobs:
             archive: gotavern-linux-arm64.tar.gz
             kind: tar
             launcher: start.sh
-            execution: 'BUILT + ARCHIVE-INSPECTED here; EXECUTED under QEMU by this workflow execute-linux-arm64 -- the linux/arm64 archive is extracted, run and its /version polled inside an arm64 container'
+            execution: 'BUILT + ARCHIVE-INSPECTED here; EXECUTED by execute-linux-arm64: native Ubuntu ARM64 for Beta 2, QEMU otherwise'
           - goos: darwin
             goarch: amd64
             archive: gotavern-darwin-amd64.tar.gz
@@ -115,7 +110,7 @@ jobs:
             archive: gotavern-darwin-arm64.tar.gz
             kind: tar
             launcher: start.sh
-            execution: 'BUILT + ARCHIVE-INSPECTED here; NOT EXECUTED: the arm64 macOS runner configuration is refused by this platform (recorded platform limitation, docs/release-governance.md section 4); the archive is proved to be a thin arm64 Mach-O by darwin-arm64-recorded-downgrade, but runtime execution is NOT runtime-qualified'
+            execution: 'Beta 2: native Apple silicon execution of this archive required; other channels: NOT EXECUTED, recorded platform limitation with Mach-O inspection'
           - goos: windows
             goarch: amd64
             archive: gotavern-windows-amd64.zip
@@ -127,7 +122,7 @@ jobs:
             archive: gotavern-windows-arm64.zip
             kind: zip
             launcher: Start.cmd
-            execution: 'NOT EXECUTED: no windows/arm64 hosted runner exists; BUILT + ARCHIVE-INSPECTED only, NOT runtime-qualified'
+            execution: 'Beta 2 requires native Windows ARM64 archive execution and evidence; other versions are BUILT + ARCHIVE-INSPECTED only'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -145,17 +140,21 @@ jobs:
           # ON A TAG THIS IS THE TAG; ON A PRE-PUBLISH DRY RUN IT IS THE CANDIDATE TAG. A dispatch whose
           # checkout ref is a branch would otherwise stamp `main` into the binary and BUILD-INFO.txt, and
           # the prepublish qualification would be installing an artefact identified as something other
-          # than the tag that will publish it. With this, a dispatch build is byte-for-byte the artefact
-          # the tag build produces.
+          # than the tag that will publish it. The shared Beta 2 builder also normalizes Git
+          # metadata so adding the real tag cannot change the soaked Linux binary.
           VERSION: ${{ inputs.candidate_version || github.ref_name }}
         shell: bash
         run: |
           set -eu
           suffix=''
           if [ "$GOOS" = windows ]; then suffix='.exe'; fi
-          # -X main.version is what makes BUILD-INFO.txt name the release instead of 0.0.0-dev.
-          go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" \
-            -o "stage/gotavern${suffix}" ./cmd/gotavern
+          if [ "${VERSION}" = 'v0.1.0-beta.2' ]; then
+            bash scripts/build-release-binary.sh "${VERSION}" "stage/gotavern${suffix}"
+          else
+            # Preserve the original build path for historical channels.
+            go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" \
+              -o "stage/gotavern${suffix}" ./cmd/gotavern
+          fi
 
       - name: Assemble the archive contents
         env:
@@ -223,8 +222,8 @@ jobs:
           set -eu
           # ARCHIVE-INSPECTED, for EVERY target, in the run that BUILT it -- before upload, so a broken
           # archive cannot reach the publish job and cannot reach a user. This is the structural gate for
-          # the four cross-compiled assets (linux-arm64, darwin-amd64, darwin-arm64, windows-arm64) that
-          # no job in this repository executes: without this step "cross-compiled" would mean only that
+          # cross-compiled assets, independent of subsequent target-specific runtime jobs. Without
+          # this step "cross-compiled" would mean only that
           # `tar`/`zip` exited 0. It is NOT a runtime claim, and the execution tier is printed with the
           # result so the two cannot be confused.
           root="$(mktemp -d)"
@@ -299,7 +298,7 @@ jobs:
           if-no-files-found: error
 
   # ===================================================================================================
-  # CROSS-PLATFORM EXECUTION: THE ARCHIVES THIS RUN BUILT ARE RUN ON arm64 LINUX AND macOS x86_64.
+  # CROSS-PLATFORM EXECUTION: linux/arm64, macOS x86_64 and (for Beta 2) native Windows ARM64.
   #
   # Until these jobs existed, release.yml's own matrix said linux/arm64 and both darwin arches were
   # "BUILT + ARCHIVE-INSPECTED only, NOT runtime-qualified": the repository had no runner for them. They
@@ -307,28 +306,76 @@ jobs:
   # `gotavern version`, boot the server in a clean tree and poll its own /version, so the release's
   # execution claim covers the artefact a user downloads on those platforms.
   #
-  # linux/arm64 RUNS UNDER QEMU on the ubuntu runner: the binary is CGO_ENABLED=0, so it is a static
-  # executable and qemu-user is a faithful execution of the same bytes. darwin/amd64 runs on a native
-  # x86_64 macOS runner. darwin/arm64 is a RECORDED PLATFORM LIMITATION (the arm64 macOS runner
-  # configuration is refused by this platform -- see the job below and docs/release-governance.md section 4),
-  # and windows/arm64 is an asserted boundary rather than a faked execution.
+  # linux/arm64 runs on native Ubuntu ARM64 for Beta 2 and under QEMU for historical channels.
+  # darwin/amd64 runs on a native
+  # x86_64 macOS runner. darwin/arm64 runs natively for Beta 2 and retains its historical limitation otherwise.
+  # Beta 2 also executes the original Windows ARM64 ZIP on native Windows ARM64.
   # ===================================================================================================
   execute-linux-arm64:
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.ref_name == 'v0.1.0-beta.2' || inputs.candidate_version == 'v0.1.0-beta.2') && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    env:
+      BETA2: ${{ github.ref_name == 'v0.1.0-beta.2' || inputs.candidate_version == 'v0.1.0-beta.2' }}
+    outputs:
+      archive_sha256: ${{ steps.native.outputs.archive_sha256 }}
+      candidate_sha: ${{ steps.native.outputs.candidate_sha }}
     timeout-minutes: 20
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
       # THE EMULATION IS SET UP EXPLICITLY. Without binfmt registration the arm64 image runs until it tries
       # to exec the binary and dies with "exec format error" (measured in the first dry run), which would read
       # as a product failure instead of a missing harness step.
-      - uses: docker/setup-qemu-action@v3
+      - if: env.BETA2 != 'true'
+        uses: docker/setup-qemu-action@v3
         with:
           platforms: arm64
       - uses: actions/download-artifact@v4
         with:
           name: gotavern-linux-arm64.tar.gz
           path: archive
-      - name: Execute the linux/arm64 archive under QEMU and poll its /version
+      - if: env.BETA2 == 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - if: env.BETA2 == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - name: Qualify the matrix archive on native Linux ARM64
+        if: env.BETA2 == 'true'
+        id: native
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS:$RUNNER_ARCH:$(uname -m):$(go env GOHOSTARCH)" = Linux:ARM64:aarch64:arm64
+          revision=$(git rev-parse HEAD)
+          repo=$PWD
+          archive="$repo/archive/gotavern-linux-arm64.tar.gz"
+          work=$(mktemp -d)
+          mkdir "$work/package"
+          tar -xzf "$archive" -C "$work/package"
+          cd "$work/package"
+          test -x gotavern
+          diff -qr "$repo/upstream/tokenizers" src/tokenizers
+          go version -m ./gotavern > "$work/build-info"
+          grep -Fx $'\tbuild\tGOOS=linux' "$work/build-info"
+          grep -Fx $'\tbuild\tGOARCH=arm64' "$work/build-info"
+          pin=82b64a45c34facbc98ff4b9f33c067d3ccab6a17
+          ./gotavern version --json | jq -e --arg pin "$pin" '
+            .gotavern_version == "v0.1.0-beta.2" and .sillytavern_version == "1.19.1" and .sillytavern_commit == $pin'
+          git init -q "$work/stock"
+          git -C "$work/stock" fetch --quiet --no-tags --depth=1 https://github.com/SillyTavern/SillyTavern.git "$pin"
+          git -C "$work/stock" checkout -q --detach FETCH_HEAD
+          node "$repo/tools/scoped/check-active-runtime-pin.mjs" "$work/stock" "$PWD/gotavern" "$revision"
+          echo "candidate_sha=$revision" >> "$GITHUB_OUTPUT"
+          echo "archive_sha256=$(sha256sum "$archive" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - if: env.BETA2 != 'true'
+        name: Execute the linux/arm64 archive under QEMU and poll its /version
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
@@ -361,15 +408,16 @@ jobs:
             wait "$pid" 2>/dev/null || true
             echo "linux/arm64 /version status code: $code"
             if [ "$code" != 200 ]; then tail -80 /work/server.log; exit 1; fi
-            grep -q "\"pkgVersion\":\"1.19.0\"" /work/response.txt || { echo "::error::linux/arm64 /version did not report the pinned SillyTavern version"; cat /work/response.txt; exit 1; }
-            echo "ok: linux/arm64 archive executed under QEMU and answered /version with the pinned version"
           '
+          python3 scripts/check-archive-version.py --http-response "$work/response.txt"
+          echo "ok: linux/arm64 archive executed under QEMU and answered /version with the pinned version"
 
   execute-darwin-amd64:
     needs: build
     runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: gotavern-darwin-amd64.tar.gz
@@ -390,45 +438,72 @@ jobs:
             sleep 0.25
           done
           if [ "$ready" -ne 1 ]; then echo "::error::darwin/amd64 did not answer /version within the bound"; tail -80 "$work/server.log"; exit 1; fi
-          grep -q '"pkgVersion":"1.19.0"' "$work/version.json" || { echo "::error::darwin/amd64 /version did not report the pinned SillyTavern version"; cat "$work/version.json"; exit 1; }
+          python3 scripts/check-archive-version.py "$work/version.json"
           echo "ok: darwin/amd64 archive executed on $(uname -m) and answered /version"
 
   # ===================================================================================================
-  # darwin/arm64: A RECORDED PLATFORM LIMITATION, NOT A WAIVED EXECUTION (2026-11-06).
-  #
-  # This was a pure-execution job on `runs-on: macos-14` until the platform stopped provisioning that runner
-  # configuration: the job is cancelled after ~54 s with ZERO steps, no assigned runner, and the check-run
-  # annotation `The configuration 'macos-14-arm64-us-default' is not supported` (GoTavern Release run
-  # 42242191281, job 127975851110; the same annotation on run 42113162581). The SAME job executed successfully
-  # five times earlier on 2026-11-05 (runs 42018112346, 42035872824, 42051271771, 42061439366, 42085159949),
-  # so this is platform-side unavailability of the arm64 macOS runner configuration, not a misconfiguration in
-  # this tree, and it cannot be fixed here. `macos-15` is the only plausible existing arm64 macOS label
-  # (the repository already uses `macos-15-intel` for x64), but selecting it would be an unverified guess that
-  # only a dispatch can test, so it is documented as the restoration candidate rather than shipped as the gate.
-  #
-  # The replacement is deliberately NOT a continue-on-error: it runs on a runner that exists and (1) proves the
-  # archive is a THIN ARM64 MACH-O executable (magic 0xfeedfacf, cputype 0x0100000c), (2) re-asserts the
-  # build+archive inspection contract (members, BUILD-INFO version/target, version string in the binary bytes,
-  # tokenizer tree, no shipped runtime state, tar executable bits on Linux), and (3) writes a machine-readable
-  # marker that the publish job REQUIRES together with the release-notes limitation line. The publish job runs
-  # the gate's planted cases first, then refuses a missing/unknown marker, an archive-sha mismatch, a marker
-  # that claims execution without execution evidence, or a note that dropped the limitation line.
-  # Restoring real execution means producing a marker in `executed` mode with execution evidence; the validator
-  # then requires that evidence instead of the note line (docs/release-governance.md section 4).
-  # ===================================================================================================
+  # Keep the historical job ID for check consumers. Non-Beta-2 releases retain the former
+  # macos-14 limitation/inspection contract; a marker can never qualify Beta 2.
   darwin-arm64-recorded-downgrade:
     needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    name: Darwin ARM64 package qualification
+    runs-on: ${{ (github.ref_name == 'v0.1.0-beta.2' || inputs.candidate_version == 'v0.1.0-beta.2') && 'macos-15' || 'ubuntu-latest' }}
+    env:
+      BETA2: ${{ github.ref_name == 'v0.1.0-beta.2' || inputs.candidate_version == 'v0.1.0-beta.2' }}
+    outputs:
+      archive_sha256: ${{ steps.native.outputs.archive_sha256 }}
+      candidate_sha: ${{ steps.native.outputs.candidate_sha }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: gotavern-darwin-arm64.tar.gz
           path: archive
-      - name: The darwin/arm64 matrix row still states the recorded limitation, not execution
+      - if: env.BETA2 == 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - if: env.BETA2 == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - name: Qualify the matrix archive on native macOS ARM64
+        if: env.BETA2 == 'true'
+        id: native
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS:$RUNNER_ARCH:$(uname -m):$(go env GOHOSTARCH)" = macOS:ARM64:arm64:arm64
+          revision=$(git rev-parse HEAD)
+          repo=$PWD
+          archive="$repo/archive/gotavern-darwin-arm64.tar.gz"
+          work=$(mktemp -d)
+          mkdir "$work/package"
+          tar -xzf "$archive" -C "$work/package"
+          cd "$work/package"
+          test -x gotavern
+          test "$(lipo -archs ./gotavern)" = arm64
+          diff -qr "$repo/upstream/tokenizers" src/tokenizers
+          go version -m ./gotavern > "$work/build-info"
+          grep -Fx $'\tbuild\tGOOS=darwin' "$work/build-info"
+          grep -Fx $'\tbuild\tGOARCH=arm64' "$work/build-info"
+          pin=82b64a45c34facbc98ff4b9f33c067d3ccab6a17
+          ./gotavern version --json | jq -e --arg pin "$pin" '
+            .gotavern_version == "v0.1.0-beta.2" and .sillytavern_version == "1.19.1" and .sillytavern_commit == $pin'
+          git init -q "$work/stock"
+          git -C "$work/stock" fetch --quiet --no-tags --depth=1 https://github.com/SillyTavern/SillyTavern.git "$pin"
+          git -C "$work/stock" checkout -q --detach FETCH_HEAD
+          node "$repo/tools/scoped/check-active-runtime-pin.mjs" "$work/stock" "$PWD/gotavern" "$revision"
+          echo "candidate_sha=$revision" >> "$GITHUB_OUTPUT"
+          echo "archive_sha256=$(shasum -a 256 "$archive" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - if: env.BETA2 != 'true'
+        name: The darwin/arm64 matrix row still states the recorded limitation, not execution
         # A DOWNGRADE IS ONLY HONEST IF THE CLAIM MATCHES IT. Flattening the matrix row back to "EXECUTED"
         # without a real execution job (and a marker that carries execution evidence) fails here.
         run: |
@@ -444,7 +519,8 @@ jobs:
               sys.exit(f'darwin/arm64 execution string no longer states the recorded limitation: {execution}')
           print('ok: darwin/arm64 is still BUILT + ARCHIVE-INSPECTED, with the platform limitation recorded')
           PY
-      - name: Prove the archive is a thin arm64 Mach-O and record the platform limitation
+      - if: env.BETA2 != 'true'
+        name: Prove the archive is a thin arm64 Mach-O and record the platform limitation
         env:
           VERSION: ${{ inputs.candidate_version || github.ref_name }}
         run: |
@@ -455,7 +531,8 @@ jobs:
             --out "${RUNNER_TEMP}/darwin-arm64-platform-limitation.json" \
             --evidence-out "${RUNNER_TEMP}/darwin-arm64-inspection.txt"
           echo "::notice::darwin/arm64 runtime execution is NOT qualified; the platform limitation is recorded, not waived"
-      - name: Upload the machine-readable platform-limitation marker
+      - if: env.BETA2 != 'true'
+        name: Upload the machine-readable platform-limitation marker
         uses: actions/upload-artifact@v4
         with:
           name: darwin-arm64-platform-limitation
@@ -464,29 +541,56 @@ jobs:
             ${{ runner.temp }}/darwin-arm64-inspection.txt
           if-no-files-found: error
 
-  windows-arm64-boundary:
+  execute-windows-arm64:
     needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    env:
+      BETA2: ${{ github.ref_name == 'v0.1.0-beta.2' || inputs.candidate_version == 'v0.1.0-beta.2' }}
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
     steps:
-      # A BOUNDARY IS ASSERTED, NOT IMPLIED. There is no windows/arm64 hosted runner, so the release keeps
-      # that target at BUILT + ARCHIVE-INSPECTED and this job FAILS if the release matrix ever starts
-      # claiming execution for it without a gate that actually ran.
-      - uses: actions/checkout@v4
-      - name: The windows/arm64 execution boundary is still the recorded one
+      # Never apply a Beta-2-only runtime pin to historical tags or other channels.
+      # The build matrix's mandatory ZIP inspection already covers these releases.
+      - if: env.BETA2 != 'true'
+        name: Preserve the non-Beta-2 archive-inspection boundary
+        shell: pwsh
+        run: Write-Output 'No native runtime claim for this non-Beta-2 release.'
+      - if: env.BETA2 == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
+      - if: env.BETA2 == 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - if: env.BETA2 == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: gotavern-windows-arm64.zip
+          path: ${{ runner.temp }}/native-archive
+      - if: env.BETA2 == 'true'
+        name: Boot the matrix-built ZIP on its native architecture
+        shell: pwsh
         run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import re, sys
-          text = open('.github/workflows/release.yml', encoding='utf-8').read()
-          match = re.search(r'- goos: windows\n\s+goarch: arm64\n(?:.*\n)*?\s+execution: (.*)', text)
-          if not match:
-              sys.exit('release.yml has no windows/arm64 matrix row')
-          execution = match.group(1)
-          if 'NOT EXECUTED' not in execution or 'no windows/arm64 hosted runner' not in execution:
-              sys.exit(f'windows/arm64 execution string no longer states the boundary: {execution}')
-          print('ok: windows/arm64 is still BUILT + ARCHIVE-INSPECTED only, with the reason recorded')
-          PY
+          $revision = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve the selected release commit' }
+          $archive = Join-Path $env:RUNNER_TEMP 'native-archive/gotavern-windows-arm64.zip'
+          $report = Join-Path $env:RUNNER_TEMP 'native-windows-arm64.json'
+          ./scripts/check-native-windows-arm64.ps1 -Archive $archive -ExpectedCommit $revision -Report $report
+      - if: env.BETA2 == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          # Do not match the gotavern-* archive glob used by the publishing job.
+          name: native-windows-arm64-evidence
+          path: ${{ runner.temp }}/native-windows-arm64.json
+          if-no-files-found: error
 
   # ===================================================================================================
   # PRE-PUBLISH QUALIFICATION: THE BARE-INSTALL PATH, BEFORE THE TAG EXISTS.
@@ -595,11 +699,11 @@ jobs:
     # archives were never executed cannot be a release, so the publish job waits for those jobs instead of
     # treating their green as optional post-hoc evidence.
     #
-    # darwin/arm64 is the recorded platform limitation: the job that must succeed is the one that PROVES the
+    # Outside Beta 2, darwin/arm64 is the recorded platform limitation: the job that must succeed is the one that PROVES the
     # archive's Mach-O CPU type is arm64 and records the limitation marker. The publish steps below run the
     # gate's planted cases and then refuse to continue without a valid marker plus the release-notes limitation
     # line -- a missing/unknown marker still blocks, and a dispatch still never publishes.
-    needs: [build, prepublish-qualification, execute-linux-arm64, execute-darwin-amd64, darwin-arm64-recorded-downgrade, windows-arm64-boundary]
+    needs: [build, prepublish-qualification, execute-linux-arm64, execute-darwin-amd64, darwin-arm64-recorded-downgrade, execute-windows-arm64]
     runs-on: ubuntu-latest
     # Publishing is a few API calls; anything longer is a wedged runner.
     timeout-minutes: 15
@@ -633,7 +737,81 @@ jobs:
         # `awk '$2 == asset ...'`, so `sha256sum ./*.tar.gz` would write "./name" and parse to no entry.
         run: bash scripts/release-assemble-checksums.sh dist
 
+      - name: Bind the native Linux ARM64 proof to the distributed Beta 2 archive
+        if: github.ref_name == 'v0.1.0-beta.2' || inputs.candidate_version == 'v0.1.0-beta.2'
+        shell: bash
+        env:
+          TESTED_COMMIT: ${{ needs.execute-linux-arm64.outputs.candidate_sha }}
+          TESTED_ARCHIVE: ${{ needs.execute-linux-arm64.outputs.archive_sha256 }}
+        run: |
+          set -euo pipefail
+          test "$TESTED_COMMIT" = "$(git rev-parse HEAD)"
+          test "$TESTED_ARCHIVE" = "$(sha256sum dist/gotavern-linux-arm64.tar.gz | cut -d' ' -f1)"
+
+      - name: Bind the native macOS ARM64 proof to the distributed Beta 2 archive
+        if: github.ref_name == 'v0.1.0-beta.2' || inputs.candidate_version == 'v0.1.0-beta.2'
+        shell: bash
+        env:
+          TESTED_COMMIT: ${{ needs.darwin-arm64-recorded-downgrade.outputs.candidate_sha }}
+          TESTED_ARCHIVE: ${{ needs.darwin-arm64-recorded-downgrade.outputs.archive_sha256 }}
+        run: |
+          set -euo pipefail
+          test "$TESTED_COMMIT" = "$(git rev-parse HEAD)"
+          test "$TESTED_ARCHIVE" = "$(sha256sum dist/gotavern-darwin-arm64.tar.gz | cut -d' ' -f1)"
+
+      - name: Download the native Windows ARM64 report for this Beta 2 archive
+        if: github.ref_name == 'v0.1.0-beta.2' || inputs.candidate_version == 'v0.1.0-beta.2'
+        uses: actions/download-artifact@v4
+        with:
+          name: native-windows-arm64-evidence
+          path: ${{ runner.temp }}/native-windows-arm64-evidence
+
+      - name: Bind the native Windows result to the exact Beta 2 release bytes
+        if: github.ref_name == 'v0.1.0-beta.2' || inputs.candidate_version == 'v0.1.0-beta.2'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, subprocess, zipfile
+          from pathlib import Path
+          report = json.loads((Path(os.environ['RUNNER_TEMP']) / 'native-windows-arm64-evidence' / 'native-windows-arm64.json').read_bytes())
+          archive = Path('dist/gotavern-windows-arm64.zip')
+          expected = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          stock = json.loads(Path('tests/oracle/1.19.1/version-wire.json').read_bytes())
+          with archive.open('rb') as f:
+              archive_hash = hashlib.file_digest(f, 'sha256').hexdigest()
+          with zipfile.ZipFile(archive) as z, z.open('gotavern.exe') as f:
+              binary_hash = hashlib.file_digest(f, 'sha256').hexdigest()
+          checks = report['checks']
+          if not (report['platform'] == 'native Windows ARM64'
+                  and report['hostArchitecture'] == report['processArchitecture'] == 'Arm64'
+                  and report['commit'] == expected
+                  and report['upstreamCommit'] == stock['baseline']['commit']
+                  and report['archiveSha256'] == archive_hash and report['binarySha256'] == binary_hash
+                  and checks['versionSha256'] == stock['get']['sha256']
+                  and checks['libGetAndHeadMatchStock'] is True
+                  and checks['unicodeSettingsServedAndOnDisk'] is True):
+              raise SystemExit('Native Windows ARM64 report does not qualify this exact Beta 2 archive')
+          print('Verified native Windows ARM64 runtime evidence for', expected, archive_hash)
+          PY
+
+      - name: Match the Beta 2 Linux binary to the independently approved continuous soak
+        # A dry run has no publish authority. A Beta 2 tag alone has none either:
+        # this value is a protected maintainer assertion, never read from the tag.
+        if: github.ref_type == 'tag' && github.ref_name == 'v0.1.0-beta.2'
+        env:
+          BETA2_SOAK_ATTESTATION: ${{ secrets.GOTAVERN_BETA2_SOAK_ATTESTATION }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$(git rev-parse HEAD)"
+          tar -xOzf dist/gotavern-linux-amd64.tar.gz ./gotavern > "${RUNNER_TEMP}/beta2-linux-amd64"
+          binary="$(sha256sum "${RUNNER_TEMP}/beta2-linux-amd64" | cut -d' ' -f1)"
+          report="$(node scripts/release-governance/beta2-soak-attestation.mjs "$target" "$binary")"
+          printf 'Verified Linux amd64 Beta 2 soak report SHA-256: `%s`\n' "$report" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Download the recorded darwin/arm64 platform-limitation marker
+        if: github.ref_name != 'v0.1.0-beta.2' && inputs.candidate_version != 'v0.1.0-beta.2'
         # THE MARKER IS AN ARTIFACT OF THE JOB THE PUBLISH JOB ALREADY WAITS FOR. If that job failed, this job
         # does not run; if the marker is absent, the next step refuses. There is no optional path here.
         uses: actions/download-artifact@v4
@@ -649,6 +827,7 @@ jobs:
         run: node scripts/release-governance/darwin-arm64-qualification.mjs --self-test
 
       - name: darwin/arm64 must be executed OR recorded as a platform limitation, with the note line published
+        if: github.ref_name != 'v0.1.0-beta.2' && inputs.candidate_version != 'v0.1.0-beta.2'
         # THE PUBLISH GATE for the one target this platform cannot execute. A missing marker, an unknown mode, a
         # marker with no arm64 Mach-O proof, an archive-sha mismatch, a claim of execution without execution
         # evidence, or a curated note without the limitation line all refuse with a named error.

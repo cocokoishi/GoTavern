@@ -1,4 +1,4 @@
-// Pure decision logic for the release same-SHA gate. No network, no filesystem: the CLI wrapper
+// Decision logic for the release same-SHA gate. No network: apart from the active checkout pin, the CLI wrapper
 // (scripts/verify-release-gates.mjs) supplies the manifest and the runs it fetched, and the Node test
 // (scripts/release-governance.test.mjs) supplies synthetic runs so every refusal has a demonstrated teeth case.
 //
@@ -11,6 +11,8 @@
 // The gate answers one question per required workflow: is there at least one COMPLETED run of that workflow whose
 // head_sha is the target commit and whose conclusion is success? It never repairs a missing run, never accepts a
 // different SHA, and never treats "in progress" or "cancelled" as success.
+
+import { activePin } from './active-pin.mjs';
 
 export const SCHEMA_VERSION = 1;
 
@@ -50,8 +52,9 @@ export function validateManifest(manifest) {
     // no gate implicitly: a gate that must prove it names `requiredPinnedSha` itself, so a gate whose artifact carries no
     // pinned-baseline record can stay un-named instead of failing for a field its producer does not write yet.
     if (manifest.pinnedSha !== undefined) {
+        if (manifest.pinnedSha !== activePin.commit) problems.push(`manifest pinnedSha does not match active upstream commit ${activePin.commit}`);
         if (typeof manifest.pinnedSha !== 'string' || !/^[0-9a-f]{40}$/.test(manifest.pinnedSha)) {
-            problems.push(`pinnedSha, when present, must be a 40-hex commit id (the pinned oracle commit, e.g. 06bde939fb1e9c4c8d8641d810f0a916b5bce127)`);
+            problems.push(`pinnedSha, when present, must be a 40-hex commit id (the pinned oracle commit, expected ${activePin.commit})`);
         }
     }
     if (!Array.isArray(manifest.requiredGates) || manifest.requiredGates.length === 0) {
@@ -130,9 +133,10 @@ export function validateManifest(manifest) {
         }
         // PINNED-SHA BINDING. The embedded evidence may name the pinned oracle commit the run was produced against; a
         // gate naming `requiredPinnedSha` refuses evidence that omits it or names another commit. This is the baseline
-        // rule (SillyTavern 1.19.0 at 06bde939...) applied to the CONTENT, so a run at the right candidate SHA cannot
+        // rule of this checkout applied to the CONTENT, so a run at the right candidate SHA cannot
         // satisfy it with a document recorded against a different oracle.
         if (entry.requiredPinnedSha !== undefined) {
+            if (entry.requiredPinnedSha !== activePin.commit) problems.push(`requiredGates[${index}].requiredPinnedSha does not match active upstream commit ${activePin.commit}`);
             if (typeof entry.requiredPinnedSha !== 'string' || !/^[0-9a-f]{40}$/.test(entry.requiredPinnedSha)) {
                 problems.push(`requiredGates[${index}].requiredPinnedSha, when present, must be a 40-hex commit id (the pinned oracle commit)`);
             }
@@ -497,6 +501,13 @@ function checkEvidenceRails(entry, run, sha) {
                     verdict: 'pinned-sha-mismatch',
                     detail: `artifact ${JSON.stringify(entry.requiredArtifact)} in run ${run.id} records pinnedSha ${JSON.stringify(observed)}, not the required pinned oracle commit ${entry.requiredPinnedSha}`,
                 };
+            }
+        }
+        // In particular reject a document with a current pinnedSha but stale pinnedCommit
+        // (or vice versa); the chosen schema field is not permission to contradict it.
+        for (const key of ['pinnedSha', 'pinnedCommit']) {
+            if (evidence && Object.hasOwn(evidence, key) && evidence[key] !== activePin.commit) {
+                return { ok: false, verdict: 'pinned-sha-mismatch', detail: `embedded ${key} does not match active upstream commit ${activePin.commit}` };
             }
         }
     }
