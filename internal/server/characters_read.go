@@ -271,37 +271,35 @@ func splitReadlineLines(contents string) []string {
 
 // formatBytes mirrors the pinned `bytes` package default formatting.
 func formatBytes(numBytes int64) string {
-	magnitude := math.Abs(float64(numBytes))
-	units := []struct {
-		threshold float64
-		divisor   float64
-		label     string
-	}{
-		{math.Pow(1024, 5), math.Pow(1024, 5), "PB"},
-		{math.Pow(1024, 4), math.Pow(1024, 4), "TB"},
-		{math.Pow(1024, 3), math.Pow(1024, 3), "GB"},
-		{1024 * 1024, 1024 * 1024, "MB"},
-		{1024, 1024, "KB"},
+	// Node's fs.stat returns a double, and bytes.format divides it by a
+	// power of two before calling toFixed(2). Keep that initial conversion,
+	// then round the exact remainder; FormatFloat instead uses ties-to-even.
+	magnitude := uint64(math.Abs(float64(numBytes)))
+	const scale = 100
+	units := [...]string{"B", "KB", "MB", "GB", "TB", "PB"}
+	divisor, unit := uint64(1), 0
+	for unit+1 < len(units) && magnitude >= divisor*1024 {
+		divisor *= 1024
+		unit++
 	}
-	divisor := 1.0
-	label := "B"
-	for _, unit := range units {
-		if magnitude >= unit.threshold {
-			divisor = unit.divisor
-			label = unit.label
-			break
+	// The largest divisor is 2^50, so scaling its remainder does not
+	// overflow uint64. Doing this in floats could introduce spurious ties.
+	whole := magnitude / divisor
+	fraction := (magnitude%divisor*scale + divisor/2) / divisor
+	whole += fraction / scale
+	fraction %= scale
+	value := strconv.FormatUint(whole, 10)
+	if fraction != 0 {
+		value += "."
+		if fraction < 10 {
+			value += "0"
 		}
+		value += strings.TrimRight(strconv.FormatUint(fraction, 10), "0")
 	}
-	value := strconv.FormatFloat(float64(numBytes)/divisor, 'f', 2, 64)
-	if dot := strings.IndexByte(value, '.'); dot >= 0 {
-		decimals := value[dot+1:]
-		if strings.Trim(decimals, "0") == "" {
-			value = value[:dot]
-		} else {
-			value = value[:dot+1] + strings.TrimRight(decimals, "0")
-		}
+	if numBytes < 0 {
+		value = "-" + value
 	}
-	return value + label
+	return value + units[unit]
 }
 
 // nodePathExt mirrors Node's path.extname: a leading dot on the basename does
