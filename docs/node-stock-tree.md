@@ -269,3 +269,55 @@ provider connectivity, or a full browser session.
 The [Linux run at `253504b`](../tests/compat/evidence/browser-ordinary-handoff-2535-linux.json)
 recorded successful stats reads on both implementations and identical final
 chat bytes after the switch back. This is a short local smoke test, not a release gate.
+
+Use `characters` or `theme` as the last argument to run a separate scenario;
+give the Playwright module path explicitly before the scenario name:
+
+```sh
+node tools/scoped/check-browser-chat-handoff.mjs \
+  /path/to/clean-stock-1.19.1 /path/to/extracted-linux-package \
+  <full-go-build-commit> /path/to/new-report.json \
+  ./tests/browser/node_modules/playwright-core characters
+```
+
+The [character recording](../tests/compat/evidence/browser-character-editor-d537-linux.json)
+shows two cards created on stock, a Unicode multiline edit made on Go, and the
+same edit after switching back to stock. The untouched card stays byte-for-byte
+unchanged. In the [theme recording](../tests/compat/evidence/browser-theme-d537-linux.json),
+the duplicate-name upload is refused without a theme save request, while both
+distinct theme files and the selected theme survive the return to stock.
+Neither scenario requires an external provider.
+
+### Optional published Beta 1 upgrade and rollback
+
+To rehearse with the official Linux amd64 Beta 1 artifact, download its
+`gotavern-linux-amd64.tar.gz` and `checksums.txt` from the
+[v0.1.0-beta.1 release](https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.1).
+Use them alongside an extracted, clean candidate Linux amd64 package:
+
+```sh
+python3 tools/scoped/check-published-beta1-upgrade.py \
+  /path/to/extracted-linux-package <full-go-build-commit> \
+  /path/to/official-beta1/gotavern-linux-amd64.tar.gz \
+  /path/to/official-beta1/checksums.txt /path/to/new-report.json
+```
+
+The tool uses the official download path for both Beta 1 installs, and a
+loopback mirror only for the unpublished candidate. Its
+[recording at d53705e](../tests/compat/evidence/published-beta1-upgrade-d537-linux.json)
+shows 204 synthetic data files unchanged by rollback, a preserved Node launcher,
+and a setting written through the candidate API readable after reinstalling
+Beta 1. The initial Beta 1 boot updated config bytes while preserving the unknown
+key; the installer did not rewrite the config during install, update or rollback.
+
+The separate [ARM64 recording](../tests/compat/evidence/arm64-emulation-d537-linux.json)
+uses the same commit and QEMU user-mode on x86_64. It verifies two process starts,
+real loopback reads of the compiled bundle and entry file, and Unicode settings
+across restart. It is not native Oracle hardware, performance evidence or release
+qualification.
+
+The [two-minute Linux diagnostic](../tests/compat/evidence/lib-method-soak-smoke-6da094-linux.json)
+fixed a false failure in the soak checker: upstream GET serves the webpack
+bundle while HEAD reports the smaller on-disk entry. After checking each
+representation independently, the eight-account smoke completed 6,800 HTTP
+requests with zero errors. It does not qualify as any part of the 30-hour run.

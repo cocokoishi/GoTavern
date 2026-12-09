@@ -1,0 +1,39 @@
+{
+  "mode": "QEMU user-mode Linux ARM64 on x86_64, not native Oracle hardware",
+  "revision": "d53705e7fb9748b1c671133e3c68012776655b65",
+  "binarySha256": "8744dfba4d70bbac78aaac81ae48f183f389ace918487ed387587e3da5d518d7",
+  "emulator": "qemu-aarch64 version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)",
+  "checks": {
+    "firstBootVersion": {
+      "agent": "SillyTavern:1.19.1:Cohee#1207",
+      "pkgVersion": "1.19.1",
+      "gitRevision": "82b64a45c",
+      "gitBranch": "release",
+      "commitDate": "2026-11-19 23:08:08 +0100",
+      "isLatest": true
+    },
+    "libFetch": {
+      "length": 1947206,
+      "sha256": "2d5fb1eedcbefe7062421e8ca54b90a23312f64df8d480c16538714c5157e0bf",
+      "status": 200
+    },
+    "libHead": {
+      "length": 3085,
+      "bodyLength": 0,
+      "status": 200
+    },
+    "secondBootVersion": {
+      "agent": "SillyTavern:1.19.1:Cohee#1207",
+      "pkgVersion": "1.19.1",
+      "gitRevision": "82b64a45c",
+      "gitBranch": "release",
+      "commitDate": "2026-11-19 23:08:08 +0100",
+      "isLatest": true
+    },
+    "restartPersistence": {
+      "twoCleanShutdowns": true,
+      "settingsBytesUnchanged": true,
+      "settingsSha256": "752b0786b66909eb0d758907e3bc72b54b76df2974612e5cd99dca6b68e6c7e4"
+    }
+  }
+}

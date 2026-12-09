@@ -1,0 +1,51 @@
+{
+  "scope": "Local Linux amd64 eight-account smoke; not the 30-hour qualification",
+  "before": {
+    "commit": "d53705e7fb9748b1c671133e3c68012776655b65",
+    "status": "failed",
+    "waves": 0,
+    "http": 32,
+    "errors": [
+      "Error: Error: static HEAD /lib.js: wrong content-length 3085"
+    ],
+    "rawSha256": "a79740654a07030beb5440731923cb5db2cb25ef48331a3e60c4b136fbf9b393"
+  },
+  "after": {
+    "commit": "6da094663fb5017792e995c5f0b33dfe01b3fa7b",
+    "build": {
+      "revision": "6da094663fb5017792e995c5f0b33dfe01b3fa7b",
+      "modified": false,
+      "version": "v0.1.0-beta.2",
+      "os": "linux",
+      "arch": "amd64",
+      "cgo": "0",
+      "trimpath": "true"
+    },
+    "binaryHash": "30b133089cec557b08331f109959f5e5fb663bfea705e3b55374a2370697559d",
+    "requestedSeconds": 120,
+    "profile": "smoke",
+    "status": "passed",
+    "qualifiedSoak": false,
+    "workSeconds": 120.36942598899999,
+    "workWallSeconds": 120.369,
+    "waves": 182,
+    "http": 6800,
+    "static": 2320,
+    "diskClosures": 112,
+    "errors": [],
+    "staticCoverage": {
+      "GET /script.js": 257,
+      "HEAD /script.js": 257,
+      "RANGE /script.js": 258,
+      "GET /style.css": 258,
+      "HEAD /style.css": 258,
+      "RANGE /style.css": 258,
+      "GET /lib.js": 258,
+      "HEAD /lib.js": 258,
+      "RANGE /lib.js": 258
+    },
+    "maxGapSeconds": 0.8880752240000002,
+    "peakRssKiB": 50716,
+    "rawSha256": "a676766d809f686a7e13e9893d6f2b6faf3500a6509950995e9cf6a55a4bfadf"
+  }
+}
