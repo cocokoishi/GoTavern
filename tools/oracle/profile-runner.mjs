@@ -68,6 +68,7 @@ export function plan(version, names) {
             name, recorder: 'tools/record-settings-snapshots-ordinary.mjs', file: version + '/' + name + '.json', args: [version],
         };
         const portable = {
+            'compression-ordinary': 'tools/scoped/record-compression-ordinary.mjs',
             'chat-backup-retrieval': 'tools/record-chat-backup-retrieval.mjs',
             'moving-ui-ordinary': 'tools/scoped/record-moving-ui-ordinary.mjs',
             'chat-rename-reopen': 'tools/scoped/record-chat-rename-reopen.mjs',
