@@ -150,6 +150,51 @@ jobs:
           path: ${{ runner.temp }}/chromium-two-account-rollback.json
           if-no-files-found: error
 
+  mixed-load-preview:
+    name: Eight-account sustained mixed-load preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - name: Exercise real concurrent settings, chats and static resources
+        run: |
+          set -euo pipefail
+          node --test tests/perf/settings-save-outcome.test.mjs tests/perf/soak-resource-headroom.test.mjs tests/perf/soak-static.test.mjs
+          subject="$RUNNER_TEMP/gotavern-mixed-load-preview"
+          bash scripts/build-release-binary.sh v0.1.0-beta.2 "$subject"
+          export TMPDIR="$RUNNER_TEMP/gotavern-load-workspace"
+          mkdir -p "$TMPDIR"
+          node tests/perf/beta2-recovery-soak.mjs "$subject" "$GITHUB_SHA" "$RUNNER_TEMP/mixed-load-preview.json" 300
+          node --input-type=module - "$RUNNER_TEMP/mixed-load-preview.json" "$GITHUB_SHA" <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const [file, sha] = process.argv.slice(2);
+          const report = JSON.parse(fs.readFileSync(file));
+          assert.equal(report.commit, sha);
+          assert.equal(report.profile, 'smoke');
+          assert.equal(report.status, 'passed');
+          assert.equal(report.qualifiedSoak, false);
+          assert.ok(report.workSeconds >= 300 && report.workWallSeconds >= 300);
+          assert.deepEqual(report.errors, []);
+          assert.equal(report.finish.persistence.length, 8);
+          assert.ok(Object.values(report.staticCoverage).every(n => n > 0));
+          console.log(JSON.stringify({sha, elapsed:report.workSeconds, http:report.http, static:report.static, disk:report.diskClosures}));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mixed-load-five-minute-preview
+          path: ${{ runner.temp }}/mixed-load-preview.json
+          if-no-files-found: ignore
+
   go-race:
     runs-on: ubuntu-latest
     timeout-minutes: 30
