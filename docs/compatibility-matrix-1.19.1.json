@@ -319,8 +319,17 @@
         "background-rename-conflict.json",
         "image-metadata-set-thumbnails.json"
       ],
-      "receipts": [],
-      "reason": "Selected stock file and media observations are recorded. They do not cover every file action or platform."
+      "receipts": [
+        {
+          "file": "tests/compat/evidence/browser-background-9b253-linux.json",
+          "sha256": "755eebabac140808b3bc4cce4faeedd65b79a35a94502d57aa9930cf80958049",
+          "goCommit": "9b253f6616dbeabf3a997da700800e96d12bc303",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "A normal UI image upload, selection and fitting survived stock/Go/stock with exact original bytes."
+        }
+      ],
+      "reason": "Selected stock media actions and one browser upload/selection are recorded. Other media types, transforms and platforms are not universally covered."
     },
     {
       "id": "extensions",
@@ -520,9 +529,17 @@
           "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
           "upstreamVersion": "1.19.1",
           "scope": "Both backends wrote and reopened a 1,044-file synthetic tree. All 194 exact checks passed in the local preview."
+        },
+        {
+          "file": "tests/compat/evidence/browser-stream-restart-78c515-linux.json",
+          "sha256": "b662cfad382fa2f02b754220964e2baad30320b5074132d39237aa4cae9be92c",
+          "goCommit": "78c515d4105397efbfc67dc4bbece87fad22643d",
+          "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+          "upstreamVersion": "1.19.1",
+          "scope": "One Chromium profile carried three loopback model turns across a Go restart; preceding user/assistant rows were sent in order."
         }
       ],
-      "reason": "Short scoped browser sessions and data handoff are not the complete required whole-session run on the final candidate."
+      "reason": "A composed four-launch Chromium journey and synthetic stock handoff are measured. Neither qualifies the full required whole-session test on the final candidate."
     }
   ]
 }
