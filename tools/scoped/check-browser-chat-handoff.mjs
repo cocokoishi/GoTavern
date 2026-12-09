@@ -12,7 +12,7 @@ import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
 const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
-assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'persona-default-rename', 'sampler-preset-sibling', 'history-active-rename', 'character-avatar-refresh', 'greeting-swipe-handoff', 'earlier-message-edit', 'chat-authors-note', 'character-lorebook-link', 'quickreply-chat-link', 'moving-layout-preset', 'mobile-chat-handoff', 'message-display', 'message-style', 'chat-pagination', 'preset-history-wire', 'worldinfo-same-history'].includes(scenario), 'unknown scenario');
+assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'persona-default-rename', 'sampler-preset-sibling', 'preset-reindex', 'history-active-rename', 'character-avatar-refresh', 'greeting-swipe-handoff', 'earlier-message-edit', 'chat-authors-note', 'character-lorebook-link', 'quickreply-chat-link', 'moving-layout-preset', 'mobile-chat-handoff', 'message-display', 'message-style', 'chat-pagination', 'preset-history-wire', 'worldinfo-same-history'].includes(scenario), 'unknown scenario');
 const useTrustedExtensions = ['client-extension', 'tokenizer', 'quickreply-list', 'quickreply-chat-link'].includes(scenario);
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
@@ -167,6 +167,9 @@ try {
                 } else if (scenario === 'persona-default-rename') {
                     const {checkPersonaDefaultRename}=await import('./browser-persona-default-rename.mjs');
                     phases=await checkPersonaDefaultRename({page,boot,stop,data});
+                } else if (scenario === 'preset-reindex') {
+                    const {checkPresetReindex}=await import('./browser-preset-reindex.mjs');
+                    phases=await checkPresetReindex({page,boot,stop,data,origin});
                 } else if (scenario === 'sampler-preset-sibling') {
                     const {checkSamplerPresetSibling}=await import('./browser-sampler-preset-sibling.mjs');
                     phases=await checkSamplerPresetSibling({page,boot,stop,data,origin});
