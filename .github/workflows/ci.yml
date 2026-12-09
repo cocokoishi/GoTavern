@@ -51,6 +51,43 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
+  # This bounded lane supplies real active-stock fixtures on the same SHA as CI.
+  # It is not the full oracle selection and cannot satisfy that separate job.
+  scoped-oracle-replay:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/checkout-pinned
+        with:
+          commit: 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Install the pinned stock dependencies
+        working-directory: .reference/SillyTavern
+        run: |
+          set -euo pipefail
+          git checkout -B release HEAD
+          git config core.abbrev 9
+          npm ci --no-audit --no-fund
+      - name: Re-record the fixed active ordinary subset
+        run: |
+          set -euo pipefail
+          node --test tests/oracle/release-scoped-replay.test.mjs
+          node tools/oracle/release-scoped-replay.mjs .reference/SillyTavern "$GITHUB_SHA" "$RUNNER_TEMP/active-scoped-oracle-replay.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: active-scoped-oracle-replay
+          path: ${{ runner.temp }}/active-scoped-oracle-replay.json
+          if-no-files-found: error
+
   offline-browser-shell:
     runs-on: ubuntu-24.04
     timeout-minutes: 25

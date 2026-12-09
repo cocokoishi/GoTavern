@@ -167,7 +167,7 @@ export function verifyOutput(dir, expectedFile, expectedBytes, inputs = new Map(
     if (!actual.equals(expectedBytes)) throw Error('capture drift ' + expectedFile + ': actual ' + hash(actual) + ', expected ' + hash(expectedBytes));
     return hash(actual);
 }
-function run(version, checkout, names) {
+export function run(version, checkout, names) {
     const rows = plan(version, names);
     const profile = profiles[version];
     const src = realpathSync(checkout);
@@ -178,6 +178,7 @@ function run(version, checkout, names) {
     if (!lstatSync(deps).isDirectory() || realpathSync(deps) !== deps) throw Error('requires dependencies physically installed in upstream checkout');
     const evidence = checkEvidence(root);
     if (evidence.errors.length) throw Error('invalid committed evidence: ' + JSON.stringify(evidence.errors));
+    const captured = [];
     for (const row of rows) {
         verifyOwner(evidence, version, row);
         const expected = readFileSync(path.join(root, 'tests/oracle', row.file));
@@ -211,10 +212,13 @@ function run(version, checkout, names) {
             const capture = captureArguments(row, out, root);
             if (capture.mkdir) mkdirSync(capture.mkdir, { recursive: true });
             execFileSync(process.execPath, [recorder, src, ...capture.args], { cwd: tmp, stdio: 'inherit' });
-            console.log(JSON.stringify({ version, upstream: profile.sha, fixture: row.file, sha256: verifyOutput(out, row.file, expected, inputs) }));
+            const receipt = { version, upstream: profile.sha, fixture: row.file, sha256: verifyOutput(out, row.file, expected, inputs) };
+            captured.push(receipt);
+            console.log(JSON.stringify(receipt));
         } finally { rmSync(tmp, { recursive: true, force: true }); }
     }
     console.log('Scoped replay: ' + rows.length + ' requested, ' + rows.length + ' matched; not full release qualification.');
+    return captured;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const [version, checkout, ...names] = process.argv.slice(2);
