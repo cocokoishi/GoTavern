@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { configRunForPin } from '../../tools/lib/upstream-pin.mjs';
 import { bindDeclaredProbe, readSelectedCapture, requireSelectedBaseline } from '../../tools/oracle/baseline-preflight.mjs';
+import { plan } from '../../tools/oracle/profile-runner.mjs';
 
 const a = { version: '1.19.0', commit: '06bde939fb1e9c4c8d8641d810f0a916b5bce127' };
 const b = { version: '1.19.1', commit: '82b64a45c34facbc98ff4b9f33c067d3ccab6a17' };
@@ -44,4 +46,49 @@ test('the active output must be fresh, solitary and tied to the selected pin', t
     assert.deepEqual(JSON.parse(readSelectedCapture(scratch, expected, b)).baseline, b);
     writeFileSync(path.join(dir, 'extra.json'), '{}');
     assert.throws(() => readSelectedCapture(scratch, expected, b), /did not produce only/);
+});
+
+
+test('only the canonical activated command-line recorder is admissible',()=>{
+    const legacy={script:'probe-commandline-paths.mjs',fixture:'sillytavern-1.19.0-commandline-paths.json',args:[]};
+    const current=bindDeclaredProbe(b,legacy);
+    assert.deepEqual(current,{...legacy,fixture:'1.19.1/commandline-paths.json',args:['1.19.1']});
+    assert.equal(bindDeclaredProbe(a,legacy),legacy);
+    assert.doesNotThrow(()=>requireSelectedBaseline(a,[legacy]));
+    assert.doesNotThrow(()=>requireSelectedBaseline(b,[current]));
+    assert.throws(()=>requireSelectedBaseline(b,[{...current,args:['1.19.0']}]),/probe-commandline-paths/);
+    assert.throws(()=>requireSelectedBaseline(b,[{...current,args:[]}]),/probe-commandline-paths/);
+    assert.throws(()=>requireSelectedBaseline(b,[{...current,fixture:'1.19.1/path-flag-aliases.json'}]),/probe-commandline-paths/);
+    assert.throws(()=>requireSelectedBaseline(b,[{...current,script:'record-path-flag-aliases.mjs'}]),/record-path-flag-aliases/);
+    assert.throws(()=>requireSelectedBaseline(b,[current,log]),/probe-access-log-migration.*No historical fixture was rewritten/);
+    const bytes=readFileSync(new URL(current.fixture,import.meta.url));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),'a5236b225c7e11e665abd9fea5d859d9d3eafc4a0f27821fffcaf4e0e2087dee');
+    const frozen=JSON.parse(bytes);
+    assert.deepEqual(frozen.baseline,b);
+    assert.ok(frozen.scenarios && typeof frozen.scenarios==='object' && !Array.isArray(frozen.scenarios));
+    assert.equal(Object.keys(frozen.scenarios).length,30);
+    const [scoped]=plan('1.19.1',['commandline-paths']);
+    assert.equal(scoped.recorder,'tools/probe-commandline-paths.mjs');
+    assert.equal(scoped.file,current.fixture);
+    assert.deepEqual(scoped.args,current.args);
+    assert.throws(()=>plan('1.19.0',['commandline-paths']),/no verified scoped recorder/);
+
+});
+
+
+test('settings aggregation binds only to its observed exact active bytes',()=>{
+    const legacy={script:'probe-settings-get.mjs',fixture:'sillytavern-1.19.0-settings-get.json',args:[]};
+    const current=bindDeclaredProbe(b,legacy);
+    assert.deepEqual(current,{...legacy,fixture:'1.19.1/settings-get.json',args:['1.19.1']});
+    assert.equal(bindDeclaredProbe(a,legacy),legacy);
+    assert.doesNotThrow(()=>requireSelectedBaseline(b,[current]));
+    assert.throws(()=>requireSelectedBaseline(b,[{...current,args:['1.19.0']}]),/probe-settings-get/);
+    assert.throws(()=>requireSelectedBaseline(b,[{...current,fixture:legacy.fixture}]),/probe-settings-get/);
+    const raw=readFileSync(new URL(current.fixture,import.meta.url));
+    assert.equal(createHash('sha256').update(raw).digest('hex'),'6b7cf5136020d7e6ea093349d119839dc3fb8c43f8aa5dda98a8232e4c07fbd5');
+    const recorded=JSON.parse(raw);
+    assert.deepEqual(recorded.baseline,b);
+    assert.deepEqual(recorded.state,{filesystemUnchanged:true,accountRecordUnchanged:true,malformedFilesUnchanged:true});
+    assert.deepEqual(Object.fromEntries(Object.entries(recorded.responses).map(([k,v])=>[k,v.status])),
+        {unauthorized:403,settings:200,malformedUtf8:200,missingSettings:500});
 });

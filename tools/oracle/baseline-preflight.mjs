@@ -7,10 +7,12 @@ import path from 'node:path';
 const historical = { version: '1.19.0', commit: '06bde939fb1e9c4c8d8641d810f0a916b5bce127' };
 const active = { version: '1.19.1', commit: '82b64a45c34facbc98ff4b9f33c067d3ccab6a17' };
 const prepared = new Map([
-    ['probe-config-init.mjs', ['sillytavern-1.19.0-config-init.json', '1.19.1/config-init.json']],
+    ['probe-config-init.mjs', ['sillytavern-1.19.0-config-init.json', '1.19.1/config-init.json', ['1.19.1']]],
     ['probe-account-session.mjs', ['sillytavern-1.19.0-account-session.json', '1.19.1/account-session.json']],
     ['probe-account-backup.mjs', ['sillytavern-1.19.0-account-backup.json', '1.19.1/account-backup.json', ['1.19.1']]],
     ['probe-horde.mjs', ['sillytavern-1.19.0-horde.json', '1.19.1/horde.json', ['1.19.1']]],
+    ['probe-commandline-paths.mjs', ['sillytavern-1.19.0-commandline-paths.json', '1.19.1/commandline-paths.json', ['1.19.1']]],
+    ['probe-settings-get.mjs', ['sillytavern-1.19.0-settings-get.json', '1.19.1/settings-get.json', ['1.19.1']]],
 ]);
 const samePin = (a, b) => a.version === b.version && a.commit === b.commit;
 
@@ -31,7 +33,13 @@ export function requireSelectedBaseline(pin, selected) {
         if (wrong.length) throw Error(`unexpected non-historical output in the 1.19.0 sweep: ${wrong.map(p => p.fixture).join(', ')}`);
         return;
     }
-    const blocked = selected.filter(probe => prepared.get(probe.script)?.[1] !== probe.fixture);
+    const blocked = selected.filter(probe => {
+        const entry = prepared.get(probe.script);
+        if (!entry || entry[1] !== probe.fixture) return true;
+        const expected = entry[2] ?? [];
+        const args = probe.args ?? [];
+        return !Array.isArray(args) || args.length !== expected.length || expected.some((arg,i) => arg !== args[i]);
+    });
     if (blocked.length) {
         const names = [...new Set(blocked.map(p => p.script))].sort();
         throw Error(`1.19.1 sweep is incomplete: ${names.length} selected recorder(s) have no independently validated active 1.19.1 output: ${names.join(', ')}. No historical fixture was rewritten. For scoped replays use tools/oracle/profile-runner.mjs.`);

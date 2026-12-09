@@ -16,6 +16,9 @@ const profiles = {
 export function plan(version, names) {
     if (!Object.hasOwn(profiles, version) || !names.length || new Set(names).size !== names.length) throw Error('expected a supported version and explicit unique fixture names');
     return names.map(name => {
+        if (version === '1.19.1' && name === 'commandline-paths') {
+            return {name, recorder:'tools/probe-commandline-paths.mjs', file:version+'/commandline-paths.json', args:[version]};
+        }
         if (version === '1.19.1' && ['fresh-config-notice', 'path-flag-aliases'].includes(name)) {
             return { name, recorder: 'tools/record-' + name + '.mjs', file: '1.19.1/' + name + '.json',
                 outputFile: true, args: [version] };

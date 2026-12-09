@@ -232,7 +232,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/checkout-pinned
         with:
-          commit: 06bde939fb1e9c4c8d8641d810f0a916b5bce127
+          commit: 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
       - uses: actions/setup-node@v4
         with:
           node-version: 24.19.0
