@@ -136,7 +136,7 @@ $vo = Get-Content -Raw -LiteralPath (Join-Path $oracleDir 'version-wire.json') |
 $bo = Get-Content -Raw -LiteralPath (Join-Path $oracleDir 'lib-method-validators.json') | ConvertFrom-Json -AsHashtable
 foreach ($o in @($vo,$bo)) { if ($o.baseline.version -cne '1.19.1' -or $o.baseline.commit -cne $pin) { throw 'Wrong stock evidence identity' } }
 $archivePath = (Resolve-Path -LiteralPath $Archive).Path
-$work = Join-Path ([IO.Path]::GetTempPath()) ('gotavern-native-win-arm64-' + [Guid]::NewGuid().ToString('N'))
+$work = Join-Path ([IO.Path]::GetTempPath()) ('GoTavern 茶室 ARM64 ' + [Guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory($work) | Out-Null
 try {
     $prefix = Join-Path $work 'release'

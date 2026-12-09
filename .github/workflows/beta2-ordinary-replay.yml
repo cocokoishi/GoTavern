@@ -152,7 +152,7 @@ jobs:
           git -C "$stock" fetch --no-tags --depth=1 https://github.com/SillyTavern/SillyTavern.git 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
           git -C "$stock" checkout --detach FETCH_HEAD
           stage="$RUNNER_TEMP/stage-arm64"
-          packaged="$RUNNER_TEMP/extracted-arm64"
+          packaged="$RUNNER_TEMP/GoTavern 茶室 Linux ARM64"
           archive="$RUNNER_TEMP/gotavern-linux-arm64-preview.tar.gz"
           mkdir -p "$stage/src" "$packaged"
           GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=true -o "$stage/gotavern" ./cmd/gotavern
@@ -228,7 +228,7 @@ jobs:
           git -C "$stock" fetch --no-tags --depth=1 https://github.com/SillyTavern/SillyTavern.git 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
           git -C "$stock" checkout --detach FETCH_HEAD
           stage="$RUNNER_TEMP/stage-darwin-arm64"
-          packaged="$RUNNER_TEMP/extracted-darwin-arm64"
+          packaged="$RUNNER_TEMP/GoTavern 茶室 macOS ARM64"
           archive="$RUNNER_TEMP/gotavern-darwin-arm64-preview.tar.gz"
           mkdir -p "$stage/src" "$packaged"
           GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=true -o "$stage/gotavern" ./cmd/gotavern
