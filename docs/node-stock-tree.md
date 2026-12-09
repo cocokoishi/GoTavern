@@ -340,3 +340,9 @@ An additional [native ARM64 preview run](cross-platform-execution.md#beta-2-prev
 booted the packaged binary on both Linux and Windows and verified the stock
 version and bundled UI responses. Windows also wrote and reopened a Unicode
 setting through the running service. No formal release is implied.
+
+The browser command also accepts `worldinfo`. Its [world-book recording](../tests/compat/evidence/browser-worldinfo-064d-linux.json)
+creates an entry in stock, edits Unicode keys and multiline content in GoTavern,
+then reopens it in stock. The entry ID, unrelated fields and saved bytes remain
+unchanged on reopen. This covers editing and persistence, not provider context
+insertion.

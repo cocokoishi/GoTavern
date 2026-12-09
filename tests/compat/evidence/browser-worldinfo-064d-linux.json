@@ -1,0 +1,45 @@
+{
+  "scenario": "worldinfo",
+  "stock": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "goCommit": "064d1cd4d2716d5cb690c945affa58d52e210048",
+  "browser": "141.0.7390.37",
+  "goBinarySHA256": "b96678810508bd254d503bdf5cf41dd889b5c0f0505e9d55ec579fe1773ef83f",
+  "phases": [
+    {
+      "label": "stock-create",
+      "book": "茶室手帳・Lore QA",
+      "uid": 0,
+      "comment": "春の茶会 🍵",
+      "content": "雨后品茶。\nCafé au jardin.",
+      "key": [
+        "春茶",
+        "tea room"
+      ],
+      "sha256": "bfed5ef166726351f17786a0084b7ac734b6f303ea56f8c40ef22bdee6e336b8"
+    },
+    {
+      "label": "go-edit",
+      "book": "茶室手帳・Lore QA",
+      "uid": 0,
+      "comment": "秋の茶会 🍂",
+      "content": "二煎は少し長め。\nCafé sous la pluie.",
+      "key": [
+        "秋茶",
+        "roasted tea"
+      ],
+      "sha256": "5c350a7c76810ac811173b1b87eef5dbda8ae0a2a08db5e9bf7112c333bfa1a8"
+    },
+    {
+      "label": "stock-reopen",
+      "book": "茶室手帳・Lore QA",
+      "uid": 0,
+      "comment": "秋の茶会 🍂",
+      "content": "二煎は少し長め。\nCafé sous la pluie.",
+      "key": [
+        "秋茶",
+        "roasted tea"
+      ],
+      "sha256": "5c350a7c76810ac811173b1b87eef5dbda8ae0a2a08db5e9bf7112c333bfa1a8"
+    }
+  ]
+}

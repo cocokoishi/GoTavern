@@ -1,5 +1,5 @@
 // Offline Chromium smoke test for a real stock → Go → stock chat handoff.
-// Usage: node check-browser-chat-handoff.mjs STOCK EXTRACTED_PACKAGE GO_COMMIT NEW_REPORT [PLAYWRIGHT_CORE] [chat|characters|theme|stream|stop|formatting|client-extension]
+// Usage: node check-browser-chat-handoff.mjs STOCK EXTRACTED_PACKAGE GO_COMMIT NEW_REPORT [PLAYWRIGHT_CORE] [chat|characters|theme|stream|stop|formatting|client-extension|worldinfo]
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync,spawn} from 'node:child_process';
@@ -11,7 +11,7 @@ import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
 const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
-assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension'].includes(scenario), 'unknown scenario');
+assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo'].includes(scenario), 'unknown scenario');
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
 const require = createRequire(new URL('../../tests/browser/package.json', import.meta.url));
@@ -122,6 +122,10 @@ try {
                 } else if (['stream', 'stop'].includes(scenario)) {
                     const {checkStreamHandoff} = await import('./loopback-browser-stream.mjs');
                     phases = await checkStreamHandoff({page, openList, boot, stop, data, origin, partial: scenario === 'stop', setEndpoint: value => { assert.match(value, /^http:\/\/127\.0\.0\.1:\d+\/v1$/); streamEndpoint = value; }});
+                } else if (scenario === 'worldinfo') {
+                    const {runBrowserWorldInfo} = await import('./browser-worldinfo-editor.mjs');
+                    await runBrowserWorldInfo({page, boot, stop, data, origin, reports});
+                    phases = reports;
                 } else if (scenario === 'client-extension') {
                     const {checkClientExtension} = await import('./browser-client-extension.mjs');
                     phases = await checkClientExtension({page, boot, stop, data, origin});
