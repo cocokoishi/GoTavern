@@ -11,7 +11,7 @@ import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
 const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
-assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart'].includes(scenario), 'unknown scenario');
+assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart','character-chat-selection'].includes(scenario), 'unknown scenario');
 const useTrustedExtensions = ['client-extension', 'tokenizer'].includes(scenario);
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
@@ -117,7 +117,10 @@ try {
         if (scenario !== 'chat') {
             try {
                 let phases;
-                if (scenario === 'characters') {
+                if (scenario === 'character-chat-selection') {
+                    const {checkCharacterChatSelection}=await import('./browser-character-chat-selection.mjs');
+                    phases=await checkCharacterChatSelection({page,origin,openList,boot,stop,data,source});
+                } else if (scenario === 'characters') {
                     const {checkCharacterHandoff} = await import('./character-editor-handoff.mjs');
                     phases = await checkCharacterHandoff({page, origin, openList, boot, stop, data, source});
                 } else if (['stream', 'stop', 'stream-restart'].includes(scenario)) {
