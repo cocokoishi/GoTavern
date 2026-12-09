@@ -11,7 +11,7 @@ import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
 const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
-assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'persona-default-rename', 'sampler-preset-sibling', 'history-active-rename', 'character-avatar-refresh', 'greeting-swipe-handoff', 'earlier-message-edit', 'chat-authors-note', 'character-lorebook-link', 'quickreply-chat-link', 'moving-layout-preset', 'mobile-chat-handoff', 'message-display'].includes(scenario), 'unknown scenario');
+assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'persona-default-rename', 'sampler-preset-sibling', 'history-active-rename', 'character-avatar-refresh', 'greeting-swipe-handoff', 'earlier-message-edit', 'chat-authors-note', 'character-lorebook-link', 'quickreply-chat-link', 'moving-layout-preset', 'mobile-chat-handoff', 'message-display', 'preset-history-wire'].includes(scenario), 'unknown scenario');
 const useTrustedExtensions = ['client-extension', 'tokenizer', 'quickreply-list', 'quickreply-chat-link'].includes(scenario);
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
@@ -59,8 +59,8 @@ try {
             if(url.origin!==origin){await route.abort();return;}
             // The fresh UI polls optional external provider status. Keep this workflow self-contained.
             if (useTrustedExtensions && url.pathname.startsWith('/api/extensions/') && url.pathname!=='/api/extensions/discover') { await route.abort(); return; }
-            if (['stream', 'stop', 'stream-restart', 'worldinfo-prompt-order'].includes(scenario) && url.pathname === '/api/ping') { await route.continue(); return; }
-            if (['stream', 'stop', 'stream-restart', 'worldinfo-prompt-order'].includes(scenario) && ['/api/backends/chat-completions/status','/api/backends/chat-completions/generate'].includes(url.pathname)) {
+            if (['stream', 'stop', 'stream-restart', 'worldinfo-prompt-order', 'preset-history-wire'].includes(scenario) && url.pathname === '/api/ping') { await route.continue(); return; }
+            if (['stream', 'stop', 'stream-restart', 'worldinfo-prompt-order', 'preset-history-wire'].includes(scenario) && ['/api/backends/chat-completions/status','/api/backends/chat-completions/generate'].includes(url.pathname)) {
                 const body = route.request().postDataJSON();
                 if (streamEndpoint && body?.custom_url === streamEndpoint && body?.chat_completion_source === 'custom' && !body?.reverse_proxy) await route.continue();
                 else await route.abort();
@@ -109,7 +109,11 @@ try {
         if (scenario !== 'chat') {
             try {
                 let phases;
-                if (scenario === 'message-display') {
+                if (scenario === 'preset-history-wire') {
+                    const {checkPresetHistoryWire}=await import('./browser-preset-history-wire.mjs');
+                    phases=await checkPresetHistoryWire({page,origin,openList,boot,stop,data,
+                        setEndpoint:value=>{assert.match(value,/^http:\/\/127\.0\.0\.1:\d+\/v1$/);streamEndpoint=value;}});
+                } else if (scenario === 'message-display') {
                     const {checkMessageDisplay}=await import('./browser-message-display.mjs');
                     phases=await checkMessageDisplay({page,origin,openList,boot,stop,data});
                 } else if (scenario === 'mobile-chat-handoff') {

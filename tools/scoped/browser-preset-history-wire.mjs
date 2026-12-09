@@ -1,0 +1,250 @@
+// Exercise the native Chat History toggle against a loopback model. Every leg
+// starts from the same synthetic JSONL, and sees actual outbound model traffic.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {once} from 'node:events';
+import fs from 'node:fs/promises';
+import http from 'node:http';
+import path from 'node:path';
+import {setTimeout as delay} from 'node:timers/promises';
+
+const historyMark = 'Chronicle: bergamot is packed.';
+const descriptionMark = 'PAIRING_PROTOCOL_57b6';
+const oldUser = 'Please leave the menu open.';
+const latestUser = 'Please read the menu right now.';
+const fixtureReply = 'The tea menu is open.';
+const model = 'local-history-fixture';
+const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+const messageRows = bytes => bytes.toString().trimEnd().split('\n').map(line => JSON.parse(line)).filter(row => typeof row.mes === 'string');
+
+function assertWire(messages, enabled) {
+    assert.ok(Array.isArray(messages) && messages.length > 0, 'no prompt messages arrived');
+    const count = (mark, role) => messages.filter(row => (!role || row.role === role) && typeof row.content === 'string' && row.content.includes(mark)).length;
+    assert.equal(count(descriptionMark, 'system'), 1, 'independent system marker missing from model request');
+    if (enabled) {
+        assert.equal(count(historyMark, 'assistant'), 1, 'previous assistant history missing or duplicated');
+        assert.equal(count(oldUser, 'user'), 1, 'previous user history missing or duplicated');
+        assert.equal(count(latestUser, 'user'), 1, 'new user turn missing or duplicated');
+    } else {
+        assert.equal(count(historyMark), 0, 'disabled history leaked prior assistant marker');
+        assert.equal(count(oldUser), 0, 'disabled history leaked prior user marker');
+        assert.equal(count(latestUser), 0, 'disabled history leaked current user marker');
+    }
+    return {system: count(descriptionMark), priorAssistant: count(historyMark), priorUser: count(oldUser), currentUser: count(latestUser)};
+}
+
+export async function checkPresetHistoryWire({page, origin, data, openList, boot, stop, setEndpoint}) {
+    assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
+    const card = 'Tea Menu Ledger';
+    const preset = 'Tea Ledger wire history';
+    const presetPath = path.join(data, 'default-user', 'OpenAI Settings', preset + '.json');
+    const directory = path.join(data, 'default-user', 'chats', card);
+    const settingsPath = path.join(data, 'default-user', 'settings.json');
+    const input = page.locator('#send_textarea');
+    const displayed = page.locator('#chat .mes_text');
+    const drawer = page.locator('#leftNavDrawerIcon');
+    const presetSelector = page.locator('#settings_preset_openai');
+    const toggle = page.locator('#completion_prompt_manager_list [data-pm-identifier="chatHistory"] .prompt-manager-toggle-action');
+    const reports = [];
+    let expected = null;
+    const calls = [];
+    let requestError;
+
+    const peer = http.createServer(async (request, response) => {
+        if (request.method === 'GET' && request.url === '/v1/models') {
+            response.writeHead(200, {'Content-Type': 'application/json'});
+            response.end(JSON.stringify({data: [{id: model, object: 'model'}]}));
+            return;
+        }
+        if (request.method !== 'POST' || request.url !== '/v1/chat/completions' || !expected || calls.length !== reports.length) {
+            requestError = new Error('Unexpected loopback request: ' + request.method + ' ' + request.url);
+            response.writeHead(404).end();
+            return;
+        }
+        try {
+            const chunks = [];
+            for await (const chunk of request) chunks.push(chunk);
+            const body = JSON.parse(Buffer.concat(chunks));
+            assert.equal(body.model, model);
+            const checks = assertWire(body.messages, expected.enabled);
+            calls.push({checks, messages: body.messages, bodySHA256: digest(Buffer.concat(chunks))});
+            if (body.stream) {
+                response.writeHead(200, {'Content-Type': 'text/event-stream'});
+                const frame = (delta, finish = null) => 'data: ' + JSON.stringify({id: 'history-fixture', object: 'chat.completion.chunk', created: 1, model, choices: [{index: 0, delta, finish_reason: finish}]}) + '\n\n';
+                response.end(': ' + ' '.repeat(2048) + '\n\n' + frame({role: 'assistant', content: fixtureReply}) + frame({}, 'stop') + 'data: [DONE]\n\n');
+            } else {
+                response.writeHead(200, {'Content-Type': 'application/json'});
+                response.end(JSON.stringify({id: 'history-fixture', object: 'chat.completion', created: 1, model,
+                    choices: [{index: 0, message: {role: 'assistant', content: fixtureReply}, finish_reason: 'stop'}]}));
+            }
+        } catch (error) {
+            requestError = error;
+            console.error('loopback history fixture:', error.message);
+            response.writeHead(422).end();
+        }
+    });
+    peer.listen(0, '127.0.0.1');
+    await once(peer, 'listening');
+    const endpoint = 'http://127.0.0.1:' + peer.address().port + '/v1';
+    setEndpoint(endpoint);
+
+    async function pick() {
+        await openList();
+        await page.locator('.character_select').filter({hasText: card}).click();
+        await displayed.filter({hasText: historyMark}).waitFor();
+    }
+    async function connect() {
+        const api = page.locator('#main_api');
+        const source = page.locator('#chat_completion_source');
+        const url = page.locator('#custom_api_url_text');
+        const modelField = page.locator('#custom_model_id');
+        const tab = page.locator('#API-status-top');
+        if (!await api.isVisible()) await tab.click();
+        if (await api.inputValue() !== 'openai') await api.selectOption('openai');
+        if (await source.inputValue() !== 'custom') await source.selectOption('custom');
+        if (await url.inputValue() !== endpoint) await url.fill(endpoint);
+        if (await modelField.inputValue() !== model) await modelField.fill(model);
+        await page.waitForFunction(async ({endpoint, model}) => {
+            const [{main_api}, {oai_settings}] = await Promise.all([import('/script.js'), import('/scripts/openai.js')]);
+            return main_api === 'openai' && oai_settings.chat_completion_source === 'custom'
+                && oai_settings.custom_url === endpoint && oai_settings.custom_model === model && !oai_settings.reverse_proxy;
+        }, {endpoint, model});
+        const button = page.locator('#api_button_openai:not(.disabled)');
+        await button.click({trial: true});
+        const [status] = await Promise.all([
+            page.waitForResponse(response => response.url() === origin + '/api/backends/chat-completions/status'
+                && response.request().postDataJSON()?.custom_url === endpoint),
+            button.click(),
+        ]);
+        assert.equal(status.status(), 200);
+        assert.ok((await status.json()).data.some(entry => entry.id === model));
+        await tab.click();
+        await api.waitFor({state: 'hidden'});
+    }
+    async function createPreset() {
+        await drawer.click();
+        await presetSelector.waitFor();
+        await page.locator('#new_oai_preset').click();
+        const dialog = page.locator('dialog[open]').filter({hasText: 'Preset name:'});
+        await dialog.locator('.popup-input').fill(preset);
+        const [saved] = await Promise.all([
+            page.waitForResponse(response => response.url() === origin + '/api/presets/save'
+                && response.request().postDataJSON()?.name === preset),
+            dialog.locator('.popup-button-ok').click(),
+        ]);
+        assert.equal(saved.status(), 200);
+        await page.waitForFunction(name => document.querySelector('#settings_preset_openai')?.selectedOptions[0]?.textContent === name, preset);
+        await drawer.click();
+        await presetSelector.waitFor({state: 'hidden'});
+        const body = await fs.readFile(presetPath);
+        for (let retry = 0; retry < 100; retry++) {
+            const settings = JSON.parse(await fs.readFile(settingsPath, 'utf8'));
+            if (settings.oai_settings?.preset_settings_openai === preset) return body;
+            await delay(100);
+        }
+        assert.fail('selected preset did not reach settings.json');
+    }
+    async function selectHistory(enabled) {
+        if (!await toggle.isVisible()) await drawer.click();
+        await toggle.waitFor();
+        assert.equal(await presetSelector.locator('option:checked').textContent(), preset, 'the same named preset must be active');
+        if ((await toggle.getAttribute('class')).includes('fa-toggle-on') !== enabled) await toggle.click();
+        await page.waitForFunction(enabled => {
+            const icon = document.querySelector('#completion_prompt_manager_list [data-pm-identifier="chatHistory"] .prompt-manager-toggle-action');
+            return icon?.classList.contains(enabled ? 'fa-toggle-on' : 'fa-toggle-off');
+        }, enabled);
+        for (let retry = 0; retry < 100; retry++) {
+            const settings = JSON.parse(await fs.readFile(settingsPath, 'utf8'));
+            const order = settings.oai_settings?.prompt_order?.find(row => row.character_id === 100001)?.order;
+            if (order?.find(row => row.identifier === 'chatHistory')?.enabled === enabled) break;
+            if (retry === 99) assert.fail('selected chatHistory setting did not reach disk');
+            await delay(100);
+        }
+        await drawer.click();
+        await toggle.waitFor({state: 'hidden'});
+    }
+    async function getSaveFile() {
+        for (let retry = 0; retry < 100; retry++) {
+            const files = (await fs.readdir(directory).catch(error => {
+                if (error.code === 'ENOENT') return [];
+                throw error;
+            })).filter(file => file.endsWith('.jsonl'));
+            assert.ok(files.length <= 1, 'unexpected duplicate chat file');
+            if (files.length === 1) {
+                const file = path.join(directory, files[0]);
+                const bytes = await fs.readFile(file);
+                if (messageRows(bytes).some(row => row.mes === oldUser)) return {file, bytes};
+            }
+            await delay(100);
+        }
+        assert.fail('Initial history was not saved');
+    }
+    try {
+        await boot('stock');
+        await openList();
+        await page.locator('#rm_button_create').click();
+        await page.locator('#character_name_pole').fill(card);
+        await page.locator('#description_textarea').fill(descriptionMark);
+        await page.locator('#firstmessage_textarea').fill(historyMark);
+        const [created] = await Promise.all([
+            page.waitForResponse(response => response.url() === origin + '/api/characters/create'),
+            page.locator('#create_button_label').click(),
+        ]);
+        assert.equal(created.status(), 200);
+        await pick();
+        await input.fill('/send ' + oldUser);
+        await input.press('Enter');
+        await displayed.filter({hasText: oldUser}).waitFor();
+        const {file, bytes: baseline} = await getSaveFile();
+        const older = messageRows(baseline);
+        assert.deepEqual(older.map(row => row.mes), [historyMark, oldUser]);
+        await connect();
+        const presetBaseline = await createPreset();
+        await stop();
+
+        for (const [backend, enabled] of [['stock', true], ['stock', false], ['go', true], ['go', false]]) {
+            await boot(backend);
+            await pick();
+            await displayed.filter({hasText: oldUser}).waitFor();
+            await connect();
+            await selectHistory(enabled);
+            assert.deepEqual(await fs.readFile(file), baseline, 'toggling history changed the saved chat');
+            expected = {enabled};
+            await input.fill(latestUser);
+            const [generated] = await Promise.all([
+                page.waitForResponse(response => response.url() === origin + '/api/backends/chat-completions/generate'),
+                input.press('Enter'),
+            ]);
+            if (requestError) throw requestError;
+            assert.equal(generated.status(), 200);
+            await displayed.filter({hasText: fixtureReply}).waitFor({timeout: 25000});
+            const sent = calls.at(-1);
+            assert.equal(calls.length, reports.length + 1, 'loopback saw an unexpected generation count');
+            // Rendering the reply does not imply the debounced save is on disk yet.
+            for (let retry = 0; retry < 100; retry++) {
+                if (messageRows(await fs.readFile(file)).at(-1)?.mes === fixtureReply) break;
+                if (retry === 99) assert.fail('generated reply did not reach the shared chat file');
+                await delay(100);
+            }
+            await stop();
+            const final = messageRows(await fs.readFile(file));
+            assert.deepEqual(final.slice(0, older.length), older, 'existing history rows changed during generation');
+            assert.deepEqual(final.slice(older.length).map(row => row.mes), [latestUser, fixtureReply]);
+            assert.deepEqual(await fs.readFile(presetPath), presetBaseline, 'toggling the active prompt changed the saved preset bytes');
+            reports.push({backend, enabled, ...sent.checks, bodySHA256: sent.bodySHA256, initialJSONL: digest(baseline)});
+            expected = null;
+            // Restore only the disposable synthetic chat while both backends are stopped.
+            await fs.writeFile(file, baseline);
+        }
+        assert.throws(() => assertWire(calls[0].messages, false), /disabled history leaked prior assistant marker/);
+        assert.throws(() => assertWire(calls[1].messages, true), /previous assistant history missing/);
+        assert.deepEqual(reports.slice(0, 2).map(({backend, ...x}) => x),
+            reports.slice(2).map(({backend, ...x}) => x), 'stock and Go must send byte-identical model requests for each toggle state');
+        assert.notEqual(reports[0].bodySHA256, reports[1].bodySHA256, 'the two history states must send different requests');
+        return {reports, presetSHA256: digest(presetBaseline),
+            control: 'the ordinary captures are rejected under the opposite history expectation'};
+    } finally {
+        peer.closeAllConnections();
+        await new Promise(resolve => peer.close(resolve));
+    }
+}
