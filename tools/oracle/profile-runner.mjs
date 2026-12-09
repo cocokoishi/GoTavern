@@ -101,6 +101,9 @@ export function plan(version, names) {
         };
         if (name === 'config-init') return { name, recorder: 'tools/probe-config-init.mjs', file: version === '1.19.0' ? 'sillytavern-1.19.0-config-init.json' : '1.19.1/config-init.json', args: [version] };
         if (name === 'account-session-ordinary' && version === '1.19.1') return { name, recorder: 'tools/account-session-191/record.mjs', file: '1.19.1/account-session-ordinary.json', args: [] };
+        if (name === 'world-import-edit') return {
+            name, recorder: 'tools/scoped/record-world-import-edit.mjs', file: version + '/world-import-edit.json', outputFile: true, args: [],
+        };
         if (name === 'worldinfo-ordinary' && version === '1.19.1') return { name, recorder: 'tools/probe-worldinfo-routes.mjs', file: '1.19.1/worldinfo-ordinary.json', args: ['--ordinary', version] };
         throw Error('no verified scoped recorder for ' + version + '/' + name);
     });
