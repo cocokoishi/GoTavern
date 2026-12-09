@@ -294,8 +294,13 @@ func importAgnaiChat(userName, characterName string, jsonData orderedNodeJSON) (
 }
 
 func importRisuChat(userName, characterName string, jsonData orderedNodeJSON) (string, bool) {
+	entries := nodeGet(jsonData, "data", "message")
+	// Stock declines missing/null lists, but imports an explicit empty list.
+	if entries.isUndefined() || entries.isNull() {
+		return "", false
+	}
 	messages := []orderedNodeJSON{pinnedImportHeader()}
-	for _, message := range nodeGet(jsonData, "data", "message").array {
+	for _, message := range entries.array {
 		role, _ := nodeGet(message, "role").stringValue()
 		isUser := role == "user"
 		// Stock uses nullish coalescing: an explicit empty name is retained.

@@ -603,7 +603,7 @@ jobs:
       - name: Replay ordinary chat imports against historical and active stock bytes
         run: >-
           go test -race ./internal/server -count=2
-          -run '^(TestPinnedNodeChatsImport|TestRisuChatImportNullishFieldsMatchStock|TestAgnaiChatImportPreservesStockMessageValues|TestOobaChatImportPreservesTruthyMessageValues)$'
+          -run '^(TestPinnedNodeChatsImport|TestRisuChatImportNullishFieldsMatchStock|TestRisuIncompleteExportMatchesStock|TestAgnaiChatImportPreservesStockMessageValues|TestOobaChatImportPreservesTruthyMessageValues)$'
       - name: Reopen synthetic data and check concurrent overwrite integrity
         run: |
           set -euo pipefail
