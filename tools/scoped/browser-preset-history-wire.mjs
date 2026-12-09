@@ -7,6 +7,7 @@ import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
+import {compareWorldInfoOnSameHistory} from './compare-worldinfo-same-history.mjs';
 
 const historyMark = 'Chronicle: bergamot is packed.';
 const descriptionMark = 'PAIRING_PROTOCOL_57b6';
@@ -33,7 +34,7 @@ function assertWire(messages, enabled) {
     return {system: count(descriptionMark), priorAssistant: count(historyMark), priorUser: count(oldUser), currentUser: count(latestUser)};
 }
 
-export async function checkPresetHistoryWire({page, origin, data, openList, boot, stop, setEndpoint}) {
+export async function checkPresetHistoryWire({page, origin, data, openList, boot, stop, setEndpoint, worldPair = null}) {
     assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
     const card = 'Tea Menu Ledger';
     const preset = 'Tea Ledger wire history';
@@ -46,47 +47,70 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
     const presetSelector = page.locator('#settings_preset_openai');
     const toggle = page.locator('#completion_prompt_manager_list [data-pm-identifier="chatHistory"] .prompt-manager-toggle-action');
     const reports = [];
+    const worldName = '苏宁茶谱 wire pair';
+    const worldFile = path.join(data, 'default-user', 'worlds', worldName + '.json');
+    const world = {before:'[EARLY_STEAM]', after:'[LATE_STEAM]', depth:'[CUP_WITHIN]', forbidden:'[NO_WINTER_CUP]'};
+    const worldCaptures = [];
+    let pairFixture;
+    let originalSettings;
     let expected = null;
     const calls = [];
     let requestError;
 
-    const peer = http.createServer(async (request, response) => {
-        if (request.method === 'GET' && request.url === '/v1/models') {
-            response.writeHead(200, {'Content-Type': 'application/json'});
-            response.end(JSON.stringify({data: [{id: model, object: 'model'}]}));
-            return;
-        }
-        if (request.method !== 'POST' || request.url !== '/v1/chat/completions' || !expected || calls.length !== reports.length) {
-            requestError = new Error('Unexpected loopback request: ' + request.method + ' ' + request.url);
-            response.writeHead(404).end();
-            return;
-        }
-        try {
-            const chunks = [];
-            for await (const chunk of request) chunks.push(chunk);
-            const body = JSON.parse(Buffer.concat(chunks));
-            assert.equal(body.model, model);
-            const checks = assertWire(body.messages, expected.enabled);
-            calls.push({checks, messages: body.messages, bodySHA256: digest(Buffer.concat(chunks))});
-            if (body.stream) {
-                response.writeHead(200, {'Content-Type': 'text/event-stream'});
-                const frame = (delta, finish = null) => 'data: ' + JSON.stringify({id: 'history-fixture', object: 'chat.completion.chunk', created: 1, model, choices: [{index: 0, delta, finish_reason: finish}]}) + '\n\n';
-                response.end(': ' + ' '.repeat(2048) + '\n\n' + frame({role: 'assistant', content: fixtureReply}) + frame({}, 'stop') + 'data: [DONE]\n\n');
-            } else {
+    const peers = [];
+    let endpoint, activePort;
+    async function makeLocalPeer() {
+        const peer = http.createServer(async (request, response) => {
+            if (request.method === 'GET' && request.url === '/v1/models') {
                 response.writeHead(200, {'Content-Type': 'application/json'});
-                response.end(JSON.stringify({id: 'history-fixture', object: 'chat.completion', created: 1, model,
-                    choices: [{index: 0, message: {role: 'assistant', content: fixtureReply}, finish_reason: 'stop'}]}));
+                response.end(JSON.stringify({data: [{id: model, object: 'model'}]}));
+                return;
             }
-        } catch (error) {
-            requestError = error;
-            console.error('loopback history fixture:', error.message);
-            response.writeHead(422).end();
-        }
-    });
-    peer.listen(0, '127.0.0.1');
-    await once(peer, 'listening');
-    const endpoint = 'http://127.0.0.1:' + peer.address().port + '/v1';
-    setEndpoint(endpoint);
+            if (request.method !== 'POST' || request.url !== '/v1/chat/completions' || !expected || calls.length !== reports.length
+                || request.socket.localPort !== activePort) {
+                requestError = new Error('Unexpected loopback request: ' + request.method + ' ' + request.url);
+                response.writeHead(404).end();
+                return;
+            }
+            try {
+                const chunks = [];
+                for await (const chunk of request) chunks.push(chunk);
+                const body = JSON.parse(Buffer.concat(chunks));
+                assert.equal(body.model, model);
+                const checks = assertWire(body.messages, expected.enabled);
+                const raw = Buffer.concat(chunks);
+                if (worldPair) {
+                    const snapshot = expected.starting;
+                    assert.ok(snapshot, 'starting worldbook snapshot absent');
+                    worldCaptures.push({subject: expected.backend, candidate: worldPair.candidate, upstream: worldPair.upstream,
+                        collectorReceipt: digest(Buffer.concat([raw, Buffer.from(expected.backend + ':' + request.socket.localPort
+                            + ':' + request.socket.remotePort + ':' + Date.now())])),
+                        ingressPort: request.socket.localPort, starting: snapshot, body: raw});
+
+                }
+                calls.push({checks, messages: body.messages, bodySHA256: digest(raw)});
+                if (body.stream) {
+                    response.writeHead(200, {'Content-Type': 'text/event-stream'});
+                    const frame = (delta, finish = null) => 'data: ' + JSON.stringify({id: 'history-fixture', object: 'chat.completion.chunk', created: 1, model, choices: [{index: 0, delta, finish_reason: finish}]}) + '\n\n';
+                    response.end(': ' + ' '.repeat(2048) + '\n\n' + frame({role: 'assistant', content: fixtureReply}) + frame({}, 'stop') + 'data: [DONE]\n\n');
+                } else {
+                    response.writeHead(200, {'Content-Type': 'application/json'});
+                    response.end(JSON.stringify({id: 'history-fixture', object: 'chat.completion', created: 1, model,
+                        choices: [{index: 0, message: {role: 'assistant', content: fixtureReply}, finish_reason: 'stop'}]}));
+                }
+            } catch (error) {
+                requestError = error;
+                console.error('loopback history fixture:', error.message);
+                response.writeHead(422).end();
+            }
+        });
+        peer.listen(0, '127.0.0.1');
+        await once(peer, 'listening');
+        peers.push(peer);
+        activePort=peer.address().port;
+        endpoint='http://127.0.0.1:'+activePort+'/v1';
+        setEndpoint(endpoint);
+    }
 
     async function pick() {
         await openList();
@@ -180,6 +204,7 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
         assert.fail('Initial history was not saved');
     }
     try {
+        await makeLocalPeer();
         await boot('stock');
         await openList();
         await page.locator('#rm_button_create').click();
@@ -200,16 +225,45 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
         assert.deepEqual(older.map(row => row.mes), [historyMark, oldUser]);
         await connect();
         const presetBaseline = await createPreset();
+        const entryDefaults = worldPair ? await page.evaluate(async()=>structuredClone((await import('/scripts/world-info.js')).newWorldInfoEntryTemplate)) : null;
         await stop();
 
-        for (const [backend, enabled] of [['stock', true], ['stock', false], ['go', true], ['go', false]]) {
+        async function snapshotStarting() {
+            const files={history:file,character:path.join(data,'default-user','characters',card+'.png'),
+                worldbook:worldFile,preset:presetPath,settings:settingsPath};
+            return Object.fromEntries(await Promise.all(Object.entries(files).map(async([k,v])=>[k,await fs.readFile(v)])));
+        }
+        if (worldPair) {
+            const entry=(uid, key, content, position, extra={})=>({...entryDefaults,uid,key:[key],content,position,
+                matchWholeWords:false,probability:100,useProbability:true,...extra});
+            const entries={0:entry(0,'menu',world.after,1),1:entry(1,'nesting gone quiet',world.forbidden,0),
+                2:entry(2,'menu',world.before,0),3:entry(3,'menu',world.depth,4,{depth:2,role:1})};
+            await fs.writeFile(worldFile,JSON.stringify({entries},null,2)+'\n',{flag:'wx'});
+            const settings=JSON.parse(await fs.readFile(settingsPath,'utf8'));
+            assert.ok(settings.world_info_settings.world_info);
+            settings.world_info_settings.world_info.globalSelect=[worldName];
+            originalSettings=Buffer.from(JSON.stringify(settings,null,4));
+            await fs.writeFile(settingsPath,originalSettings);
+            const observed=await snapshotStarting();
+            const startingSHA256=Object.fromEntries(Object.entries(observed).map(([k,v])=>[k,digest(v)]));
+            // Observed on exact original 1.19.1 with this named preset and seeded
+            // two-row history. The older user follows the inserted user-role
+            // entry, then the latest user. Not inherited from the 1.19.0 fixture.
+            pairFixture={upstream:worldPair.upstream,startingSHA256,depthOffset:2,depthRole:'user',neighborRole:'user',
+                markers:{...world,card:descriptionMark,user:latestUser,neighbor:oldUser}};
+        }
+        const legs=worldPair ? [['stock',true],['go',true]] : [['stock', true], ['stock', false], ['go', true], ['go', false]];
+        for (const [backend, enabled] of legs) {
+            const starting = worldPair ? await snapshotStarting() : undefined;
+            if (worldPair) await makeLocalPeer();
             await boot(backend);
             await pick();
             await displayed.filter({hasText: oldUser}).waitFor();
             await connect();
             await selectHistory(enabled);
             assert.deepEqual(await fs.readFile(file), baseline, 'toggling history changed the saved chat');
-            expected = {enabled};
+            if(worldPair) assert.deepEqual(await page.locator('#world_info option:checked').allTextContents(),[worldName]);
+            expected = {enabled, backend, starting};
             await input.fill(latestUser);
             const [generated] = await Promise.all([
                 page.waitForResponse(response => response.url() === origin + '/api/backends/chat-completions/generate'),
@@ -235,6 +289,29 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
             expected = null;
             // Restore only the disposable synthetic chat while both backends are stopped.
             await fs.writeFile(file, baseline);
+            if (worldPair) await fs.writeFile(settingsPath,originalSettings);
+        }
+        if (worldPair) {
+            assert.equal(worldCaptures.length,2);
+            assert.notEqual(worldCaptures[0].ingressPort,worldCaptures[1].ingressPort,'each leg must reach a distinct listener');
+            const judge=(stock,go)=>compareWorldInfoOnSameHistory({candidate:worldPair.candidate,fixture:pairFixture,stock,go});
+            const verdict=judge(...worldCaptures);
+            assert.equal(verdict.match,true,'same-history worldbook POST bodies must match');
+            function alterEvery(change) {
+                const altered=worldCaptures.map(c=>{
+                    const dto=JSON.parse(c.body);
+                    const index=dto.messages.findIndex(m=>typeof m.content==='string'&&m.content.includes(world.depth));
+                    assert.ok(index>=0);
+                    change(dto,index);
+                    return {...c,body:Buffer.from(JSON.stringify(dto))};
+                });
+                return judge(...altered);
+            }
+            assert.throws(()=>alterEvery((dto,i)=>{dto.messages[i].role='system';}),/stock: atDepth role/);
+            assert.throws(()=>alterEvery((dto,i)=>{dto.messages.splice(i+1,0,{role:'assistant',content:'synthetic drift control'});}),/stock: atDepth distance/);
+            return {reports,verdict,startingSHA256:pairFixture.startingSHA256,distinctCollectors:true,
+                collectorReceipts:worldCaptures.map(c=>c.collectorReceipt),depthOffset:pairFixture.depthOffset,
+                controlsRejected:['joint wrong role','joint wrong depth']};
         }
         assert.throws(() => assertWire(calls[0].messages, false), /disabled history leaked prior assistant marker/);
         assert.throws(() => assertWire(calls[1].messages, true), /previous assistant history missing/);
@@ -244,7 +321,9 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
         return {reports, presetSHA256: digest(presetBaseline),
             control: 'the ordinary captures are rejected under the opposite history expectation'};
     } finally {
-        peer.closeAllConnections();
-        await new Promise(resolve => peer.close(resolve));
+        await Promise.all(peers.map(peer=>{
+            peer.closeAllConnections();
+            return new Promise(resolve=>peer.close(resolve));
+        }));
     }
 }

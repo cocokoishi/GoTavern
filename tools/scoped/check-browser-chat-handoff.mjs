@@ -11,7 +11,7 @@ import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
 const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
-assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'persona-default-rename', 'sampler-preset-sibling', 'history-active-rename', 'character-avatar-refresh', 'greeting-swipe-handoff', 'earlier-message-edit', 'chat-authors-note', 'character-lorebook-link', 'quickreply-chat-link', 'moving-layout-preset', 'mobile-chat-handoff', 'message-display', 'preset-history-wire'].includes(scenario), 'unknown scenario');
+assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'persona-default-rename', 'sampler-preset-sibling', 'history-active-rename', 'character-avatar-refresh', 'greeting-swipe-handoff', 'earlier-message-edit', 'chat-authors-note', 'character-lorebook-link', 'quickreply-chat-link', 'moving-layout-preset', 'mobile-chat-handoff', 'message-display', 'preset-history-wire', 'worldinfo-same-history'].includes(scenario), 'unknown scenario');
 const useTrustedExtensions = ['client-extension', 'tokenizer', 'quickreply-list', 'quickreply-chat-link'].includes(scenario);
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
@@ -59,8 +59,8 @@ try {
             if(url.origin!==origin){await route.abort();return;}
             // The fresh UI polls optional external provider status. Keep this workflow self-contained.
             if (useTrustedExtensions && url.pathname.startsWith('/api/extensions/') && url.pathname!=='/api/extensions/discover') { await route.abort(); return; }
-            if (['stream', 'stop', 'stream-restart', 'worldinfo-prompt-order', 'preset-history-wire'].includes(scenario) && url.pathname === '/api/ping') { await route.continue(); return; }
-            if (['stream', 'stop', 'stream-restart', 'worldinfo-prompt-order', 'preset-history-wire'].includes(scenario) && ['/api/backends/chat-completions/status','/api/backends/chat-completions/generate'].includes(url.pathname)) {
+            if (['stream', 'stop', 'stream-restart', 'worldinfo-prompt-order', 'preset-history-wire', 'worldinfo-same-history'].includes(scenario) && url.pathname === '/api/ping') { await route.continue(); return; }
+            if (['stream', 'stop', 'stream-restart', 'worldinfo-prompt-order', 'preset-history-wire', 'worldinfo-same-history'].includes(scenario) && ['/api/backends/chat-completions/status','/api/backends/chat-completions/generate'].includes(url.pathname)) {
                 const body = route.request().postDataJSON();
                 if (streamEndpoint && body?.custom_url === streamEndpoint && body?.chat_completion_source === 'custom' && !body?.reverse_proxy) await route.continue();
                 else await route.abort();
@@ -109,9 +109,10 @@ try {
         if (scenario !== 'chat') {
             try {
                 let phases;
-                if (scenario === 'preset-history-wire') {
+                if (scenario === 'preset-history-wire' || scenario === 'worldinfo-same-history') {
                     const {checkPresetHistoryWire}=await import('./browser-preset-history-wire.mjs');
                     phases=await checkPresetHistoryWire({page,origin,openList,boot,stop,data,
+                        worldPair:scenario==='worldinfo-same-history'?{upstream:stock,candidate:expectedGo}:null,
                         setEndpoint:value=>{assert.match(value,/^http:\/\/127\.0\.0\.1:\d+\/v1$/);streamEndpoint=value;}});
                 } else if (scenario === 'message-display') {
                     const {checkMessageDisplay}=await import('./browser-message-display.mjs');
@@ -195,7 +196,11 @@ try {
                     phases = reports;
                 }
                 await fs.writeFile(report, JSON.stringify({scenario, stock, goCommit: expectedGo, browser: browser.version(), goBinarySHA256: digest(await fs.readFile(go)), phases}, null, 2) + '\n', {flag: 'wx'});
-                console.log('Real Chromium: %s stock -> Go -> stock handoff passed.', scenario);
+                if (['preset-history-wire', 'worldinfo-same-history'].includes(scenario)) {
+                    console.log('Real Chromium: %s stock and Go model requests compared.', scenario);
+                } else {
+                    console.log('Real Chromium: %s stock -> Go -> stock handoff passed.', scenario);
+                }
             } finally { await stop(); }
         } else {
         const name='Tea Browser Browser QA';

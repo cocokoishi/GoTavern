@@ -298,6 +298,20 @@ jobs:
           path: ${{ runner.temp }}/chromium-preset-history-wire.json
           if-no-files-found: error
 
+      - name: Compare complete worldbook model requests from the same starting history
+        run: |
+          set -euo pipefail
+          node --test tools/scoped/compare-worldinfo-same-history.test.mjs
+          node tools/scoped/check-browser-chat-handoff.mjs "$RUNNER_TEMP/browser-stock" \
+            "$RUNNER_TEMP/GoTavern browser preview" "$GITHUB_SHA" \
+            "$RUNNER_TEMP/chromium-worldinfo-same-history.json" \
+            "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" worldinfo-same-history
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-worldinfo-same-history-preview
+          path: ${{ runner.temp }}/chromium-worldinfo-same-history.json
+          if-no-files-found: error
+
   chromium-edit-round-trip:
     name: Chromium edited chat and UI handback
     # The locked Playwright 1.56.1 supports Ubuntu 24.04, not the moving ubuntu-latest.
