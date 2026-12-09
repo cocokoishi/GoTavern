@@ -90,16 +90,8 @@ try {
             await page.goto(origin,{waitUntil:'domcontentloaded'});
             await page.locator('#rightNavDrawerIcon').waitFor({state:'visible',timeout:120000});
             await page.locator('#send_textarea').waitFor({state:'visible',timeout:20000});
-            await sleep(1800);
-            const welcome=page.locator('dialog[open]').filter({hasText:'Before you get started, you must select a persona name.'}).first();
-            if(await welcome.isVisible()){
-                const input=welcome.locator('input:not([type=hidden]), textarea').first();
-                if(await input.isVisible()) await input.fill('Browser Visitor');
-                await welcome.locator('.popup-button-ok').click();
-                await welcome.waitFor({state:'hidden'});
-                await sleep(1100);
-            }
-            console.error('DOM:', await page.locator('dialog[open]').first().innerText({timeout:800}).catch(()=>''));
+            const {waitForBrowserReady}=await import('./browser-wait-ready.mjs');
+            await waitForBrowserReady(page,'Browser Visitor',kind+' '+scenario);
             return version;
         }
         async function stop(){
