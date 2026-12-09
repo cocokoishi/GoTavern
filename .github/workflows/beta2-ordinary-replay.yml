@@ -93,6 +93,50 @@ jobs:
           node tools/compat-matrix/active-ledger.mjs --candidate "$GITHUB_SHA"
 
 
+  chromium-restart-round-trip:
+    name: Chromium shared data after Go restart
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - name: Prepare exact stock, Chromium and packaged Go
+        run: |
+          set -euo pipefail
+          stock="$RUNNER_TEMP/browser-stock"
+          upstream=82b64a45c34facbc98ff4b9f33c067d3ccab6a17
+          git init -q "$stock"
+          git -C "$stock" fetch --no-tags --depth=1 https://github.com/SillyTavern/SillyTavern.git "$upstream"
+          git -C "$stock" checkout -B release FETCH_HEAD
+          git -C "$stock" config core.abbrev 9
+          test "$(git -C "$stock" rev-parse HEAD)" = "$upstream"
+          (cd "$stock" && npm ci --no-audit --no-fund)
+          npm ci --prefix tests/browser --no-audit --no-fund
+          (cd tests/browser && ./node_modules/.bin/playwright install --with-deps chromium)
+          package="$RUNNER_TEMP/GoTavern browser preview"
+          mkdir -p "$package/src"
+          bash scripts/build-release-binary.sh v0.1.0-beta.2 "$package/gotavern"
+          cp -R upstream/tokenizers "$package/src/tokenizers"
+      - name: Retain prompt history, disk chat, and settings across processes
+        run: |
+          set -euo pipefail
+          node tools/scoped/check-browser-chat-handoff.mjs "$RUNNER_TEMP/browser-stock" \
+            "$RUNNER_TEMP/GoTavern browser preview" "$GITHUB_SHA" \
+            "$RUNNER_TEMP/chromium-stream-restart.json" \
+            "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" stream-restart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-stream-restart-preview
+          path: ${{ runner.temp }}/chromium-stream-restart.json
+          if-no-files-found: error
+
   go-race:
     runs-on: ubuntu-latest
     timeout-minutes: 30
