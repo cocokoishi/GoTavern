@@ -42,7 +42,7 @@ if ($LASTEXITCODE -eq 0) { .\gotavern.exe }
 
 Keep `server.js`. GoTavern serves ordinary files from `public/` before falling back to its embedded UI; `GET /lib.js` uses the embedded bundle. The verification command above must report the installed tokenizer directory. Custom UI patches are not guaranteed to work. GoTavern cannot run Node plugins required by some [extensions](docs/extension-route-coverage.md).
 
-**Service managers:** in standalone mode relative config paths start at the working directory; relative runtime data paths start at the executable’s directory. Launch in the stock folder as above, or pass both absolute paths:
+**Service managers:** in standalone mode, without path flags, GoTavern looks for `config.yaml` and resolves relative data paths next to the executable, even if the working directory is elsewhere. If you override either path, pass both as absolute paths so the service does not pick up a different config or data directory:
 
 ```sh
 /path/to/SillyTavern/gotavern --configPath /path/to/SillyTavern/config.yaml --dataRoot /path/to/SillyTavern/data --browserLaunchEnabled false
