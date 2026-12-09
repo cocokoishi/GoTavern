@@ -84,17 +84,49 @@ func TestStockChatsStaticValidatorsOnDisk(t *testing.T) {
 			}
 		})
 	}
-	t.Run("embedded-only is a different cache contract", func(t *testing.T) {
+	t.Run("switch asset source without reusing the previous validator", func(t *testing.T) {
 		if err := os.Remove(target); err != nil {
 			t.Fatal(err)
 		}
-		req := httptest.NewRequest("GET", fixture.AssetPath, nil)
-		req.Header.Set("If-None-Match", fixture.Cases[0].Response.Headers["etag"])
-		reply := httptest.NewRecorder()
-		handler.ServeHTTP(reply, req)
+		request := func(method, validator string) *httptest.ResponseRecorder {
+			req := httptest.NewRequest(method, fixture.AssetPath, nil)
+			if validator != "" {
+				req.Header.Set("If-None-Match", validator)
+			}
+			reply := httptest.NewRecorder()
+			handler.ServeHTTP(reply, req)
+			return reply
+		}
+		oldTag := fixture.Cases[0].Response.Headers["etag"]
+		oldHash := fixture.Cases[0].Response.SHA256
+		reply := request("GET", oldTag)
 		if reply.Code != 200 || reply.Header().Get("ETag") != "" || reply.Header().Get("Last-Modified") != "" ||
-			fmt.Sprintf("%x", sha256.Sum256(reply.Body.Bytes())) != fixture.Cases[0].Response.SHA256 {
-			t.Fatalf("embedded fallback unexpectedly answered %d with disk validators or different bytes", reply.Code)
+			fmt.Sprintf("%x", sha256.Sum256(reply.Body.Bytes())) != oldHash {
+			t.Fatalf("embedded GET unexpectedly answered %d with disk validators or different bytes", reply.Code)
+		}
+		head := request("HEAD", oldTag)
+		if head.Code != 200 || head.Body.Len() != 0 || head.Header().Get("ETag") != "" ||
+			head.Header().Get("Last-Modified") != "" || head.Header().Get("Content-Length") != fmt.Sprint(len(content)) {
+			t.Fatalf("embedded HEAD reused the previous validator or reported the wrong size: %d %v", head.Code, head.Header())
+		}
+		if err := os.WriteFile(target, content, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		newTime := modified.Add(time.Hour)
+		if err := os.Chtimes(target, newTime, newTime); err != nil {
+			t.Fatal(err)
+		}
+		// The bytes and length are identical. Returning 200 to the stale, same-sized
+		// asset's tag forces the client to see the replacement's new disk timestamp.
+		restored := request("GET", oldTag)
+		newTag := restored.Header().Get("ETag")
+		if restored.Code != 200 || newTag == "" || newTag == oldTag ||
+			fmt.Sprintf("%x", sha256.Sum256(restored.Body.Bytes())) != oldHash {
+			t.Fatalf("restored GET reused the old disk validator: %d %v", restored.Code, restored.Header())
+		}
+		cached := request("HEAD", newTag)
+		if cached.Code != 304 || cached.Body.Len() != 0 || cached.Header().Get("ETag") != newTag {
+			t.Fatalf("conditional HEAD did not recognize the new disk validator: %d %v", cached.Code, cached.Header())
 		}
 	})
 }
