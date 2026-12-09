@@ -308,6 +308,19 @@ jobs:
           path: ${{ runner.temp }}/chromium-preset-reindex.json
           if-no-files-found: error
 
+      - name: Download the live theme after edits and after each backend switch
+        run: |
+          set -euo pipefail
+          node tools/scoped/check-browser-chat-handoff.mjs "$RUNNER_TEMP/browser-stock" \
+            "$RUNNER_TEMP/GoTavern browser preview" "$GITHUB_SHA" \
+            "$RUNNER_TEMP/chromium-theme-export-live.json" \
+            "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" theme-export-live
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-theme-export-live-preview
+          path: ${{ runner.temp }}/chromium-theme-export-live.json
+          if-no-files-found: error
+
       - name: Preserve independent chat number and timestamp preferences through rollback
         run: |
           set -euo pipefail
