@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateReceipt,checkVersion,settingsRoundtrip} from './check-windows-node-handback.mjs';
+const pin='82b64a45c34facbc98ff4b9f33c067d3ccab6a17',candidate='a'.repeat(40);
+const receipt=()=>({commit:candidate,platform:'native Windows ARM64',hostArchitecture:'Arm64',processArchitecture:'Arm64',binarySha256:'a'.repeat(64),copiedStock:{upstream:{commit:pin,version:'1.19.1'},configSHA256:'b'.repeat(64),noNpmDependencies:true,stockLauncherUntouched:true,allTrackedFilesUntouched:true,checks:{unicodeSettingsServedAndOnDisk:true}}});
+test('requires completed dependency-free Go leg on exact native candidate',()=>{validateReceipt(receipt(),candidate);for(const k of ['noNpmDependencies','stockLauncherUntouched','allTrackedFilesUntouched']){const r=receipt();r.copiedStock[k]=false;assert.throws(()=>validateReceipt(r,candidate));}assert.throws(()=>validateReceipt(receipt(),'b'.repeat(40)));});
+test('stock revision cannot be replaced by a same-version unrelated binary',()=>{checkVersion({pkgVersion:'1.19.1',gitRevision:pin.slice(0,9)},pin.slice(0,9));assert.throws(()=>checkVersion({pkgVersion:'1.19.1',gitRevision:'111111111'},pin.slice(0,9)));});
+test('settings witness survives two sessions and keeps independent synthetic values',async()=>{let data={goTavernArmSmokeMarker:'ARM64 原版设置 ✓',neighbor:'春'};let writes=0;
+    const req=async(m,r,p,csrf)=>{if(r==='/csrf-token')return {token:'unit'};assert.equal(csrf,'unit');assert.equal(m,'POST');if(r==='/api/settings/get')return {settings:JSON.stringify(data)};assert.equal(r,'/api/settings/save');data=structuredClone(p);writes++;return {result:'ok'};};
+    await settingsRoundtrip(req,'save');await settingsRoundtrip(req,'readback');assert.equal(data.neighbor,'春');assert.equal(writes,1);delete data.goTavernNodeHandbackMarker;await assert.rejects(settingsRoundtrip(req,'readback'));data.goTavernArmSmokeMarker='wrong profile';await assert.rejects(settingsRoundtrip(req,'save'));assert.equal(writes,1);});

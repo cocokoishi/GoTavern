@@ -5,10 +5,12 @@ param(
     [Parameter(Mandatory)][string]$Archive,
     [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}$')][string]$ExpectedCommit,
     [string]$Report,
-    [string]$StockCheckout
+    [string]$StockCheckout,
+    [switch]$NodeHandback
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+if ($NodeHandback -and -not $StockCheckout) { throw 'Node handback requires the original stock checkout' }
 
 function Get-BytesSha256([byte[]]$Bytes) {
     return [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($Bytes)).ToLowerInvariant()
@@ -50,7 +52,7 @@ function Read-LocalJson($Client, [string]$Method, [string]$Route, $Body = $null)
     if ($r.Status -ne 200) { throw "$Method $Route returned $($r.Status)" }
     return [Text.Encoding]::UTF8.GetString($r.Bytes) | ConvertFrom-Json -AsHashtable
 }
-function Invoke-LoopbackSmoke([string]$Exe, [string]$Prefix, [string]$TempRoot, $VersionOracle, $BundleOracle, [switch]$CopiedStock) {
+function Invoke-LoopbackSmoke([string]$Exe, [string]$Prefix, [string]$TempRoot, $VersionOracle, $BundleOracle, [switch]$CopiedStock, [switch]$NodeMarkerReadback) {
     $config = Join-Path $TempRoot 'config.yaml'
     if ($CopiedStock) {
         $data = Join-Path $Prefix 'data'
@@ -118,6 +120,8 @@ function Invoke-LoopbackSmoke([string]$Exe, [string]$Prefix, [string]$TempRoot, 
         $client.DefaultRequestHeaders.Add('X-CSRF-Token', [string]$csrf.token)
         $current = Read-LocalJson $client POST '/api/settings/get' @{}
         $settings = $current.settings | ConvertFrom-Json -AsHashtable
+        if ($NodeMarkerReadback -and ($settings.goTavernArmSmokeMarker -cne 'ARM64 原版设置 ✓' -or
+            $settings.goTavernNodeHandbackMarker -cne 'Node 回接 ✓')) { throw 'Go did not reopen both settings after Node handback' }
         $marker = 'ARM64 原版设置 ✓'
         $settings['goTavernArmSmokeMarker'] = $marker
         $save = Read-LocalJson $client POST '/api/settings/save' $settings
@@ -209,6 +213,33 @@ try {
             tokenizersAdded=$copy.tokenizersAdded; configSHA256=$copy.configSHA256; stockLauncherUntouched=$true;
             allTrackedFilesUntouched=$true; noNpmDependencies=$true; checks=$copyChecks;
             processStopMode='Windows process cleanup, not a graceful-stop claim'
+        }
+        if ($NodeHandback) {
+            # The no-dependencies proof must finish before this separate Node leg.
+            $handoffPath = Join-Path $work 'go-before-node.json'
+            [IO.File]::WriteAllText($handoffPath, ($evidence | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
+            $nodeRuntime = (& node -p "process.platform + ':' + process.arch + ':' + process.versions.node")
+            if ($LASTEXITCODE -ne 0 -or $nodeRuntime -cne 'win32:arm64:24.19.0') { throw 'Expected native pinned Node' }
+            Push-Location -LiteralPath $copiedRoot
+            try {
+                # Package trees are installed only in the disposable fixture, not the source checkout.
+                & npm.cmd ci --ignore-scripts --no-audit --no-fund
+                if ($LASTEXITCODE -ne 0) { throw 'Could not stage the locked stock Node dependencies' }
+            } finally { Pop-Location }
+            $handoff = (& node (Join-Path $root 'tools/scoped/check-windows-node-handback.mjs') $copiedRoot $handoffPath $ExpectedCommit) -join "`n"
+            if ($LASTEXITCODE -ne 0) { throw 'Stock Node did not reopen and persist the Go settings' }
+            $nodeReceipt = $handoff | ConvertFrom-Json -AsHashtable
+            if ($nodeReceipt.candidate -cne $ExpectedCommit -or $nodeReceipt.upstream -cne $pin -or
+                -not $nodeReceipt.goMarkerReadByNode -or -not $nodeReceipt.nodeMarkerReopened) { throw 'Invalid Node handback receipt' }
+            $null = Invoke-LoopbackSmoke $copiedExe $copiedRoot $copiedRoot $vo $bo -CopiedStock -NodeMarkerReadback
+            $roundtripSettings = [IO.File]::ReadAllText((Join-Path $copiedRoot 'data/default-user/settings.json')) | ConvertFrom-Json -AsHashtable
+            if ($roundtripSettings.goTavernNodeHandbackMarker -cne 'Node 回接 ✓') { throw 'Go rewrote or lost the Node settings marker' }
+            & git -C $copiedRoot diff --quiet HEAD --
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath (Join-Path $copiedRoot 'config.yaml')).Hash.ToLowerInvariant() -cne $copy.configSHA256) {
+                throw 'Native handback changed the stock launcher, a tracked file, or the complete config'
+            }
+            $nodeReceipt['goReopenedNodeMarker'] = $true
+            $evidence['nodeSettingsHandback'] = $nodeReceipt
         }
     }
     $json = $evidence | ConvertTo-Json -Depth 8
