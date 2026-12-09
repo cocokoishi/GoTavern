@@ -65,6 +65,7 @@ export function plan(version, names) {
             name, recorder: 'tools/record-' + name + '.mjs', file: version + '/' + name + '.json', versionBeforeOutputDirectory: true, args: [version],
         };
         const portable = {
+            'chat-rename-reopen': 'tools/scoped/record-chat-rename-reopen.mjs',
             'access-log-normal': 'tools/record-access-log-normal.mjs',
             'heartbeat-block': 'tools/record-heartbeat-block.mjs',
             'loopback-json-completion': 'tools/record-loopback-json-completion.mjs',
