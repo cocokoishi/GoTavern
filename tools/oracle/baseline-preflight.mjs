@@ -13,6 +13,7 @@ const prepared = new Map([
         '1.19.1/image-metadata-set-thumbnails.json', ['1.19.1', fileURLToPath(new URL('../..', import.meta.url))]]],
     ['probe-heartbeat.mjs', ['sillytavern-1.19.0-heartbeat.json', '1.19.1/heartbeat.json', ['1.19.1']]],
     ['probe-access-log-migration.mjs', ['sillytavern-1.19.0-access-log-migration.json', '1.19.1/access-log-migration.json', ['1.19.1']]],
+    ['probe-system-prompt-migration.mjs', ['sillytavern-1.19.0-system-prompt-migration.json', '1.19.1/system-prompt-migration.json', ['1.19.1']]],
     ['probe-config-init.mjs', ['sillytavern-1.19.0-config-init.json', '1.19.1/config-init.json', ['1.19.1']]],
     ['probe-account-session.mjs', ['sillytavern-1.19.0-account-session.json', '1.19.1/account-session.json']],
     ['probe-account-backup.mjs', ['sillytavern-1.19.0-account-backup.json', '1.19.1/account-backup.json', ['1.19.1']]],
