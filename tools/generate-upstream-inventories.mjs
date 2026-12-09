@@ -3,7 +3,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -19,10 +19,21 @@ if (!process.argv[2] || !process.argv[3]) {
 // original repo as the pin root. Standalone runs read this tool's own repo.
 const pinRoot = process.argv[4] ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { version: PINNED_VERSION, commit: PINNED_COMMIT } = readUpstreamPin(pinRoot);
+const allowed = new Map([
+    ['1.19.0', '06bde939fb1e9c4c8d8641d810f0a916b5bce127'],
+    ['1.19.1', '82b64a45c34facbc98ff4b9f33c067d3ccab6a17'],
+]);
+if (allowed.get(PINNED_VERSION) !== PINNED_COMMIT) throw Error('unregistered inventory version/commit pair');
+const sourceOnly = PINNED_VERSION === '1.19.1';
 const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim();
 if (sourceCommit !== PINNED_COMMIT) throw new Error(`upstream checkout is ${sourceCommit}; expected ${PINNED_COMMIT}`);
 const sourceChanges = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: sourceRoot, encoding: 'utf8' });
 if (sourceChanges.trim()) throw new Error('upstream has tracked local changes; refusing to inventory a modified oracle');
+
+if (JSON.parse(read('package.json')).version !== PINNED_VERSION) throw Error('stock package version does not match inventory pin');
+// A builder can have untracked helpers and dependencies. Enumerate only tracked JS for active source facts.
+const activeSourceFiles = sourceOnly ? execFileSync('git', ['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', 'src'],
+    { cwd: sourceRoot, encoding: 'utf8' }).split('\0').filter(f => f.endsWith('.js')).sort() : null;
 
 const require = createRequire(import.meta.url);
 const espree = require('espree');
@@ -120,9 +131,12 @@ function sourceLink(file, line) {
     return `https://github.com/SillyTavern/SillyTavern/blob/${PINNED_COMMIT}/${file}#L${line}`;
 }
 
+function sourceHeader() {
+    return `Source: SillyTavern ${PINNED_VERSION} at \`${PINNED_COMMIT}\`. Static inventory only; GoTavern behavior is not assessed here.`;
+}
+
 function generateRoutes() {
-    const existingStatuses = readExistingApiStatuses();
-    const files = [...walk('src'), 'server.js'];
+    const files = [...(activeSourceFiles ?? walk('src')), 'server.js'];
     const parsed = new Map(files.map(file => [file, parse(file)]));
     const imports = new Map([...parsed].map(([file, item]) => [file, importRouters(file, item.tree)]));
     const mounts = [];
@@ -252,6 +266,15 @@ function generateRoutes() {
         redirects.push({ source: match[2], destination: match[4], line });
     }
 
+    if (sourceOnly) return [
+        '# Stock HTTP declarations', '', sourceHeader(), '',
+        `Route declarations: ${rows.length}. Redirects: ${redirects.length}.`, '',
+        '| Method | Route | Source |', '|---|---|---|',
+        ...rows.map(row => `| ${row.method} | \`${escapedCell(row.fullPath)}\` | [${row.file}:${row.line}](${sourceLink(row.file, row.line)}) |`),
+        '', '## Redirect declarations', '', '| From | To | Source |', '|---|---|---|',
+        ...redirects.map(r => `| \`${escapedCell(r.source)}\` | \`${escapedCell(r.destination)}\` | [src/server-startup.js:${r.line}](${sourceLink('src/server-startup.js', r.line)}) |`), '',
+    ].join('\n');
+    const existingStatuses = readExistingApiStatuses();
     const lines = [
         '# Pinned HTTP route inventory',
         '',
@@ -358,7 +381,7 @@ function migrationRows() {
 function generateConfig() {
     const config = yaml.parse(read('default/config.yaml'));
     const defaults = flatten(config);
-    const files = [...walk('src'), 'server.js'];
+    const files = [...(activeSourceFiles ?? walk('src')), 'server.js'];
     const readSites = new Map();
     const configCall = /\bgetConfigValue\(\s*(['"])(.*?)\1/g;
     for (const file of files) {
@@ -384,6 +407,18 @@ function generateConfig() {
     });
 
     const migrations = migrationRows();
+    if (sourceOnly) return [
+        '# Stock configuration declarations', '', sourceHeader(), '',
+        `Default leaf keys: ${defaults.length}. CLI option declarations: ${options.length}. Migration entries: ${migrations.length}.`, '',
+        '## Default leaf values', '', `Source: [default/config.yaml](${sourceLink('default/config.yaml', 1)}).`, '',
+        '| Key | Default | Literal read sites |', '|---|---|---|',
+        ...defaults.map(([k,v]) => `| \`${escapedCell(k)}\` | ${jsValue(v)} | ${(readSites.get(k) ?? []).map(site => `\`${site}\``).join(', ')} |`),
+        '', '## CLI options', '', '| Option | Type | Description | Source |', '|---|---|---|---|',
+        ...options.sort((a,b) => a.name.localeCompare(b.name)).map(o => `| \`--${o.name}\` | ${jsValue(o.type)} | ${o.description} | [src/command-line.js:${o.line}](${sourceLink('src/command-line.js', o.line)}) |`),
+        '', '## Migration entries', '', `Source: [src/config-init.js](${sourceLink('src/config-init.js', 1)}).`, '',
+        '| Old key | New key | Source expression |', '|---|---|---|',
+        ...migrations.map(m => `| \`${m.oldKey}\` | \`${m.newKey}\` | ${escapedCell(m.transform)} |`), '',
+    ].join('\n');
     const lines = [
         '# Pinned configuration inventory',
         '',
@@ -460,6 +495,8 @@ function readInventoriesInput(name) {
 
 for (const input of ['server.js', 'src/server-main.js', 'src/server-startup.js', 'src/users.js', 'src/config-init.js', 'src/command-line.js', 'default/config.yaml']) read(input);
 for (const [name, content] of [['api-inventory.md', generateRoutes()], ['config-inventory.md', generateConfig()]]) {
-    writeFileSync(path.join(outputRoot, 'docs', name), content);
-    console.log(`wrote docs/${name}`);
+    const directory = sourceOnly ? path.join('docs', 'upstream-inventories', PINNED_VERSION) : 'docs';
+    mkdirSync(path.join(outputRoot, directory), { recursive: true });
+    writeFileSync(path.join(outputRoot, directory, name), content);
+    console.log(`wrote ${directory}/${name}`);
 }
