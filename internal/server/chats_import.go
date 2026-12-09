@@ -264,18 +264,14 @@ func importOobaChat(userName, characterName string, jsonData orderedNodeJSON) (s
 			continue
 		}
 		if len(pair.array) > 0 && jsTruthy(pair.array[0]) {
-			text, err := characterString(pair.array[0])
-			if err != nil {
-				return "", false
-			}
-			messages = append(messages, pinnedImportMessage(userName, true, text))
+			entry := pinnedImportMessage(userName, true, "")
+			entry.setMember("mes", pair.array[0])
+			messages = append(messages, entry)
 		}
 		if len(pair.array) > 1 && jsTruthy(pair.array[1]) {
-			text, err := characterString(pair.array[1])
-			if err != nil {
-				return "", false
-			}
-			messages = append(messages, pinnedImportMessage(characterName, false, text))
+			entry := pinnedImportMessage(characterName, false, "")
+			entry.setMember("mes", pair.array[1])
+			messages = append(messages, entry)
 		}
 	}
 	return pinnedImportedChat(messages)

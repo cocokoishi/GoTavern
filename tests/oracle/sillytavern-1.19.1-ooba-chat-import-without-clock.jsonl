@@ -1,0 +1,9 @@
+{"chat_metadata":{},"user_name":"unused","character_name":"unused"}
+{"name":"Alice","is_user":true,"mes":"春茶 🍵","extra":{}}
+{"name":"Tea Archive","is_user":false,"mes":"Déjà vu","extra":{}}
+{"name":"Alice","is_user":true,"mes":"只有用户","extra":{}}
+{"name":"Tea Archive","is_user":false,"mes":"仅回复","extra":{}}
+{"name":"Alice","is_user":true,"mes":7,"extra":{}}
+{"name":"Tea Archive","is_user":false,"mes":{"text":"卡片"},"extra":{}}
+{"name":"Alice","is_user":true,"mes":true,"extra":{}}
+{"name":"Tea Archive","is_user":false,"mes":["多","行"],"extra":{}}
