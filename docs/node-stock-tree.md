@@ -352,3 +352,14 @@ Its [recording](../tests/compat/evidence/browser-tokenizer-064d-linux.json) comp
 the returned token IDs, the displayed counts, and the saved tokenizer selection
 after each restart. The Unicode sample produces 29 GPT-2 tokens and 33
 Llama 1/2 tokens on both backends. No provider connection is needed.
+
+Use `group-history` for an offline group chat through the browser. The
+[group recording](../tests/compat/evidence/browser-group-history-9b253-linux.json) shows two characters and a
+group created on stock, followed by a rename and another user message on
+GoTavern. Stock reopens the same group and chat IDs with the same members and
+history bytes.
+
+A separate [Linux stock-tree run](../tests/compat/evidence/stock-tree-roundtrip-9b253-linux.json)
+used 1,044 synthetic files made by stock 1.19.1. Both backends wrote state that
+the other reopened; all 194 checks passed. This is scoped to that exact tested
+binary and corpus.

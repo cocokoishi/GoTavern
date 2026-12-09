@@ -1,0 +1,22 @@
+{
+  "scope": "Local Linux preview with a synthetic stock-created tree; not the release workflow.",
+  "goCommit": "9b253f6616dbeabf3a997da700800e96d12bc303",
+  "goBinarySha256": "b29d586fe0f30788058a9cd5ca6e76b241503af7ce0465911cd401494badce94",
+  "pinned": {
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+    "version": "1.19.1"
+  },
+  "testTree": {
+    "sha256": "67c263c07dbcbf973f9c92e737e92693aba1e220a0d1226f5bc70d160bbe4f0a",
+    "files": 1044,
+    "bytes": 95947261
+  },
+  "positiveAssertions": 194,
+  "failures": 0,
+  "directions": [
+    "Go opened and changed stock data",
+    "stock reopened and continued Go-written data",
+    "Go reopened stock continuation"
+  ],
+  "reportSha256": "d80cacc1d6b45155a8ffd0ee8f5d20125218ed7fa2862b5690a77bdd86294cd3"
+}

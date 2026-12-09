@@ -1,0 +1,65 @@
+{
+  "scenario": "group-history",
+  "stock": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "goCommit": "9b253f6616dbeabf3a997da700800e96d12bc303",
+  "browser": "141.0.7390.37",
+  "goBinarySHA256": "b29d586fe0f30788058a9cd5ca6e76b241503af7ce0465911cd401494badce94",
+  "phases": [
+    {
+      "label": "stock-group-create",
+      "id": "1796780612085",
+      "chat_id": "2026-12-08@18h43m32s070ms",
+      "name": "茶室会・Group QA",
+      "members": [
+        "夏茶 Group QA.png",
+        "冬茶 Group QA.png"
+      ],
+      "displayOrder": [
+        "夏茶 Group QA",
+        "冬茶 Group QA"
+      ],
+      "userTurns": [
+        "二人にお茶を。"
+      ],
+      "historySha256": "acaa05fb9d33559c396d81f0d4da9abf76a10732d5e46eac97749c024f0313e0"
+    },
+    {
+      "label": "go-group-rename-and-append",
+      "id": "1796780612085",
+      "chat_id": "2026-12-08@18h43m32s070ms",
+      "name": "秋の茶室・Group QA",
+      "members": [
+        "夏茶 Group QA.png",
+        "冬茶 Group QA.png"
+      ],
+      "displayOrder": [
+        "夏茶 Group QA",
+        "冬茶 Group QA"
+      ],
+      "userTurns": [
+        "二人にお茶を。",
+        "A second pot for both of you."
+      ],
+      "historySha256": "572825a10326b9872865ff626ab3985707a0c5f9946318f09febe433ca6fbce1"
+    },
+    {
+      "label": "stock-group-reopen",
+      "id": "1796780612085",
+      "chat_id": "2026-12-08@18h43m32s070ms",
+      "name": "秋の茶室・Group QA",
+      "members": [
+        "夏茶 Group QA.png",
+        "冬茶 Group QA.png"
+      ],
+      "displayOrder": [
+        "夏茶 Group QA",
+        "冬茶 Group QA"
+      ],
+      "userTurns": [
+        "二人にお茶を。",
+        "A second pot for both of you."
+      ],
+      "historySha256": "572825a10326b9872865ff626ab3985707a0c5f9946318f09febe433ca6fbce1"
+    }
+  ]
+}
