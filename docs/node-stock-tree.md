@@ -138,8 +138,10 @@ report with their reasons, so a later reader can see exactly what was allowed to
 ## Reproduce
 
 ```sh
-# 1. the pinned checkout must exist and have dependencies installed (read-only for this gate)
-(cd ../SillyTavern && npm ci && git rev-parse HEAD)   # 06bde939fb1e9c4c8d8641d810f0a916b5bce127
+# 1. Prepare a separate stock checkout at this branch's exact pin.
+# Run from GoTavern; do not use your live SillyTavern directory.
+pin="$(tr -d '[:space:]' < upstream/SILLYTAVERN_COMMIT)"
+(cd ../SillyTavern && test "$(git rev-parse HEAD)" = "$pin" && npm ci --no-audit --no-fund)
 
 # 2. generate the tree twice, compare the normalised digests, then run the full round trip
 sh scripts/qualify-node-stock-tree.sh --pinned ../SillyTavern --verify-deterministic --keep
@@ -156,6 +158,8 @@ cross-platform; only the graceful-stop claim is POSIX-only). CI runs the same sc
 uploads the tree hash report, the per-file manifest and the round-trip report.
 
 ## Measured results
+
+The commands above use the pin of the GoTavern checkout you run them from. The historical results below retain their own measured pins; the active pin does not retroactively change them.
 
 A separate Linux diagnostic ran [stock Node → GoTavern → stock Node](../tests/compat/evidence/group-two-chat-8626-linux.json) over one copied installation. Candidate `8626ca13` read two group histories, switched the active conversation, and appended only to the second history. On restart, stock 1.19.1 read both histories, the active selection, and the nested metadata; the first history stayed byte-identical. The [loopback driver](../tools/scoped/check-group-data-handoff.mjs) is an optional diagnostic, not a timed workload or a formal release gate.
 

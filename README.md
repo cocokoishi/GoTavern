@@ -8,6 +8,8 @@
 
 Stop Node and back up config, data (including external roots), and any custom tokenizers. Extract the matching [release archive](https://github.com/cocokoishi/GoTavern/releases) separately and copy **both** the executable and tokenizers. Keep the Node launcher and dependencies.
 
+[Check the upstream pin](docs/INSTALLATION.md#verify-the-upstream-pin) before using your live data.
+
 ```sh
 # Linux amd64 example; use the matching archive on macOS or ARM64.
 (
@@ -40,7 +42,7 @@ Set-Location -LiteralPath $st -ErrorAction Stop
 if ($LASTEXITCODE -eq 0) { .\gotavern.exe }
 ```
 
-Keep `server.js`. GoTavern serves ordinary files from `public/` before falling back to its embedded UI; `GET /lib.js` uses the embedded bundle. The verification command above must report the installed tokenizer directory. Custom UI patches are not guaranteed to work. GoTavern cannot run Node plugins required by some [extensions](docs/extension-route-coverage.md).
+Keep `server.js`. GoTavern prefers your `public/` files but serves its embedded `/lib.js`. Verify that it reports the installed tokenizer directory. Custom UI patches may differ; [Node server plugins are unsupported](docs/extension-route-coverage.md).
 
 **Service managers:** in standalone mode, without path flags, GoTavern looks for `config.yaml` and resolves relative data paths next to the executable, even if the working directory is elsewhere. If you override either path, pass both as absolute paths so the service does not pick up a different config or data directory:
 
@@ -48,7 +50,7 @@ Keep `server.js`. GoTavern serves ordinary files from `public/` before falling b
 /path/to/SillyTavern/gotavern --configPath /path/to/SillyTavern/config.yaml --dataRoot /path/to/SillyTavern/data --browserLaunchEnabled false
 ```
 
-The `--config-path` and `--data-root` spellings also work. Use your actual data root. Global mode ignores both overrides. First boot reports the path if it creates a config. It can add profiles, presets and other scaffold files: try a copy first. Never run both servers against the same writable data. Keep the same browser profile and URL (scheme, host, and port) to retain browser-only preferences such as the interface language.
+Global mode ignores the path flags. First boot may add files; try a copy first. Never run both servers against the same writable data. Keep the same browser profile and URL to retain browser-only preferences.
 
 **Back to Node:** stop GoTavern and use the original launcher with the same config and data. To undo changes, restore the backup while both servers are stopped. See the [Beta 1 Windows stock-tree verification](docs/beta1/install-verification.md) and the [1.19.1 candidate Linux round-trip](docs/node-stock-tree.md).
 
@@ -110,7 +112,7 @@ These benchmarks use the 1.19.0 baseline, not Beta 2.
 | `GET /version` latency | 65.55 ms | **0.429 ms** | median of 90 sequential requests (p95: 70.33 / 0.596) |
 | `GET /` latency (HTML shell) | 13.78 ms | **8.59 ms** | median of 90 sequential requests; GoTavern's number includes gzip CPU |
 
-Memory is decimal MB (1 MB = 1,000,000 bytes); every other number is milliseconds. One committed artifact, [`tests/perf/q22-baseline.json`](tests/perf/q22-baseline.json), is the source of this table and both figure variants; [`tools/check-perf-docs.mjs`](tools/check-perf-docs.mjs) recomputes every value in CI. The record is `GoTavern smoke metrics` run `42012475880` (success) at commit `f1396ce`: one shared runner, both servers booted from the same pinned checkout. These are server measurements, not minimum RAM requirements: they exclude the browser and any local inference service. Budget separately for those and for your own data and concurrent clients.
+Memory is decimal MB (1 MB = 1,000,000 bytes); every other number is milliseconds. [The committed benchmark](tests/perf/q22-baseline.json) drives this table and both figures; CI recomputes the values. The record is `GoTavern smoke metrics` run `42012475880` (success) at commit `f1396ce`: one shared runner, both servers booted from the same pinned checkout. These are server measurements, not minimum RAM requirements: they exclude the browser and any local inference service. Budget separately for those and for your own data and concurrent clients.
 
 - **Regressions are shown, not hidden.** `/` carries gzip CPU because the HTML shell is compressed, and this release does not claim an improvement in these four headline metrics: every delta from the previous record is 1-6%, inside this harness's run-to-run variation.
 - A ten-minute soak per subject recorded GoTavern RSS drift `-0.1 MB` and p95 `+0.35 ms` (pinned: `-571.3 MB` RSS, `-3.29 ms` p95). Method, the shipped optimization's on/off arms with the cost beside the gain, and every UNPROVEN row are in [`docs/performance.md`](docs/performance.md).

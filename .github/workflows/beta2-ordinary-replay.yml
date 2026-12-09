@@ -242,6 +242,19 @@ jobs:
           path: ${{ runner.temp }}/chromium-sampler-preset-sibling.json
           if-no-files-found: error
 
+      - name: Preserve independent chat number and timestamp preferences through rollback
+        run: |
+          set -euo pipefail
+          node tools/scoped/check-browser-chat-handoff.mjs "$RUNNER_TEMP/browser-stock" \
+            "$RUNNER_TEMP/GoTavern browser preview" "$GITHUB_SHA" \
+            "$RUNNER_TEMP/chromium-message-display.json" \
+            "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" message-display
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-message-display-preview
+          path: ${{ runner.temp }}/chromium-message-display.json
+          if-no-files-found: error
+
   chromium-edit-round-trip:
     name: Chromium edited chat and UI handback
     # The locked Playwright 1.56.1 supports Ubuntu 24.04, not the moving ubuntu-latest.

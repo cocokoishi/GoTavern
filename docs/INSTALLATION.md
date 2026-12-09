@@ -62,6 +62,14 @@ BUILD-INFO.txt            # GoTavern version + pinned ST version/SHA
 
 ## 3. Installer behavior
 
+### Verify the upstream pin
+
+Run `./gotavern version --json` (Windows PowerShell: `.\gotavern.exe version --json`).
+Compare `sillytavern_version` with the Node installation you are replacing. If that
+installation is a Git checkout, compare `sillytavern_commit` with `git rev-parse HEAD`
+run in that checkout. If they differ, this is not the tested pairing; verify it on
+a copy of your installation before letting GoTavern write to your live data.
+
 ### Unix-like systems
 
 Install a published release into the directory you are in. Pinning a version is recommended for a reproducible
