@@ -549,10 +549,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          candidate_tag="beta1-candidate-$(git rev-parse --short=12 HEAD)"
+          candidate_tag="qualification-${GITHUB_SHA}"
           stage="$RUNNER_TEMP/stage-candidate"
           rm -rf "$stage"; mkdir -p "$stage/src"
           go build -trimpath -ldflags="-s -w -X main.version=${candidate_tag}" -o "$stage/gotavern" ./cmd/gotavern
+          # BUILD-INFO.txt is a label; independently bind the actual Go executable to the workflow SHA.
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          actual_revision=$(go version -m "$stage/gotavern" | awk '$1 == "build" && $2 ~ /^vcs[.]revision=/ {sub(/^vcs[.]revision=/, "", $2); print $2}')
+          test "$actual_revision" = "$GITHUB_SHA" || { echo "::error::candidate executable lacks this workflow commit"; exit 1; }
+          actual_modified=$(go version -m "$stage/gotavern" | awk '$1 == "build" && $2 ~ /^vcs[.]modified=/ {sub(/^vcs[.]modified=/, "", $2); print $2}')
+          test "$actual_modified" = false || { echo "::error::candidate executable was not built from a clean source tree"; exit 1; }
           cp LICENSE THIRD_PARTY_NOTICES.txt start.sh "$stage/"
           cp -R upstream/tokenizers "$stage/src/tokenizers"
           {
