@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/cocokoishi/gotavern/internal/startup"
 )
@@ -27,7 +28,8 @@ func TestOrdinaryOwnedSettingsSnapshotLifecycle(t *testing.T) {
 				A, B                                   json.RawMessage
 				Saved, Made, Loaded, Changed, Restored step
 				List                                   struct {
-					Status, Size             int
+					Status                   int
+					Size                     int64
 					ContentType, NamePattern string
 				}
 				Read struct {
@@ -91,36 +93,80 @@ func TestOrdinaryOwnedSettingsSnapshotLifecycle(t *testing.T) {
 			if disk() != f.SavedBytes {
 				t.Fatalf("initial save differs from stock: %q vs %q", disk(), f.SavedBytes)
 			}
-			compare("make-snapshot", "{}", f.Made)
-			ls := post("get-snapshots", "{}", f.List.Status, f.List.ContentType)
-			var rows []struct {
-				Name string
-				Date float64
-				Size int
-			}
-			if err := json.Unmarshal(ls.Body.Bytes(), &rows); err != nil {
-				t.Fatal(err)
-			}
-			var own []string
-			for _, row := range rows {
-				if !regexp.MustCompile(`^settings_default-user_[0-9]{8}-[0-9]{6}\.json$`).MatchString(row.Name) {
-					t.Fatalf("unexpected snapshot name %q", row.Name)
+			snapshotPattern := regexp.MustCompile(`^settings_default-user_[0-9]{8}-[0-9]{6}\.json$`)
+			listSnapshots := func() map[string]startup.SettingsSnapshot {
+				t.Helper()
+				ls := post("get-snapshots", "{}", f.List.Status, f.List.ContentType)
+				var rows []startup.SettingsSnapshot
+				if err := json.Unmarshal(ls.Body.Bytes(), &rows); err != nil {
+					t.Fatal(err)
 				}
-				blob, e := os.ReadFile(filepath.Join(root, acct.Handle, "backups", row.Name))
-				if e != nil {
-					t.Fatal(e)
-				}
-				if string(blob) == f.SavedBytes {
-					if row.Size != f.List.Size || row.Date <= 0 {
-						t.Fatalf("snapshot list item: %+v", row)
+				byName := make(map[string]startup.SettingsSnapshot, len(rows))
+				for _, row := range rows {
+					if !snapshotPattern.MatchString(row.Name) {
+						t.Fatalf("unexpected snapshot name %q", row.Name)
 					}
-					own = append(own, row.Name)
+					if _, exists := byName[row.Name]; exists {
+						t.Fatalf("duplicate snapshot name %q", row.Name)
+					}
+					byName[row.Name] = row
+				}
+				return byName
+			}
+			backupBytes := func(name string) string {
+				t.Helper()
+				blob, err := os.ReadFile(filepath.Join(root, acct.Handle, "backups", name))
+				if err != nil {
+					t.Fatal(err)
+				}
+				return string(blob)
+			}
+			before := listSnapshots()
+			const clockLayout = "20060102-150405"
+			prefix := startup.SettingsSnapshotPrefix(acct.Handle)
+			second := time.Now().Format(clockLayout)
+			autoSaved := false
+			for name := range before {
+				autoSaved = autoSaved || backupBytes(name) == f.SavedBytes
+				key := strings.TrimSuffix(strings.TrimPrefix(name, prefix), ".json")
+				if key > second {
+					second = key
 				}
 			}
-			if len(own) != 1 {
-				t.Fatalf("expected one matching snapshot; got %v", own)
+			if !autoSaved {
+				t.Fatal("settings save did not create an autosave containing the saved bytes")
 			}
-			arg, _ := json.Marshal(map[string]string{"name": own[0]})
+			// Stock and Go both use one-second names. A manual write in the
+			// autosave second can overwrite that file. Require a distinct file
+			// instead so a successful no-op cannot pass.
+			deadline := time.Now().Add(3 * time.Second)
+			for now := time.Now(); now.Format(clockLayout) <= second; now = time.Now() {
+				if !now.Before(deadline) {
+					t.Fatal("snapshot clock did not reach a fresh second")
+				}
+				time.Sleep(15 * time.Millisecond)
+			}
+			compare("make-snapshot", "{}", f.Made)
+			after := listSnapshots()
+			for name := range before {
+				if _, exists := after[name]; !exists {
+					t.Fatalf("pre-existing snapshot %q disappeared below the retention limit", name)
+				}
+			}
+			var added []startup.SettingsSnapshot
+			for name, row := range after {
+				if _, exists := before[name]; !exists {
+					added = append(added, row)
+				}
+			}
+			if len(added) != 1 {
+				t.Fatalf("manual snapshot must add exactly one name; got %v", added)
+			}
+			item := added[0]
+			if item.Size != f.List.Size || item.Date <= 0 || backupBytes(item.Name) != f.SavedBytes {
+				t.Fatalf("manual snapshot bytes or metadata differ: %+v", item)
+			}
+			arg, _ := json.Marshal(map[string]string{"name": item.Name})
 			compare("load-snapshot", string(arg), f.Loaded)
 			compare("save", string(f.B), f.Changed)
 			var changedOnDisk, expectedChange any
