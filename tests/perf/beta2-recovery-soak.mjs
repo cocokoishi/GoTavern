@@ -8,6 +8,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { makeStaticCases, assertStaticResponse, staticRange } from './soak-static.mjs';
 import {
     bootSubject, stopSubject, provisionUsers, settingsBody, chatBody, verifyIsolation, verifyServedSettings,
 } from './m5-eight-users.mjs';
@@ -52,15 +53,10 @@ try {
     console.error(`soak preflight: ${error.message}`);
     process.exit(2);
 }
-const assets = await Promise.all([
-    ['/script.js', '../../upstream/public/script.js'],
-    ['/style.css', '../../upstream/public/style.css'],
-    // The webpack bundle is the browser's actual /lib.js, not the vendored placeholder.
-    ['/lib.js', '../../upstream/generated/lib.js'],
-].map(async ([endpoint, source]) =>
-    [endpoint, await fs.readFile(new URL(source, import.meta.url))]));
-const staticCases = assets.flatMap(([endpoint, bytes]) => ['GET', 'HEAD', 'RANGE']
-    .map(mode => ({ endpoint, bytes, mode, key: `${mode} ${endpoint}` })));
+const readAsset = filename => fs.readFile(new URL('../../upstream/' + filename, import.meta.url));
+const [script, style, generatedLib, publicLib] = await Promise.all(
+    ['public/script.js', 'public/style.css', 'generated/lib.js', 'public/lib.js'].map(readAsset));
+const staticCases = makeStaticCases({ script, style, generatedLib, publicLib });
 const inputHash = sha256(await fs.readFile(binary));
 const work = await fs.mkdtemp(path.join(os.tmpdir(), 'gotavern-beta2-'));
 const report = {
@@ -85,27 +81,18 @@ async function expect(session, endpoint, input) {
     return got;
 }
 async function staticCheck(session, index) {
-    const { endpoint, bytes, mode, key } = staticCases[index % staticCases.length];
+    const item = staticCases[index % staticCases.length];
+    const { endpoint, mode, key } = item;
     const partial = mode === 'RANGE';
     const head = mode === 'HEAD';
-    const range = partial ? { range: 'bytes=4-103' } : {};
+    const { start, end } = staticRange;
+    const range = partial ? { range: `bytes=${start}-${end}` } : {};
     report.http++;
     const got = await fetch(session.origin + endpoint, {
         headers: session.headers({ 'accept-encoding': 'identity', ...range }),
         method: head ? 'HEAD' : 'GET', redirect: 'error', signal: AbortSignal.timeout(10_000),
     });
-    const actual = Buffer.from(await got.arrayBuffer());
-    const expected = head ? Buffer.alloc(0) : partial ? bytes.subarray(4, 104) : bytes;
-    if (got.status !== (partial ? 206 : 200) || !actual.equals(expected)) {
-        throw Error(`static ${key}: HTTP ${got.status}, received ${actual.length}, expected ${expected.length} bytes`);
-    }
-    const declaredLength = got.headers.get('content-length');
-    if (declaredLength !== String(head ? bytes.length : expected.length)) {
-        throw Error(`static ${key}: wrong content-length ${declaredLength}`);
-    }
-    if (partial && got.headers.get('content-range') !== `bytes 4-103/${bytes.length}`) {
-        throw Error(`static ${key}: wrong content-range`);
-    }
+    assertStaticResponse(item, got, Buffer.from(await got.arrayBuffer()));
     report.static++;
     report.staticCoverage[key]++;
 }
