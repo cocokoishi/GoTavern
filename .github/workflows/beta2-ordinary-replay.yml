@@ -725,10 +725,16 @@ jobs:
           go version -m "$packaged/gotavern" | grep -Fx $'\tbuild\tGOARCH=arm64'
           node tools/scoped/check-active-runtime-pin.mjs "$stock" "$packaged/gotavern" "$GITHUB_SHA"
           node tools/scoped/check-packaged-stock-copy.mjs "$stock" "$archive" "$GITHUB_SHA" > "$RUNNER_TEMP/linux-arm64-stock-copy.json"
+          node --test tools/scoped/verify-native-preview-archive.test.mjs
+          node tools/scoped/verify-native-preview-archive.mjs "$RUNNER_TEMP/linux-arm64-stock-copy.json" "$archive" "$GITHUB_SHA" linux-arm64 > "$RUNNER_TEMP/linux-arm64-archive-binding.json"
       - uses: actions/upload-artifact@v4
         with:
           name: native-linux-arm64-stock-copy-preview
-          path: ${{ runner.temp }}/linux-arm64-stock-copy.json
+          path: |
+            ${{ runner.temp }}/linux-arm64-stock-copy.json
+            ${{ runner.temp }}/linux-arm64-archive-binding.json
+            ${{ runner.temp }}/gotavern-linux-arm64-preview.tar.gz
+          compression-level: 0
           if-no-files-found: error
 
   windows-arm64-runtime:
@@ -781,11 +787,18 @@ jobs:
           git -C $stock checkout --quiet --detach FETCH_HEAD
           if ($LASTEXITCODE -ne 0) { throw 'Could not materialize pinned stock files' }
           ./scripts/check-native-windows-arm64.ps1 -Archive $archive -ExpectedCommit $env:GITHUB_SHA -Report $report -StockCheckout $stock -NodeHandback
+          $binding = Join-Path $env:RUNNER_TEMP 'windows-arm64-archive-binding.json'
+          node tools/scoped/verify-native-preview-archive.mjs $report $archive $env:GITHUB_SHA windows-arm64 > $binding
+          if ($LASTEXITCODE -ne 0) { throw "Preview archive binding failed: $LASTEXITCODE" }
           Get-Content -Raw -LiteralPath $report
       - uses: actions/upload-artifact@v4
         with:
           name: native-windows-arm64-stock-copy-preview
-          path: ${{ runner.temp }}/windows-arm64-report.json
+          path: |
+            ${{ runner.temp }}/windows-arm64-report.json
+            ${{ runner.temp }}/windows-arm64-archive-binding.json
+            ${{ runner.temp }}/archive/gotavern-windows-arm64.zip
+          compression-level: 0
           if-no-files-found: error
 
   macos-arm64-runtime:
@@ -825,8 +838,13 @@ jobs:
           go version -m "$packaged/gotavern" | grep -Fx $'\tbuild\tGOARCH=arm64'
           node tools/scoped/check-active-runtime-pin.mjs "$stock" "$packaged/gotavern" "$GITHUB_SHA"
           node tools/scoped/check-packaged-stock-copy.mjs "$stock" "$archive" "$GITHUB_SHA" > "$RUNNER_TEMP/macos-arm64-stock-copy.json"
+          node tools/scoped/verify-native-preview-archive.mjs "$RUNNER_TEMP/macos-arm64-stock-copy.json" "$archive" "$GITHUB_SHA" darwin-arm64 > "$RUNNER_TEMP/macos-arm64-archive-binding.json"
       - uses: actions/upload-artifact@v4
         with:
           name: native-macos-arm64-stock-copy-preview
-          path: ${{ runner.temp }}/macos-arm64-stock-copy.json
+          path: |
+            ${{ runner.temp }}/macos-arm64-stock-copy.json
+            ${{ runner.temp }}/macos-arm64-archive-binding.json
+            ${{ runner.temp }}/gotavern-darwin-arm64-preview.tar.gz
+          compression-level: 0
           if-no-files-found: error
