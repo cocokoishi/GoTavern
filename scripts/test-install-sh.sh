@@ -12,6 +12,9 @@
 #      re-install.
 #   D. The default comes from the process working directory, NOT from the script's location: invoked by
 #      absolute path from another directory, it installs into the directory it was CALLED from.
+#   E–G. An existing Node launcher, including a custom script or symlink, is preserved.
+#   H. A real installer run upgrades and rolls back distinct synthetic payloads in place,
+#      while a bad checksum cannot change either the current payload or user files.
 #
 # HOW IT RUNS WITHOUT THE INTERNET, AND ON A NON-UNIX HOST. Every install goes through the installer's
 # `GOTAVERN_RELEASES_BASE_URL` mirror seam, served by a loopback HTTP server over a synthetic release. The
@@ -311,6 +314,7 @@ assert_h_payload() {
     for file in config.yaml data/default-user/settings.json extensions/user/manifest.json certs/marker.txt start.sh; do
         cmp -s "$CASE_H_EXPECTED/$file" "$CASE_H/$file" || fail "case H: pre-existing state changed at $file"
     done
+    [ -x "$CASE_H/gotavern" ] || fail "case H: the installed executable lost its mode"
     [ -x "$CASE_H/start.sh" ] && [ -x "$CASE_H/start-gotavern.sh" ] || fail "case H: a required launcher lost executable mode"
     leftover=$(find "$CASE_H" -name '.gotavern.new.*' -o -name '.tokenizers.old.*' -o -name '.tokenizers.new.*')
     [ -z "$leftover" ] || fail "case H: the installer left staging files behind"

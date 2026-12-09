@@ -579,6 +579,13 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: Rehearse Linux install, verified update and rollback with synthetic archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          export HOME="$RUNNER_TEMP/GoTavern installer home"
+          mkdir -p "$HOME"
+          sh scripts/test-install-sh.sh
       - name: Preserve installed payload on ordinary I/O failures
         run: python3 tools/scoped/check-installer-staging.py
       - name: Reject mixed Windows archive provenance in synthetic fixtures
