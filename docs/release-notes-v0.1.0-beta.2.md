@@ -1,9 +1,9 @@
 # GoTavern v0.1.0-beta.2: move between Node and Go without moving your data
 
-This is the Beta 2 release on GoTavern's stable distribution channel. GoTavern still targets SillyTavern
-1.19.0 at commit `06bde939fb1e9c4c8d8641d810f0a916b5bce127`. The upgrade is about making that existing
-installation a reliable place to run the Go backend: keep the original frontend, configuration and data
-formats, and let the original Node backend read what GoTavern writes.
+Beta 2 targets **SillyTavern 1.19.1**, pinned to commit `82b64a45c34facbc98ff4b9f33c067d3ccab6a17`.
+Its stable-channel release is gated on the final binary, not on previews. The upgrade is designed to let
+you switch the server while keeping the original browser UI, configuration and data formats, and then
+switch back without a data export. Beta 1 was pinned to 1.19.0; its results do not qualify this pairing.
 
 ## What changed
 
@@ -29,8 +29,9 @@ formats, and let the original Node backend read what GoTavern writes.
 
 Stop your running SillyTavern process and back up `data/` and `config.yaml` before replacing the backend.
 Extract the matching archive into a separate directory, then copy the GoTavern binary and the archive's
-`src/tokenizers/` into the existing installation. Run `gotavern assets verify` before starting it. There is
-no need to overwrite the existing launch scripts, `public/`, configuration, or chats. For rollback, stop
+`src/tokenizers/` into the existing installation. Run `gotavern version --json` to check the upstream
+version and commit, then `gotavern assets verify` to check the installed tokenizers. There is no need to
+overwrite the existing launch scripts, `public/`, configuration, or chats. For rollback, stop
 GoTavern and start the original Node server on the same installation; use the backup if you want to undo
 changes made since the switch. Do not run the two backends concurrently against the same data directory.
 
@@ -42,10 +43,10 @@ supported entry points and paths.
 
 - Compatibility is measured on synthetic data, representative installations produced by the pinned
   Node server, and specific captured behavior. The real, long-used private user directory required by
-  [GOAL.md §14](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/GOAL.md) has not been qualified. The [compatibility matrix](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/compatibility-matrix.md)
+  [GOAL.md §14](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/GOAL.md) has not been qualified. The [compatibility matrix](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/compatibility-matrix-1.19.1.md)
   names the remaining partial behaviors and does not promise that every extension or provider works.
-- macOS ARM64 and Windows ARM64 archives are built and inspected; that does not qualify their native
-  execution. In particular, the macOS ARM64 third-party extension lifecycle has not been verified.
+- Native archive boot tests cover the packaged runtime, not the full third-party extension lifecycle.
+  In particular, the macOS ARM64 third-party extension lifecycle has not been verified.
 - A first start may add fresh-install scaffold files to `data/`. An application crash test verifies
   writes that the application had acknowledged; it is not a guarantee against a host power loss or
   concurrent writers from two different server processes.
