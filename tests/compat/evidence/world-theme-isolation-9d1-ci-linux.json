@@ -1,0 +1,21 @@
+{
+  "scenario": "ordinary-world-theme-load",
+  "qualifiedSoak": false,
+  "goCommit": "9d1cdbf8765e35ddea29a2d1daceb0d50755fbe3",
+  "goBinarySHA256": "de1b3061edf2d54cd891c04fb7611e500c6cf572153234151a2f1a860981cf05",
+  "runId": 48236960732,
+  "artifactId": 16253007398,
+  "reportSHA256": "cf12532fbbf50f056a183cec19e1d8c26d41a8a7c30ef5d71928809fcb727d82",
+  "artifactSHA256": "8b74fd00f50919bed5ce26bdc6c82afbb93aa8484b66c59ebca47d3fe87ac739",
+  "elapsedSeconds": 4.442938042999999,
+  "counts": {
+    "worldWrites": 64,
+    "themeWrites": 64,
+    "worldReads": 80,
+    "themeReads": 80,
+    "diskReadbacks": 16
+  },
+  "unchangedProfileChecks": 8,
+  "gracefulExit": 0,
+  "errors": []
+}
