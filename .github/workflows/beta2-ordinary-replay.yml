@@ -126,6 +126,18 @@ jobs:
             "$RUNNER_TEMP/settings-backup-go.json" go "$RUNNER_TEMP/gotavern-backup-boot" "$GITHUB_SHA" \
             "$RUNNER_TEMP/settings-backup-stock.json"
 
+      - name: Switch real stock and Go on the same manual snapshot directory
+        run: |
+          set -euo pipefail
+          node --test tools/scoped/check-snapshot-handoff.test.mjs
+          node tools/scoped/check-snapshot-handoff.mjs "$RUNNER_TEMP/upstream-stock" \
+            "$RUNNER_TEMP/gotavern-active-package/gotavern" "$GITHUB_SHA" "$RUNNER_TEMP/snapshot-handoff.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: active-snapshot-handoff-preview
+          path: ${{ runner.temp }}/snapshot-handoff.json
+          if-no-files-found: error
+
       - name: Verify scoped 1.19.1 receipt identities
         run: |
           set -euo pipefail
