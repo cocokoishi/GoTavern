@@ -87,6 +87,8 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: Preserve installed payload on ordinary I/O failures
+        run: python3 tools/scoped/check-installer-staging.py
       - name: Validate config creation notice and quiet restart
         run: go test -race ./cmd/gotavern -run '^(TestFreshConfigCreationNotice|TestFreshConfigNoticeOnSuccessfulRestart)$' -count=2
       - name: Verify stock-compatible config and data path aliases

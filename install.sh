@@ -149,8 +149,43 @@ else
 fi
 
 TMP_ROOT=$(mktemp -d 2>/dev/null || mktemp -d -t gotavern-install)
-cleanup() { rm -rf "$TMP_ROOT"; }
-trap cleanup EXIT HUP INT TERM
+NEW_BINARY=
+TOKENIZERS_NEW=
+TOKENIZERS_OLD=
+TOKENIZERS_TARGET=
+tokenizer_swap_started=0
+
+path_exists() { [ -e "$1" ] || [ -L "$1" ]; }
+
+cleanup() {
+    if [ "$tokenizer_swap_started" -eq 1 ]; then
+        if path_exists "$NEW_BINARY"; then
+            # A staged executable still exists, so it did not replace the old
+            # one. Undo tokenizer activation; keep any backup we cannot restore.
+            if ! path_exists "$TOKENIZERS_NEW" && path_exists "$TOKENIZERS_TARGET"; then
+                if ! mv "$TOKENIZERS_TARGET" "$TOKENIZERS_NEW"; then
+                    printf 'error: could not move the incomplete install aside: %s\n' "$TOKENIZERS_TARGET" >&2
+                fi
+            fi
+            if path_exists "$TOKENIZERS_OLD"; then
+                if path_exists "$TOKENIZERS_TARGET" || ! mv "$TOKENIZERS_OLD" "$TOKENIZERS_TARGET"; then
+                    printf 'error: previous tokenizers are still backed up at %s\n' "$TOKENIZERS_OLD" >&2
+                fi
+            fi
+        else
+            # With both paths on the same filesystem, the staged binary vanishes
+            # only after the rename commits. The installed model tree is complete.
+            rm -rf "$TOKENIZERS_OLD" || true
+        fi
+    fi
+    if [ -n "$NEW_BINARY" ]; then rm -f "$NEW_BINARY" || true; fi
+    if [ -n "$TOKENIZERS_NEW" ]; then rm -rf "$TOKENIZERS_NEW" || true; fi
+    rm -rf "$TMP_ROOT" || true
+}
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 ARCHIVE="$TMP_ROOT/$ASSET"
 CHECKSUMS="$TMP_ROOT/checksums.txt"
@@ -218,12 +253,45 @@ if [ ! -d "$EXTRACTED/src/tokenizers" ]; then
     exit 1
 fi
 
-mkdir -p "$INSTALL_DIR"
-NEW_BINARY="$INSTALL_DIR/.gotavern.new.$$"
+# Stage BOTH parts of the payload before changing the installed executable
+# or tokenizer tree. A short write (e.g. a full disk during tokenizer copy)
+# must leave the old installation runnable. Each staging path shares the
+# filesystem and parent of the corresponding target.
+mkdir -p "$INSTALL_DIR/src"
+staged_binary="$INSTALL_DIR/.gotavern.new.$$"
+staged_tokenizers="$INSTALL_DIR/src/.tokenizers.new.$$"
+staged_backup="$INSTALL_DIR/src/.tokenizers.old.$$"
+TOKENIZERS_TARGET="$INSTALL_DIR/src/tokenizers"
+BINARY_TARGET="$INSTALL_DIR/gotavern"
+if [ -d "$BINARY_TARGET" ]; then
+    printf 'error: binary install target is a directory: %s\n' "$BINARY_TARGET" >&2
+    exit 1
+fi
+for staging_path in "$staged_binary" "$staged_tokenizers" "$staged_backup"; do
+    if path_exists "$staging_path"; then
+        printf 'error: installation staging path already exists: %s\n' "$staging_path" >&2
+        exit 1
+    fi
+done
+if path_exists "$TOKENIZERS_TARGET" && [ ! -d "$TOKENIZERS_TARGET" ]; then
+    printf 'error: tokenizer install target is not a directory: %s\n' "$TOKENIZERS_TARGET" >&2
+    exit 1
+fi
+NEW_BINARY="$staged_binary"
+TOKENIZERS_NEW="$staged_tokenizers"
+TOKENIZERS_OLD="$staged_backup"
 cp "$EXTRACTED/gotavern" "$NEW_BINARY"
 chmod 0755 "$NEW_BINARY"
-# Rename within one directory so Unix filesystems can replace atomically.
-mv -f "$NEW_BINARY" "$INSTALL_DIR/gotavern"
+cp -R "$EXTRACTED/src/tokenizers" "$TOKENIZERS_NEW"
+
+tokenizer_swap_started=1
+if [ -d "$TOKENIZERS_TARGET" ]; then
+    mv "$TOKENIZERS_TARGET" "$TOKENIZERS_OLD"
+fi
+mv "$TOKENIZERS_NEW" "$TOKENIZERS_TARGET"
+# Commit the payload by renaming the executable last. If the rename fails,
+# the EXIT trap restores the previous tokenizer tree and removes staging.
+mv -f "$NEW_BINARY" "$BINARY_TARGET"
 
 # A live SillyTavern checkout already has a start.sh. Preserve it, and any
 # user launcher or symlink in either slot, so Node remains an easy rollback.
@@ -263,24 +331,6 @@ for name in LICENSE THIRD_PARTY_NOTICES.txt BUILD-INFO.txt; do
         cp "$EXTRACTED/$name" "$INSTALL_DIR/$name"
     fi
 done
-
-# Replace the immutable tokenizer tree at src/tokenizers. Staged inside src/ and swapped, so an interrupted
-# install leaves either the old tree or the new one in place rather than a half-copied directory.
-#
-# THE STAGING DIRECTORY IS INSIDE src/ ON PURPOSE: a rename is only atomic within one filesystem AND across the
-# same parent, and both paths therefore live under $INSTALL_DIR/src. Staging at the install root and renaming
-# into src/ would still work here, but it would be a cross-directory rename that a filesystem is free to
-# implement as copy-then-delete.
-mkdir -p "$INSTALL_DIR/src"
-TOKENIZERS_NEW="$INSTALL_DIR/src/.tokenizers.new.$$"
-TOKENIZERS_OLD="$INSTALL_DIR/src/.tokenizers.old.$$"
-rm -rf "$TOKENIZERS_NEW" "$TOKENIZERS_OLD"
-cp -R "$EXTRACTED/src/tokenizers" "$TOKENIZERS_NEW"
-if [ -d "$INSTALL_DIR/src/tokenizers" ]; then
-    mv "$INSTALL_DIR/src/tokenizers" "$TOKENIZERS_OLD"
-fi
-mv "$TOKENIZERS_NEW" "$INSTALL_DIR/src/tokenizers"
-rm -rf "$TOKENIZERS_OLD"
 
 # THE SUMMARY NAMES THE THREE THINGS A USER NEEDS: what was installed, WHERE it went, and how to start it.
 # The directory is printed as an absolute path, because the default is the caller's working directory and
