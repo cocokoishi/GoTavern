@@ -100,7 +100,7 @@ jobs:
         run: |
           set -euo pipefail
           node tools/oracle/profile-runner.mjs "$STOCK_VERSION" "$RUNNER_TEMP/upstream-stock" \
-            localized-settings-en_US localized-settings-sv_SE localized-settings-zh_CN fresh-config-notice path-flag-aliases chat-backup-boot repeat-chat-upload extension-config-restart character-tag-rename custom-404 group-chat-export commandline-paths settings-get
+            localized-settings-en_US localized-settings-sv_SE localized-settings-zh_CN fresh-config-notice path-flag-aliases chat-backup-boot repeat-chat-upload extension-config-restart character-tag-rename custom-404 group-chat-export commandline-paths settings-get heartbeat
 
       - name: Replay ordinary backup and local extension restarts on the Go binary
         run: |
@@ -129,7 +129,7 @@ jobs:
       - name: Verify scoped 1.19.1 receipt identities
         run: |
           set -euo pipefail
-          node --test tools/compat-matrix/active-ledger.test.mjs tools/compat-matrix/provisional.test.mjs tools/oracle/profile-coverage.test.mjs tests/oracle/baseline-preflight.test.mjs tests/oracle/thumbnail-formal-binding.test.mjs tests/oracle/settings-save-formal-binding.test.mjs
+          node --test tools/compat-matrix/active-ledger.test.mjs tools/compat-matrix/provisional.test.mjs tools/oracle/profile-coverage.test.mjs tests/oracle/baseline-preflight.test.mjs tests/oracle/thumbnail-formal-binding.test.mjs tests/oracle/settings-save-formal-binding.test.mjs tests/oracle/heartbeat-formal-binding.test.mjs
           node tools/compat-matrix/active-ledger.mjs --candidate "$GITHUB_SHA"
           node tools/oracle/profile-coverage.mjs > "$RUNNER_TEMP/static-oracle-selector-coverage.json"
       - uses: actions/upload-artifact@v4

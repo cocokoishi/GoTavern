@@ -16,6 +16,9 @@ const profiles = {
 export function plan(version, names) {
     if (!Object.hasOwn(profiles, version) || !names.length || new Set(names).size !== names.length) throw Error('expected a supported version and explicit unique fixture names');
     return names.map(name => {
+        if (version === '1.19.1' && name === 'heartbeat') {
+            return {name, recorder:'tools/probe-heartbeat.mjs', file:version+'/heartbeat.json', args:[version]};
+        }
         if (version === '1.19.1' && name === 'commandline-paths') {
             return {name, recorder:'tools/probe-commandline-paths.mjs', file:version+'/commandline-paths.json', args:[version]};
         }
