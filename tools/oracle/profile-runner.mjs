@@ -64,6 +64,9 @@ export function plan(version, names) {
         if (['sprites-list-ordinary', 'preset-category-isolation', 'background-folder-edit'].includes(name)) return {
             name, recorder: 'tools/record-' + name + '.mjs', file: version + '/' + name + '.json', versionBeforeOutputDirectory: true, args: [version],
         };
+        if (name === 'settings-snapshots-ordinary') return {
+            name, recorder: 'tools/record-settings-snapshots-ordinary.mjs', file: version + '/' + name + '.json', args: [version],
+        };
         const portable = {
             'chat-rename-reopen': 'tools/scoped/record-chat-rename-reopen.mjs',
             'access-log-normal': 'tools/record-access-log-normal.mjs',
