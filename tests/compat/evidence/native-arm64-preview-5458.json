@@ -1,0 +1,44 @@
+{
+  "kind": "ordinary-preview-runtime",
+  "repository": "cocokoishi/GoTavern",
+  "run": 48206370162,
+  "previewCommit": "5458a437f5665fb288b75fb457a2f8d0b6ffe633",
+  "linux": {
+    "job": 147971172721,
+    "result": {
+      "preview": "5458a437f5665fb288b75fb457a2f8d0b6ffe633",
+      "upstream": {
+        "version": "1.19.1",
+        "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+      },
+      "trackedStockFiles": {
+        "public": 592,
+        "default": 200
+      },
+      "versionResponseSha256": "f829910571919c0ee2908c94fcd8a0b87756d3062f12d8f481562aeb0629333e",
+      "generatedBundleSha256": "2d5fb1eedcbefe7062421e8ca54b90a23312f64df8d480c16538714c5157e0bf",
+      "checkedDiskTokenizers": true
+    }
+  },
+  "windows": {
+    "job": 147971173233,
+    "result": {
+      "platform": "native Windows ARM64",
+      "hostArchitecture": "Arm64",
+      "processArchitecture": "Arm64",
+      "commit": "5458a437f5665fb288b75fb457a2f8d0b6ffe633",
+      "upstreamCommit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+      "archiveSha256": "55ff38c62f3d20519464cb5eb8b2e67f6d4e66ff8f9c27512943b1700a253dd6",
+      "binarySha256": "ae147afa4ceaed7406ac383b20d7b9137bfdfe21d1b7a0519e5a6cf99fb0b599",
+      "checks": {
+        "versionSha256": "f829910571919c0ee2908c94fcd8a0b87756d3062f12d8f481562aeb0629333e",
+        "libGetAndHeadMatchStock": true,
+        "unicodeSettingsServedAndOnDisk": true
+      }
+    }
+  },
+  "limitations": [
+    "Native prototypes built by the ordinary preview workflow, not formally published release assets.",
+    "The checks do not replace the installer matrix, whole-session qualification, or continuous 30-hour run."
+  ]
+}

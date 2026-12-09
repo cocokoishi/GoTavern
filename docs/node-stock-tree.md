@@ -334,3 +334,9 @@ messages. Neither test contacts a live provider.
 In the [formatting recording](../tests/compat/evidence/browser-formatting-77c-linux.json),
 the two UIs import each other's exported settings, preserve the Unicode reply
 prefix and its display toggle, and leave the unrelated theme unchanged.
+
+
+An additional [native ARM64 preview run](cross-platform-execution.md#beta-2-preview-native-linux-and-windows-arm64)
+booted the packaged binary on both Linux and Windows and verified the stock
+version and bundled UI responses. Windows also wrote and reopened a Unicode
+setting through the running service. No formal release is implied.
