@@ -49,6 +49,9 @@ export function plan(version, names) {
         if (version === '1.19.1' && name === 'character-tag-rename') return {
             name, recorder: 'tools/scoped/record-character-tag-rename.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
         };
+        if (name === 'chats-static-validators') return {
+            name, recorder: 'tools/record-chats-static-validators.mjs', file: version + '/chats-static-validators.json', outputFile: true, args: [version],
+        };
         if (name === 'stats-disabled-extensions') return {
             name, recorder: 'tools/scoped/record-stats-disabled-extensions.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
         };
