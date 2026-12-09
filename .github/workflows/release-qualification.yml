@@ -543,6 +543,7 @@ jobs:
           node-version: 24.19.0
 
       - name: Build the candidate release archive from this commit
+        id: candidate
         shell: bash
         env:
           CGO_ENABLED: '0'
@@ -570,6 +571,7 @@ jobs:
           chmod +x "$stage/gotavern" "$stage/start.sh"
           tar -czf dist/gotavern-candidate.tar.gz -C "$stage" .
           test -s dist/gotavern-candidate.tar.gz
+          printf 'binary_sha256=%s\n' "$(sha256sum "$stage/gotavern" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "candidate=$candidate_tag commit=$(git rev-parse HEAD)"
 
       - name: Qualify the PUBLISHED alpha.9 -> candidate upgrade against the long-lived corpus
@@ -588,7 +590,7 @@ jobs:
             python3 - "$verdict" >> "$GITHUB_STEP_SUMMARY" <<'PY'
           import json, sys
           v = json.load(open(sys.argv[1]))
-          print(f"### published alpha.9 -> candidate upgrade: {'PASS' if v.get('ok') else 'FAIL'}")
+          print("### Published alpha.9 upgrade: reported evidence (validated separately)")
           print(f"- baseline: `{v.get('baseline', {}).get('publishedTag')}` checksumVerified={v.get('baseline', {}).get('checksumVerified')}")
           print(f"- candidate: `{v.get('candidate', {}).get('tag')}`")
           print(f"- corpus: `{json.dumps(v.get('corpus'))}`")
@@ -630,8 +632,10 @@ jobs:
 
       # A JOB THAT PRODUCED NO VERDICT MUST NOT BE GREEN: the step above warns when the file is absent, and this one
       # turns that absence into the job's verdict.
-      - name: Fail if the published upgrade produced no passing verdict
+      - name: Require the complete published upgrade receipt for this candidate
         if: always()
+        env:
+          EXPECTED_CANDIDATE_BINARY_SHA256: ${{ steps.candidate.outputs.binary_sha256 }}
         run: |
           set -euo pipefail
           verdict="dist/reports/published-alpha9-verdict.json"
@@ -639,7 +643,7 @@ jobs:
             echo "::error::the published alpha.9 -> candidate upgrade wrote no verdict; the qualification did not run to a verdict"
             exit 1
           fi
-          python3 -c 'import json,sys; v=json.load(open(sys.argv[1])); print("verdict ok:", v.get("ok")); sys.exit(0 if v.get("ok") else 1)' "$verdict"
+          python3 tools/verify_published_alpha9_upgrade.py "$verdict" "$GITHUB_SHA" "$EXPECTED_CANDIDATE_BINARY_SHA256"
 
   qualify-dropin-linux:
     # THE USER'S OWN PATH, EXECUTED: a stock SillyTavern tree, the packaged archive, and the binary

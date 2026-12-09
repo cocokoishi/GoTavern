@@ -555,15 +555,15 @@ PY
     FAILURE_BACKUP=""
     if [ -n "${QUALIFY_REPORT_DIR:-}" ]; then
         mkdir -p "$QUALIFY_REPORT_DIR"
-        python3 - "$QUALIFY_REPORT_DIR" "$ALPHA_TAG" "$CANDIDATE_TAG" "$CORPUS_TREE" "$PUBLISHED_ACTUAL" "$PRIMARY_NAME" "$PLANTED_MESSAGES" "$SERVED_MESSAGES" "$SERVED_ENTRIES" <<'PY'
+        python3 - "$QUALIFY_REPORT_DIR" "$ALPHA_TAG" "$CANDIDATE_TAG" "$CORPUS_TREE" "$PUBLISHED_ACTUAL" "$CANDIDATE_BINARY_HASH" "$PRIMARY_NAME" "$PLANTED_MESSAGES" "$SERVED_MESSAGES" "$SERVED_ENTRIES" <<'PY'
 import json, os, sys
-report_dir, alpha_tag, candidate_tag, corpus_tree, published_sha256, character, planted, served, world_entries = sys.argv[1:10]
+report_dir, alpha_tag, candidate_tag, corpus_tree, published_sha256, binary_sha256, character, planted, served, world_entries = sys.argv[1:]
 json.dump({
     "schema": "gotavern-published-upgrade-verdict",
     "schemaVersion": 1,
     "ok": True,
     "baseline": {"publishedTag": alpha_tag, "source": "github-release", "assetSha256": published_sha256, "checksumVerified": True},
-    "candidate": {"tag": candidate_tag},
+    "candidate": {"tag": candidate_tag, "binarySha256": binary_sha256},
     "corpus": {"treeSha256": corpus_tree, "character": character, "plantedMessages": int(planted), "servedMessages": int(served), "worldEntries": int(world_entries)},
     "journey": {"resumedExistingChat": True, "savedContinuation": True, "restartReadBack": True, "assets": True, "settingsUnknownKeysPreserved": True, "worldBookServed": True},
     "arrivalPaths": {"publishedUpgrade": True, "freshInstallOverCorpus": True, "sillytavernDataCopyDropin": True},
