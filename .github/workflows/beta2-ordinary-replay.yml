@@ -555,6 +555,10 @@ jobs:
         run: go test -race ./cmd/gotavern -run '^(TestFreshConfigCreationNotice|TestFreshConfigNoticeOnSuccessfulRestart)$' -count=2
       - name: Verify stock-compatible config and data path aliases
         run: go test -race ./internal/commandline ./internal/app -run '^(TestStockPathFlagAliases|TestUnicodePathAliasesSurviveRealListenerRestart)$' -count=2
+      - name: Replay original stock startup migrations against Go on both pins
+        run: >-
+          go test -race ./internal/startup -count=2
+          -run '^(TestMigrateAccessLogMatchesPinnedNode|TestMigrateGroupChatsMetadataFormatMatchesPinnedNode|TestInitializeStatisticsMatchesPinnedNode|TestMigrateSystemPromptsMatchesPinnedNode)$'
       - name: Reopen synthetic data and check concurrent overwrite integrity
         run: |
           set -euo pipefail
