@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "scope": "synthetic same-history stock/Go browser worldbook requests via independent loopback peers",
+  "worldbookSHA256": "0ad1df8caa6b2878aeca1c0b907eaaa2c6c4d0bd0967f8481f643e4cde1315fe",
+  "bodySHA256": "00b579e68c958b1d011a1168c3aceaa122b7f88b69f10b2c7aa09cbe19544e97",
+  "requestedDepth": 2,
+  "depthOffset": 2,
+  "replies": [
+    {
+      "subject": "stock",
+      "replySHA256": "c03b3eb8d2713745babbc44641e9eec7fb7955295f7b1e369d227e139b516aaa"
+    },
+    {
+      "subject": "go",
+      "replySHA256": "e78d29f901ba0481fe9772ae93470df4b8df24cded68d83dc5507e2c8d04f4e5"
+    }
+  ],
+  "driveSteps": [
+    "exact-backend-ready",
+    "saved-chat-visible",
+    "local-model-connected",
+    "worldbook-selected",
+    "expected-model-post-recorded",
+    "subject-reply-rendered",
+    "rows-preserved-and-backend-stopped"
+  ],
+  "controlsRejected": [
+    "joint wrong role",
+    "move depth one position",
+    "swap before and after",
+    "drop depth",
+    "move depth inside system block",
+    "merge the distinct system slots",
+    "one subject changes non-message request bytes"
+  ]
+}

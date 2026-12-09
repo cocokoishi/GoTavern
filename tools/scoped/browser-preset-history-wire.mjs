@@ -360,7 +360,11 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
             assert.equal(changed.bodyEqual,false);
             assert.equal(changed.match,false);
             controls.push('one subject changes non-message request bytes');
-            return {reports,verdict,startingSHA256:pairFixture.startingSHA256,distinctCollectors:true,
+            // This belongs only to the synthetic same-history fixture. Keep its
+            // actual loopback POST bytes so the active gate can independently
+            // recompute the complete wire digests instead of trusting a verdict.
+            const wireBodiesBase64=worldCaptures.map(({subject,body})=>({subject,body:body.toString('base64')}));
+            return {reports,verdict,startingSHA256:pairFixture.startingSHA256,distinctCollectors:true,wireBodiesBase64,
                 driveReceipts:worldCaptures.map(({subject,collectorReceipt,method,requestPath,replySHA256,driveSteps})=>
                     ({subject,collectorReceipt,method,requestPath,replySHA256,driveSteps})),
                 requestedDepth:pairFixture.requestedDepth,depthOffset:pairFixture.depthOffset,controlsRejected:controls};

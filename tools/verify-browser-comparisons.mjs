@@ -37,6 +37,7 @@ import {
 import { assetSurface, authorsNoteSurface, dataDomainSurface, extensionSurface, helperGenerationSurface, helperSurface, helperVariablesSurface, startupSurface } from './browser-evidence/other-surfaces.mjs';
 import { claimProblems, evidenceFloorProblems, exemptionProblems, externalClaimProblems, pinnedBaselineProblems } from './browser-evidence/coverage.mjs';
 import { streamingFramingSurface } from './browser-evidence/streaming-framing.mjs';
+import { historicalWorldInfoFile,historicalWorldInfoProblems } from './browser-evidence/historical-worldinfo.mjs';
 import { SOURCE_HOOKS } from './browser-evidence/source-hooks.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -203,12 +204,6 @@ const EXTERNAL_CLAIM_GATES = new Map([
         command: 'tests/browser/group-chat-comparison.json',
         reason: 'the group-chat job re-runs the comparator, then requires verdict "match" and a non-empty guard set from the freshly written artefact',
     }],
-    ['worldinfo-slots-comparison.json', {
-        workflow: '.github/workflows/worldinfo-slots.yml',
-        step: 'The committed artefact must match this run',
-        command: 'tests/browser/worldinfo-slots-comparison.json',
-        reason: 'the slot-order job re-records the artefact and refuses unless the committed bytes are identical to the fresh ones',
-    }],
 ]);
 
 /** A declared pinned baseline that does not name this tree's pinned commit is a finding, wherever it appears. */
@@ -358,6 +353,18 @@ const main = () => {
     // verifier that checked zero artefacts would otherwise report success, because a loop over nothing is
     // not a failure.
     const committedComparisonFiles = committedComparisonArtefacts();
+    // This artifact is pinned historical evidence, not the active gate output.
+    // Claim it with a local exact-digest/identity check; the active projection
+    // has its own real recorder and keeps the old archive byte-for-byte.
+    handledFiles.add(historicalWorldInfoFile);
+    for (const problem of historicalWorldInfoProblems(readFileSync(path.join(browserDir,historicalWorldInfoFile)))) {
+        findings.push(problem);
+    }
+    for (const problem of externalClaimProblems(new Map([['worldinfo-same-history-1.19.1-contract.json',{
+        workflow:'.github/workflows/worldinfo-slots.yml',
+        step:'Drive both stock and Go and verify the committed active projection',
+        command:'node tools/scoped/verify-active-worldinfo-wire.mjs',
+    }]]), workflow=>readFileSync(path.resolve(here,'..',workflow),'utf8'))) findings.push(problem);
     for (const problem of evidenceFloorProblems({ files: committedComparisonFiles, catalogueSize: SOURCES.length, checked })) {
         findings.push(problem);
     }
