@@ -52,7 +52,7 @@ export function plan(version, names) {
         if (name === 'stats-disabled-extensions') return {
             name, recorder: 'tools/scoped/record-stats-disabled-extensions.mjs', file: version + '/' + name + '.json', outputFile: true, args: [version],
         };
-        if (version === '1.19.1' && name === 'group-membership') return {
+        if (name === 'group-membership') return {
             name, recorder: 'tools/scoped/record-group-membership.mjs', file: version + '/group-membership.json', outputFile: true, args: [],
         };
         if (version === '1.19.1' && name === 'custom-404') return {

@@ -61,10 +61,10 @@ jobs:
             backgrounds-upload settings-save image-metadata-set-thumbnails \
             sprites-delete-ordinary character-duplicate-ordinary reasoning-recreate \
             background-rename-conflict theme-selection lib-method-validators admin-delete-lifecycle \
-            css-edit-validators chat-backup-retention background-folder-membership gallery-import-order avatar-image-reopen gallery-gif-reopen chat-transcript-export quick-reply-context-link compression-preferences chat-filename-clock stats-disabled-extensions
+            css-edit-validators chat-backup-retention background-folder-membership gallery-import-order avatar-image-reopen gallery-gif-reopen chat-transcript-export quick-reply-context-link compression-preferences chat-filename-clock stats-disabled-extensions group-membership
           if [ "$STOCK_VERSION" = 1.19.1 ]; then
             node tools/oracle/profile-runner.mjs "$STOCK_VERSION" "$RUNNER_TEMP/upstream-stock" \
-              localized-settings-en_US localized-settings-sv_SE localized-settings-zh_CN fresh-config-notice path-flag-aliases chat-backup-boot repeat-chat-upload extension-config-restart character-tag-rename group-membership custom-404
+              localized-settings-en_US localized-settings-sv_SE localized-settings-zh_CN fresh-config-notice path-flag-aliases chat-backup-boot repeat-chat-upload extension-config-restart character-tag-rename custom-404
           fi
 
       - name: Replay ordinary backup and local extension restarts on the Go binary
