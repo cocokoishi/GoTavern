@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { Socket } from 'node:net';
 import path from 'node:path';
@@ -143,12 +143,24 @@ if (child) {
 }
 
 const sourceRoot = path.resolve(process.argv[2] ?? '');
-const repositoryRoot = path.resolve(process.argv[3] ?? '');
+const outputRoot = path.resolve(process.argv[3] ?? '');
+let goRoot = outputRoot; // Preserve the historical recorder invocation.
 if (!process.argv[2] || !process.argv[3]) {
-    console.error('usage: node tools/probe-stats-init.mjs <pinned-source-clone> <gotavern-root> [1.19.0|1.19.1]');
+    console.error('usage: node tools/probe-stats-init.mjs <pinned-source-clone> <output-root> [1.19.0 | 1.19.1 <candidate-go-root>]');
     process.exit(2);
 }
 
+if (PINNED_VERSION === '1.19.1') {
+    assert.ok(process.argv.length === 6 && process.argv[5], 'active stats capture requires a separate candidate Go source root');
+    goRoot = realpathSync(process.argv[5]);
+    assert.notEqual(goRoot, realpathSync(outputRoot), 'candidate Go source cannot be the capture root');
+    assert.deepEqual(readdirSync(outputRoot), [], 'active stats capture root must start empty');
+    const git = (...args) => execFileSync('git', args, {cwd:goRoot, encoding:'utf8'}).trim();
+    assert.equal(git('rev-parse', '--show-toplevel'), goRoot, 'expected candidate repository root');
+    assert.match(readFileSync(path.join(goRoot,'go.mod'),'utf8'), /^module github\.com\/cocokoishi\/gotavern$/m);
+    git('ls-files','--error-unmatch','go.mod','go.sum','tools/stats-fixture/main.go');
+    assert.equal(git('status','--porcelain','--untracked-files=all','--','go.mod','go.sum','tools/stats-fixture','internal'), '', 'candidate Go inputs must be clean');
+}
 verify(sourceRoot);
 const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'gotavern-stats-init-oracle-'));
 
@@ -260,7 +272,7 @@ try {
     }
     const goRoundTrip = JSON.parse(execFileSync('go', [
         'run', './tools/stats-fixture', roundTripUserRoot, String(FIXED_NOW),
-    ], { cwd: repositoryRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim());
+    ], { cwd: goRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim());
     const nodeReadback = JSON.parse(readFileSync(path.join(roundTripUserRoot, 'stats.json'), 'utf8'));
     assert.deepEqual(nodeReadback, scenarios.missingStatsChatHistory.observation.memory);
     assert.deepEqual(goRoundTrip.errors, []);
@@ -287,12 +299,12 @@ try {
         assert.deepEqual(fixture.restart.observation.memory, goRoundTrip.memory);
         assert.equal(fixture.restart.observation.filesystem.statsFileContent, goRoundTrip.fileContent);
     }
-    const outputDirectory = path.join(repositoryRoot, 'tests', 'oracle');
+    const outputDirectory = path.join(outputRoot, 'tests', 'oracle');
     mkdirSync(outputDirectory, { recursive: true });
     const outputFile = path.join(outputDirectory, PINNED_VERSION === '1.19.0' ? 'sillytavern-1.19.0-stats-init.json' : '1.19.1/stats-init.json');
     mkdirSync(path.dirname(outputFile), {recursive:true});
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
-    console.log(`Wrote ${path.relative(repositoryRoot, outputFile)} from pinned stats.init()`);
+    console.log(`Wrote ${path.relative(outputRoot, outputFile)} from pinned stats.init()`);
 } finally {
     safeCleanup();
 }

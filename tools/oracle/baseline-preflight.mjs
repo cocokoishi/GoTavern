@@ -17,6 +17,8 @@ const prepared = new Map([
     ['probe-account-backup.mjs', ['sillytavern-1.19.0-account-backup.json', '1.19.1/account-backup.json', ['1.19.1']]],
     ['probe-horde.mjs', ['sillytavern-1.19.0-horde.json', '1.19.1/horde.json', ['1.19.1']]],
     ['probe-commandline-paths.mjs', ['sillytavern-1.19.0-commandline-paths.json', '1.19.1/commandline-paths.json', ['1.19.1']]],
+    ['probe-stats-init.mjs', ['sillytavern-1.19.0-stats-init.json', '1.19.1/stats-init.json',
+        ['1.19.1', fileURLToPath(new URL('../..', import.meta.url))]]],
     ['probe-settings-save.mjs', ['sillytavern-1.19.0-settings-save.json', '1.19.1/settings-save.json',
         ['1.19.1', fileURLToPath(new URL('../..', import.meta.url))]]],
     ['probe-settings-get.mjs', ['sillytavern-1.19.0-settings-get.json', '1.19.1/settings-get.json', ['1.19.1']]],
