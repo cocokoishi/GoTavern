@@ -202,6 +202,18 @@ jobs:
           name: chromium-quickreply-list-preview
           path: ${{ runner.temp }}/chromium-quickreply-list.json
           if-no-files-found: error
+      - name: Keep the default persona across rename and temporary selection
+        run: |
+          set -euo pipefail
+          node tools/scoped/check-browser-chat-handoff.mjs "$RUNNER_TEMP/browser-stock" \
+            "$RUNNER_TEMP/GoTavern browser preview" "$GITHUB_SHA" \
+            "$RUNNER_TEMP/chromium-persona-default-rename.json" \
+            "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" persona-default-rename
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-persona-default-rename-preview
+          path: ${{ runner.temp }}/chromium-persona-default-rename.json
+          if-no-files-found: error
 
   mixed-load-preview:
     name: Eight-account sustained mixed-load preview
@@ -267,6 +279,8 @@ jobs:
           node-version: 24.19.0
       - name: Reject substitutions in the synthetic Linux soak publication checks
         run: node --test scripts/release-governance/linux-soak-publication-binding.test.mjs scripts/release-governance/beta2-soak-attestation.test.mjs scripts/check-beta2-candidate.test.mjs tests/perf/verify-beta2-soak.test.mjs
+      - name: Reject mismatched world-info source blob identities
+        run: PYTHONDONTWRITEBYTECODE=1 python3 tools/scoped/test-worldinfo-slot-source.py
       - name: Validate config creation notice and quiet restart
         run: go test -race ./cmd/gotavern -run '^(TestFreshConfigCreationNotice|TestFreshConfigNoticeOnSuccessfulRestart)$' -count=2
       - name: Verify stock-compatible config and data path aliases
