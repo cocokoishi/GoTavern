@@ -105,6 +105,12 @@ jobs:
           name: static-oracle-selector-coverage-preview
           path: ${{ runner.temp }}/static-oracle-selector-coverage.json
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: matrix.version == '1.19.1'
+        with:
+          name: ordinary-group-chat-export-preview
+          path: ${{ runner.temp }}/go-group-chat-export.json
+          if-no-files-found: error
 
 
   chromium-restart-round-trip:
