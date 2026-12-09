@@ -64,15 +64,42 @@ export async function checkStreamHandoff({page, openList, boot, stop, data, orig
         await mes().filter({hasText:greeting}).waitFor({state:'visible'});
     }
     async function connect(){
-        if(!await page.locator('#main_api').isVisible()) await page.locator('#API-status-top').click();
-        await page.locator('#main_api').selectOption('openai');
-        await page.locator('#chat_completion_source').selectOption('custom');
-        await page.locator('#custom_api_url_text').fill(endpoint);
-        await page.locator('#custom_model_id').fill(model);
-        const status=page.waitForResponse(r=>r.url()===origin+'/api/backends/chat-completions/status'&&r.request().postDataJSON()?.custom_url===endpoint);
-        await page.locator('#api_button_openai').click();
-        assert.equal((await status).status(),200);
-        await page.locator('#API-status-top').click();
+        const main=page.locator('#main_api'),source=page.locator('#chat_completion_source'),url=page.locator('#custom_api_url_text'),modelId=page.locator('#custom_model_id');
+        if(!await main.isVisible())await page.locator('#API-status-top').click();
+        if(restart&&phase>=0){
+            assert.deepEqual(await Promise.all([main.inputValue(),source.inputValue(),url.inputValue(),modelId.inputValue()]),
+                ['openai','custom',endpoint,model],'restart did not restore the previously saved fixture connection');
+        }
+        // Re-selecting even the already-selected source fires change, cancels status, and
+        // calls reconnectOpenAi. Avoid racing that implicit request with our explicit click.
+        if(await main.inputValue()!=='openai')await main.selectOption('openai');
+        if(await source.inputValue()!=='custom')await source.selectOption('custom');
+        if(await url.inputValue()!==endpoint)await url.fill(endpoint);
+        if(await modelId.inputValue()!==model)await modelId.fill(model);
+        await page.waitForFunction(async({endpoint,model})=>{
+            const [{main_api},{oai_settings:o}]=await Promise.all([import('/script.js'),import('/scripts/openai.js')]);
+            return main_api==='openai'&&o.chat_completion_source==='custom'&&o.custom_url===endpoint&&o.custom_model===model&&!o.reverse_proxy;
+        },{endpoint,model});
+        const button=page.locator('#api_button_openai:not(.disabled)');
+        // Keep any preceding drawer transition/loading time outside the status-response wait.
+        await button.click({trial:true});
+        const [r]=await Promise.all([page.waitForResponse(r=>{
+            if(r.url()!==origin+'/api/backends/chat-completions/status'||r.request().method()!=='POST')return false;
+            const b=r.request().postDataJSON();return b.chat_completion_source==='custom'&&b.custom_url===endpoint&&!b.reverse_proxy;
+        }),button.click()]);
+        assert.equal(r.status(),200);assert.ok((await r.json()).data.some(x=>x.id===model),'loopback status did not return the fixture model');
+        await page.locator('#model_custom_select option').filter({hasText:model}).waitFor({state:'attached'});
+        // Stock saves preferences on a debounce. A rendered completion does not guarantee
+        // they survived stopping the process. Wait for this exact real configuration on disk.
+        const settingsFile=path.join(data,'default-user','settings.json');
+        let saved=false;
+        for(let i=0;i<100&&!saved;i++){
+            const {main_api,oai_settings:o}=JSON.parse(await fs.readFile(settingsFile,'utf8'));
+            saved=main_api==='openai'&&o?.chat_completion_source==='custom'&&o.custom_url===endpoint&&o.custom_model===model&&!o.reverse_proxy;
+            if(!saved)await delay(80);
+        }
+        assert.ok(saved,'custom local connection was not durably saved');
+        await page.locator('#API-status-top').click();await main.waitFor({state:'hidden'});
     }
     async function generate(i){
         phase=i;const t=turns[i];
@@ -110,7 +137,7 @@ export async function checkStreamHandoff({page, openList, boot, stop, data, orig
             await delay(80);
         }
         assert.equal(saved,sound,'persisted message-sound preference');
-        await icon.click();
+        await icon.click();await page.locator('#user-settings-block').waitFor({state:'hidden'});
     }
     async function snapshot(label,count){
         const expected=[greeting,...turns.slice(0,count).flatMap(t=>[t.user,t.first+(partial?'':t.last)])];
