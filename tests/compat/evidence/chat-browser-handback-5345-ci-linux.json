@@ -1,0 +1,32 @@
+{
+  "scenario": "ordinary-browser-chat-edit-and-author-note-handback",
+  "stock": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "goCommit": "5345f31276798e19a7875b9c069cffd5a8e63d99",
+  "goBinarySHA256": "ecd56e19b64a1b53cb56159ec3743f9d048bb3bfad122f6148ca5aff46a345dc",
+  "runId": 48235822186,
+  "qualifiedSoak": false,
+  "cases": [
+    {
+      "name": "earlier-message-edit",
+      "artifactId": 16251558896,
+      "artifactSHA256": "a87c2981872dfc42b7b9b6e4d81d3feb6bcd0ab9d485e62a7acadd0c928535a3",
+      "reportSHA256": "a8ddc149307857b30b1ac830345ab9ec8f07670f8cc1d9c4069ec5ed972cc727",
+      "observations": [
+        "A canceled draft left the existing chat JSONL byte-identical after restarting stock Node.",
+        "The confirmed edit reopened in Go with the same JSONL bytes.",
+        "The other three complete message records remained unchanged."
+      ]
+    },
+    {
+      "name": "chat-authors-note",
+      "artifactId": 16251603821,
+      "artifactSHA256": "435f268f6a0414240904fb0f5ed7c71fb203cdc81ad3cecf00040b234a604649",
+      "reportSHA256": "38b9bce8ffdeefa23a3d7fd6115c6438a9b0283d094c8a08f4f4fdc944804180",
+      "observations": [
+        "The stock browser read back the edited chat note text, depth, position and frequency.",
+        "The other chat stayed byte-identical and the edited chat kept the same parsed message records.",
+        "No generation request was issued."
+      ]
+    }
+  ]
+}
