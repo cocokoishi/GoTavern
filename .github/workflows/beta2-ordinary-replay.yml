@@ -56,7 +56,7 @@ jobs:
       - name: Compare fresh stock observations with the committed evidence
         run: |
           set -euo pipefail
-          node --test tools/oracle/profile-runner.test.mjs tests/perf/soak-static.test.mjs
+          node --test tools/oracle/profile-runner.test.mjs tests/perf/soak-static.test.mjs tests/perf/soak-resource-headroom.test.mjs
           node tools/oracle/profile-runner.mjs "$STOCK_VERSION" "$RUNNER_TEMP/upstream-stock" \
             backgrounds-upload settings-save image-metadata-set-thumbnails \
             sprites-delete-ordinary character-duplicate-ordinary reasoning-recreate \

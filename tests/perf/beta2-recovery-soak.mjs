@@ -15,6 +15,7 @@ import {
 import { meetsQualificationDuration, observeSoakProgress, qualificationMinimumSeconds } from './soak-continuity.mjs';
 import { qualificationBuild } from './soak-release-build.mjs';
 import { readBootHash, readKernelSubject, sameKernelSubject } from './soak-subject-linux.mjs';
+import { appendSoakVolumeSample, sampleSoakVolumes } from './soak-resource-headroom.mjs';
 
 const [binary, commit, output, argSeconds, profile, ...extra] = process.argv.slice(2);
 const seconds = Number(argSeconds);
@@ -81,6 +82,8 @@ async function checkpoint() {
     report.updatedAt = new Date().toISOString();
     const now = start === null ? 0 : (performance.now() - start) / 1e3;
     report.seconds = Number(now.toFixed(3));
+    report.volumeHeadroom = appendSoakVolumeSample(report.volumeHeadroom,
+        await sampleSoakVolumes(subject?.dataRoot ?? work, path.dirname(path.resolve(output))));
     await fs.writeFile(output + '.pending', JSON.stringify(report, null, 2) + '\n');
     await fs.rename(output + '.pending', output);
 }
@@ -216,6 +219,8 @@ try {
 } catch (error) {
     report.status = 'failed';
     report.errors.push(String(error));
+    // Check the workspace before stopping the child or deleting any scratch files.
+    report.failureVolumes = await sampleSoakVolumes(subject?.dataRoot ?? work, path.dirname(path.resolve(output)));
     console.error(error);
     process.exitCode = 1;
 } finally {
