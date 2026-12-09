@@ -43,6 +43,8 @@ def archive(root, label):
     tokenizer_dir = extracted / 'src/tokenizers'
     tokenizer_dir.mkdir(parents=True)
     (tokenizer_dir / 'example.model').write_text(f'complete {label} tokenizer\n')
+    # A file removed between releases exposes overlay-copy bugs a same-name fixture cannot.
+    (tokenizer_dir / (label + '.model')).write_bytes(label.encode())
     (extracted / 'gotavern').write_text('#!/bin/sh\nprintf "release: ' + label + '\\n"\n')
     (extracted / 'gotavern').chmod(0o755)
     target = root / 'mirror' / label
@@ -123,7 +125,26 @@ exec "$TEST_REAL_MV" "$@"
         new = install('v0.1.0-testnew', normal_env)
         assert new.returncode == 0 and 'Checksum verified.' in new.stdout, new.stdout
         after = snapshot(prefix)
-        assert {p for p in before if before[p] != after[p]} == {'gotavern', 'src/tokenizers/example.model'}
-        assert after.keys() == before.keys(), 'Install left an unexpected backup or partial file.'
+        old_only = 'src/tokenizers/v0.1.0-testold.model'
+        new_only = 'src/tokenizers/v0.1.0-testnew.model'
+        assert before.keys() - after.keys() == {old_only}
+        assert after.keys() - before.keys() == {new_only}
+        assert {p for p in before.keys() & after.keys() if before[p] != after[p]} == {'gotavern', 'src/tokenizers/example.model'}
         assert b'release: v0.1.0-testnew' in after['gotavern'][0]
+        assert after[new_only][0] == b'v0.1.0-testnew'
         print('PASS: three ordinary installation failure points preserve the old payload; clean retry upgrades it.')
+
+        # The rollback target is the old application, not an old snapshot of user state.
+        (prefix / 'config.yaml').write_text('unknownConfigKey: edited-after-upgrade\n')
+        (prefix / 'data/chat.jsonl').write_bytes(before['data/chat.jsonl'][0] + '{"mes":"追加 🐈"}\n'.encode())
+        new_chat = 'data/会話 2.jsonl'
+        (prefix / new_chat).write_text('{"mes":"new after upgrade"}\n')
+        current = snapshot(prefix)
+        expected_rollback = dict(before)
+        for key in ('config.yaml', 'data/chat.jsonl', new_chat):
+            expected_rollback[key] = current[key]
+        for pass_name in ('explicit downgrade', 'same-version retry'):
+            rollback = install('v0.1.0-testold', normal_env)
+            assert rollback.returncode == 0 and 'Checksum verified.' in rollback.stdout, rollback.stdout
+            assert snapshot(prefix) == expected_rollback, pass_name + ': stale release file, lost user edit or staging residue'
+        print('PASS: explicit downgrade and retry restored only the old release while preserving post-upgrade user edits.')
