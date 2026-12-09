@@ -118,3 +118,40 @@ jobs:
       - name: Rehearse staging and rollback in Windows PowerShell
         shell: powershell
         run: ./scripts/test-install-staging-ps1.ps1
+
+  linux-arm64-runtime:
+    name: Native Linux ARM64 packaged runtime
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - name: Build, extract and boot the pinned ARM64 runtime
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ARCH" = ARM64
+          test "$(uname -m)" = aarch64
+          test "$(go env GOHOSTARCH)" = arm64
+          stock="$RUNNER_TEMP/stock-arm64-source"
+          git init -q "$stock"
+          git -C "$stock" fetch --no-tags --depth=1 https://github.com/SillyTavern/SillyTavern.git 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
+          git -C "$stock" checkout --detach FETCH_HEAD
+          stage="$RUNNER_TEMP/stage-arm64"
+          packaged="$RUNNER_TEMP/extracted-arm64"
+          archive="$RUNNER_TEMP/gotavern-linux-arm64-preview.tar.gz"
+          mkdir -p "$stage/src" "$packaged"
+          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=true -o "$stage/gotavern" ./cmd/gotavern
+          cp -R upstream/tokenizers "$stage/src/tokenizers"
+          cp start.sh LICENSE THIRD_PARTY_NOTICES.txt "$stage/"
+          tar -czf "$archive" -C "$stage" .
+          tar -xzf "$archive" -C "$packaged"
+          test -x "$packaged/gotavern"
+          go version -m "$packaged/gotavern" | grep -Fx $'\tbuild\tGOARCH=arm64'
+          node tools/scoped/check-active-runtime-pin.mjs "$stock" "$packaged/gotavern" "$GITHUB_SHA"
