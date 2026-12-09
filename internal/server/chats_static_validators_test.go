@@ -100,12 +100,12 @@ func TestStockChatsStaticValidatorsOnDisk(t *testing.T) {
 		oldTag := fixture.Cases[0].Response.Headers["etag"]
 		oldHash := fixture.Cases[0].Response.SHA256
 		reply := request("GET", oldTag)
-		if reply.Code != 200 || reply.Header().Get("ETag") != "" || reply.Header().Get("Last-Modified") != "" ||
+		if reply.Code != 200 || reply.Header().Get("ETag") != fmt.Sprintf(`W/"sha256-%s"`, oldHash) || reply.Header().Get("Last-Modified") != "" ||
 			fmt.Sprintf("%x", sha256.Sum256(reply.Body.Bytes())) != oldHash {
 			t.Fatalf("embedded GET unexpectedly answered %d with disk validators or different bytes", reply.Code)
 		}
 		head := request("HEAD", oldTag)
-		if head.Code != 200 || head.Body.Len() != 0 || head.Header().Get("ETag") != "" ||
+		if head.Code != 200 || head.Body.Len() != 0 || head.Header().Get("ETag") != reply.Header().Get("ETag") ||
 			head.Header().Get("Last-Modified") != "" || head.Header().Get("Content-Length") != fmt.Sprint(len(content)) {
 			t.Fatalf("embedded HEAD reused the previous validator or reported the wrong size: %d %v", head.Code, head.Header())
 		}

@@ -37,7 +37,7 @@ package server
 // and the pinned middleware answers 304 to a matching If-None-Match or
 // If-Modified-Since and 412 to a failing If-Match or If-Unmodified-Since. An
 // embedded asset has no modification time, so a response served from GoTavern's
-// embedded copy cannot carry the pinned validators and would answer 200 where
+// embedded copy cannot carry the pinned stat validators and would answer 200 where
 // pinned answers 304. The middleware therefore reads
 // <InstallRoot>/public/<path> first, exactly as the pinned middleware reads
 // <serverDirectory>/public, and falls back to the embedded tree only when the
@@ -45,11 +45,8 @@ package server
 //
 // Known gaps, recorded in docs/compat-matrix.md:
 //
-//   - A file that exists only in the embedded tree carries no ETag and no
-//     Last-Modified, so it answers 200 where pinned answers 304 and cannot answer
-//     412. ARCHITECTURE.md:458 explicitly permits a runtime without a physical
-//     public/ tree, so this divergence is architectural rather than an
-//     implementation shortcut; it disappears for any path present on disk.
+//   - Embedded-only files have no Last-Modified. Their weak content validators
+//     support tag-based revalidation without pretending to know a disk mtime.
 //   - The account gate treats a path as public only when it exists in the
 //     embedded tree (accounts.go isPublicAccountRequest), so a file that exists
 //     only on disk under public/ is answered 403 to an unauthenticated request
@@ -268,6 +265,23 @@ var (
 	publicLibETag    = sync.OnceValue(func() string { return embeddedAssetETag("public/lib.js") })
 )
 
+// The release manifest is verified against the embedded bytes by TestPinnedAssetManifests.
+// Index it once, not once per request. A missing entry provides no validator.
+var embeddedPublicTags = sync.OnceValue(func() map[string]string {
+	manifest, err := upstream.Assets.ReadFile("manifests/public.sha256")
+	if err != nil {
+		return nil
+	}
+	tags := make(map[string]string)
+	for line := range strings.SplitSeq(string(manifest), "\n") {
+		digest, name, ok := strings.Cut(line, "  ")
+		if ok && len(digest) == sha256.Size*2 && name != "" {
+			tags[name] = `W/"sha256-` + digest + `"`
+		}
+	}
+	return tags
+})
+
 func embeddedAssetETag(name string) string {
 	reader, err := upstream.Assets.Open(name)
 	if err != nil {
@@ -337,6 +351,8 @@ func readPinnedFrontendStaticFile(options HTTPHandlerOptions, method, clean stri
 	etag := ""
 	if clean == "lib.js" {
 		etag = publicLibETag()
+	} else {
+		etag = embeddedPublicTags()[clean]
 	}
 	return frontendStaticFile{
 		size: info.Size(),
