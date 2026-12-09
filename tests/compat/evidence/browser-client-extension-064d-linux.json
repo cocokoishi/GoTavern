@@ -1,0 +1,47 @@
+{
+  "scenario": "client-extension",
+  "stock": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "goCommit": "064d1cd4d2716d5cb690c945affa58d52e210048",
+  "browser": "141.0.7390.37",
+  "goBinarySHA256": "b96678810508bd254d503bdf5cf41dd889b5c0f0505e9d55ec579fe1773ef83f",
+  "phases": [
+    {
+      "phase": "stock",
+      "enabled": true,
+      "loaded": [
+        "badge.css",
+        "badge.js",
+        "manifest.json"
+      ],
+      "manifestSHA256": "0eece777ea75f4e2d50f69e0e0669e678e40923f9e281ab0e7709d506f08f960"
+    },
+    {
+      "phase": "go",
+      "enabled": true,
+      "loaded": [
+        "badge.css",
+        "badge.js",
+        "manifest.json"
+      ],
+      "manifestSHA256": "0eece777ea75f4e2d50f69e0e0669e678e40923f9e281ab0e7709d506f08f960"
+    },
+    {
+      "phase": "stock-disabled",
+      "enabled": false,
+      "loaded": [
+        "manifest.json"
+      ],
+      "manifestSHA256": "0eece777ea75f4e2d50f69e0e0669e678e40923f9e281ab0e7709d506f08f960"
+    },
+    {
+      "phase": "stock-reenabled",
+      "enabled": true,
+      "loaded": [
+        "badge.css",
+        "badge.js",
+        "manifest.json"
+      ],
+      "manifestSHA256": "0eece777ea75f4e2d50f69e0e0669e678e40923f9e281ab0e7709d506f08f960"
+    }
+  ]
+}

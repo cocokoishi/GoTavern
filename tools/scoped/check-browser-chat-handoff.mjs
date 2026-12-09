@@ -1,5 +1,5 @@
 // Offline Chromium smoke test for a real stock → Go → stock chat handoff.
-// Usage: node check-browser-chat-handoff.mjs STOCK EXTRACTED_PACKAGE GO_COMMIT NEW_REPORT [PLAYWRIGHT_CORE] [chat|characters|theme|stream|stop|formatting]
+// Usage: node check-browser-chat-handoff.mjs STOCK EXTRACTED_PACKAGE GO_COMMIT NEW_REPORT [PLAYWRIGHT_CORE] [chat|characters|theme|stream|stop|formatting|client-extension]
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync,spawn} from 'node:child_process';
@@ -11,7 +11,7 @@ import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
 const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
-assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting'].includes(scenario), 'unknown scenario');
+assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension'].includes(scenario), 'unknown scenario');
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
 const require = createRequire(new URL('../../tests/browser/package.json', import.meta.url));
@@ -45,7 +45,7 @@ try {
     const tokenizers = path.join(stockRoot, 'src', 'tokenizers');
     await fs.cp(path.join(packageDir, 'src', 'tokenizers'), tokenizers, {recursive: true});
     assert.match(execFileSync(go, ['assets', 'verify'], {encoding: 'utf8'}), /verified installed tokenizers/);
-    await fs.writeFile(config,'enableUserAccounts: false\nlisten: false\nskipContentCheck: false\nextensions:\n  enabled: false\n  autoUpdate: false\n');
+    await fs.writeFile(config,'enableUserAccounts: false\nlisten: false\nskipContentCheck: false\nextensions:\n  enabled: '+(scenario==='client-extension'?'true':'false')+'\n  autoUpdate: false\n');
     const socket=net.createServer(); socket.listen(0,'127.0.0.1'); await once(socket,'listening'); const port=socket.address().port; await new Promise(r=>socket.close(r));
     const origin='http://127.0.0.1:'+port;
     let current, exits, latestLog='', streamEndpoint='';
@@ -57,6 +57,7 @@ try {
             if(['data:','blob:'].includes(url.protocol)){await route.continue();return;}
             if(url.origin!==origin){await route.abort();return;}
             // The fresh UI polls optional external provider status. Keep this workflow self-contained.
+            if (scenario==='client-extension' && url.pathname.startsWith('/api/extensions/') && url.pathname!=='/api/extensions/discover') { await route.abort(); return; }
             if (['stream', 'stop'].includes(scenario) && url.pathname === '/api/ping') { await route.continue(); return; }
             if (['stream', 'stop'].includes(scenario) && ['/api/backends/chat-completions/status','/api/backends/chat-completions/generate'].includes(url.pathname)) {
                 const body = route.request().postDataJSON();
@@ -121,6 +122,9 @@ try {
                 } else if (['stream', 'stop'].includes(scenario)) {
                     const {checkStreamHandoff} = await import('./loopback-browser-stream.mjs');
                     phases = await checkStreamHandoff({page, openList, boot, stop, data, origin, partial: scenario === 'stop', setEndpoint: value => { assert.match(value, /^http:\/\/127\.0\.0\.1:\d+\/v1$/); streamEndpoint = value; }});
+                } else if (scenario === 'client-extension') {
+                    const {checkClientExtension} = await import('./browser-client-extension.mjs');
+                    phases = await checkClientExtension({page, boot, stop, data, origin});
                 } else if (scenario === 'formatting') {
                     const {runBrowserFormatting} = await import('./browser-formatting-portability.mjs');
                     await runBrowserFormatting({page, boot, stop, data, reports});
