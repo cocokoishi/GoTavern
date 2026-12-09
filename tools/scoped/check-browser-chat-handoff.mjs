@@ -1,0 +1,157 @@
+// Offline Chromium smoke test for a real stock → Go → stock chat handoff.
+// Usage: node check-browser-chat-handoff.mjs STOCK EXTRACTED_PACKAGE GO_COMMIT NEW_REPORT [PLAYWRIGHT_CORE]
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {execFileSync,spawn} from 'node:child_process';
+import {once} from 'node:events';
+import fs from 'node:fs/promises';
+import net from 'node:net';
+import path from 'node:path';
+import os from 'node:os';
+import {createRequire} from 'node:module';
+import {setTimeout as sleep} from 'node:timers/promises';
+const [sourceArg, packageArg, expectedGo, reportArg, pwRoot] = process.argv.slice(2);
+assert.ok(sourceArg && packageArg && reportArg);
+assert.match(expectedGo, /^[0-9a-f]{40}$/);
+const require = createRequire(new URL('../../tests/browser/package.json', import.meta.url));
+const {chromium} = require(pwRoot ? path.resolve(pwRoot) : 'playwright-core');
+const source = await fs.realpath(sourceArg);
+const packageDir = await fs.realpath(packageArg);
+const binary = path.join(packageDir, 'gotavern');
+const report = path.resolve(reportArg);
+assert.ok(!(await fs.access(report).then(() => true).catch(() => false)), 'report already exists');
+const stock = '82b64a45c34facbc98ff4b9f33c067d3ccab6a17';
+const git = (...args) => execFileSync('git', args, {cwd: source, encoding: 'utf8'}).trim();
+const digest = b => createHash('sha256').update(b).digest('hex');
+assert.equal(git('rev-parse', 'HEAD'), stock);
+assert.equal(git('status', '--porcelain', '--untracked-files=no'), '');
+assert.equal(JSON.parse(await fs.readFile(path.join(source, 'package.json'))).version, '1.19.1');
+assert.equal(digest(await fs.readFile(path.join(source, 'package-lock.json'))), 'a295d25687263c7807018119333eeb93d22c531f998a753a76f8613b09af1877');
+const modules = path.join(source, 'node_modules');
+assert.equal(await fs.realpath(modules), modules);
+const metadata = execFileSync('go', ['version', '-m', binary], {encoding: 'utf8'});
+assert.ok(metadata.includes('vcs.revision=' + expectedGo + '\n') && metadata.includes('vcs.modified=false'));
+const packageVerification = execFileSync(binary, ['assets', 'verify'], {encoding: 'utf8'});
+assert.match(packageVerification, /verified installed tokenizers/);
+const stockRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'browser-stock-handoff-'));
+const config = path.join(stockRoot, 'config.yaml'), data = path.join(stockRoot, 'data');
+const go = path.join(stockRoot, 'gotavern'), reports = [];
+const statsStatuses = {}; let phase, browser;
+try {
+    execFileSync('tar', ['-xf', '-', '-C', stockRoot], {input: execFileSync('git', ['archive', stock], {cwd: source, maxBuffer: 128 * 1024 * 1024})});
+    execFileSync('cp', ['-a', '--reflink=auto', modules, path.join(stockRoot, 'node_modules')]);
+    await fs.copyFile(binary, go);
+    const tokenizers = path.join(stockRoot, 'src', 'tokenizers');
+    await fs.cp(path.join(packageDir, 'src', 'tokenizers'), tokenizers, {recursive: true});
+    assert.match(execFileSync(go, ['assets', 'verify'], {encoding: 'utf8'}), /verified installed tokenizers/);
+    await fs.writeFile(config,'enableUserAccounts: false\nlisten: false\nskipContentCheck: false\nextensions:\n  enabled: false\n  autoUpdate: false\n');
+    const socket=net.createServer(); socket.listen(0,'127.0.0.1'); await once(socket,'listening'); const port=socket.address().port; await new Promise(r=>socket.close(r));
+    const origin='http://127.0.0.1:'+port;
+    let current, exits, latestLog='';
+    try{
+        browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+        const profile=await browser.newContext({viewport:{width:1360,height:920},serviceWorkers:'block'});
+        await profile.route('**/*',async route=>{
+            const url=new URL(route.request().url());
+            if(['data:','blob:'].includes(url.protocol)){await route.continue();return;}
+            if(url.origin!==origin){await route.abort();return;}
+            // The fresh UI polls optional external provider status. Keep this workflow self-contained.
+            if(url.pathname==='/api/horde/status'){await route.fulfill({json:{ok:false}});return;}
+            if(url.pathname==='/api/horde/text-models'){await route.fulfill({json:[]});return;}
+            if(url.pathname.startsWith('/api/')&&!/^\/api\/(settings|characters|chats|groups|users|user|avatars|backgrounds|worldinfo|presets|themes|moving-ui|quick-replies|extensions|prompts|secrets|tokenizers|plugins|stats|i18n|styles|fonts|image-metadata|files|chat-completions\/presets|novelai\/presets)(?:\/|$)/.test(url.pathname)){ console.error('unneeded optional API',url.pathname);await route.abort();return;}
+            await route.continue();
+        });
+        const page=await profile.newPage();
+        page.setDefaultTimeout(10000);
+        page.on('console',m=>{if(['error','warning'].includes(m.type())) console.error('browser console',m.text().slice(0,380));});
+        page.on('pageerror',e=>console.error('pageerror',e.message));
+        page.on('response',r=>{if(r.url()===origin+'/api/stats/get') (statsStatuses[phase]??=[]).push(r.status()); if(r.status()>=400&&r.url().startsWith(origin))console.error('http',r.status(),r.url().slice(0,180));});
+        page.on('framenavigated',f=>{if(f===page.mainFrame())console.error('navigation',f.url().slice(0,180));});
+        page.on('dialog', d=>console.error('dialog',d.type(),d.message()));
+        async function boot(kind) {
+            phase=kind;
+            const args=['--configPath',config,'--dataRoot',data,'--port',String(port),'--listen','false','--enableIPv4','true','--enableIPv6','false','--listenAddressIPv4','127.0.0.1','--browserLaunchEnabled','false','--heartbeatInterval','0'];
+            current=spawn(kind==='stock'?process.execPath:go,[kind==='stock'?'server.js':'start',...args],{cwd:stockRoot,stdio:['ignore','pipe','pipe']});
+            exits=once(current,'exit'); latestLog='';
+            for (const s of [current.stdout,current.stderr]) s.on('data',c=>latestLog=(latestLog+c).slice(-7000));
+            let version;
+            for(let i=0;i<200;i++){assert.equal(current.exitCode,null,latestLog);try{const r=await fetch(origin+'/version',{signal:AbortSignal.timeout(1500)});if(r.ok){version=await r.json();break}}catch{}await sleep(200);}
+            assert.equal(version?.pkgVersion,'1.19.1',latestLog);
+            await page.goto(origin,{waitUntil:'domcontentloaded'});
+            await page.locator('#rightNavDrawerIcon').waitFor({state:'visible',timeout:120000});
+            await page.locator('#send_textarea').waitFor({state:'visible',timeout:20000});
+            await sleep(1800);
+            const welcome=page.locator('dialog[open]').filter({hasText:'Before you get started, you must select a persona name.'}).first();
+            if(await welcome.isVisible()){
+                const input=welcome.locator('input:not([type=hidden]), textarea').first();
+                if(await input.isVisible()) await input.fill('Browser Visitor');
+                await welcome.locator('.popup-button-ok').click();
+                await welcome.waitFor({state:'hidden'});
+                await sleep(1100);
+            }
+            console.error('DOM:', await page.locator('dialog[open]').first().innerText({timeout:800}).catch(()=>''));
+            return version;
+        }
+        async function stop(){
+            if(!current)return;
+            await page.goto('about:blank');
+            current.kill('SIGTERM');
+            let timer;
+            try{const code=await Promise.race([exits,new Promise((_,no)=>timer=setTimeout(()=>no(Error(latestLog)),15000))]);assert.deepEqual(code,[0,null],latestLog);}
+            finally{clearTimeout(timer);if(current.exitCode===null&&current.signalCode===null)current.kill('SIGKILL');current=null;}
+        }
+        async function openList(){
+            if(!(await page.locator('#rm_button_characters').isVisible())) await page.locator('#rightNavDrawerIcon').click({timeout:20000});
+            await page.locator('#rm_button_characters').click();
+        }
+        const name='Tea Browser Browser QA';
+        const greeting='Good evening from the tea room.';
+        const sel=()=>page.locator('.character_select').filter({hasText:name}).first();
+        const messages=()=>page.locator('#chat .mes_text');
+        async function waits(text){await messages().filter({hasText:text}).first().waitFor({state:'visible',timeout:20000});}
+        async function send(text){
+            await page.locator('#send_textarea').fill('/send '+text);
+            await page.locator('#send_textarea').press('Enter');
+            await waits(text);
+            await sleep(1000);
+        }
+        async function snapshot(label){
+            const visible=await messages().allTextContents();
+            const dir=path.join(data,'default-user','chats',name);
+            let disk=[];
+            for (const f of await fs.readdir(dir)) if(f.endsWith('.jsonl')) {
+                const b=await fs.readFile(path.join(dir,f));
+                const rows=b.toString().trimEnd().split('\n').map(JSON.parse);
+                disk.push({rows:rows.filter(x=>x.mes).map(x=>x.mes),digest:digest(b)});
+            }
+            assert.equal(disk.length,1,JSON.stringify(disk));
+            reports.push({label,visible,disk:disk[0]});
+        }
+        try{
+            await boot('stock');
+            await openList();
+            await page.locator('#rm_button_create').click();
+            await page.locator('#character_name_pole').fill(name);
+            await page.locator('#description_textarea').fill('A calm fictional tea room host.');
+            await page.locator('#firstmessage_textarea').fill(greeting);
+            await page.locator('#create_button_label').click();
+            await openList(); await sel().click(); await waits(greeting);
+            await send('Stock browser writes turn one.');
+            await snapshot('stock-browser-write'); await stop();
+            await boot('go'); await openList(); await sel().click(); await waits('Stock browser writes turn one.');
+            await send('Go browser writes turn two.');
+            await snapshot('go-browser-write'); await stop();
+            await boot('stock');await openList(); await sel().click();
+            await waits('Stock browser writes turn one.');await waits('Go browser writes turn two.');
+            await snapshot('stock-browser-reopen');await stop();
+            assert.deepEqual(reports[1].disk,reports[2].disk);
+            assert.deepEqual(reports[2].disk.rows,[greeting,'Stock browser writes turn one.','Go browser writes turn two.']);
+            for(const k of ['go','stock']) assert.ok(statsStatuses[k]?.length&&statsStatuses[k].every(s=>s===200),JSON.stringify(statsStatuses));
+            await fs.writeFile(report,JSON.stringify({stock,goCommit:expectedGo,browser:browser.version(),goBinarySHA256:digest(await fs.readFile(go)),statsStatuses,reports},null,2)+'\n',{flag:'wx'});
+            console.log('Real Chromium browser stock -> Go -> stock: three runs, two offline chat sends, disk rows and UI match.');
+        }catch(e){
+            console.error(latestLog);
+            console.error(await page.locator('body').innerText({timeout:1200}).then(x=>x.slice(0,1600)).catch(()=>'')); throw e;
+        }finally{await stop();}
+    }finally{await browser?.close();}
+} finally { await fs.rm(stockRoot, {recursive: true, force: true}); }

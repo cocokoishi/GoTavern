@@ -1,0 +1,62 @@
+{
+  "stock": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "goCommit": "253504ba028332f1aa86b6d43216bc000855188b",
+  "browser": "141.0.7390.37",
+  "goBinarySHA256": "77277005f694a204ef4943403e45e7bd7958965dfc8e384c8ed7e49051f52715",
+  "statsStatuses": {
+    "stock": [
+      200
+    ],
+    "go": [
+      200
+    ]
+  },
+  "reports": [
+    {
+      "label": "stock-browser-write",
+      "visible": [
+        "Good evening from the tea room.",
+        "Stock browser writes turn one."
+      ],
+      "disk": {
+        "rows": [
+          "Good evening from the tea room.",
+          "Stock browser writes turn one."
+        ],
+        "digest": "28441ac36c76a98c52f87b9f3f997e8253dcae9d5d989c7c2548f890f73fbe32"
+      }
+    },
+    {
+      "label": "go-browser-write",
+      "visible": [
+        "Good evening from the tea room.",
+        "Stock browser writes turn one.",
+        "Go browser writes turn two."
+      ],
+      "disk": {
+        "rows": [
+          "Good evening from the tea room.",
+          "Stock browser writes turn one.",
+          "Go browser writes turn two."
+        ],
+        "digest": "1ddc6ca7f80a5d566897a144b81904b79a443263960ef611e698858d87001660"
+      }
+    },
+    {
+      "label": "stock-browser-reopen",
+      "visible": [
+        "Good evening from the tea room.",
+        "Stock browser writes turn one.",
+        "Go browser writes turn two."
+      ],
+      "disk": {
+        "rows": [
+          "Good evening from the tea room.",
+          "Stock browser writes turn one.",
+          "Go browser writes turn two."
+        ],
+        "digest": "1ddc6ca7f80a5d566897a144b81904b79a443263960ef611e698858d87001660"
+      }
+    }
+  ]
+}

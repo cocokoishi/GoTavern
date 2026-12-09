@@ -243,3 +243,29 @@ real stock Node/Go API handoff with that same candidate executable passed
 is `bdaec5b9a273eaea6774e5023cf8476b62c99c76fea65fb1e1346820de8de96c`.
 These are local Linux results, not publication, a current Windows/macOS result,
 or time credited toward the continuous soak.
+
+### Optional browser-level offline handoff
+
+On Linux amd64 with the pinned Playwright Chromium installed, use
+[`tools/scoped/check-browser-chat-handoff.mjs`](../tools/scoped/check-browser-chat-handoff.mjs):
+
+```sh
+npm --prefix tests/browser ci
+(cd tests/browser && npx playwright install chromium --only-shell)
+node tools/scoped/check-browser-chat-handoff.mjs \
+  /path/to/clean-stock-1.19.1 /path/to/extracted-linux-package \
+  <full-go-build-commit> /path/to/new-report.json
+```
+
+The stock checkout must already have its locked dependencies installed. The tool
+uses a disposable copy, one browser profile and the same origin throughout. It
+creates a card in the original UI, sends a local message, then repeats the send
+from Go before reopening both turns in the original UI. It compares the JSONL
+after Go and the final original reopen, and checks that the chat stats request
+succeeds with extensions disabled. It limits requests to local routes; unused
+provider status and model-list requests are stubbed. It does not test generation,
+provider connectivity, or a full browser session.
+
+The [Linux run at `253504b`](../tests/compat/evidence/browser-ordinary-handoff-2535-linux.json)
+recorded successful stats reads on both implementations and identical final
+chat bytes after the switch back. This is a short local smoke test, not a release gate.
