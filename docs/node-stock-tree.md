@@ -346,3 +346,9 @@ creates an entry in stock, edits Unicode keys and multiline content in GoTavern,
 then reopens it in stock. The entry ID, unrelated fields and saved bytes remain
 unchanged on reopen. This covers editing and persistence, not provider context
 insertion.
+
+Use `tokenizer` to open the original Token Counter dialog on each backend.
+Its [recording](../tests/compat/evidence/browser-tokenizer-064d-linux.json) compares
+the returned token IDs, the displayed counts, and the saved tokenizer selection
+after each restart. The Unicode sample produces 29 GPT-2 tokens and 33
+Llama 1/2 tokens on both backends. No provider connection is needed.
