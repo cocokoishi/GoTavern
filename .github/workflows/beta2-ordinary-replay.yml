@@ -194,3 +194,40 @@ jobs:
           $report = Join-Path $env:RUNNER_TEMP 'windows-arm64-report.json'
           ./scripts/check-native-windows-arm64.ps1 -Archive $archive -ExpectedCommit $env:GITHUB_SHA -Report $report
           Get-Content -Raw -LiteralPath $report
+
+  macos-arm64-runtime:
+    name: Native macOS ARM64 packaged runtime
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - name: Build, extract and boot the pinned ARM64 runtime
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ARCH" = ARM64
+          test "$(uname -m)" = arm64
+          test "$(go env GOHOSTOS)/$(go env GOHOSTARCH)" = darwin/arm64
+          stock="$RUNNER_TEMP/stock-darwin-arm64-source"
+          git init -q "$stock"
+          git -C "$stock" fetch --no-tags --depth=1 https://github.com/SillyTavern/SillyTavern.git 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
+          git -C "$stock" checkout --detach FETCH_HEAD
+          stage="$RUNNER_TEMP/stage-darwin-arm64"
+          packaged="$RUNNER_TEMP/extracted-darwin-arm64"
+          archive="$RUNNER_TEMP/gotavern-darwin-arm64-preview.tar.gz"
+          mkdir -p "$stage/src" "$packaged"
+          GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=true -o "$stage/gotavern" ./cmd/gotavern
+          cp -R upstream/tokenizers "$stage/src/tokenizers"
+          cp start.sh LICENSE THIRD_PARTY_NOTICES.txt "$stage/"
+          tar -czf "$archive" -C "$stage" .
+          tar -xzf "$archive" -C "$packaged"
+          test -x "$packaged/gotavern"
+          go version -m "$packaged/gotavern" | grep -Fx $'\tbuild\tGOARCH=arm64'
+          node tools/scoped/check-active-runtime-pin.mjs "$stock" "$packaged/gotavern" "$GITHUB_SHA"
