@@ -55,6 +55,9 @@ export function plan(version, names) {
         if (version === '1.19.1' && name === 'group-membership') return {
             name, recorder: 'tools/scoped/record-group-membership.mjs', file: version + '/group-membership.json', outputFile: true, args: [],
         };
+        if (version === '1.19.1' && name === 'custom-404') return {
+            name, recorder: 'tools/probe-node-reference.mjs', file: '1.19.1/custom-404.json', args: ['custom-404-1.19.1'],
+        };
         const portable = {
             'access-log-normal': 'tools/record-access-log-normal.mjs',
             'heartbeat-block': 'tools/record-heartbeat-block.mjs',
