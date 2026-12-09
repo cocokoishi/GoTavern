@@ -61,8 +61,8 @@ export function plan(version, names) {
         if (version === '1.19.1' && name === 'custom-404') return {
             name, recorder: 'tools/probe-node-reference.mjs', file: '1.19.1/custom-404.json', args: ['custom-404-1.19.1'],
         };
-        if (name === 'sprites-list-ordinary') return {
-            name, recorder: 'tools/record-sprites-list-ordinary.mjs', file: version + '/sprites-list-ordinary.json', versionBeforeOutputDirectory: true, args: [version],
+        if (['sprites-list-ordinary', 'preset-category-isolation'].includes(name)) return {
+            name, recorder: 'tools/record-' + name + '.mjs', file: version + '/' + name + '.json', versionBeforeOutputDirectory: true, args: [version],
         };
         const portable = {
             'access-log-normal': 'tools/record-access-log-normal.mjs',
