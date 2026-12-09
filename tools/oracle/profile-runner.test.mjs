@@ -48,7 +48,11 @@ test('fresh startup is a separate verified scope, not the custom-404 declaration
     assert.equal(row.file, '1.19.1/fresh-start.json');
     assert.deepEqual(row.args, ['fresh-start-1.19.1']);
     assert.equal(row.seedLibrary, true);
-    assert.throws(() => plan('1.19.1', ['custom-404']), /no verified scoped recorder/);
+    const [custom] = plan('1.19.1', ['custom-404']);
+    assert.equal(custom.file, '1.19.1/custom-404.json');
+    assert.deepEqual(custom.args, ['custom-404-1.19.1']);
+    assert.notEqual(custom.seedLibrary, true);
+    assert.throws(() => plan('1.19.0', ['custom-404']), /no verified scoped recorder/);
 });
 
 test('only the unchanged stock bundle can accompany fresh-start output', t => {
