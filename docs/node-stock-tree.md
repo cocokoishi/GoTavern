@@ -244,6 +244,17 @@ is `bdaec5b9a273eaea6774e5023cf8476b62c99c76fea65fb1e1346820de8de96c`.
 These are local Linux results, not publication, a current Windows/macOS result,
 or time credited toward the continuous soak.
 
+### Settings save with a temporarily unavailable backup directory
+
+With pinned Node 1.19.1, the ordinary settings save can return HTTP 200 with
+a JSON backup error after the new settings are already durable. GoTavern
+keeps that distinction: it returns a warning instead of `result: ok`, omits
+host paths and platform errno, and still rejects a write that did not commit.
+The [scoped recovery comparison](../tools/scoped/check-settings-backup-recovery.mjs)
+holds aside only the synthetic backup directory, verifies live settings and old
+snapshots, restores the directory, retries, and checks both after restart.
+A healthy-load run must reject the warning, even if the HTTP status is 200.
+
 ### Optional browser-level offline handoff
 
 On Linux amd64 with the pinned Playwright Chromium installed, use
