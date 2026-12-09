@@ -229,11 +229,11 @@ func TestSettingsSaveTrailingSnapshotUsesLatestSettings(t *testing.T) {
 	runtime.settingsSaveWait = time.Hour
 	first := []byte("{\n    \"version\": 1\n}")
 	second := []byte("{\n    \"version\": 2\n}")
-	if err := runtime.saveSettings("default-user", first); err != nil {
-		t.Fatal(err)
+	if saved, err := runtime.saveSettings("default-user", first); !saved || err != nil {
+		t.Fatalf("first save: committed=%v err=%v", saved, err)
 	}
-	if err := runtime.saveSettings("default-user", second); err != nil {
-		t.Fatal(err)
+	if saved, err := runtime.saveSettings("default-user", second); !saved || err != nil {
+		t.Fatalf("second save: committed=%v err=%v", saved, err)
 	}
 	directories, err := startup.DirectoriesForUser(dataRoot, "default-user")
 	if err != nil {

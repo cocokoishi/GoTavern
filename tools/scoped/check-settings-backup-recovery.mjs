@@ -106,5 +106,12 @@ try{
     await stop(true);
     const proof={upstream:commit,subject:kind==='go'?expected:commit,...(binaryDigest?{binaryDigest}:{}),observed};
     fs.writeFileSync(output,JSON.stringify(proof,null,2)+'\n',{flag:'wx'});
-    if(kind==='go'&&process.argv[7]){const reference=JSON.parse(fs.readFileSync(process.argv[7]));assert.equal(reference.upstream,commit);assert.equal(reference.subject,commit);assert.deepEqual(observed,reference.observed,'stock vs Go recovery contract');}
+    if(kind==='go'&&process.argv[7]){const reference=JSON.parse(fs.readFileSync(process.argv[7]));assert.equal(reference.upstream,commit);assert.equal(reference.subject,commit);const stockError=reference.observed.first.response, goError=observed.first.response;
+        assert.deepEqual(stockError.keys,['code','errno','path','syscall']);
+        // Go intentionally omits the original machine's path and platform-specific errno.
+        // Compare every other observed semantic, including absence of result:ok.
+        assert.deepEqual(goError.keys,['code','syscall'],'safe backup warning keys');
+        const normalized=structuredClone(reference.observed);
+        normalized.first.response.keys=['code','syscall'];
+        assert.deepEqual(observed,normalized,'stock vs Go recovery contract');}
 }finally{await stop();fs.rmSync(scratch,{recursive:true,force:true});}

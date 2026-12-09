@@ -2,11 +2,14 @@ package server
 
 import (
 	"bytes"
-	"github.com/cocokoishi/gotavern/internal/httpx"
+	"errors"
 	"io"
+	"io/fs"
 	"net/http"
+	"syscall"
 	"time"
 
+	"github.com/cocokoishi/gotavern/internal/httpx"
 	"github.com/cocokoishi/gotavern/internal/startup"
 )
 
@@ -40,14 +43,25 @@ func (runtime *accountRuntime) serveSettingsSave(w http.ResponseWriter, request 
 		httpx.WriteStatusText(w, http.StatusBadRequest)
 		return
 	}
-	if err := runtime.saveSettings(account.string("handle"), settings); err != nil {
+	if saved, err := runtime.saveSettings(account.string("handle"), settings); err != nil {
+		if saved {
+			// Stock returns a JSON error object at HTTP 200 when the live file
+			// committed before autosave failed. Never echo host file paths.
+			warning := map[string]string{"code": "SETTINGS_BACKUP_FAILED"}
+			var cause *fs.PathError
+			if errors.As(err, &cause) && (cause.Op == "readdirent" || cause.Op == "readdir") && errors.Is(cause, syscall.ENOTDIR) {
+				warning["code"], warning["syscall"] = "ENOTDIR", "scandir"
+			}
+			respondJSON(w, http.StatusOK, warning)
+			return
+		}
 		httpx.WriteStatusText(w, http.StatusInternalServerError)
 		return
 	}
 	respondJSON(w, http.StatusOK, map[string]string{"result": "ok"})
 }
 
-func (runtime *accountRuntime) saveSettings(handle string, settings []byte) error {
+func (runtime *accountRuntime) saveSettings(handle string, settings []byte) (bool, error) {
 	runtime.settingsSaveMu.Lock()
 	defer runtime.settingsSaveMu.Unlock()
 	retention := float64(50)
@@ -59,19 +73,19 @@ func (runtime *accountRuntime) saveSettings(handle string, settings []byte) erro
 		if saved {
 			pending.pending = true
 		}
-		return err
+		return saved, err
 	}
 	state := &settingsSaveThrottle{}
 	runtime.settingsSaves[handle] = state
 	saved, err := startup.SaveSettings(runtime.options.DataRoot, handle, settings, retention, true)
 	if !saved {
 		delete(runtime.settingsSaves, handle)
-		return err
+		return saved, err
 	}
 	state.timer = time.AfterFunc(runtime.settingsSaveWait, func() {
 		runtime.flushSettingsSave(handle, state, retention)
 	})
-	return err
+	return saved, err
 }
 
 func (runtime *accountRuntime) flushSettingsSave(handle string, expected *settingsSaveThrottle, retention float64) {
