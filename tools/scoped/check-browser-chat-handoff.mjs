@@ -11,7 +11,7 @@ import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
 const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
-assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart','character-chat-selection'].includes(scenario), 'unknown scenario');
+assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order'].includes(scenario), 'unknown scenario');
 const useTrustedExtensions = ['client-extension', 'tokenizer'].includes(scenario);
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
@@ -59,8 +59,8 @@ try {
             if(url.origin!==origin){await route.abort();return;}
             // The fresh UI polls optional external provider status. Keep this workflow self-contained.
             if (useTrustedExtensions && url.pathname.startsWith('/api/extensions/') && url.pathname!=='/api/extensions/discover') { await route.abort(); return; }
-            if (['stream', 'stop', 'stream-restart'].includes(scenario) && url.pathname === '/api/ping') { await route.continue(); return; }
-            if (['stream', 'stop', 'stream-restart'].includes(scenario) && ['/api/backends/chat-completions/status','/api/backends/chat-completions/generate'].includes(url.pathname)) {
+            if (['stream', 'stop', 'stream-restart', 'worldinfo-prompt-order'].includes(scenario) && url.pathname === '/api/ping') { await route.continue(); return; }
+            if (['stream', 'stop', 'stream-restart', 'worldinfo-prompt-order'].includes(scenario) && ['/api/backends/chat-completions/status','/api/backends/chat-completions/generate'].includes(url.pathname)) {
                 const body = route.request().postDataJSON();
                 if (streamEndpoint && body?.custom_url === streamEndpoint && body?.chat_completion_source === 'custom' && !body?.reverse_proxy) await route.continue();
                 else await route.abort();
@@ -123,6 +123,10 @@ try {
                 } else if (scenario === 'characters') {
                     const {checkCharacterHandoff} = await import('./character-editor-handoff.mjs');
                     phases = await checkCharacterHandoff({page, origin, openList, boot, stop, data, source});
+                } else if(scenario==='worldinfo-prompt-order'){
+                    const {checkStreamHandoff:stream}=await import('./loopback-browser-stream.mjs');
+                    const {checkWorldInfoPromptOrder}=await import('./browser-worldinfo-prompt-order.mjs');
+                    phases=await checkWorldInfoPromptOrder({stream,page,openList,boot,stop,data,origin,setEndpoint:value=>{assert.match(value,/^http:\/\/127\.0\.0\.1:\d+\/v1$/);streamEndpoint=value;}});
                 } else if (['stream', 'stop', 'stream-restart'].includes(scenario)) {
                     const {checkStreamHandoff} = await import('./loopback-browser-stream.mjs');
                     phases = await checkStreamHandoff({page, openList, boot, stop, data, origin, partial: scenario === 'stop', restart: scenario === 'stream-restart', setEndpoint: value => { assert.match(value, /^http:\/\/127\.0\.0\.1:\d+\/v1$/); streamEndpoint = value; }});

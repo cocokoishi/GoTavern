@@ -6,12 +6,13 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 
-export async function checkStreamHandoff({page, openList, boot, stop, data, origin, partial=false, restart=false, setEndpoint}) {
+export async function checkStreamHandoff({page, openList, boot, stop, data, origin, partial=false, restart=false, setEndpoint, questions, observe}) {
     const name='Stream Tea QA', greeting='Welcome to the tea tasting.', model='local-qa-stream';
     const turns=[
         {user:'Please describe jasmine tea.',first:'Jasmine blooms',last:' in warm water.'},
         {user:'And what about roasted tea?',first:'Roasted leaves',last:' smell like toasted grain.'},
     ];
+    if(questions){assert.equal(questions.length,turns.length);turns.forEach((turn,i)=>{turn.user=questions[i];});}
     const prompts=[];
     let sound;
     if(restart){assert.equal(partial,false);turns.push({user:'Which tea goes with an evening meal?',first:'Choose roasted tea',last:' for a mellow finish.'});}
@@ -41,6 +42,7 @@ export async function checkStreamHandoff({page, openList, boot, stop, data, orig
                 }
                 prompts.push({phase,orderedMessages:wanted});
             }
+            observe?.({phase,messages:b.messages});
             active=phase;
             const send=(delta,finish_reason=null)=>res.write('data: '+JSON.stringify({id:'sample-'+phase,object:'chat.completion.chunk',created:1,model,choices:[{index:0,delta,finish_reason}]})+'\n\n');
             res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache'});
