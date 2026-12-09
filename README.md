@@ -32,7 +32,7 @@ GoTavern replaces the **server process**, not `server.js`. It serves ordinary fi
 /path/to/SillyTavern/gotavern --configPath /path/to/SillyTavern/config.yaml --dataRoot /path/to/SillyTavern/data --browserLaunchEnabled false
 ```
 
-Use your actual data root. Global mode ignores both overrides. First boot can add profiles, presets and other scaffold files: try a copy first. Never run both servers against the same writable data.
+Use your actual data root. Global mode ignores both overrides. First boot can add profiles, presets and other scaffold files: try a copy first. Never run both servers against the same writable data. Keep the same browser profile and URL (scheme, host, and port) to retain browser-only preferences such as the interface language.
 
 **Back to Node:** stop GoTavern, then use the original launcher with the same config and data to keep changes. To undo changes, restore the backup while both servers are stopped. [Windows stock-tree verification](docs/beta1/install-verification.md).
 

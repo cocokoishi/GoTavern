@@ -157,6 +157,8 @@ uploads the tree hash report, the per-file manifest and the round-trip report.
 
 ## Measured results
 
+A separate Linux diagnostic ran [stock Node → GoTavern → stock Node](../tests/compat/evidence/group-two-chat-8626-linux.json) over one copied installation. Candidate `8626ca13` read two group histories, switched the active conversation, and appended only to the second history. On restart, stock 1.19.1 read both histories, the active selection, and the nested metadata; the first history stayed byte-identical. The [loopback driver](../tools/scoped/check-group-data-handoff.mjs) is an optional diagnostic, not a timed workload or a formal release gate.
+
 Measured on the Windows development host (Layer A evidence; **the Linux CI job is the gate**):
 
 | measurement | value |

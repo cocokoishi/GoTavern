@@ -1,0 +1,44 @@
+{
+  "scope": "synthetic loopback two-chat handoff; not a soak or browser test",
+  "stock": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "go": {
+    "commit": "8626ca13f9c8a754f6e9b2dd193c68598ae1c36e",
+    "binarySHA256": "4c9e87ceaa4f17c10d228f0b73d205031843f68baa43c335efd088ff3f5690b7"
+  },
+  "phases": [
+    {
+      "server": "stock",
+      "routes": [
+        "/api/groups/create",
+        "/api/groups/edit",
+        "/api/chats/group/save",
+        "/api/chats/group/save"
+      ]
+    },
+    {
+      "server": "go",
+      "routes": [
+        "/api/groups/all",
+        "/api/chats/group/get",
+        "/api/chats/group/get",
+        "/api/groups/edit",
+        "/api/chats/group/save"
+      ]
+    },
+    {
+      "server": "stock",
+      "routes": [
+        "/api/groups/all",
+        "/api/chats/group/get",
+        "/api/chats/group/get"
+      ]
+    }
+  ],
+  "morningSHA256": "ef2dd48c8c40a2f4d482366da8cc07d236835554a5c5cb7dfc786662965e465b",
+  "eveningBefore": "4f583dc1bad0e8b8e56c152d5f61db739c9a90b5e603d743fea55de9b184ee99",
+  "eveningAfter": "cfe8cf4ab7fc036cd10ac7d817eb554bc72e31ca8d357dfdceac75ae2dfe9c27",
+  "groupAfter": "07d9f9074354fab7b1dac550fe6136fbc74e487009dd50686cc193e41aab144b"
+}
