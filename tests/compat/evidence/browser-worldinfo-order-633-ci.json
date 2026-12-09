@@ -1,0 +1,11 @@
+{
+  "scope": "A matching keyword inserted pre- and post-character entries in the same order at the loopback model peer; an unmatched entry was absent.",
+  "stock": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "goCommit": "63316baef9056e931b7fc517c315a72a4009f15c",
+  "goBinarySha256": "1c3744e52fce5bf397b566b11fbcffa97602d67f1f9691ee48270b5d4e36a4cf",
+  "workflowRunId": 48221056793,
+  "artifactId": 16246000874,
+  "artifactSha256": "94ab095a610ca3c8f8222a7a5a111109be31fddb28e3f73b09bfa010894c3c76",
+  "reportSha256": "ece11cf1dd9aa30f735a285bba4c9de3afc7eb1849f44874a79d5fa2505cacd2",
+  "releaseQualification": false
+}

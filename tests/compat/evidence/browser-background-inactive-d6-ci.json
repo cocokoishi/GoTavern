@@ -1,0 +1,11 @@
+{
+  "scope": "Renaming an inactive picture on stock and Go preserved selected-image bytes and fitting after returning to stock.",
+  "stock": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+  "goCommit": "d6ce2a881280cead9f5c38100a85bf53bbd5b73b",
+  "goBinarySha256": "1e15e5b660f677d1b8b58ffd571036dda76e4393109416db2d645785bf6eaf28",
+  "workflowRunId": 48222951726,
+  "artifactId": 16247150803,
+  "artifactSha256": "9d36eea0e7f4c48198351006dd1119dbedbfb20f25fdd0c5395018f301346fd6",
+  "reportSha256": "62826e29acf01032377c8eb19d6fc499a9d69e5b684b0bcb92790625f018fa40",
+  "releaseQualification": false
+}
