@@ -58,6 +58,9 @@ export function plan(version, names) {
         if (version === '1.19.1' && name === 'custom-404') return {
             name, recorder: 'tools/probe-node-reference.mjs', file: '1.19.1/custom-404.json', args: ['custom-404-1.19.1'],
         };
+        if (version === '1.19.1' && name === 'sprites-list-ordinary') return {
+            name, recorder: 'tools/record-sprites-list-ordinary.mjs', file: version + '/sprites-list-ordinary.json', versionBeforeOutputDirectory: true, args: [version],
+        };
         const portable = {
             'access-log-normal': 'tools/record-access-log-normal.mjs',
             'heartbeat-block': 'tools/record-heartbeat-block.mjs',
@@ -108,6 +111,10 @@ export function verifyOwner(evidence, version, row) {
     if (!scoped?.captures.some(x => version + '/' + x.name === row.file && x.recorder === row.recorder)) throw Error('scoped recorder not registered: ' + row.name);
 }
 export function captureArguments(row, out, repositoryRoot) {
+    if (row.versionBeforeOutputDirectory) {
+        const directory = path.dirname(path.join(out, 'tests/oracle', row.file));
+        return { mkdir: directory, args: [...row.args, directory] };
+    }
     const destination = row.outputFile ? path.join(out, 'tests/oracle', row.file) : out;
     return { mkdir: row.outputFile ? path.dirname(destination) : null,
         args: [destination, ...row.args, ...(row.useGoSource ? [repositoryRoot] : [])] };
