@@ -42,9 +42,9 @@ Set-Location -LiteralPath $st -ErrorAction Stop
 if ($LASTEXITCODE -eq 0) { .\gotavern.exe }
 ```
 
-Keep `server.js`. GoTavern prefers your `public/` files but serves its embedded `/lib.js`. Verify that it reports the installed tokenizer directory. Custom UI patches may differ; [Node server plugins are unsupported](docs/extension-route-coverage.md).
+Keep `server.js`. GoTavern uses local `public/` and embedded `/lib.js`; verify the installed tokenizer path. Custom UI patches may differ. [Node server plugins are unsupported](docs/extension-route-coverage.md).
 
-**Service managers:** in standalone mode, without path flags, GoTavern looks for `config.yaml` and resolves relative data paths next to the executable, even if the working directory is elsewhere. If you override either path, pass both as absolute paths so the service does not pick up a different config or data directory:
+**Service managers:** in standalone mode, defaults resolve beside the executable, not the working directory. If you override either path, pass both as absolute paths:
 
 ```sh
 /path/to/SillyTavern/gotavern --configPath /path/to/SillyTavern/config.yaml --dataRoot /path/to/SillyTavern/data --browserLaunchEnabled false
@@ -52,7 +52,7 @@ Keep `server.js`. GoTavern prefers your `public/` files but serves its embedded 
 
 Global mode ignores the path flags. First boot may add files; try a copy first. Never run both servers against the same writable data. Keep the same browser profile and URL to retain browser-only preferences.
 
-**Back to Node:** stop GoTavern and back up the current config and data, including any external data root. Start the matching SillyTavern installation with its original launcher and the same config and data paths. Leave the data in place: open a chat you edited under GoTavern and check that its latest message is there. Restore the pre-switch backup only if you intend to undo later changes, while both servers are stopped. See the [rollback checklist](docs/INSTALLATION.md#9-rollback-to-sillytavern), [Beta 1 Windows stock-tree verification](docs/beta1/install-verification.md) and the 1.19.1 preview results: [Linux round-trip](docs/node-stock-tree.md) and [native Windows ARM64 settings handback](docs/compatibility-matrix-1.19.1.md#preview-results-stock-folder-and-saved-worldbook).
+**Back to Node:** stop GoTavern, back up current config and data (including external roots), then start matching SillyTavern with the original launcher and same paths. Leave current data in place and check a recent GoTavern message. Restore an old backup only to undo later changes, with both servers stopped. [Rollback checklist](docs/INSTALLATION.md#9-rollback-to-sillytavern) · [Beta 1 Windows verification](docs/beta1/install-verification.md) · 1.19.1 previews: [Linux](docs/node-stock-tree.md), [Windows ARM64](docs/compatibility-matrix-1.19.1.md#preview-results-stock-folder-and-saved-worldbook).
 
 ### 2. Installer script into a fresh folder
 
@@ -108,13 +108,13 @@ These benchmarks use the 1.19.0 baseline, not Beta 2.
 | Metric | Pinned Node SillyTavern | GoTavern | How it was measured |
 |---|---|---|---|
 | Cold start to first `/version` 200 | 14,515 ms | **165 ms** | median of 3 alternating rounds; fresh data root each round, no `config.yaml` |
-| Steady-state RSS (`VmRSS` from `/proc`) | 915 MB | **40.5 MB** | median of 6 samples after readiness and 30 requests per path (60 per round) |
+| Steady-state RSS (`VmRSS` from `/proc`) | 915 MB | **40.5 MB** | median of 6 samples across 3 rounds: one at readiness and one after 30 requests per path (60 per round) in each round; not peak RSS or minimum host RAM |
 | `GET /version` latency | 65.55 ms | **0.429 ms** | median of 90 sequential requests (p95: 70.33 / 0.596) |
 | `GET /` latency (HTML shell) | 13.78 ms | **8.59 ms** | median of 90 sequential requests; GoTavern's number includes gzip CPU |
 
 Memory is decimal MB (1 MB = 1,000,000 bytes); every other number is milliseconds. [The committed benchmark](tests/perf/q22-baseline.json) drives this table and both figures; CI recomputes the values. The record is `GoTavern smoke metrics` run `42012475880` (success) at commit `f1396ce`: one shared runner, both servers booted from the same pinned checkout. These are server measurements, not minimum RAM requirements: they exclude the browser and any local inference service. Budget separately for those and for your own data and concurrent clients.
 
-- **Regressions are shown, not hidden.** `/` carries gzip CPU because the HTML shell is compressed, and this release does not claim an improvement in these four headline metrics: every delta from the previous record is 1-6%, inside this harness's run-to-run variation.
+- `/` carries gzip CPU for HTML compression. This release does not claim an improvement in the four headline metrics: 1–6% changes are within run-to-run variation.
 - A ten-minute soak per subject recorded GoTavern RSS drift `-0.1 MB` and p95 `+0.35 ms` (pinned: `-571.3 MB` RSS, `-3.29 ms` p95). Method, the shipped optimization's on/off arms with the cost beside the gain, and every UNPROVEN row are in [`docs/performance.md`](docs/performance.md).
 
 ## Evidence
