@@ -9,6 +9,7 @@ import (
 	"errors"
 	"io/fs"
 	"math"
+	"math/big"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -332,12 +333,31 @@ func pinnedYAMLValue(node *yaml.Node) (orderedNodeJSON, bool) {
 		}
 		return array, true
 	case yaml.ScalarNode:
+		// The stock yaml package uses YAML 1.2 core: 0x/0o integers are numbers,
+		// not float syntax. Resolve plain values before switching on Go's tag:
+		// yaml.v3 may tag a number wider than uint64 as a string. Never coerce
+		// quoted or explicitly string-tagged sampler values.
+		if node.Style == 0 || node.Tag == "!!int" && node.Style&yaml.TaggedStyle != 0 {
+			if number, ok := pinnedYAMLRadixNumber(node.Value); ok {
+				return nodeNumber(number), true
+			}
+		}
 		switch node.Tag {
 		case "!!null":
 			return orderedNodeJSON{kind: 'n'}, true
 		case "!!bool":
 			return nodeBool(strings.EqualFold(node.Value, "true")), true
 		case "!!int", "!!float":
+			// The stock core schema has no signed, uppercase, binary, underscored
+			// or float-form radix. yaml.v3 may still label those numbers. Keep
+			// the raw scalar, including unresolved explicit int/float tags.
+			digits := node.Value
+			if len(digits) > 0 && (digits[0] == '+' || digits[0] == '-') {
+				digits = digits[1:]
+			}
+			if len(digits) >= 2 && digits[0] == '0' && strings.IndexByte("xXoObB", digits[1]) >= 0 {
+				return nodeString(node.Value), true
+			}
 			number, err := strconv.ParseFloat(strings.ReplaceAll(node.Value, "_", ""), 64)
 			if err != nil {
 				return orderedNodeJSON{}, false
@@ -348,6 +368,31 @@ func pinnedYAMLValue(node *yaml.Node) (orderedNodeJSON, bool) {
 		}
 	}
 	return orderedNodeJSON{}, false
+}
+
+// Match only the stock parser's unsigned, lowercase prefixes. In particular,
+// leading-zero decimal integers still go through the ordinary decimal branch.
+func pinnedYAMLRadixNumber(value string) (float64, bool) {
+	if len(value) < 3 || value[0] != '0' || (value[1] != 'x' && value[1] != 'o') {
+		return 0, false
+	}
+	base := 16
+	if value[1] == 'o' {
+		base = 8
+	}
+	digits := value[2:]
+	// SetString accepts a leading sign; the YAML core patterns do not.
+	if digits[0] == '+' || digits[0] == '-' {
+		return 0, false
+	}
+	integer, ok := new(big.Int).SetString(digits, base)
+	if !ok {
+		return 0, false
+	}
+	// Like JS parseInt in these power-of-two radices, round to binary64,
+	// including values outside the range of a machine integer.
+	number, _ := integer.Float64()
+	return number, true
 }
 
 func pinnedYAMLStringValue(node *yaml.Node) (string, error) {
