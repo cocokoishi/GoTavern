@@ -24,9 +24,10 @@ import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { spawn, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { readUpstreamPin } from '../../tools/lib/upstream-pin.mjs';
 import os from 'node:os';
 
 import { loadLock } from './third-party-extensions.mjs';
@@ -39,7 +40,6 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..', '..');
 const CARD_NAME = 'Real Structure Card';
 const CARD_RELATIVE = path.join(here, 'fixtures', 'real', 'card-a.png');
-const STOCK_SHA = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
 
 function argument(name, fallback = null) {
     const index = process.argv.indexOf(name);
@@ -75,6 +75,13 @@ const pinnedReference = process.env.GOTAVERN_REFERENCE
 if (!existsSync(path.join(pinnedReference, 'server.js'))) {
     console.error(`REFUSING: no pinned SillyTavern checkout at ${pinnedReference}`);
     process.exit(2);
+}
+const pin = readUpstreamPin(repoRoot);
+const pinnedHead = execFileSync('git', ['-C', pinnedReference, 'rev-parse', 'HEAD^{commit}'], { encoding: 'utf8' }).trim();
+const stockVersion = JSON.parse(await fs.readFile(path.join(pinnedReference, 'package.json'), 'utf8')).version;
+const stockChanges = execFileSync('git', ['-C', pinnedReference, 'status', '--porcelain', '--untracked-files=no'], { encoding: 'utf8' }).trim();
+if (stockChanges || pinnedHead !== pin.commit || stockVersion !== pin.version) {
+    throw new Error('the clean stock checkout does not match the active upstream version and commit');
 }
 if (!existsSync(CARD_RELATIVE)) {
     console.error(`REFUSING: the committed card is not readable at ${CARD_RELATIVE}`);
@@ -170,7 +177,7 @@ async function bootGoTavern(dataRoot) {
         baseURL, port,
         childAlive: () => !exited,
         childPid: server.pid,
-        expectedPkgVersion: '1.19.0',
+        expectedPkgVersion: pin.version,
         deadlineMs: 180000,
         logTail: () => log.join(''),
     });
@@ -355,7 +362,8 @@ const provenance = {
     headSha: process.env.GITHUB_SHA ?? null,
     ref: process.env.GITHUB_REF ?? null,
     event: process.env.GITHUB_EVENT_NAME ?? 'local',
-    stockSillyTavernSha: STOCK_SHA,
+    stockSillyTavernSha: pinnedHead,
+    stockSillyTavernVersion: stockVersion,
     lockSha256: lockInfo.sha256,
     lockPath: path.basename(lockInfo.path),
     mode,

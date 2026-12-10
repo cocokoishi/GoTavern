@@ -70,7 +70,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PINNED_BASELINE_COMMIT: 06bde939fb1e9c4c8d8641d810f0a916b5bce127
   MODE: ${{ inputs.mode || 'full' }}
   # FOUR SHARDS IS A CONSTANT, NOT AN INPUT: the matrix below declares exactly these four, and the
   # aggregator refuses an artifact set that does not match the shardCount the shards themselves declare.
@@ -123,9 +122,19 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read the candidate's active SillyTavern commit
+        id: oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(tr -d '[:space:]' < upstream/SILLYTAVERN_COMMIT)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/checkout-pinned
         with:
-          commit: ${{ env.PINNED_BASELINE_COMMIT }}
+          commit: ${{ steps.oracle.outputs.commit }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24.19.0
@@ -138,7 +147,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .reference/SillyTavern/node_modules
-          key: ${{ runner.os }}-pinned-node-modules-${{ env.PINNED_BASELINE_COMMIT }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
+          key: ${{ runner.os }}-pinned-node-modules-${{ steps.oracle.outputs.commit }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
       - name: Cache the harness node_modules
         id: cache-harness-modules
         uses: actions/cache@v4
@@ -214,9 +223,17 @@ jobs:
         shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
+      - name: Read the candidate's active SillyTavern commit
+        id: oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(tr -d '[:space:]' < upstream/SILLYTAVERN_COMMIT)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/checkout-pinned
         with:
-          commit: ${{ env.PINNED_BASELINE_COMMIT }}
+          commit: ${{ steps.oracle.outputs.commit }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24.19.0
@@ -229,7 +246,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .reference/SillyTavern/node_modules
-          key: ${{ runner.os }}-pinned-node-modules-${{ env.PINNED_BASELINE_COMMIT }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
+          key: ${{ runner.os }}-pinned-node-modules-${{ steps.oracle.outputs.commit }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
       - name: Cache the harness node_modules
         id: cache-harness-modules
         uses: actions/cache@v4
@@ -389,9 +406,17 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - name: Read the candidate's active SillyTavern commit
+        id: oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(tr -d '[:space:]' < upstream/SILLYTAVERN_COMMIT)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/checkout-pinned
         with:
-          commit: ${{ env.PINNED_BASELINE_COMMIT }}
+          commit: ${{ steps.oracle.outputs.commit }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24.19.0
@@ -404,7 +429,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .reference/SillyTavern/node_modules
-          key: ${{ runner.os }}-${{ runner.arch }}-pinned-node-modules-${{ env.PINNED_BASELINE_COMMIT }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-pinned-node-modules-${{ steps.oracle.outputs.commit }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
       - name: Cache the harness node_modules
         id: cache-harness-modules
         uses: actions/cache@v4
@@ -535,9 +560,17 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - name: Read the candidate's active SillyTavern commit
+        id: oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(tr -d '[:space:]' < upstream/SILLYTAVERN_COMMIT)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/checkout-pinned
         with:
-          commit: ${{ env.PINNED_BASELINE_COMMIT }}
+          commit: ${{ steps.oracle.outputs.commit }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24.19.0
@@ -550,7 +583,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .reference/SillyTavern/node_modules
-          key: ${{ runner.os }}-pinned-node-modules-${{ env.PINNED_BASELINE_COMMIT }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
+          key: ${{ runner.os }}-pinned-node-modules-${{ steps.oracle.outputs.commit }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
       - name: Cache the harness node_modules
         id: cache-harness-modules
         uses: actions/cache@v4
@@ -626,9 +659,17 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - name: Read the candidate's active SillyTavern commit
+        id: oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(tr -d '[:space:]' < upstream/SILLYTAVERN_COMMIT)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/checkout-pinned
         with:
-          commit: ${{ env.PINNED_BASELINE_COMMIT }}
+          commit: ${{ steps.oracle.outputs.commit }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24.19.0
@@ -641,7 +682,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .reference/SillyTavern/node_modules
-          key: ${{ runner.os }}-pinned-node-modules-${{ env.PINNED_BASELINE_COMMIT }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
+          key: ${{ runner.os }}-pinned-node-modules-${{ steps.oracle.outputs.commit }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
       - name: Cache the harness node_modules
         id: cache-harness-modules
         uses: actions/cache@v4
@@ -711,9 +752,17 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+      - name: Read the candidate's active SillyTavern commit
+        id: oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(tr -d '[:space:]' < upstream/SILLYTAVERN_COMMIT)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/checkout-pinned
         with:
-          commit: ${{ env.PINNED_BASELINE_COMMIT }}
+          commit: ${{ steps.oracle.outputs.commit }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24.19.0
@@ -726,7 +775,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .reference/SillyTavern/node_modules
-          key: ${{ runner.os }}-pinned-node-modules-${{ env.PINNED_BASELINE_COMMIT }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
+          key: ${{ runner.os }}-pinned-node-modules-${{ steps.oracle.outputs.commit }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
       - name: Cache the harness node_modules
         id: cache-harness-modules
         uses: actions/cache@v4
