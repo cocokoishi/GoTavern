@@ -59,10 +59,11 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
     let requestError;
 
     const peers = [];
-    let endpoint, activePort;
+    let endpoint, activePort, modelListings = 0;
     async function makeLocalPeer() {
         const peer = http.createServer(async (request, response) => {
             if (request.method === 'GET' && request.url === '/v1/models') {
+                modelListings++;
                 response.writeHead(200, {'Content-Type': 'application/json'});
                 response.end(JSON.stringify({data: [{id: model, object: 'model'}]}));
                 return;
@@ -119,7 +120,7 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
         await page.locator('.character_select').filter({hasText: card}).click();
         await displayed.filter({hasText: historyMark}).waitFor();
     }
-    async function connect() {
+    async function connect(phase) {
         const api = page.locator('#main_api');
         const source = page.locator('#chat_completion_source');
         const url = page.locator('#custom_api_url_text');
@@ -137,13 +138,34 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
         }, {endpoint, model});
         const button = page.locator('#api_button_openai:not(.disabled)');
         await button.click({trial: true});
-        const [status] = await Promise.all([
-            page.waitForResponse(response => response.url() === origin + '/api/backends/chat-completions/status'
-                && response.request().postDataJSON()?.custom_url === endpoint),
-            button.click(),
-        ]);
-        assert.equal(status.status(), 200);
-        assert.ok((await status.json()).data.some(entry => entry.id === model));
+        const route = origin + '/api/backends/chat-completions/status';
+        const matching = r => {
+            if (r.url() !== route || r.method() !== 'POST') return false;
+            try { return r.postDataJSON()?.custom_url === endpoint; }
+            catch { return false; } // unrelated/malformed status payload is not evidence
+        };
+        const before = modelListings;
+        let requests = 0, requestFailures = 0, otherEndpoints = 0;
+        const started = r => { if (matching(r)) requests++; else if (r.url() === route) otherEndpoints++; };
+        const failed = r => { if (matching(r)) requestFailures++; };
+        page.on('request', started); page.on('requestfailed', failed);
+        try {
+            // Keep both outcomes: a response timeout must not hide an unactionable click.
+            // A previous leg's status or a backend-only /models request is not a pass.
+            const [response, click] = await Promise.allSettled([
+                page.waitForResponse(r => matching(r.request())), button.click(),
+            ]);
+            if (click.status === 'rejected' || response.status === 'rejected') {
+                const trace = {phase, click: click.status, response: response.status, requests,
+                    requestFailures, otherEndpoints, loopbackModelListings: modelListings - before};
+                throw new Error('Connect failed: ' + JSON.stringify(trace),
+                    {cause: click.status === 'rejected' ? click.reason : response.reason});
+            }
+            assert.equal(response.value.status(), 200);
+            assert.ok((await response.value.json()).data.some(entry => entry.id === model));
+        } finally {
+            page.off('request', started); page.off('requestfailed', failed);
+        }
         await tab.click();
         await api.waitFor({state: 'hidden'});
     }
@@ -225,7 +247,7 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
         const {file, bytes: baseline} = await getSaveFile();
         const older = messageRows(baseline);
         assert.deepEqual(older.map(row => row.mes), [historyMark, oldUser]);
-        await connect();
+        await connect('stock/setup');
         const presetBaseline = await createPreset();
         const entryDefaults = worldPair ? await page.evaluate(async()=>structuredClone((await import('/scripts/world-info.js')).newWorldInfoEntryTemplate)) : null;
         await stop();
@@ -264,7 +286,7 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
             await pick();
             await displayed.filter({hasText: oldUser}).waitFor();
             if (worldPair) driveSteps.push('saved-chat-visible');
-            await connect();
+            await connect(backend + (enabled ? '/with-history' : '/without-history'));
             if (worldPair) driveSteps.push('local-model-connected');
             await selectHistory(enabled);
             assert.deepEqual(await fs.readFile(file), baseline, 'toggling history changed the saved chat');
