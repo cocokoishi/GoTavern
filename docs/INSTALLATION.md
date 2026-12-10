@@ -113,13 +113,12 @@ deployment or a rollback target; omitting the flag resolves `releases/latest`, t
 mkdir GoTavern
 cd GoTavern
 
-curl -fsSL https://raw.githubusercontent.com/cocokoishi/GoTavern/v0.1.0-alpha.19/install.sh | sh -s -- --version v0.1.0-alpha.19
+curl -fsSL https://raw.githubusercontent.com/cocokoishi/GoTavern/v0.1.0-beta.1/install.sh | sh -s -- --version v0.1.0-beta.1
 ```
 
-**A pinned form is shown above** because this tree ships `v0.1.0-alpha.19` and a rollback needs a tag; the
-`--version` flag accepts any published tag. (Historical note: before the first prebuilt release existed the
-unpinned form returned 404; that is no longer the state — the release workflow publishes the archive the
-installers fetch.)
+The pinned example fetches the already published [`v0.1.0-beta.1`](https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.1)
+and its matching installer script, not a build from this branch. Use `--version` to select a different
+published rollback tag. Without a pin, GitHub's latest-release endpoint excludes prereleases such as beta.1.
 
 Default installation directory — **the caller's current working directory**:
 
@@ -132,7 +131,7 @@ in. `--dir` remains an **advanced override** — for example to keep several ins
 normal invocation does not need it:
 
 ```sh
-sh install.sh --version v0.1.0-alpha.19 --dir "$HOME/servers/GoTavern"
+sh install.sh --version v0.1.0-beta.1 --dir "$HOME/servers/GoTavern"
 ```
 
 The Unix installer never takes over an unrelated `start.sh`, including the existing SillyTavern
@@ -158,12 +157,12 @@ reproducible deployment or a rollback target; omitting the flag resolves `releas
 mkdir GoTavern
 cd GoTavern
 
-irm https://raw.githubusercontent.com/cocokoishi/GoTavern/v0.1.0-alpha.19/install.ps1 -OutFile install.ps1
-.\install.ps1 -Version v0.1.0-alpha.19
+irm https://raw.githubusercontent.com/cocokoishi/GoTavern/v0.1.0-beta.1/install.ps1 -OutFile install.ps1
+.\install.ps1 -Version v0.1.0-beta.1
 ```
 
-**A pinned form is shown above** for the same reason as on Unix: this tree ships `v0.1.0-alpha.19`, and a
-rollback needs a tag. `-Version` accepts any published tag.
+As on Unix, the example pins the already published beta.1 and its matching script, not a build from
+this branch. Use `-Version` to select a different published rollback tag.
 
 Default installation directory — **the caller's current working directory**:
 
@@ -178,11 +177,11 @@ It is `Get-Location`, deliberately, and not the script's own directory: `C:\Tool
 side — and the normal invocation does not need it:
 
 ```powershell
-.\install.ps1 -Version v0.1.0-alpha.19 -InstallDir "D:\Servers\GoTavern"
+.\install.ps1 -Version v0.1.0-beta.1 -InstallDir "D:\Servers\GoTavern"
 ```
 
-The install location contract is executed, not asserted in prose: `scripts/test-install-ps1.ps1` runs four
-cases against a loopback mirror and a synthetic release — no `-InstallDir` installs into the current working
+The install location contract is executed, not asserted in prose: `scripts/test-install-ps1.ps1` includes tests
+against a loopback mirror and a synthetic release — no `-InstallDir` installs into the current working
 directory and creates nothing at the old default, `-InstallDir` wins and leaves the working directory alone,
 an existing `config.yaml` and `data\` survive both an install and an upgrade byte-for-byte, and invoking the
 script by absolute path from another directory installs into that directory rather than beside the script.
