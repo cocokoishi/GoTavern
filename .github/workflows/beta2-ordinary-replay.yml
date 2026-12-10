@@ -562,6 +562,19 @@ jobs:
           path: ${{ runner.temp }}/chromium-chat-text-attachment-handoff.json
           if-no-files-found: error
 
+      - name: Reopen named connection profiles without touching excluded settings
+        run: |
+          set -euo pipefail
+          node tools/scoped/check-browser-chat-handoff.mjs "$RUNNER_TEMP/browser-stock" \
+            "$RUNNER_TEMP/GoTavern browser preview" "$GITHUB_SHA" \
+            "$RUNNER_TEMP/chromium-connection-profile-handoff.json" \
+            "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" connection-profile-handoff
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-connection-profile-handoff-preview
+          path: ${{ runner.temp }}/chromium-connection-profile-handoff.json
+          if-no-files-found: error
+
       - name: Download an inactive chat without changing either transcript
         run: |
           set -euo pipefail

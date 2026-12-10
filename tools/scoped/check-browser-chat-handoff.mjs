@@ -12,8 +12,8 @@ import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
 const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
-assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'group-append-templates', 'settings-snapshot-handoff', 'inactive-transcript-export', 'chat-text-attachment-handoff', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'persona-default-rename', 'persona-chat-lock-handoff', 'sampler-preset-sibling', 'preset-reindex', 'openai-preset-export', 'theme-export-live', 'history-active-rename', 'character-avatar-refresh', 'greeting-swipe-handoff', 'earlier-message-edit', 'chat-authors-note', 'character-lorebook-link', 'quickreply-chat-link', 'moving-layout-preset', 'mobile-chat-handoff', 'message-display', 'message-style', 'chat-pagination', 'preset-history-wire', 'worldinfo-same-history'].includes(scenario), 'unknown scenario');
-const useTrustedExtensions = ['client-extension', 'tokenizer', 'quickreply-list', 'quickreply-chat-link'].includes(scenario);
+assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'group-append-templates', 'settings-snapshot-handoff', 'inactive-transcript-export', 'chat-text-attachment-handoff', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'connection-profile-handoff', 'persona-default-rename', 'persona-chat-lock-handoff', 'sampler-preset-sibling', 'preset-reindex', 'openai-preset-export', 'theme-export-live', 'history-active-rename', 'character-avatar-refresh', 'greeting-swipe-handoff', 'earlier-message-edit', 'chat-authors-note', 'character-lorebook-link', 'quickreply-chat-link', 'moving-layout-preset', 'mobile-chat-handoff', 'message-display', 'message-style', 'chat-pagination', 'preset-history-wire', 'worldinfo-same-history'].includes(scenario), 'unknown scenario');
+const useTrustedExtensions = ['client-extension', 'tokenizer', 'quickreply-list', 'quickreply-chat-link', 'connection-profile-handoff'].includes(scenario);
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
 const require = createRequire(new URL('../../tests/browser/package.json', import.meta.url));
@@ -164,6 +164,9 @@ try {
                 } else if (scenario === 'quickreply-list') {
                     const {checkQuickReplyListHandoff}=await import('./browser-quickreply-list-handoff.mjs');
                     phases=await checkQuickReplyListHandoff({page,boot,stop,data,origin});
+                } else if (scenario === 'connection-profile-handoff') {
+                    const {checkConnectionProfileHandback}=await import('./browser-connection-profile-handoff.mjs');
+                    phases=await checkConnectionProfileHandback({page,boot,stop,data});
                 } else if (scenario === 'persona-chat-lock-handoff') {
                     const {checkPersonaChatLockHandoff}=await import('./browser-persona-chat-lock-handoff.mjs');
                     phases=await checkPersonaChatLockHandoff({page,origin,openList,boot,stop,data});
