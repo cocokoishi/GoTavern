@@ -178,7 +178,23 @@ const after = phasePair(goAfter.phases.activationAfterRestart ?? {}, pinAfter.ph
 const revisions = [goBefore, pinBefore, goAfter, pinAfter].map(report => report.provenance?.installedRevision ?? null);
 const lockHashes = [goBefore, pinBefore, goAfter, pinAfter].map(report => report.provenance?.extension?.lockSha256 ?? null);
 const configHashes = [goBefore, pinBefore, goAfter, pinAfter].map(report => report.provenance?.configFile?.sha256 ?? null);
+// A filename or its position cannot certify the engine or phase captured within it.
+const legLabelMismatches = [];
+for (const [leg, subject, phase] of [
+    [goBefore, 'gotavern', 'before'], [pinBefore, 'pinned', 'before'],
+    [goAfter, 'gotavern', 'after'], [pinAfter, 'pinned', 'after'],
+]) {
+    if (leg.subject !== subject || leg.phase !== phase || leg.provenance?.subject !== subject || leg.provenance?.phase !== phase) {
+        legLabelMismatches.push({
+            expected: { subject, phase },
+            report: { subject: leg.subject ?? null, phase: leg.phase ?? null },
+            provenance: { subject: leg.provenance?.subject ?? null, phase: leg.provenance?.phase ?? null },
+        });
+    }
+}
 const guards = {
+    legLabelsMatch: legLabelMismatches.length === 0,
+    legLabelMismatches,
     legFailures: {
         gotavernBefore: goBefore.failure ?? null,
         pinnedBefore: pinBefore.failure ?? null,
@@ -199,7 +215,7 @@ const guards = {
 // forces a stock failure caught it).
 const goLegFailure = (goBefore.failure ?? null) !== null || (goAfter.failure ?? null) !== null;
 const pinnedLegFailure = (pinBefore.failure ?? null) !== null || (pinAfter.failure ?? null) !== null;
-guards.faithful = !goLegFailure && guards.extensionRevisionsMatch && guards.lockHashesMatch && guards.configsMatch;
+guards.faithful = !goLegFailure && guards.legLabelsMatch && guards.extensionRevisionsMatch && guards.lockHashesMatch && guards.configsMatch;
 guards.stockMeasured = !pinnedLegFailure;
 
 // STOCK ITSELF BROKEN IS NOT A GO DEFECT. If stock did not reach user state or did not load the

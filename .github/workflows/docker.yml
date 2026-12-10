@@ -171,20 +171,27 @@ jobs:
         run: docker rm --force gotavern-docker-smoke || true
 
       # ---- P U B L I S H ------------------------------------------------------------------------
-      # `github.ref_type == 'tag'` publishes the tag and `latest`; a dispatch publishes ONLY the
+      # Only a tag push may publish a release tag and move the stable alias; an opted-in dispatch publishes ONLY the
       # caller's tag. Nothing else may push, so a main-branch build cannot overwrite a release tag.
       - name: Decide what may be published
         id: publishable
+        env:
+          DISPATCH_PUSH_IMAGE: ${{ inputs.push_image }}
+          DISPATCH_IMAGE_TAG: ${{ inputs.image_tag }}
         shell: bash
         run: |
           set -eu
           tag=''
           publish='false'
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+          if [ "${GITHUB_EVENT_NAME}" = "push" ] && [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             tag="${GITHUB_REF_NAME}"
             publish='true'
-          elif [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] && [ "${{ inputs.push_image }}" = "true" ]; then
-            tag="${{ inputs.image_tag }}"
+          elif [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] && [ "${DISPATCH_PUSH_IMAGE}" = "true" ]; then
+            tag="${DISPATCH_IMAGE_TAG}"
+            if [ -z "$tag" ] || [ "$tag" = latest ]; then
+              echo 'a dispatch must select a nonempty image tag other than the stable latest alias' >&2
+              exit 1
+            fi
             publish='true'
           fi
           if [ -n "$tag" ] && ! printf '%s' "$tag" | grep -Eq '^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$'; then
@@ -207,7 +214,7 @@ jobs:
           # exists to prevent; the table test is scripts/test-classify-version-tag.sh (50 named cases).
           channel=''
           latest='false'
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+          if [ "${GITHUB_EVENT_NAME}" = "push" ] && [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             # ONLY A REAL TAG IS CLASSIFIED. A dispatch's `image_tag` is an operator-chosen image name
             # (`dispatch-test`), not a release, and asking the version classifier about it would refuse it --
             # which would break the documented way to exercise the publish path. The dispatch case is named

@@ -17,3 +17,35 @@ Legacy triples and smoke reports do not qualify.
 Do not tag an ordinary preview. A short diagnostic, a run on a different
 commit, or a partial report cannot satisfy the continuous test. Complete any
 candidate changes before binding the report to the final Linux amd64 build.
+
+For Beta 2, dispatch `smoke-metrics.yml` with `beta2_package: true` on the final
+commit. A scheduled or generic benchmark is not proof about the published bytes.
+If repeating the dispatch, run the complete workflow, including the paired job.
+The tag takes the successful dispatch selected by the same-SHA gate and checks
+the run attempt, stock identity, raw measurements and SHA-256 of the executable
+inside its own Linux amd64 archive. To repeat this check before tagging, run
+`GITHUB_REPOSITORY=cocokoishi/GoTavern bash scripts/check-beta2-paired-archive.sh COMMIT RELEASE_LINUX_TAR VERIFIED_RELEASE_EVIDENCE OUTPUT`
+with the final dry-run archive and unified same-SHA evidence from the live verifier.
+
+Pre-tag rehearsal (no tag or release creation): first finish the same-commit
+gate wave and the branch dispatch of `release.yml` with `ref` set to that
+commit and `candidate_version=v0.1.0-beta.2`. On Linux, in a checkout at
+that exact SHA, with a read-only GitHub token available to both commands:
+
+```sh
+export GITHUB_REPOSITORY=cocokoishi/GoTavern
+# SHA is the candidate and DRY_RUN is the successful branch dispatch's numeric run ID.
+test "$(git rev-parse HEAD)" = "$SHA"
+gh run download "$DRY_RUN" --repo "$GITHUB_REPOSITORY" --name gotavern-linux-amd64.tar.gz --dir "$OUT"
+node scripts/verify-release-gates.mjs --sha "$SHA" --manifest docs/release-manifest.json \
+  --release-evidence-out "$OUT/release-evidence.json"
+bash scripts/check-beta2-paired-archive.sh "$SHA" "$OUT/gotavern-linux-amd64.tar.gz" \
+  "$OUT/release-evidence.json" "$OUT/verified-q22.json"
+```
+
+Set `OUT` to a fresh output directory and provide `GH_TOKEN` (Actions read).
+The check needs the original, unexpired Q22 artifact: it verifies the
+Actions ZIP digest before reading the report and records the immutable
+artifact ID, ZIP digest, original report SHA and rehearsal archive SHA.
+An offline `--runs-json` fixture is not eligible. The tag repeats this
+check against its own archive, which may have different container bytes.

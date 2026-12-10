@@ -259,6 +259,8 @@ const report = {
         runId: process.env.GITHUB_RUN_ID, commit: execFileSync('git',['rev-parse','HEAD'],{cwd:repoRoot,encoding:'utf8'}).trim(),
         goVersion: compiledInfo.split('\n')[0].match(/:\s+go(\d+\.\d+\.\d+)$/)?.[1] ?? null,
         binarySha256: createHash('sha256').update(await fs.readFile(binarySetting)).digest('hex'),
+        runAttempt: process.env.GITHUB_RUN_ATTEMPT,
+        binaryVersion: JSON.parse(execFileSync(path.resolve(binarySetting), ['version','--json'],{encoding:'utf8'})).gotavern_version,
         binaryCommit: /^\s*build\s+vcs\.revision=([0-9a-f]{40})$/m.exec(compiledInfo)?.[1] ?? null,
         binaryClean: /^\s*build\s+vcs\.modified=false$/m.test(compiledInfo),
         host: { runnerImage, runnerImageVersion: process.env.ImageVersion ?? null,

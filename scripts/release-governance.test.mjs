@@ -654,12 +654,54 @@ test('workflow wiring: release.yml publish uses the shared classifier and the sa
     }
     const publish = jobBlock('publish');
     assert.ok(/refs\/tags\/v\*/.test(publish) || /github\.ref_type == 'tag'/.test(text), 'the publish job must be gated on a TAG ref so a dispatch is a dry run');
+    // A manual run can also target refs/tags/v*. Check the actual write steps;
+    // a tag-only gate elsewhere in the file would not make that dispatch a rehearsal.
+    // Binding the event (not run_attempt) also preserves reruns of real tag pushes.
+    const tagPush = "github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')";
+    const writers = publish.split(/(?=^      - )/m).filter(step => /^          gh release create /m.test(step));
+    assert.equal(writers.length, 1);
+    assert.equal(writers[0].match(/^        if: (.+)$/m)?.[1], tagPush, 'manual tag dispatch must never create a Release');
+    assert.equal(jobBlock('post-release-facts').match(/^    if: (.+)$/m)?.[1], tagPush, 'manual tag dispatch must never push main or dispatch post-release CI');
     assert.match(publish, /classify-version-tag\.sh/, 'the publish job must ask the ONE classifier for the channel');
     assert.match(publish, /assemble-release-body\.mjs/, 'the curated-body path must use the shared gate through the assembler');
     assert.match(publish, /verify-release-gates\.mjs/, 'the generated-notes path must call the same-SHA gate CLI');
     assert.match(publish, /needs:[\s\S]*prepublish-qualification/, 'publish must depend on the prepublish qualification at the tag commit');
     const prepublish = jobBlock('prepublish-qualification');
     assert.match(prepublish, /candidate_version/, 'the prepublish job must be exercisable by a candidate_version dispatch');
+});
+
+// Exercise only the real decision shell. No Docker daemon, credentials, dispatch or registry I/O.
+test('Docker publication depends on the event, not just a tag ref', {skip:process.platform !== 'linux'}, async t => {
+    const fs = await import('node:fs');
+    const {tmpdir} = await import('node:os');
+    const {spawnSync} = await import('node:child_process');
+    const y = readFileSync(path.join(ROOT,'.github/workflows/docker.yml'),'utf8');
+    const step = y.split('      - name: Decide what may be published\n')[1].split('\n      - name:')[0];
+    assert.match(step,/DISPATCH_PUSH_IMAGE: \$\{\{ inputs\.push_image \}\}/);
+    assert.match(step,/DISPATCH_IMAGE_TAG: \$\{\{ inputs\.image_tag \}\}/);
+    const script = step.split('        run: |\n')[1];
+    const dir = fs.mkdtempSync(path.join(tmpdir(),'gotavern-docker-decision-'));
+    t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+    for (const [evt,ref,tag,opt,label,want] of [
+        ['push','tag','v0.1.0-beta.2',false,'',['v0.1.0-beta.2','true','stable','true']],
+        ['push','tag','v0.1.0-alpha.1',false,'',['v0.1.0-alpha.1','true','prerelease','false']],
+        ['push','branch','main',false,'',['','false','','false']],
+        ['workflow_dispatch','tag','v0.1.0-beta.2',false,'',['','false','','false']],
+        ['workflow_dispatch','branch','main',false,'',['','false','','false']],
+        ['workflow_dispatch','tag','v0.1.0-beta.2',true,'dispatch-rc2',['dispatch-rc2','true','dispatch','false']],
+        ['workflow_dispatch','branch','main',true,'dispatch-test',['dispatch-test','true','dispatch','false']],
+        ['workflow_dispatch','tag','v0.1.0-beta.2',true,'latest',null],
+    ]) {
+        const output = path.join(dir,'out');fs.writeFileSync(output,'');
+        const r = spawnSync('bash',['-c',script],{cwd:ROOT,encoding:'utf8',env:{PATH:process.env.PATH,
+            GITHUB_EVENT_NAME:evt,GITHUB_REF_TYPE:ref,GITHUB_REF_NAME:tag,GITHUB_OUTPUT:output,
+            DISPATCH_PUSH_IMAGE:String(opt),DISPATCH_IMAGE_TAG:label,IMAGE_REPOSITORY:'test/decision'}});
+        const values = fs.readFileSync(output,'utf8');
+        if (!want) {assert.notEqual(r.status,0);assert.equal(values,'');continue;}
+        assert.equal(r.status,0,r.stderr);
+        const expected = ['tag','publish','channel','latest'].map((k,i)=>k+'='+want[i]).join('\n')+'\n';
+        assert.equal(values,expected,[evt,ref,tag,opt,label].join('/'));
+    }
 });
 
 test('body: a curated note plus green same-SHA runs assembles a publishable body with the evidence table', () => {
@@ -1237,6 +1279,25 @@ test('emitter: a passing wave produces ONE deterministic document, with unprovab
     assert.match(markdown, /dispatchInputs/);
     // Serialisation is deterministic too (no clock, no ordering drift).
     assert.equal(serializeReleaseEvidence(first), serializeReleaseEvidence(second));
+});
+
+test('unified evidence CLI distinguishes --runs-json from a live selection even when every fixture gate passes', async t => {
+    const fs = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { spawnSync } = await import('node:child_process');
+    const dir = fs.mkdtempSync(path.join(tmpdir(), 'gotavern-fixture-provenance-'));
+    t.after(() => fs.rmSync(dir, {recursive:true, force:true}));
+    const mf = path.join(dir,'manifest.json'), fixture = path.join(dir,'fixture.json'), out = path.join(dir,'out.json');
+    fs.writeFileSync(mf, JSON.stringify(manifest()));
+    fs.writeFileSync(fixture, JSON.stringify([run('Workflow A', {id:11}), run('Workflow B', {id:12})]));
+    const cli = spawnSync(process.execPath, [path.join(ROOT,'scripts/verify-release-gates.mjs'),
+        '--sha',SHA,'--manifest',mf,'--runs-json',fixture,'--release-evidence-out',out], {cwd:dir,encoding:'utf8'});
+    assert.equal(cli.status,0,cli.stderr);
+    const doc = JSON.parse(fs.readFileSync(out));
+    assert.equal(doc.overall.result,'PASS');
+    assert.equal(doc.runsFixture,'--runs-json');
+    assert.match(doc.overall.source,/offline/);
+    assert.equal(buildReleaseEvidence({manifest:manifest(),runs:[],sha:SHA}).runsFixture,null);
 });
 
 test('emitter: a failing wave is NOT publishable and writes no evidence file', async () => {

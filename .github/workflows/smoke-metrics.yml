@@ -47,6 +47,11 @@ on:
         description: 'Sequential requests per measured path'
         required: false
         default: '50'
+      beta2_package:
+        description: 'Qualify the canonical Linux amd64 Beta 2 binary against stock for publication'
+        type: boolean
+        required: false
+        default: false
   schedule:
     # Mondays, 05:23 UTC. An off-peak, non-round minute: GitHub delays or drops scheduled runs under
     # load, and a round-hour cron is the most contended slot on the service.
@@ -164,6 +169,7 @@ jobs:
       - name: Build the release binary
         env:
           CGO_ENABLED: '0'
+          BETA2_PACKAGE: ${{ inputs.beta2_package && 'true' || 'false' }}
         run: |
           set -eu
           # The pinned checkout and this job’s output are inputs/outputs, not product source.
@@ -171,7 +177,11 @@ jobs:
           printf '\n/.reference/\n/paired-work/\n' >> "$(git rev-parse --git-path info/exclude)"
           test -z "$(git status --porcelain)" || { git status --short; exit 1; }
           mkdir -p paired-work/install/src
-          go build -trimpath -ldflags="-s -w -X main.version=paired-${GITHUB_RUN_ID}" -o paired-work/install/gotavern ./cmd/gotavern
+          if [ "$BETA2_PACKAGE" = true ]; then
+            GOOS=linux GOARCH=amd64 bash scripts/build-release-binary.sh v0.1.0-beta.2 paired-work/install/gotavern
+          else
+            go build -trimpath -ldflags="-s -w -X main.version=paired-${GITHUB_RUN_ID}" -o paired-work/install/gotavern ./cmd/gotavern
+          fi
           # THE TOKENIZER TREE IS PART OF THE PRODUCT, NOT OPTIONAL. With it absent the tokenizer routes take
           # the pinned FALLBACK path -- a different behaviour and a different memory footprint -- so the paired
           # benchmark would compare pinned Node against a product that is not the one we ship.
@@ -194,6 +204,7 @@ jobs:
         if: always()
         with:
           name: q22-paired-benchmark
+          overwrite: true
           path: tests/perf/q22-paired-benchmark.json
           retention-days: 30
           if-no-files-found: warn

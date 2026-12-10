@@ -44,6 +44,12 @@ const hostPath = argument('--host');
 const runId = argument('--run-id');
 const commit = argument('--commit');
 const outPath = argument('--out');
+// Strict only when explicitly asked to qualify the published Beta 2 executable.
+const beta2 = process.argv.includes('--beta2-linux-sha256') || process.argv.includes('--beta2-run-attempt');
+const archiveBinarySha = argument('--beta2-linux-sha256');
+const runAttempt = argument('--beta2-run-attempt');
+if (beta2 && (!/^[0-9a-f]{64}$/.test(archiveBinarySha ?? '') || !/^[1-9][0-9]*$/.test(runAttempt ?? '')))
+    throw Error('expected independently extracted Beta 2 archive executable SHA-256 and GitHub run attempt');
 const noHost = process.argv.includes('--no-host');
 const recordedAt = argument('--recorded-at') ?? new Date().toISOString();
 if (!q22Path || !runId || !commit || !outPath) {
@@ -72,6 +78,15 @@ const archived = report.schemaVersion === 1 && runId === '42012475880'
     && commit === 'f1396cec6a26719501801846577f26d0cca0156b'
     && createHash('sha256').update(JSON.stringify(report)).digest('hex') ===
         'd074a54644517ecbcc5872ec5bce172736d0ec2de265ff67fcbd2dd98fde590a';
+if (beta2) {
+    const m = report.measurement;
+    if (report.schemaVersion !== 2 || m?.binaryVersion !== 'v0.1.0-beta.2' || m?.binarySha256 !== archiveBinarySha
+        || m?.runAttempt !== runAttempt || m?.host?.runnerOs !== 'Linux' || m?.host?.runnerArch !== 'X64')
+        throw Error('Q22 did not measure this Beta 2 Linux amd64 archive executable on this run attempt');
+    if (report.rounds !== 3 || report.requestsPerRound !== 30 || !Array.isArray(report.soak) || report.soak.length !== 2
+        || !report.soak.every(s => s?.windowMs === 600000 && s?.sampleEveryMs === 30000))
+        throw Error('Beta 2 Q22 must contain the full 3x30 comparison and both ten-minute arms');
+}
 if (!archived) {
     const m = report.measurement, host = m?.host;
     if (report.schemaVersion !== 2 || m?.runId !== runId || m?.commit !== commit
@@ -177,7 +192,12 @@ const baseline = {
         measuredBy: `tests/perf/q22-paired-benchmark.mjs (--rounds ${report.rounds} --requests ${report.requestsPerRound}, ${soakDuration} soak per subject)`,
         soakEvidence: archived ? 'configured window only; no observed elapsed time was recorded' :
             'monotonic elapsed after readiness observed separately on both subjects',
-        build: {
+        build: report.measurement?.binaryVersion === 'v0.1.0-beta.2' ? {
+            version: report.measurement.binaryVersion,
+            binarySha256: report.measurement.binarySha256,
+            sameReleaseBinaryVerified: beta2,
+            source: 'smoke-metrics.yml Beta 2 mode; release uses scripts/build-release-binary.sh',
+        } : {
             cgoEnabled: '0',
             trimpath: true,
             ldflags: `-s -w -X main.version=paired-${runId}`,

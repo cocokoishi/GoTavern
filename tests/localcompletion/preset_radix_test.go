@@ -35,6 +35,9 @@ func TestCustomProviderYAMLSamplerOverrides(t *testing.T) {
 		{"literal", "seed: -0x2a\nmax_tokens: 0X10\nchat_template_kwargs:\n  a: 0x1_0\n  b: 0b10\n  c: +0o10\n  d: 0o8", `{"seed":"-0x2a","max_tokens":"0X10","chat_template_kwargs":{"a":"0x1_0","b":"0b10","c":"+0o10","d":"0o8"}}`},
 		{"tagged", "seed: !!int -0x2a\nmax_tokens: !!int \"0x2a\"\nchat_template_kwargs:\n  a: !!float 0x12\n  b: !!str 0x2a\n  c: !!int \"0b10\"\n  d: !!int 010", `{"seed":"-0x2a","max_tokens":42,"chat_template_kwargs":{"a":"0x12","b":"0x2a","c":"0b10","d":10}}`},
 		{"nested", "seed: +0XfF\nmax_tokens: 0O10\nchat_template_kwargs:\n  items: [0xFf, 0xb_e, 0x1p3, 0o17, true, false]", `{"seed":"+0XfF","max_tokens":"0O10","chat_template_kwargs":{"items":[255,"0xb_e","0x1p3",15,true,false]}}`},
+		{"decimal_literals", "seed: 1_000\nmax_tokens: 2_048\nchat_template_kwargs:\n  items: [1_.5, 1.2_5, 1e1_0, -1_2, 1.25, +10]", `{"seed":"1_000","max_tokens":"2_048","chat_template_kwargs":{"items":["1_.5","1.2_5","1e1_0","-1_2",1.25,10]}}`},
+		{"nonfinite", "seed: .inf\nmax_tokens: -.Inf\nchat_template_kwargs:\n  items: [.nan, .NaN, .NAN, +.INF, '.nan', .iNF, +.nan, 1e999]", `{"seed":null,"max_tokens":null,"chat_template_kwargs":{"items":[null,null,null,null,".nan",".iNF","+.nan",null]}}`},
+		{"explicit_float", "seed: !!float '1_000'\nmax_tokens: !!float 12\nchat_template_kwargs:\n  items: [!!float .NaN, !!float '.Inf', !!float .iNF, !!float 1.25, !!float 1e2, !!float '010', !!int 1_000, !!str .nan, !!float 0x2a]", `{"seed":"1_000","max_tokens":"12","chat_template_kwargs":{"items":[null,null,".iNF",1.25,100,"010","1_000",".nan","0x2a"]}}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			seen := make(chan []byte, 1)

@@ -484,7 +484,7 @@ for (const extension of extensions) {
         const goConfig = await seedLegConfig(roots.gotavern);
         let probe = runNode([
             path.join(here, 'extension-lifecycle-probe.mjs'),
-            '--extension', extension.name, '--data-root', roots.gotavern, '--phase', 'before', '--report', goBefore, '--lock', lockPath,
+            '--subject', 'gotavern', '--extension', extension.name, '--data-root', roots.gotavern, '--phase', 'before', '--report', goBefore, '--lock', lockPath,
         ], { PROBE_BASE_URL: goServer.baseURL, PROBE_SERVER_PID: String(goServer.server.pid), PROBE_LEG_CONFIG_JSON: JSON.stringify(goConfig), PROBE_SUBJECT_IDENTITY: goServer.identity.identityMethod }, 'gotavern phase before');
         row.legs.gotavernBefore = probe.status;
         goLogs.before = goServer.log.join('');
@@ -493,7 +493,7 @@ for (const extension of extensions) {
         const pinBefore = path.join(extensionWork, 'pinned-before.json');
         probe = runNode([
             path.join(here, 'run-against-pinned.mjs'), 'extension-lifecycle-probe.mjs', '--',
-            '--extension', extension.name, '--data-root', roots.pinned, '--phase', 'before', '--report', pinBefore, '--lock', lockPath,
+            '--subject', 'pinned', '--extension', extension.name, '--data-root', roots.pinned, '--phase', 'before', '--report', pinBefore, '--lock', lockPath,
         ], { PINNED_READY_MS: '420000', GOTAVERN_REFERENCE: pinnedReference }, 'pinned phase before');
         row.legs.pinnedBefore = probe.status;
 
@@ -502,7 +502,7 @@ for (const extension of extensions) {
         goServer = await bootGoTavern(roots.gotavern);
         probe = runNode([
             path.join(here, 'extension-lifecycle-probe.mjs'),
-            '--extension', extension.name, '--data-root', roots.gotavern, '--phase', 'after', '--report', goAfter, '--lock', lockPath,
+            '--subject', 'gotavern', '--extension', extension.name, '--data-root', roots.gotavern, '--phase', 'after', '--report', goAfter, '--lock', lockPath,
         ], { PROBE_BASE_URL: goServer.baseURL, PROBE_SERVER_PID: String(goServer.server.pid), PROBE_LEG_CONFIG_JSON: JSON.stringify(goConfig), PROBE_SUBJECT_IDENTITY: goServer.identity.identityMethod }, 'gotavern phase after');
         row.legs.gotavernAfter = probe.status;
         goLogs.after = goServer.log.join('');
@@ -511,7 +511,7 @@ for (const extension of extensions) {
         const pinAfter = path.join(extensionWork, 'pinned-after.json');
         probe = runNode([
             path.join(here, 'run-against-pinned.mjs'), 'extension-lifecycle-probe.mjs', '--',
-            '--extension', extension.name, '--data-root', roots.pinned, '--phase', 'after', '--report', pinAfter, '--lock', lockPath,
+            '--subject', 'pinned', '--extension', extension.name, '--data-root', roots.pinned, '--phase', 'after', '--report', pinAfter, '--lock', lockPath,
         ], { PINNED_READY_MS: '420000', GOTAVERN_REFERENCE: pinnedReference }, 'pinned phase after');
         row.legs.pinnedAfter = probe.status;
 

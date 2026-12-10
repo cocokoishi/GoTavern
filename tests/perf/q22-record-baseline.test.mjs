@@ -10,13 +10,13 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const original = JSON.parse(fs.readFileSync(path.join(root, 'tests/perf/q22-baseline.json')));
 
-function record(t, report, {runId = '1', commit = '1'.repeat(40)} = {}) {
+function record(t, report, {runId = '1', commit = '1'.repeat(40), flags = []} = {}) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'q22-record-control-'));
     t.after(() => fs.rmSync(dir,{ recursive:true, force:true }));
     const q = path.join(dir,'report.json'), out = path.join(dir,'baseline.json');
     fs.writeFileSync(q, JSON.stringify(report));
     const result = spawnSync(process.execPath, [path.join(root,'tools/record-perf-baseline.mjs'),
-        '--q22',q,'--out',out,'--no-host','--run-id',runId,'--commit',commit],{encoding:'utf8'});
+        '--q22',q,'--out',out,'--no-host','--run-id',runId,'--commit',commit,...flags],{encoding:'utf8'});
     return { status:result.status, err:result.stderr, baseline:fs.existsSync(out)?JSON.parse(fs.readFileSync(out)):null };
 }
 function fresh() {
@@ -76,4 +76,111 @@ test('current committed baseline remains readable with the exact historical meth
     assert.match(out.baseline.provenance.soakEvidence,/configured window only/);
     assert.equal(out.baseline.provenance.measuredBy,original.provenance.measuredBy);
     assert.deepEqual(out.baseline.report,original.report);
+});
+
+function beta2Report(commit = '1'.repeat(40), binary = '2'.repeat(64)) {
+    const r = fresh();
+    Object.assign(r.measurement,{commit,binaryCommit:commit,binaryVersion:'v0.1.0-beta.2',binarySha256:binary,runAttempt:'2'});
+    r.rounds=3; r.requestsPerRound=30;
+    for (const subject of ['pinned','gotavern']) {
+        const first=r.samples.find(s=>s.subject===subject);
+        r.samples.push({...structuredClone(first),round:2});
+        Object.assign(r.summary[subject],{rounds:3,samples:{boot:3,rss:6,version:90,root:90}});
+        const arm=r.soak.find(s=>s.subject===subject);
+        Object.assign(arm,{windowMs:600000,sampleEveryMs:30000,elapsedMs:600001,
+            series:Array.from({length:20},(_,i)=>({...arm.series[0],atMs:i*30000+1}))});
+    }
+    for (const row of r.samples) {
+        row.latencyVersion=Array(10).fill(row.latencyVersion).flat();
+        row.latencyRoot=Array(10).fill(row.latencyRoot).flat();
+    }
+    return r;
+}
+const releaseFlags=['--beta2-linux-sha256','2'.repeat(64),'--beta2-run-attempt','2'];
+test('archive-mode baseline identifies the canonical binary, not a paired-RUNID build',t=>{
+    const got=record(t,beta2Report(),{flags:releaseFlags});
+    assert.equal(got.status,0,got.err);
+    assert.equal(got.baseline.provenance.build.sameReleaseBinaryVerified,true);
+    assert.equal(got.baseline.provenance.build.binarySha256,releaseFlags[1]);
+    const sourceOnly=record(t,beta2Report());
+    assert.equal(sourceOnly.status,0,sourceOnly.err);
+    assert.equal(sourceOnly.baseline.provenance.build.sameReleaseBinaryVerified,false);
+});
+for (const [name,edit] of [
+    ['different ELF at the same commit',r=>r.measurement.binarySha256='f'.repeat(64)],
+    ['generic version at the same commit',r=>r.measurement.binaryVersion='paired-1'],
+    ['old attempt of the same run',r=>r.measurement.runAttempt='1'],
+    ['another architecture',r=>r.measurement.host.runnerArch='ARM64'],
+    ['another system',r=>r.measurement.host.runnerOs='Windows'],
+    ['short diagnostic timing',r=>r.soak.forEach(a=>a.windowMs=5000)],
+    ['short request series',r=>r.requestsPerRound=29],
+]) test('archive mode rejects '+name,t=>{
+    const r=beta2Report();edit(r);
+    const got=record(t,r,{flags:releaseFlags}); assert.notEqual(got.status,0);
+    assert.equal(got.baseline,null);
+});
+test('archive verifier binds the same-SHA selected remote run/attempt to extracted binary and refuses mismatches',
+    {skip:process.platform!=='linux'},t=>{
+    const dir=fs.mkdtempSync(path.join(os.tmpdir(),'q22-archive-route-'));
+    t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+    const sha=spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim();
+    const repo='fixture/repo', bytes=Buffer.from('synthetic test archive member'); const raw=path.join(dir,'q22-paired-benchmark.json');
+    fs.writeFileSync(raw,JSON.stringify(beta2Report(sha,createHash('sha256').update(bytes).digest('hex'))));
+    const archive=path.join(dir,'linux.tar.gz'), evidence=path.join(dir,'gates.json'), meta=path.join(dir,'meta.json');
+    function pack(member) {
+        fs.writeFileSync(path.join(dir,'gotavern'),member);
+        assert.equal(spawnSync('tar',['-czf',archive,'-C',dir,'./gotavern']).status,0);
+    }
+    pack(bytes);
+    const gates={judgedSha:sha,repo,publishable:true,runsFixture:null,gates:[{workflow:'GoTavern smoke metrics',event:'workflow_dispatch',verdict:'success',headSha:sha,runId:1}]};
+    const api={id:1,head_sha:sha,repository:{full_name:repo,id:79},path:'.github/workflows/smoke-metrics.yml',event:'workflow_dispatch',status:'completed',conclusion:'success',run_attempt:2};
+    const z=path.join(dir,'artifact.zip'), listing=path.join(dir,'list.json');
+    assert.equal(spawnSync('zip',['-jq',z,raw]).status,0);
+    const art={id:91,name:'q22-paired-benchmark',expired:false,expires_at:'2099-04-07T08:12:00Z',
+        digest:'sha256:'+createHash('sha256').update(fs.readFileSync(z)).digest('hex'),
+        workflow_run:{id:1,head_sha:sha,repository_id:79,head_repository_id:79}};
+    const writeList=(rows)=>fs.writeFileSync(listing,JSON.stringify({total_count:rows.length,artifacts:rows}));
+    writeList([art]);fs.writeFileSync(evidence,JSON.stringify(gates));fs.writeFileSync(meta,JSON.stringify(api));
+    fs.writeFileSync(path.join(dir,'gh'),`#!/bin/sh
+set -eu
+if [ "$1" = api ] && [ "$2" = repos/fixture/repo/actions/runs/1 ]; then cat "$Q22_META"
+elif [ "$1" = api ] && [ "$2" = 'repos/fixture/repo/actions/runs/1/artifacts?name=q22-paired-benchmark&per_page=100' ]; then cat "$Q22_LIST"
+elif [ "$1" = api ] && [ "$2" = repos/fixture/repo/actions/artifacts/91/zip ]; then cat "$Q22_ZIP"
+else exit 1; fi
+`,{mode:0o755});
+    let times=0;
+    const invoke=()=>{
+        const dest=path.join(dir,'out'+(++times));
+        const p=spawnSync('bash',[path.join(root,'scripts/check-beta2-paired-archive.sh'),sha,archive,evidence,dest],
+            {env:{...process.env,PATH:dir+':'+process.env.PATH,GITHUB_REPOSITORY:repo,Q22_ZIP:z,Q22_META:meta,Q22_LIST:listing},encoding:'utf8'});
+        return {status:p.status,err:p.stderr,wrote:fs.existsSync(dest),baseline:p.status===0?JSON.parse(fs.readFileSync(dest)):null};
+    };
+    let v=invoke();assert.equal(v.status,0,v.err);assert.equal(v.wrote,true);
+    assert.equal(v.baseline.provenance.archiveBinding.archiveSha256,createHash('sha256').update(fs.readFileSync(archive)).digest('hex'));
+    assert.equal(v.baseline.provenance.archiveBinding.rawQ22Sha256,createHash('sha256').update(fs.readFileSync(raw)).digest('hex'));
+    assert.deepEqual(v.baseline.provenance.archiveBinding.actionsArtifact,
+        {repository:repo,id:'91',digest:art.digest,expiresAt:art.expires_at});
+    for(const [name,rows] of Object.entries({
+        expired:[{...art,expired:true}],pastExpiry:[{...art,expires_at:'2001-01-01T00:00:00Z'}],
+        mismatchDigest:[{...art,digest:'sha256:'+'a'.repeat(64)}],missingDigest:[{...art,digest:null}],
+        wrongName:[{...art,name:'other'}],duplicate:[art,art],missing:[],
+        differentCommit:[{...art,workflow_run:{...art.workflow_run,head_sha:'f'.repeat(40)}}],
+        differentRun:[{...art,workflow_run:{...art.workflow_run,id:31}}],
+        differentRepo:[{...art,workflow_run:{...art.workflow_run,repository_id:31}}],
+        differentSourceRepo:[{...art,workflow_run:{...art.workflow_run,head_repository_id:31}}],
+    })){
+        writeList(rows);const r=invoke();assert.notEqual(r.status,0,name);assert.equal(r.wrote,false,name);
+    }
+    writeList([art]);
+    fs.writeFileSync(evidence,JSON.stringify({...gates,runsFixture:'--runs-json'}));
+    v=invoke();assert.notEqual(v.status,0);assert.equal(v.wrote,false);
+    fs.writeFileSync(evidence,JSON.stringify(gates));
+    for(const [key,val] of [['path','.github/workflows/other.yml'],['run_attempt',3],['event','schedule'],['conclusion','failure'],['id',2],['head_sha','0'.repeat(40)]]){
+        fs.writeFileSync(meta,JSON.stringify({...api,[key]:val}));v=invoke();
+        assert.notEqual(v.status,0,key);assert.equal(v.wrote,false,key);
+    }
+    fs.writeFileSync(meta,JSON.stringify(api));pack(Buffer.from('different bytes'));
+    v=invoke();assert.notEqual(v.status,0);assert.equal(v.wrote,false);
+    pack(bytes);fs.writeFileSync(evidence,JSON.stringify({...gates,gates:[...gates.gates,...gates.gates]}));
+    v=invoke();assert.notEqual(v.status,0);assert.equal(v.wrote,false);
 });

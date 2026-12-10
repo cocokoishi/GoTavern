@@ -138,6 +138,7 @@ function report({ subject, phase, extensionName = 'probe-extension', failure = n
         phase,
         failure,
         provenance: {
+            subject, phase,
             extension: { name: extensionName, repo: 'owner/probe-extension', commit: 'a'.repeat(40), capabilities: ['DOM'], lockSha256: 'f'.repeat(64) },
             installedRevision: 'a'.repeat(40),
             configFile: { sha256: 'e'.repeat(64) },
@@ -178,6 +179,33 @@ async function runComparator(legs) {
     return { status: result.status, stdout: result.stdout, stderr: result.stderr, parsed };
 }
 
+// Both subjects are externally managed; a URL alone must never select an engine label.
+for (const args of [[], ['--subject', 'node']]) {
+    const result = spawnSync(process.execPath, [path.join(here, 'extension-lifecycle-probe.mjs'), ...args], {
+        encoding: 'utf8', env: { ...process.env, PROBE_BASE_URL: 'http://127.0.0.1:1' },
+    });
+    check('probe refuses ' + (args.length ? 'unknown' : 'missing') + ' subject before opening a browser',
+        result.status !== 0 && result.stderr.includes('--subject must be explicitly gotavern or pinned'));
+}
+for (const [label, mutate, slots] of [
+    ['all legs presented as stock', legs => { for (const leg of legs) leg.subject = leg.provenance.subject = 'pinned'; }, [0, 2]],
+    ['stock and Go before reports swapped', legs => { [legs[0], legs[1]] = [legs[1], legs[0]]; }, [0, 1]],
+    ['before report replayed for cold restart', legs => { legs[2] = legs[0]; }, [2]],
+    ['top-level subject disagrees', legs => { legs[0].subject = 'pinned'; }, [0]],
+    ['top-level phase disagrees', legs => { legs[1].phase = 'after'; }, [1]],
+    ['provenance subject missing', legs => { delete legs[0].provenance.subject; }, [0]],
+    ['provenance phase disagrees', legs => { legs[3].provenance.phase = 'before'; }, [3]],
+]) {
+    const expected = [['gotavern','before'], ['pinned','before'], ['gotavern','after'], ['pinned','after']];
+    const legs = expected.map(([subject, phase]) => report({ subject, phase }));
+    mutate(legs);
+    const result = await runComparator(legs);
+    const mismatch = result.parsed?.guards?.legLabelMismatches?.map(({expected: e}) => [e.subject, e.phase]);
+    check('refuses wrongly labeled evidence: ' + label,
+        result.status === 1 && result.parsed?.verdict === 'FAIL' && result.parsed?.guards?.legLabelsMatch === false
+        && JSON.stringify(mismatch) === JSON.stringify(slots.map(i => expected[i])));
+}
+
 // Both sentinel clients use documented namespaces rather than their checkout names.
 // Historical four-leg bundles wrongly marked this real setting N/A; neither side may silently opt out.
 {
@@ -215,7 +243,8 @@ const healthyRows = [row('/api/extensions/discover', 200, 'GET'), row('/api/sett
         report({ subject: 'gotavern', phase: 'after', rows: healthyRows }),
         report({ subject: 'pinned', phase: 'after', rows: healthyRows }),
     ]);
-    check('a healthy pair PASSes', result.status === 0 && result.parsed?.verdict === 'PASS', `exit ${result.status} verdict ${result.parsed?.verdict}`);
+    check('a healthy pair PASSes', result.status === 0 && result.parsed?.verdict === 'PASS'
+        && result.parsed.guards.legLabelsMatch && result.parsed.guards.legLabelMismatches.length === 0, `exit ${result.status} verdict ${result.parsed?.verdict}`);
 }
 {
     const mismatched = healthyRows.map(entry => entry.path === '/api/settings/get' ? { ...entry, status: 500 } : entry);

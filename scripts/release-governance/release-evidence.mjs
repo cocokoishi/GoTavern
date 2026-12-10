@@ -159,7 +159,7 @@ export function buildReleaseEvidence({ manifest, runs, sha, repo = '', workflow 
         passed: rows.filter((row) => row.verdict === 'success').length,
         problems: verdict.problems,
         derived: true,
-        source: 'evaluateGates over the Actions API runs/jobs/artifacts at the candidate SHA',
+        source: runsFixture ? 'evaluateGates over an offline fixture; not live Actions evidence' : 'evaluateGates over the Actions API runs/jobs/artifacts at the candidate SHA',
     };
 
     const artifactDigests = [];
@@ -310,7 +310,7 @@ export async function emitReleaseEvidence({
             resolvedRuns = await fetchRunsFromApi({ sha, repo, token, fetchImpl, ...evidenceQueryNeeds(manifest) });
         }
     }
-    const doc = buildReleaseEvidence({ manifest, runs: resolvedRuns, sha, repo, workflow, event, pinnedSha, pinnedShaSource, workflowPaths });
+    const doc = buildReleaseEvidence({ manifest, runs: resolvedRuns, runsFixture: runsJsonPath ? '--runs-json' : null, sha, repo, workflow, event, pinnedSha, pinnedShaSource, workflowPaths });
     const problems = doc.publishable ? [] : [...doc.overall.problems, `overall result is ${doc.overall.result}, so no PASS evidence document is written`];
     if (!doc.publishable) return { ok: false, doc, problems, jsonPath: null, markdownPath: null };
     if (outPath) writeFileSync(outPath, serializeReleaseEvidence(doc), 'utf8');

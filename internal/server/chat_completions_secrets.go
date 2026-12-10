@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"unicode"
@@ -333,12 +334,15 @@ func pinnedYAMLValue(node *yaml.Node) (orderedNodeJSON, bool) {
 		}
 		return array, true
 	case yaml.ScalarNode:
-		// The stock yaml package uses YAML 1.2 core: 0x/0o integers are numbers,
-		// not float syntax. Resolve plain values before switching on Go's tag:
-		// yaml.v3 may tag a number wider than uint64 as a string. Never coerce
-		// quoted or explicitly string-tagged sampler values.
-		if node.Style == 0 || node.Tag == "!!int" && node.Style&yaml.TaggedStyle != 0 {
-			if number, ok := pinnedYAMLRadixNumber(node.Value); ok {
+		// Go YAML tags differ from the stock YAML 1.2 numeric schema.
+		// Quoted scalars opt out unless explicitly tagged as numbers.
+		explicit := node.Style&yaml.TaggedStyle != 0
+		if node.Style == 0 || explicit && (node.Tag == "!!int" || node.Tag == "!!float") {
+			tag := ""
+			if explicit {
+				tag = node.Tag
+			}
+			if number, ok := pinnedYAMLNumber(node.Value, tag); ok {
 				return nodeNumber(number), true
 			}
 		}
@@ -347,27 +351,42 @@ func pinnedYAMLValue(node *yaml.Node) (orderedNodeJSON, bool) {
 			return orderedNodeJSON{kind: 'n'}, true
 		case "!!bool":
 			return nodeBool(strings.EqualFold(node.Value, "true")), true
-		case "!!int", "!!float":
-			// The stock core schema has no signed, uppercase, binary, underscored
-			// or float-form radix. yaml.v3 may still label those numbers. Keep
-			// the raw scalar, including unresolved explicit int/float tags.
-			digits := node.Value
-			if len(digits) > 0 && (digits[0] == '+' || digits[0] == '-') {
-				digits = digits[1:]
-			}
-			if len(digits) >= 2 && digits[0] == '0' && strings.IndexByte("xXoObB", digits[1]) >= 0 {
-				return nodeString(node.Value), true
-			}
-			number, err := strconv.ParseFloat(strings.ReplaceAll(node.Value, "_", ""), 64)
-			if err != nil {
-				return orderedNodeJSON{}, false
-			}
-			return nodeNumber(number), true
 		default:
 			return nodeString(node.Value), true
 		}
 	}
 	return orderedNodeJSON{}, false
+}
+
+// Core ints do not have a decimal point or exponent; explicit !!float
+// accepts only float spellings. Unresolved tagged values stay strings.
+var pinnedYAMLDecimal = regexp.MustCompile(`^[-+]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][-+]?[0-9]+)?$`)
+
+func pinnedYAMLNumber(value, tag string) (float64, bool) {
+	if tag != "!!float" {
+		if number, ok := pinnedYAMLRadixNumber(value); ok {
+			return number, true
+		}
+	}
+	if tag != "!!int" {
+		switch value {
+		case ".inf", ".Inf", ".INF", "+.inf", "+.Inf", "+.INF":
+			return math.Inf(1), true
+		case "-.inf", "-.Inf", "-.INF":
+			return math.Inf(-1), true
+		case ".nan", ".NaN", ".NAN":
+			return math.NaN(), true
+		}
+	}
+	if !pinnedYAMLDecimal.MatchString(value) {
+		return 0, false
+	}
+	isFloat := strings.ContainsAny(value, ".eE")
+	if tag == "!!int" && isFloat || tag == "!!float" && !isFloat {
+		return 0, false
+	}
+	number, err := strconv.ParseFloat(value, 64)
+	return number, err == nil || errors.Is(err, strconv.ErrRange)
 }
 
 // Match only the stock parser's unsigned, lowercase prefixes. In particular,

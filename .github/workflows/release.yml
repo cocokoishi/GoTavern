@@ -801,7 +801,7 @@ jobs:
       - name: Match the Beta 2 Linux binary to the independently approved continuous soak
         # A dry run has no publish authority. A Beta 2 tag alone has none either:
         # this value is a protected maintainer assertion, never read from the tag.
-        if: github.ref_type == 'tag' && github.ref_name == 'v0.1.0-beta.2'
+        if: github.event_name == 'push' && github.ref_type == 'tag' && github.ref_name == 'v0.1.0-beta.2'
         env:
           BETA2_SOAK_ATTESTATION: ${{ secrets.GOTAVERN_BETA2_SOAK_ATTESTATION }}
         shell: bash
@@ -876,7 +876,7 @@ jobs:
         #    against this run's checksums.txt, and the same-SHA evidence table is appended to the published body, so
         #    the ids of runs that could not have existed when the note was written still appear in the release.
         id: body
-        if: github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
@@ -941,7 +941,7 @@ jobs:
         # (which is the next step), and no PASS document is written. It also asserts that the tree this job is
         # publishing is the tag target the runs were judged at, so the artifacts downloaded above and the verifier's
         # same-SHA query cannot come from different commits.
-        if: github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
@@ -966,10 +966,27 @@ jobs:
             cat "${RUNNER_TEMP}/release-evidence.md"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Match paired performance evidence to the actual Beta 2 Linux executable
+        if: github.event_name == 'push' && github.ref_type == 'tag' && github.ref_name == 'v0.1.0-beta.2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash scripts/check-beta2-paired-archive.sh "$(git rev-parse HEAD)" dist/gotavern-linux-amd64.tar.gz \
+            "${RUNNER_TEMP}/release-evidence.json" "${RUNNER_TEMP}/beta2-verified-q22.json"
+
+      - name: Retain the verified Beta 2 performance baseline including raw observations
+        if: github.event_name == 'push' && github.ref_type == 'tag' && github.ref_name == 'v0.1.0-beta.2'
+        uses: actions/upload-artifact@v4
+        with:
+          name: beta2-verified-q22
+          path: ${{ runner.temp }}/beta2-verified-q22.json
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Upload the unified release evidence contract
         # The contract is published evidence, so it is retained as an artifact of the publish run (same retention as
         # the release archives' provenance needs) and its absence is an error, not a silent skip.
-        if: github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') && success()
+        if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') && success()
         uses: actions/upload-artifact@v4
         with:
           name: release-evidence-contract
@@ -981,9 +998,9 @@ jobs:
 
       - name: Publish the release
         # A DISPATCH NEVER PUBLISHES. The workflow can be run manually on ANY candidate SHA; only a push
-        # of a version TAG can create a release, and this condition is that gate (not a step that could be
+        # of a version TAG (or rerun of that push) can create a release; dispatching on a tag is still a rehearsal, and this condition is that gate (not a step that could be
         # reordered). The channel below decides prerelease/latest, but it never decides WHETHER to publish.
-        if: github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -1024,7 +1041,7 @@ jobs:
     # (a push made with GITHUB_TOKEN does not trigger workflows, so an explicit dispatch is what makes "main is green"
     # an observable fact rather than an assumption).
     needs: [publish]
-    if: github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     # Regeneration + one commit + one dispatch. Anything longer is a wedged runner or a blocked push.
     timeout-minutes: 20

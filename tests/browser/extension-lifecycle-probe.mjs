@@ -16,9 +16,9 @@
 // legs agree -- compare-extension-lifecycle.mjs is a pure function of the leg files.
 //
 // Usage:
-//   GOTAVERN_BINARY=<bin> node extension-lifecycle-probe.mjs --extension <name> --data-root <dir> \
+//   PROBE_BASE_URL=<running-go-url> node extension-lifecycle-probe.mjs --subject gotavern --extension <name> --data-root <dir> \
 //       --phase before --report <file>
-//   node run-against-pinned.mjs extension-lifecycle-probe.mjs -- --extension <name> --data-root <dir> \
+//   node run-against-pinned.mjs extension-lifecycle-probe.mjs -- --subject pinned --extension <name> --data-root <dir> \
 //       --phase after --report <file>
 //
 // Exit 0 only when the drive ran and its own guards held; a leg failure is written into the report and
@@ -36,8 +36,6 @@ import { describeInstalledExtension, installedRevision, userExtensionsDirectory 
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..', '..');
-const playwrightModule = await import('@playwright/test');
-const chromium = playwrightModule.chromium ?? playwrightModule.default?.chromium;
 
 function argumentValue(name, fallback = null) {
     const index = process.argv.indexOf(name);
@@ -46,16 +44,20 @@ function argumentValue(name, fallback = null) {
     return value === undefined ? fallback : value;
 }
 
+// Both runners give this probe PROBE_BASE_URL; it does not identify the server.
+const subject = argumentValue('--subject');
+if (!['gotavern', 'pinned'].includes(subject)) throw new Error('--subject must be explicitly gotavern or pinned');
 const lock = loadLock(argumentValue('--lock', path.join(here, 'third-party-extensions.lock.json'))).lock;
 const extension = extensionByKey(lock, argumentValue('--extension'));
-const external = Boolean(process.env.PROBE_BASE_URL);
-const subject = argumentValue('--subject', external ? 'pinned' : 'gotavern');
 const phase = argumentValue('--phase', 'before');
 if (!['before', 'after'].includes(phase)) throw new Error(`--phase must be before or after; got ${JSON.stringify(phase)}`);
 const dataRoot = path.resolve(argumentValue('--data-root'));
 const reportPath = path.resolve(argumentValue('--report', path.join(here, `extension-lifecycle-${subject}-${phase}.json`)));
 const baseURL = process.env.PROBE_BASE_URL ?? argumentValue('--base-url', null);
 if (!baseURL) throw new Error('PROBE_BASE_URL is required: the runner owns the subject process so a restart is a real restart');
+
+const playwrightModule = await import('@playwright/test');
+const chromium = playwrightModule.chromium ?? playwrightModule.default?.chromium;
 
 const declaredSetting = settingsContract(extension);
 const loadSettingsDocument = async () => JSON.parse(await fs.readFile(path.join(dataRoot, 'default-user', 'settings.json'), 'utf8'));

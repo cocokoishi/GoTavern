@@ -15,7 +15,7 @@ test('production tag step binds HEAD and the extracted amd64 executable, not the
     const blocks = workflow.split(title);
     assert.equal(blocks.length, 2);
     const step = blocks[1].split('\n      - name:',1)[0];
-    assert.match(step, /if: github\.ref_type == 'tag' && github\.ref_name == 'v0\.1\.0-beta\.2'/);
+    assert.match(step, /if: github\.event_name == 'push' && github\.ref_type == 'tag' && github\.ref_name == 'v0\.1\.0-beta\.2'/);
     assert.ok(step.includes('BETA2_SOAK_ATTESTATION: ${{ secrets.GOTAVERN_BETA2_SOAK_ATTESTATION }}'));
     const lines = step.split('        run: |\n')[1].trimEnd().split('\n');
     assert.ok(lines.every(line => line.startsWith('          ')));

@@ -170,6 +170,7 @@ if (releaseEvidenceOut || releaseEvidenceMdOut) {
             repo: repo || 'cocokoishi/GoTavern',
             token,
             runs,
+            runsJsonPath,
             workflow: workflowName,
             event: eventName,
             workflowPaths,

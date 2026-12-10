@@ -119,6 +119,9 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
         await openList();
         await page.locator('.character_select').filter({hasText: card}).click();
         await displayed.filter({hasText: historyMark}).waitFor();
+        // Stock getChat() focuses the composer after rendering and CHAT_LOADED.
+        // Don't let that deferred action interrupt the next drawer interaction.
+        await page.locator('#send_textarea:focus').waitFor();
     }
     async function connect(phase) {
         const api = page.locator('#main_api');
@@ -137,6 +140,12 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
                 && oai_settings.custom_url === endpoint && oai_settings.custom_model === model && !oai_settings.reverse_proxy;
         }, {endpoint, model});
         const button = page.locator('#api_button_openai:not(.disabled)');
+        // The API panel transitions its height and temporarily hides scrolling.
+        // A visible button needn't yet be in its final pointer position.
+        await page.waitForFunction(() => {
+            const panel = document.querySelector('#rm_api_block.openDrawer');
+            return panel && !panel.getAnimations().some(a => a.pending || a.playState === 'running');
+        });
         await button.click({trial: true});
         const route = origin + '/api/backends/chat-completions/status';
         const matching = r => {
