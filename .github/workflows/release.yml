@@ -698,6 +698,9 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   publish:
+    outputs:
+      beta2_commit: ${{ steps.published.outputs.beta2_commit }}
+      beta2_linux_digest: ${{ steps.published.outputs.beta2_linux_digest }}
     # CROSS-PLATFORM EXECUTION IS A PRECONDITION OF PUBLISHING: a release whose arm64-Linux or macOS x86_64
     # archives were never executed cannot be a release, so the publish job waits for those jobs instead of
     # treating their green as optional post-hoc evidence.
@@ -997,6 +1000,7 @@ jobs:
           retention-days: 90
 
       - name: Publish the release
+        id: published
         # A DISPATCH NEVER PUBLISHES. The workflow can be run manually on ANY candidate SHA; only a push
         # of a version TAG (or rerun of that push) can create a release; dispatching on a tag is still a rehearsal, and this condition is that gate (not a step that could be
         # reordered). The channel below decides prerelease/latest, but it never decides WHETHER to publish.
@@ -1031,6 +1035,25 @@ jobs:
             args+=(--generate-notes)
           fi
           gh release create "${GITHUB_REF_NAME}" "${args[@]}" dist/*.tar.gz dist/*.zip dist/checksums.txt
+
+          if [[ "$GITHUB_REF_NAME" == v0.1.0-beta.2 ]]; then
+            # Created and uploaded successfully. The consumer checks GitHub's published copy.
+            printf 'beta2_commit=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            printf 'beta2_linux_digest=sha256:%s\n' "$(sha256sum dist/gotavern-linux-amd64.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish-beta2-image:
+    # The GITHUB_TOKEN need not generate another release.published event.
+    needs: [publish]
+    if: needs.publish.result == 'success' && github.event_name == 'push' && github.ref_type == 'tag' && github.ref_name == 'v0.1.0-beta.2'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker.yml
+    with:
+      beta2_after_release: true
+      beta2_commit: ${{ needs.publish.outputs.beta2_commit }}
+      beta2_linux_digest: ${{ needs.publish.outputs.beta2_linux_digest }}
 
   post-release-facts:
     # THE GENERATED-FACTS LIFECYCLE, AUTOMATED. docs/generated/facts.json carries the list of version tags, so creating

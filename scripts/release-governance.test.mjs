@@ -682,8 +682,11 @@ test('Docker publication depends on the event, not just a tag ref', {skip:proces
     const script = step.split('        run: |\n')[1];
     const dir = fs.mkdtempSync(path.join(tmpdir(),'gotavern-docker-decision-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
-    for (const [evt,ref,tag,opt,label,want] of [
-        ['push','tag','v0.1.0-beta.2',false,'',['v0.1.0-beta.2','true','stable','true']],
+    for (const [evt,ref,tag,opt,label,want,handoff=false] of [
+        ['push','tag','v0.1.0-beta.2',false,'',['','false','','false']],
+        ['push','tag','v0.1.0-beta.2',false,'',['v0.1.0-beta.2','true','stable','true'],true],
+        ['push','tag','v1.2.3',false,'',['v1.2.3','true','stable','true']],
+        ['schedule','branch','main',false,'',['','false','','false']],
         ['push','tag','v0.1.0-alpha.1',false,'',['v0.1.0-alpha.1','true','prerelease','false']],
         ['push','branch','main',false,'',['','false','','false']],
         ['workflow_dispatch','tag','v0.1.0-beta.2',false,'',['','false','','false']],
@@ -691,11 +694,15 @@ test('Docker publication depends on the event, not just a tag ref', {skip:proces
         ['workflow_dispatch','tag','v0.1.0-beta.2',true,'dispatch-rc2',['dispatch-rc2','true','dispatch','false']],
         ['workflow_dispatch','branch','main',true,'dispatch-test',['dispatch-test','true','dispatch','false']],
         ['workflow_dispatch','tag','v0.1.0-beta.2',true,'latest',null],
+        ['workflow_dispatch','tag','v0.1.0-beta.2',true,'v0.1.0-beta.2',null],
+        ['workflow_dispatch','branch','main',true,'',null],
+        ['workflow_dispatch','branch','main',true,'staging\nnext',null],
+        ['workflow_dispatch','branch','main',true,'staging\r',null],
     ]) {
         const output = path.join(dir,'out');fs.writeFileSync(output,'');
         const r = spawnSync('bash',['-c',script],{cwd:ROOT,encoding:'utf8',env:{PATH:process.env.PATH,
             GITHUB_EVENT_NAME:evt,GITHUB_REF_TYPE:ref,GITHUB_REF_NAME:tag,GITHUB_OUTPUT:output,
-            DISPATCH_PUSH_IMAGE:String(opt),DISPATCH_IMAGE_TAG:label,IMAGE_REPOSITORY:'test/decision'}});
+            BETA2_HANDOFF_VERIFIED:String(handoff),DISPATCH_PUSH_IMAGE:String(opt),DISPATCH_IMAGE_TAG:label,IMAGE_REPOSITORY:'test/decision'}});
         const values = fs.readFileSync(output,'utf8');
         if (!want) {assert.notEqual(r.status,0);assert.equal(values,'');continue;}
         assert.equal(r.status,0,r.stderr);
@@ -1669,4 +1676,79 @@ test('Beta 2 native archive wiring refuses missing or misrouted proofs', () => {
     assert.throws(() => assertNativeBeta2ArchiveWiring(workflow.replace('needs.execute-linux-arm64.outputs.archive_sha256', 'needs.execute-linux-arm64.outputs.other_sha256')));
     assert.throws(() => assertNativeBeta2ArchiveWiring(workflow.replace('sha256sum dist/gotavern-darwin-arm64.tar.gz', 'sha256sum dist/another.tar.gz')));
     assert.throws(() => assertNativeBeta2ArchiveWiring(workflow.replace("binarySha256'] == binary_hash", "binarySha256'] == archive_hash")));
+});
+
+test('Beta 2 registry publication needs the successful same-run Release and uniquely bound outputs', () => {
+    const release = readFileSync(path.join(ROOT,'.github/workflows/release.yml'),'utf8');
+    const docker = readFileSync(path.join(ROOT,'.github/workflows/docker.yml'),'utf8');
+    const job = release.split('\n  publish-beta2-image:\n')[1].split('\n  post-release-facts:')[0];
+    assert.match(job,/^    needs: \[publish\]$/m);
+    assert.match(job,/^    if: needs\.publish\.result == 'success' && github\.event_name == 'push' && github\.ref_type == 'tag' && github\.ref_name == 'v0\.1\.0-beta\.2'$/m);
+    assert.match(job,/uses: \.\/\.github\/workflows\/docker\.yml/);
+    assert.match(job,/beta2_after_release: true/);
+    for (const key of ['beta2_commit','beta2_linux_digest']) {
+        assert.ok(job.includes(key+': ${{ needs.publish.outputs.'+key+' }}'));
+        assert.ok(release.includes(key+': ${{ steps.published.outputs.'+key+' }}'));
+    }
+    const publishing = release.split('      - name: Publish the release\n')[1].split('\n  publish-beta2-image:')[0];
+    assert.match(publishing,/id: published/);
+    assert.match(publishing,/gh release create .*?\n[\s\S]*git rev-parse HEAD[\s\S]*sha256sum dist\/gotavern-linux-amd64\.tar\.gz/);
+    const on = docker.split('\npermissions:')[0];
+    assert.match(on.split('  workflow_call:\n')[1].split('  workflow_dispatch:')[0],/beta2_after_release:/);
+    assert.doesNotMatch(on.split('  workflow_dispatch:\n')[1],/beta2_after_release|beta2_commit|beta2_linux_digest/);
+    const steps = docker.split(/(?=^      - name: )/m);
+    const verify = steps.find(s=>s.includes('id: beta2_release'));
+    const decide = steps.find(s=>s.includes('id: publishable'));
+    assert.ok(steps.indexOf(verify)<steps.indexOf(decide));
+    assert.match(verify,/if: inputs\.beta2_after_release/);
+    assert.match(verify,/set -euo pipefail\s+bash scripts\/release-governance\/check-beta2-docker-release\.sh\s+echo 'verified=true' >> "\$GITHUB_OUTPUT"/);
+    assert.ok(decide.includes("BETA2_HANDOFF_VERIFIED: ${{ steps.beta2_release.outputs.verified || 'false' }}"));
+    const writes = steps.filter(s=>/^          .*docker (?:login|push) /m.test(s)||/run: .*docker login /m.test(s));
+    assert.equal(writes.length,2);
+    for (const s of writes) assert.match(s,/if: steps\.publishable\.outputs\.publish == 'true'/);
+});
+
+test('Beta 2 Docker gate reads only the official current release, correct staged archive and live tag', {skip:process.platform !== 'linux'}, async t => {
+    const fs=await import('node:fs'), {tmpdir}=await import('node:os'), {spawnSync}=await import('node:child_process');
+    const dir=fs.mkdtempSync(path.join(tmpdir(),'gotavern-beta2-image-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+    const sha=spawnSync('git',['rev-parse','HEAD'],{cwd:ROOT,encoding:'utf8'}).stdout.trim();assert.match(sha,/^[a-f0-9]{40}$/);
+    const tag='v0.1.0-beta.2', digest='sha256:'+'b'.repeat(64), anno='e'.repeat(40), other='d'.repeat(40);
+    const asset={name:'gotavern-linux-amd64.tar.gz',state:'uploaded',digest};
+    const stable={tag_name:tag,draft:false,prerelease:false,published_at:'2026-01-01T00:00:00Z',assets:[asset]};
+    const direct={ref:'refs/tags/'+tag,object:{type:'commit',sha}},annotated={...direct,object:{type:'tag',sha:anno}},deref={sha:anno,object:direct.object};
+    fs.writeFileSync(path.join(dir,'gh'),`#!/bin/sh
+set -eu
+test "$1" = api; test "$#" = 2
+case "$2" in
+ repos/test/project/releases/latest) cat "$FAKES/latest" ;;
+ repos/test/project/git/ref/tags/v0.1.0-beta.2) cat "$FAKES/ref" ;;
+ repos/test/project/git/tags/${anno}) cat "$FAKES/annotated" ;;
+ *) exit 1 ;;
+esac
+`,{mode:0o755});
+    for(const [label,ok,release,ref=direct,object=deref,override={}] of [
+        ['published lightweight tag',true,stable],['published annotated tag',true,stable,annotated],
+        ['release read failure',false,null],['newer latest',false,{...stable,tag_name:'v1.0.0'}],
+        ['draft',false,{...stable,draft:true}],['prerelease',false,{...stable,prerelease:true}],
+        ['not published',false,{...stable,published_at:null}],
+        ['missing archive',false,{...stable,assets:[]}],['ambiguous archive',false,{...stable,assets:[asset,asset]}],
+        ['not uploaded',false,{...stable,assets:[{...asset,state:'open'}]}],
+        ['wrong archive',false,{...stable,assets:[{...asset,digest:'sha256:'+'c'.repeat(64)}]}],
+        ['wrong git ref',false,stable,{...direct,ref:'refs/tags/other'}],
+        ['moved tag',false,stable,{...direct,object:{type:'commit',sha:other}}],
+        ['moved annotated tag',false,stable,annotated,{sha:anno,object:{type:'commit',sha:other}}],
+        ['substituted annotation',false,stable,annotated,{...deref,sha:other}],
+        ['wrong checkout',false,stable,direct,deref,{RELEASE_COMMIT:other}],
+        ['manual tag',false,stable,direct,deref,{GITHUB_EVENT_NAME:'workflow_dispatch'}],
+        ['branch push',false,stable,direct,deref,{GITHUB_REF_TYPE:'branch'}],
+        ['missing digest',false,stable,direct,deref,{RELEASE_LINUX_DIGEST:''}],
+    ]) {
+        if(release==null)fs.rmSync(path.join(dir,'latest'),{force:true});
+        else fs.writeFileSync(path.join(dir,'latest'),JSON.stringify(release));
+        fs.writeFileSync(path.join(dir,'ref'),JSON.stringify(ref));fs.writeFileSync(path.join(dir,'annotated'),JSON.stringify(object));
+        const r=spawnSync('bash',[path.join(ROOT,'scripts/release-governance/check-beta2-docker-release.sh')],{cwd:ROOT,encoding:'utf8',env:{
+            PATH:dir+':'+process.env.PATH,FAKES:dir,GITHUB_REPOSITORY:'test/project',GITHUB_REF_TYPE:'tag',GITHUB_REF_NAME:tag,
+            GITHUB_EVENT_NAME:'push',RELEASE_COMMIT:sha,RELEASE_LINUX_DIGEST:digest,...override}});
+        assert.equal(r.status===0,ok,label+': '+r.stderr);
+    }
 });
