@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-export async function checkOpenAIPresetExport({page,boot,stop,data,origin}) {
+export async function checkOpenAIPresetExport({page,boot,stop,data,origin,rejectCollision=false}) {
     const old='Summer tea', renamed='秋茶 · Export', sibling='Winter tea';
     const folder=path.join(data,'default-user','OpenAI Settings');
     const read=name=>fs.readFile(path.join(folder,name+'.json'));
@@ -63,9 +63,23 @@ export async function checkOpenAIPresetExport({page,boot,stop,data,origin}) {
         assert.equal(bytes.toString(),JSON.stringify(json,null,4));
         return bytes;
     }
+    async function rejectSameName(){
+        const before=await read(old), dup='SÚMMER TEA';
+        const dialog=page.locator('dialog[open]').filter({hasText:'Rename preset'});
+        await page.locator('[data-preset-manager-rename="openai"]').click();
+        await dialog.locator('.popup-input').fill(dup);
+        await dialog.locator('.popup-button-ok').click();
+        await page.getByText('Name not accepted, as it is the same as before (ignoring case and accents).',{exact:true}).waitFor();
+        await selected(old);
+        assert.deepEqual(await read(old),before);
+        assert.deepEqual(await read(sibling),siblingBytes);
+        await assert.rejects(read(dup),{code:'ENOENT'});
+        assert.equal((await menu.locator('option').allTextContents()).filter(n=>n===old).length,1);
+        return hash(before);
+    }
     await boot('stock');await open();await create(sibling,0.73);await create(old,0.41);
-    const siblingBytes=await read(sibling);await persisted(old);await stop();
-    await boot('go');await open();await selected(old);
+    const siblingBytes=await read(sibling);await persisted(old);const stockRejectedSHA256=rejectCollision ? await rejectSameName() : undefined;await stop();
+    await boot('go');await open();await selected(old);const goRejectedSHA256=rejectCollision ? await rejectSameName() : undefined;assert.equal(goRejectedSHA256,stockRejectedSHA256);
     const deleted=page.waitForResponse(r=>r.url()===origin+'/api/presets/delete'&&r.request().postDataJSON()?.name===old);
     await page.locator('[data-preset-manager-rename="openai"]').click();
     const popup=page.locator('dialog[open]').filter({hasText:'Rename preset'});
@@ -83,5 +97,5 @@ export async function checkOpenAIPresetExport({page,boot,stop,data,origin}) {
         'd72cafa99c6c29a3088001709880d7741e9b6b38c5974c4081b08a28ff0a621c',
         'e1d9a0d5fb6a701f3307516a6f937f7a84e760a9459743e01f0051cea8716b9d',
     ]);
-    await stop();return [{filename:renamed+'.json',bytes:first.length,firstSHA256:hash(first),secondSHA256:hash(second),byteIdentical:first.equals(second),siblingSHA256:hash(siblingBytes),unsavedTemperature:0.88,savedTemperature:0.41,semanticallyIdenticalDownloads:2}];
+    await stop();return [{caseAccentRejectionSHA256:goRejectedSHA256,filename:renamed+'.json',bytes:first.length,firstSHA256:hash(first),secondSHA256:hash(second),byteIdentical:first.equals(second),siblingSHA256:hash(siblingBytes),unsavedTemperature:0.88,savedTemperature:0.41,semanticallyIdenticalDownloads:2}];
 }
