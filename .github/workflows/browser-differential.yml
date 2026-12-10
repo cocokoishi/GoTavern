@@ -244,7 +244,7 @@ concurrency:
 # would let a cache populated for one pinned tree be restored against a checkout of another: the keys are
 # the only thing that distinguishes "the install this cache holds" from "the install this run needs".
 env:
-  PINNED_BASELINE_COMMIT: 06bde939fb1e9c4c8d8641d810f0a916b5bce127
+  PINNED_BASELINE_COMMIT: 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
 
 jobs:
   static-catalogue:

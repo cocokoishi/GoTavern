@@ -103,9 +103,6 @@ concurrency:
   group: combination-journey-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ (inputs.profile || 'none') == 'none' }}
 
-env:
-  PINNED_BASELINE_COMMIT: 06bde939fb1e9c4c8d8641d810f0a916b5bce127
-
 jobs:
   combination-journey:
     # ubuntu-24.04, NOT 22.04: the browser workflows pin this image because the Playwright chromium build the harness
@@ -118,9 +115,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Read the candidate's active oracle pin
+        id: oracle-pin
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(tr -d '[:space:]' < upstream/SILLYTAVERN_COMMIT)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "PINNED_BASELINE_COMMIT=$commit" >> "$GITHUB_ENV"
+
       - uses: ./.github/actions/checkout-pinned
         with:
-          commit: ${{ env.PINNED_BASELINE_COMMIT }}
+          commit: ${{ steps.oracle-pin.outputs.commit }}
 
       - uses: actions/setup-node@v4
         with:
@@ -135,7 +142,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .reference/SillyTavern/node_modules
-          key: ${{ runner.os }}-pinned-node-modules-${{ env.PINNED_BASELINE_COMMIT }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
+          key: ${{ runner.os }}-pinned-node-modules-${{ steps.oracle-pin.outputs.commit }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
 
       - name: Cache the harness node_modules
         id: cache-harness-modules
@@ -155,7 +162,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${{ steps.cache-pinned-modules.outputs.cache-hit }}" = "true" ]; then
-            echo "pinned server node_modules: CACHE HIT for ${{ env.PINNED_BASELINE_COMMIT }} -- install SKIPPED"
+            echo "pinned server node_modules: CACHE HIT for ${{ steps.oracle-pin.outputs.commit }} -- install SKIPPED"
           else
             echo "pinned server node_modules: cache MISS -- npm ci from the pinned checkout"
             (cd .reference/SillyTavern && npm ci --no-audit --no-fund)

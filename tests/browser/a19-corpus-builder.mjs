@@ -20,6 +20,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
+import { readUpstreamPin } from '../../tools/lib/upstream-pin.mjs';
 
 import {
     ActionLog,
@@ -79,6 +80,18 @@ if (!dataRoot) {
     process.exit(2);
 }
 
+// Record what this round actually contacted, not a version label copied from an old run.
+const activePin = readUpstreamPin(path.resolve(import.meta.dirname, '../..'));
+const identityResponse = await fetch(new URL('/version', baseURL), { redirect: 'error', signal: AbortSignal.timeout(10000) });
+if (!identityResponse.ok) throw new Error(`cannot identify stock UI subject: HTTP ${identityResponse.status}`);
+const observed = await identityResponse.json();
+if (observed?.pkgVersion !== activePin.version ||
+    typeof observed.agent !== 'string' || !observed.agent.startsWith(`SillyTavern:${activePin.version}:`) ||
+    typeof observed.gitRevision !== 'string' || !/^[0-9a-f]{7,40}$/.test(observed.gitRevision) ||
+    !activePin.commit.startsWith(observed.gitRevision)) {
+    throw new Error('the stock UI subject does not match the active upstream version and commit');
+}
+
 const paths = corpusPaths(smoke ? 0 : round);
 await ensureDir(paths.roundDir);
 await ensureDir(paths.artifactsDir);
@@ -86,9 +99,10 @@ await ensureDir(paths.artifactsDir);
 const report = new RoundReport({
     round: smoke ? 0 : round,
     surface: smoke ? 'a19-smoke' : 'a19-corpus',
-    subject: 'pinned-sillytavern-1.19.0',
+    subject: `pinned-sillytavern-${observed.pkgVersion}`,
     dataRoot,
 });
+report.stockIdentity = { version: observed.pkgVersion, observedRevision: observed.gitRevision, expectedCommit: activePin.commit };
 const actions = await new ActionLog(paths.actions).open();
 report.artifacts = { actions: paths.actions, roundDir: paths.roundDir, trace: paths.trace };
 

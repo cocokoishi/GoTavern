@@ -49,7 +49,7 @@ concurrency:
 env:
   # The oracle identity is the commit SHA. `./.github/actions/checkout-pinned` asserts it against
   # upstream/SILLYTAVERN_COMMIT and refuses a tree that resolves anywhere else.
-  PINNED_BASELINE_COMMIT: 06bde939fb1e9c4c8d8641d810f0a916b5bce127
+  PINNED_BASELINE_COMMIT: 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
   # Pinned compiles its frontend libraries on first boot; 90 s is NOT enough (measured: ready at 300 s on the
   # development host under load). Do not lower this to make a red go away.
   PINNED_READY_MS: '300000'

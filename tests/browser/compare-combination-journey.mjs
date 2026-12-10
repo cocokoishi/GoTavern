@@ -23,13 +23,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
+import { readUpstreamPin } from '../../tools/lib/upstream-pin.mjs';
 import { createHash } from 'node:crypto';
 
 import { canonicalJson as canonicalE03E04Json, sha256 as e03E04Sha256, TIERS as E03E04_TIERS } from './extensions/e03e04-profile-kit.mjs';
 import { EXTENSION_TIERS } from './extensions/extension-install-batch.mjs';
 
 // The pinned baseline the artifact's `pinnedSha` must name (AGENTS rule 1; the workflow passes the same value).
-export const PINNED_BASELINE_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
+export const PINNED_BASELINE_COMMIT = readUpstreamPin(fileURLToPath(new URL('../../', import.meta.url))).commit;
 export const EVIDENCE_ARTIFACT_KIND = 'combination-journey-evidence';
 export const EVIDENCE_SCHEMA_VERSION = 1;
 

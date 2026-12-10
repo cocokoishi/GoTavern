@@ -47,6 +47,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { readUpstreamPin } from '../../tools/lib/upstream-pin.mjs';
 
 import { argumentValue, bootSubject, freePort, startCapturePeer, waitForServer } from './q20-leg-runtime.mjs';
 import {
@@ -74,6 +75,10 @@ import { EXTENSION_TIERS, extensionBatchRecord, installExtensionBatch } from './
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..', '..');
+const observedPin = process.env.PINNED_BASELINE_COMMIT ?? null;
+if (observedPin !== null && observedPin !== readUpstreamPin(repoRoot).commit) {
+    throw new Error('PINNED_BASELINE_COMMIT does not match the candidate upstream pin');
+}
 const playwrightModule = await import('@playwright/test');
 const chromium = playwrightModule.chromium ?? playwrightModule.default?.chromium;
 
@@ -4220,7 +4225,7 @@ async function main() {
             kind: 'combination-journey-leg',
             schemaVersion: 1,
             headSha: process.env.GITHUB_SHA ?? null,
-            pinnedSha: process.env.PINNED_BASELINE_COMMIT ?? null,
+            pinnedSha: observedPin,
             profile: profileMode ?? 'none',
             tier: profileMode ? (stagedRecord?.tier ?? tierArgument) : null,
             seed: profileMode ? (stagedRecord?.seed ?? seedArgument) : null,
