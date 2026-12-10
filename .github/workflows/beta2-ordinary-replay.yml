@@ -911,7 +911,8 @@ jobs:
           stock="$RUNNER_TEMP/stock-darwin-arm64-source"
           git init -q "$stock"
           git -C "$stock" fetch --no-tags --depth=1 https://github.com/SillyTavern/SillyTavern.git 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
-          git -C "$stock" checkout --detach FETCH_HEAD
+          git -C "$stock" checkout -B release FETCH_HEAD
+          git -C "$stock" config core.abbrev 9
           stage="$RUNNER_TEMP/stage-darwin-arm64"
           packaged="$RUNNER_TEMP/GoTavern 茶室 macOS ARM64"
           archive="$RUNNER_TEMP/gotavern-darwin-arm64-preview.tar.gz"
@@ -926,12 +927,24 @@ jobs:
           node tools/scoped/check-active-runtime-pin.mjs "$stock" "$packaged/gotavern" "$GITHUB_SHA"
           node tools/scoped/check-packaged-stock-copy.mjs "$stock" "$archive" "$GITHUB_SHA" > "$RUNNER_TEMP/macos-arm64-stock-copy.json"
           node tools/scoped/verify-native-preview-archive.mjs "$RUNNER_TEMP/macos-arm64-stock-copy.json" "$archive" "$GITHUB_SHA" darwin-arm64 > "$RUNNER_TEMP/macos-arm64-archive-binding.json"
+      - name: Reopen an existing stock chat after Go writes it
+        run: |
+          set -euo pipefail
+          test "$(node -p 'process.arch')" = arm64
+          stock="$RUNNER_TEMP/stock-darwin-arm64-source"
+          packaged="$RUNNER_TEMP/GoTavern 茶室 macOS ARM64"
+          (cd "$stock" && npm ci --no-audit --no-fund)
+          report="$RUNNER_TEMP/macos-arm64-native-chat-handoff.json"
+          node tools/scoped/check-native-chat-handoff.mjs "$stock" "$packaged" "$GITHUB_SHA" "$report"
+          node -e 'const [h,b]=process.argv.slice(1).map(f=>JSON.parse(require("node:fs").readFileSync(f,"utf8")));const a=require("node:assert/strict");a.equal(h.candidate,b.candidate);a.equal(h.binarySha256,b.reportedBinarySha256);a.equal(h.platform,"darwin");a.equal(h.arch,"arm64")' \
+            "$report" "$RUNNER_TEMP/macos-arm64-archive-binding.json"
       - uses: actions/upload-artifact@v4
         with:
           name: native-macos-arm64-stock-copy-preview
           path: |
             ${{ runner.temp }}/macos-arm64-stock-copy.json
             ${{ runner.temp }}/macos-arm64-archive-binding.json
+            ${{ runner.temp }}/macos-arm64-native-chat-handoff.json
             ${{ runner.temp }}/gotavern-darwin-arm64-preview.tar.gz
           compression-level: 0
           if-no-files-found: error
