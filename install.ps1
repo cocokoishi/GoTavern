@@ -29,16 +29,20 @@ $Repo = 'cocokoishi/GoTavern'
 # returns, because a normal script invocation runs in its own scope.
 $ProgressPreference = 'SilentlyContinue'
 
-# NORMALISE THE INSTALL DIRECTORY, because three inputs are legal and only one of them is already a full
-# path: a defaulted or empty value (the current directory, or `-InstallDir ''`), a relative one
-# (`-InstallDir .\games\tavern`), and an absolute one. GetFullPath resolves all three against the process
-# working directory, which is what a relative path means to the person who typed it.
+# Resolve targets relative to the caller's PowerShell location, even when the process
+# working directory differs after Set-Location. A new destination need not exist.
 if ([string]::IsNullOrWhiteSpace($InstallDir)) { $InstallDir = (Get-Location).Path }
 $currentLocation = Get-Location
 if ($currentLocation.Provider.Name -ne 'FileSystem') {
     throw "The current PowerShell location ($($currentLocation.Provider.Name):$($currentLocation.Path)) is not a filesystem directory, so there is no directory to install into. Run the installer from a filesystem location, or pass -InstallDir <path>."
 }
-$InstallDir = [System.IO.Path]::GetFullPath($InstallDir)
+$targetProvider = $null
+$targetDrive = $null
+$InstallDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath(
+    $InstallDir, [ref]$targetProvider, [ref]$targetDrive)
+if ($targetProvider.Name -ne 'FileSystem') {
+    throw 'InstallDir must be a filesystem path.'
+}
 
 try {
     $arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()

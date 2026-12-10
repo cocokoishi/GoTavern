@@ -92,6 +92,27 @@ try {
         Write-Output "PASS: $mode failure leaves complete prior payload, config, data and Node launcher intact"
     }
     $failure = $null
+    # Set-Location changes the PowerShell location, not necessarily the process CWD.
+    # Isolate both sides: even the unfixed installer only writes to the test's own tree.
+    $shellRoot = Join-Path $work 'caller location'
+    $processRoot = Join-Path $work 'process location'
+    [IO.Directory]::CreateDirectory($shellRoot) | Out-Null
+    [IO.Directory]::CreateDirectory($processRoot) | Out-Null
+    $beforeCwd = [Environment]::CurrentDirectory
+    $relative = Join-Path 'nested folder' 'ordinary install'
+    Push-Location -LiteralPath $shellRoot
+    try {
+        [Environment]::CurrentDirectory = $processRoot
+        & $installer -InstallDir $relative -Version 'staging-rehearsal'
+        $intended = Join-Path $shellRoot $relative
+        Assert-True (-not (Test-Path -LiteralPath (Join-Path $processRoot $relative))) 'Relative install wrote to the process directory'
+        Assert-True ([IO.File]::ReadAllText((Join-Path $intended 'gotavern.exe')) -ceq 'new exe') 'Relative install missed caller location'
+        Assert-True ([IO.File]::ReadAllText((Join-Path $intended 'src/tokenizers/new.model')) -ceq 'new tokens') 'Relative tokenizer target mismatch'
+    } finally {
+        [Environment]::CurrentDirectory = $beforeCwd
+        Pop-Location
+    }
+    Write-Output 'PASS: relative install uses the caller PowerShell location, not the process directory'
     # Exercise a real .NET exclusive file lock; no native Windows process is needed.
     $lock = [IO.File]::Open((Join-Path $prefix 'gotavern.exe'), [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
     $message = $null
