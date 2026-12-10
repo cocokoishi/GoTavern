@@ -45,7 +45,9 @@ def archive(root, label):
     (tokenizer_dir / 'example.model').write_text(f'complete {label} tokenizer\n')
     # A file removed between releases exposes overlay-copy bugs a same-name fixture cannot.
     (tokenizer_dir / (label + '.model')).write_bytes(label.encode())
-    (extracted / 'gotavern').write_text('#!/bin/sh\nprintf "release: ' + label + '\\n"\n')
+    # NUL fields preserve argument boundaries, including empty arguments.
+    (extracted / 'gotavern').write_text(
+        f"#!/bin/sh\nprintf '%s\\0' 'release: {label}' \"$PWD\" \"$@\"\n")
     (extracted / 'gotavern').chmod(0o755)
     target = root / 'mirror' / label
     target.mkdir(parents=True)
@@ -100,8 +102,17 @@ exec "$TEST_REAL_MV" "$@"
             return subprocess.run(['sh', INSTALLER, '--dir', prefix, '--version', label], env=env,
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=20)
 
+        def check_launcher(label):
+            args = ['--configPath', str(prefix / 'config.yaml'), '--dataRoot',
+                    str(root / 'external data 会話'), '--browserLaunchEnabled', 'false', '']
+            actual = subprocess.run([prefix / 'start-gotavern.sh', *args], cwd=root,
+                                    capture_output=True, check=True, timeout=5).stdout
+            fields = [f'release: {label}', str(prefix.resolve()), *args]
+            assert actual == b'\0'.join(map(os.fsencode, fields)) + b'\0', (label, actual)
+
         old = install('v0.1.0-testold', normal_env)
         assert old.returncode == 0 and 'Checksum verified.' in old.stdout, old.stdout
+        check_launcher('v0.1.0-testold')
         before = snapshot(prefix)
         expected = {'gotavern', 'src/tokenizers/example.model', 'start.sh', 'config.yaml', 'data/chat.jsonl'}
         assert expected <= before.keys()
@@ -124,6 +135,7 @@ exec "$TEST_REAL_MV" "$@"
 
         new = install('v0.1.0-testnew', normal_env)
         assert new.returncode == 0 and 'Checksum verified.' in new.stdout, new.stdout
+        check_launcher('v0.1.0-testnew')
         after = snapshot(prefix)
         old_only = 'src/tokenizers/v0.1.0-testold.model'
         new_only = 'src/tokenizers/v0.1.0-testnew.model'
@@ -133,6 +145,16 @@ exec "$TEST_REAL_MV" "$@"
         assert b'release: v0.1.0-testnew' in after['gotavern'][0]
         assert after[new_only][0] == b'v0.1.0-testnew'
         print('PASS: three ordinary installation failure points preserve the old payload; clean retry upgrades it.')
+
+        refused_tag = 'v0.1.0-refused'
+        refused = root / 'mirror' / refused_tag
+        refused.mkdir()
+        shutil.copy(root / 'mirror/v0.1.0-testold' / ASSET, refused / ASSET)
+        shutil.copy(root / 'mirror/v0.1.0-testnew/checksums.txt', refused / 'checksums.txt')
+        decline = install(refused_tag, normal_env)
+        assert decline.returncode != 0 and 'SHA-256 verification failed' in decline.stdout, decline.stdout
+        check_launcher('v0.1.0-testnew')
+        assert snapshot(prefix) == after
 
         # The rollback target is the old application, not an old snapshot of user state.
         (prefix / 'config.yaml').write_text('unknownConfigKey: edited-after-upgrade\n')
@@ -146,5 +168,6 @@ exec "$TEST_REAL_MV" "$@"
         for pass_name in ('explicit downgrade', 'same-version retry'):
             rollback = install('v0.1.0-testold', normal_env)
             assert rollback.returncode == 0 and 'Checksum verified.' in rollback.stdout, rollback.stdout
+            check_launcher('v0.1.0-testold')
             assert snapshot(prefix) == expected_rollback, pass_name + ': stale release file, lost user edit or staging residue'
         print('PASS: explicit downgrade and retry restored only the old release while preserving post-upgrade user edits.')
