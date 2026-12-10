@@ -10,7 +10,8 @@ package server
 // deterministic anyway because its non-empty branch throws upstream (see below).
 
 import (
-	"github.com/cocokoishi/gotavern/internal/httpx"
+	"fmt"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -18,6 +19,7 @@ import (
 	"time"
 
 	"github.com/cocokoishi/gotavern/internal/faultinject"
+	"github.com/cocokoishi/gotavern/internal/httpx"
 	"github.com/cocokoishi/gotavern/internal/startup"
 )
 
@@ -295,12 +297,23 @@ func importAgnaiChat(userName, characterName string, jsonData orderedNodeJSON) (
 
 func importRisuChat(userName, characterName string, jsonData orderedNodeJSON) (string, bool) {
 	entries := nodeGet(jsonData, "data", "message")
-	// Stock declines missing/null lists, but imports an explicit empty list.
-	if entries.isUndefined() || entries.isNull() {
+	// The stock for-of loop accepts arrays and strings, not arbitrary objects.
+	rows := entries.array
+	switch entries.kind {
+	case 'a':
+	case 's':
+		value, _ := entries.stringValue()
+		for _, char := range value {
+			rows = append(rows, nodeString(string(char)))
+		}
+	default:
 		return "", false
 	}
 	messages := []orderedNodeJSON{pinnedImportHeader()}
-	for _, message := range entries.array {
+	for _, message := range rows {
+		if message.isNull() {
+			return "", false
+		}
 		role, _ := nodeGet(message, "role").stringValue()
 		isUser := role == "user"
 		// Stock uses nullish coalescing: an explicit empty name is retained.
@@ -312,12 +325,9 @@ func importRisuChat(userName, characterName string, jsonData orderedNodeJSON) (s
 				name = nodeString(characterName)
 			}
 		}
-		timeValue := nodeGet(message, "time")
-		milliseconds := float64(time.Now().UnixMilli())
-		if !timeValue.isUndefined() && timeValue.kind != 'n' {
-			if parsed, ok := jsNumber(timeValue); ok {
-				milliseconds = parsed
-			}
+		date, ok := risuImportDate(nodeGet(message, "time"))
+		if !ok {
+			return "", false
 		}
 		// Keep the JSON value, including legacy zero/false values, not a
 		// string conversion. Only null or absent data becomes empty text.
@@ -328,7 +338,7 @@ func importRisuChat(userName, characterName string, jsonData orderedNodeJSON) (s
 		entry := nodeObject()
 		entry.setMember("name", name)
 		entry.setMember("is_user", nodeBool(isUser))
-		entry.setMember("send_date", nodeString(isoStringFromMilliseconds(milliseconds)))
+		entry.setMember("send_date", nodeString(date))
 		entry.setMember("mes", text)
 		entry.setMember("extra", nodeObject())
 		messages = append(messages, entry)
@@ -336,15 +346,46 @@ func importRisuChat(userName, characterName string, jsonData orderedNodeJSON) (s
 	return pinnedImportedChat(messages)
 }
 
+// Stock uses new Date(Number(time ?? Date.now())).toISOString(). TimeClip
+// truncates fractional milliseconds and rejects invalid or out-of-range dates.
+func risuImportDate(value orderedNodeJSON) (string, bool) {
+	ms := float64(time.Now().UnixMilli())
+	if !value.isUndefined() && !value.isNull() {
+		switch value.kind {
+		case 'b', 'v':
+			ms, _ = jsNumber(value)
+		default:
+			text, ok := jsStringOf(value)
+			if !ok {
+				return "", false
+			}
+			ms = imageMetadataJavaScriptNumberString(text)
+		}
+	}
+	if math.IsNaN(ms) || math.IsInf(ms, 0) || math.Abs(ms) > 8.64e15 {
+		return "", false
+	}
+	date := time.UnixMilli(int64(math.Trunc(ms))).UTC()
+	if year := date.Year(); year < 0 || year > 9999 {
+		return fmt.Sprintf("%+07d", year) + date.Format("-01-02T15:04:05.000Z"), true
+	}
+	return date.Format("2006-01-02T15:04:05.000Z"), true
+}
+
 func importKoboldLiteChat(userName, characterName string, data orderedNodeJSON) (string, bool) {
 	const inputToken = "{{[INPUT]}}"
 	const outputToken = "{{[OUTPUT]}}"
+	settings := nodeGet(data, "savedsettings")
+	actions := nodeGet(data, "actions")
+	if settings.isNull() || settings.isUndefined() || actions.kind != 'a' {
+		return "", false
+	}
 	userNameValue := jsTemplateString(nodeGet(data, "savedsettings", "chatname"))
 	characterNameValue := strings.Split(jsTemplateString(nodeGet(data, "savedsettings", "chatopponent")), "||$||")[0]
 
 	process := func(message orderedNodeJSON) (orderedNodeJSON, bool) {
-		text, err := characterString(message)
-		if err != nil {
+		text, ok := message.stringValue()
+		if !ok {
 			return orderedNodeJSON{}, false
 		}
 		isUser := strings.Contains(text, inputToken)
@@ -352,7 +393,7 @@ func importKoboldLiteChat(userName, characterName string, data orderedNodeJSON) 
 		if isUser {
 			name = userNameValue
 		}
-		cleaned := strings.TrimSpace(strings.ReplaceAll(strings.ReplaceAll(text, inputToken, ""), outputToken, ""))
+		cleaned := strings.TrimFunc(strings.ReplaceAll(strings.ReplaceAll(text, inputToken, ""), outputToken, ""), isECMAScriptNumberWhitespace)
 		// The pinned Kobold Lite builder orders `mes` before `send_date`, unlike
 		// the other import formats, and JSON.stringify preserves that order.
 		entry := nodeObject()
@@ -365,19 +406,23 @@ func importKoboldLiteChat(userName, characterName string, data orderedNodeJSON) 
 	}
 
 	messages := []orderedNodeJSON{pinnedImportHeader()}
-	if prompt := nodeGet(data, "prompt"); jsTruthy(prompt) {
-		entry, ok := process(prompt)
-		if !ok {
-			return "", false
-		}
-		messages = append(messages, entry)
-	}
-	for _, action := range nodeGet(data, "actions").array {
+	for _, action := range actions.array {
 		entry, ok := process(action)
 		if !ok {
 			return "", false
 		}
 		messages = append(messages, entry)
+	}
+	// Stock converts all actions before processing its optional prompt, which
+	// is then placed before the first action in the stored conversation.
+	if prompt := nodeGet(data, "prompt"); jsTruthy(prompt) {
+		entry, ok := process(prompt)
+		if !ok {
+			return "", false
+		}
+		messages = append(messages, orderedNodeJSON{})
+		copy(messages[2:], messages[1:])
+		messages[1] = entry
 	}
 	return pinnedImportedChat(messages)
 }

@@ -406,3 +406,28 @@ func TestAgnaiChatImportPreservesStockMessageValues(t *testing.T) {
 		t.Fatalf("Agnai import differs from stock\n got: %s\nwant: %s", actual, want)
 	}
 }
+
+// Original Kobold Lite import uses ECMAScript String.trim, not Go's
+// Unicode White_Space definition (different for BOM and NEL).
+func TestKoboldLiteChatImportMatchesStockWhitespace(t *testing.T) {
+	value, err := decodeOrderedNodeJSON([]byte(`{"savedsettings":{"chatname":"Alice","chatopponent":"Guide"},"actions":["{{[INPUT]}}\uFEFF桜のお茶\uFEFF","{{[OUTPUT]}}\u0085Tea\u0085"],"prompt":"  {{[OUTPUT]}}First  "}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, ok := importKoboldLiteChat("Alice", "Guide", value)
+	if !ok {
+		t.Fatal("import declined")
+	}
+	lines := strings.Split(got, "\n")
+	if len(lines) != 4 {
+		t.Fatalf("expected header and three messages: %q", got)
+	}
+	for i, want := range []string{"First", "桜のお茶", "\u0085Tea\u0085"} {
+		var row struct {
+			Message string `json:"mes"`
+		}
+		if err := json.Unmarshal([]byte(lines[i+1]), &row); err != nil || row.Message != want {
+			t.Fatalf("case %d: got %q want %q (%v)", i, row.Message, want, err)
+		}
+	}
+}
