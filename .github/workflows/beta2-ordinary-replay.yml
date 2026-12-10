@@ -132,10 +132,14 @@ jobs:
           node --test tools/scoped/check-snapshot-handoff.test.mjs
           node tools/scoped/check-snapshot-handoff.mjs "$RUNNER_TEMP/upstream-stock" \
             "$RUNNER_TEMP/gotavern-active-package/gotavern" "$GITHUB_SHA" "$RUNNER_TEMP/snapshot-handoff.json"
+          node tools/scoped/check-snapshot-handoff.mjs "$RUNNER_TEMP/upstream-stock" \
+            "$RUNNER_TEMP/gotavern-active-package/gotavern" "$GITHUB_SHA" "$RUNNER_TEMP/snapshot-handoff-external.json" external
       - uses: actions/upload-artifact@v4
         with:
           name: active-snapshot-handoff-preview
-          path: ${{ runner.temp }}/snapshot-handoff.json
+          path: |
+            ${{ runner.temp }}/snapshot-handoff.json
+            ${{ runner.temp }}/snapshot-handoff-external.json
           if-no-files-found: error
 
       - name: Boot both backends over original group metadata in both directions

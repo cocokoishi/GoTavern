@@ -486,6 +486,10 @@ Before publishing a release that bumps the SillyTavern baseline, migration/start
 
 ## 9. Rollback to SillyTavern
 
+The account ZIP downloaded from the UI covers one user's directory, not the installation. It can omit secret files and does not include other accounts, root-level account storage or the cookie secret. For a complete installation backup, stop the server and snapshot the actual configuration YAML, the **entire configured data root** (even if it lives outside the install directory), and any installation-level extensions or custom assets you need. See [Migrating an existing SillyTavern installation](#6-migrating-an-existing-sillytavern-installation) for the file layout and migration limits.
+
+For rollback on a fresh host without network access, have a matching SillyTavern installation ready there, including a compatible Node.js runtime and its installed dependencies. A data backup alone cannot supply that runtime.
+
 Because GoTavern deliberately retains SillyTavern data formats, rollback to an equivalent data-compatible SillyTavern baseline is process-level rather than converter-level:
 
 1. stop GoTavern;
