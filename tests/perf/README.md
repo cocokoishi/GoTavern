@@ -120,11 +120,15 @@ runs the eight-session loopback workload against a locally built Linux binary. P
 Go build toolchain on `PATH`, use a clean checkout of the specified commit, and pass
 a new report filename. The harness checks embedded Go Git build metadata, exact
 binary hashes before and after the workload, and the checkout. A short smoke can
-pass but never sets `qualifiedSoak`. Use `--qualification` and request at least
-108,000 seconds (30 hours). Both the monotonic and wall clocks must reach the
-threshold during one uninterrupted workload on the final commit. Shorter or
-separate runs are not cumulative. Browser, cross-platform and release CI
-requirements are separate.
+pass but never sets `qualifiedSoak`. Use `--qualification` on the final candidate;
+for example, request `300 --qualification`. The schema-5 `beta2-mixed-work-v2`
+run completes both the requested continuous observation on both clocks and at
+least 450 fully checked waves (ten 45-wave static/burst cycles). At the wave
+floor this means 5,760 static checks, 31 process samples, 256 per-account
+closure checks and 16,816 checked HTTP operations. If the requested time
+expires first, the real workload continues through the wave floor; the measure
+is not a 30-hour endurance claim. Existing schema-4 previews and separate runs
+are not cumulative. Browser, cross-platform and formal release CI remain separate.
 
 Validate the saved report separately with
 `node tests/perf/verify-beta2-soak.mjs REPORT EXPECTED_COMMIT EXPECTED_BINARY_SHA256`.

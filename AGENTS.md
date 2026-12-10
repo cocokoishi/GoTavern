@@ -4,7 +4,7 @@ GoTavern is a **release-grade drop-in replacement for the SillyTavern server/bac
 
 ## Hard rules
 
-1. **Baseline:** SillyTavern `1.19.0`, commit `06bde939fb1e9c4c8d8641d810f0a916b5bce127` until an explicit baseline-bump change (its own commit, carrying the pinned-source evidence for every observable it moves) replaces it.
+1. **Baseline:** use this checkout’s [upstream version](upstream/SILLYTAVERN_VERSION) and [commit](upstream/SILLYTAVERN_COMMIT) together. A baseline bump requires its own commit with pinned-source evidence for each observable it changes. Preserve older captures under their original pin.
 2. **Upstream is the oracle.** Read pinned source and/or probe pinned Node behavior. Never invent routes, defaults, errors, startup effects or provider transforms from memory.
 3. **Do not rewrite the frontend.** Pinned `public/**` stays byte-identical; upstream-generated browser assets are built by the pinned upstream build process.
 4. **Embed the full fresh-install contract.** `default/**` content/scaffold/config inputs are compatibility assets too, not optional examples.

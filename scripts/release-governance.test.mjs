@@ -643,6 +643,11 @@ test('workflow wiring: release.yml publish uses the shared classifier and the sa
         assert.ok(match, `release.yml has no ${name} job`);
         return match[1];
     };
+    for (const name of ['build', 'execute-linux-arm64', 'execute-darwin-amd64', 'darwin-arm64-recorded-downgrade', 'execute-windows-arm64', 'prepublish-qualification', 'publish']) {
+        const checkouts = jobBlock(name).split(/(?=^      - )/m).filter(step => /^\s*(?:- )?uses: actions\/checkout@v\d+\s*$/m.test(step));
+        assert.equal(checkouts.length, 1, name);
+        assert.match(checkouts[0], /^\s+ref: \$\{\{ inputs\.ref \|\| github\.ref \}\}\s*$/m, name + ' checkout must select the artifact source');
+    }
     // Six platform assets in the build matrix.
     for (const archive of ['gotavern-linux-amd64.tar.gz', 'gotavern-linux-arm64.tar.gz', 'gotavern-darwin-amd64.tar.gz', 'gotavern-darwin-arm64.tar.gz', 'gotavern-windows-amd64.zip', 'gotavern-windows-arm64.zip']) {
         assert.ok(text.includes(archive), `release.yml does not build ${archive}`);

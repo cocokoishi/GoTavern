@@ -5,9 +5,11 @@ import { requireSoakAttestation } from './beta2-soak-attestation.mjs';
 const candidate = 'a'.repeat(40);
 const binary = 'b'.repeat(64);
 const report = 'c'.repeat(64);
-const complete = [candidate, binary, report].join(':');
+const complete = ['beta2-mixed-work-v2', candidate, binary, report].join(':');
 test('accepts only the protected attestation matching both publication inputs', () => {
     assert.equal(requireSoakAttestation(complete, candidate, binary), report);
+    assert.throws(() => requireSoakAttestation([candidate,binary,report].join(':'),candidate,binary), /invalid/);
+    assert.throws(() => requireSoakAttestation(complete.replace('-v2:', '-v3:'),candidate,binary), /invalid/);
     assert.throws(() => requireSoakAttestation('', candidate, binary), /missing or invalid/);
     assert.throws(() => requireSoakAttestation(complete + '\n', candidate, binary), /invalid/);
     assert.throws(() => requireSoakAttestation(candidate + ':' + binary, candidate, binary), /invalid/);

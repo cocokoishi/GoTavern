@@ -560,7 +560,8 @@ async function verifyIsolation({ dataRoot, handles, lastMarkers }) {
         try { settingsText = await fs.readFile(settingsPath, 'utf8'); } catch (error) {
             refuse(`isolation/disk/${handle}`, `the account's settings.json is unreadable at ${settingsPath}: ${error?.message ?? error}`);
         }
-        try { JSON.parse(settingsText); } catch (error) {
+        let settingsDocument;
+        try { settingsDocument = JSON.parse(settingsText); } catch (error) {
             refuse(`isolation/parse/${handle}`, `the account's settings.json is not parseable JSON: ${error?.message ?? error}`);
         }
         if (!settingsText.includes(own.settings)) {
@@ -588,6 +589,9 @@ async function verifyIsolation({ dataRoot, handles, lastMarkers }) {
                 }
             }
         }
+        if (own.settingsDocument !== undefined && !isDeepStrictEqual(settingsDocument, own.settingsDocument)) {
+            refuse(`isolation/disk-settings/${handle}`, 'stored settings document differs from the last save');
+        }
         assertChatHistory(rows, own.history, `isolation/disk-history/${handle}`);
         perUser.push({ handle, settingsBytes: Buffer.byteLength(settingsText), chatMessages: messages.length });
     }
@@ -600,14 +604,22 @@ async function verifyServedSettings({ sessions, handles, lastMarkers }) {
         const response = await sessions.get(handle).post('/api/settings/get', {});
         if (response.status !== 200) refuse(`isolation/read/${handle}`, `GET-side settings read answered ${response.status}`);
         const text = response.text();
-        if (!text.includes(lastMarkers.get(handle).settings)) {
-            refuse(`isolation/read-own/${handle}`, `settings/get for ${handle} does not carry its last marker ${lastMarkers.get(handle).settings}`);
+        const own = lastMarkers.get(handle);
+        if (!text.includes(own.settings)) {
+            refuse(`isolation/read-own/${handle}`, `settings/get for ${handle} does not carry its last marker ${own.settings}`);
         }
         for (const other of handles) {
             if (other === handle) continue;
             if (text.includes(lastMarkers.get(other).settings)) {
                 refuse(`isolation/read-cross-user/${handle}`, `settings/get for ${handle} carries ${other}'s marker`);
             }
+        }
+        if (own.settingsDocument !== undefined) {
+            const surface = `isolation/read-settings/${handle}`;
+            if (typeof response.body?.settings !== 'string') refuse(surface, 'missing serialized settings document');
+            let document;
+            try { document = JSON.parse(response.body.settings); } catch { refuse(surface, 'invalid serialized settings document'); }
+            if (!isDeepStrictEqual(document, own.settingsDocument)) refuse(surface, 'served settings document differs from the last save');
         }
     }
 }
@@ -1091,10 +1103,31 @@ async function runSelfTest() {
         record('contract-stub-isolation', measurement.isolationChecks.length === 1 && measurement.perUser.length === 2, measurement.perUser);
         record('contract-stub-throughput', Number.isFinite(measurement.throughputOpsPerSec) && measurement.throughputOpsPerSec > 0, measurement.throughputOpsPerSec);
 
-        // Keep the row count and last acknowledgement intact, just like a false green under
-        // marker-only checks. Exercise both the parsed HTTP comparison and the actual JSONL path.
         const handle = measurement.handles[0];
         const chat = chatBody(handle, 2);
+        // Qualification checks the semantic document, not just its bytes or marker. Exercise
+        // the real disk path and authenticated HTTP path, allowing an equivalent key order.
+        const expected = JSON.parse(settingsBody(handle, 2, 1024).text);
+        const settingsPath = path.join(workRoot, handle, 'settings.json');
+        const lastMarkers = new Map([[handle, { ...measurement.lastMarkers[handle], settingsDocument: expected, history: chat.body.chat }]]);
+        const sessions = await loginExistingUsers(`http://127.0.0.1:${stub.port}`, [handle]);
+        const diskCheck = () => verifyIsolation({ dataRoot: workRoot, handles: [handle], lastMarkers });
+        const readCheck = () => verifyServedSettings({ sessions, handles: [handle], lastMarkers });
+        const reordered = JSON.stringify({ oai_settings: expected.oai_settings, marker: expected.marker });
+        await fs.writeFile(settingsPath, reordered);
+        await diskCheck();
+        await readCheck();
+        record('settings-document-key-order-irrelevant', true);
+        const changed = reordered.replace(expected.oai_settings.pad, 'q'.repeat(expected.oai_settings.pad.length));
+        record('settings-document-control-same-bytes-and-marker', changed !== reordered &&
+            Buffer.byteLength(changed) === Buffer.byteLength(reordered) && JSON.parse(changed).marker === expected.marker);
+        await fs.writeFile(settingsPath, changed);
+        await expectFailure('disk-settings-substituted', `isolation/disk-settings/${handle}`, diskCheck);
+        await expectFailure('http-settings-substituted', `isolation/read-settings/${handle}`, readCheck);
+        await fs.writeFile(settingsPath, reordered);
+
+        // Keep the row count and last acknowledgement intact, just like a false green under
+        // marker-only checks. Exercise both the parsed HTTP comparison and the actual JSONL path.
         const rows = chat.body.chat;
         rows.splice(1, 0, { name: 'User', is_user: true, mes: 'earlier turn' });
         const surface = `readback/history/${handle}`;

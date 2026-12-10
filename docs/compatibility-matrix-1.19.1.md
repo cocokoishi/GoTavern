@@ -11,7 +11,7 @@ Older receipts do not count as evidence for a later binary. **Scoped evidence do
 - [Native Windows ARM64 startup inside a copy of the stock installation](https://github.com/cocokoishi/GoTavern/actions/runs/48257601409) on `b2e867c7`: Go booted without Node dependencies, left the launcher, tracked files and existing tokenizer files untouched, and saved Unicode settings. This does not prove graceful shutdown or switching back to Node on that platform.
 - [Chromium worldbook comparison](https://github.com/cocokoishi/GoTavern/actions/runs/48256297838) on `c1cc29a2`: stock and Go opened identical saved chat history and sent byte-identical model requests to a local fixture. No live model provider was used.
 
-These are preview results on the linked commits, not final-package qualification or a 30-hour soak.
+These are preview results on the linked commits, not final-package mixed-workload qualification.
 
 ## Capability ledger
 
@@ -40,4 +40,4 @@ These are preview results on the linked commits, not final-package qualification
 | Release artifact: archive, install, upgrade, rollback, docker, smoke | OPEN | 0 | [`5458a437f`](../tests/compat/evidence/native-arm64-preview-5458.json) [`3ff359d8d`](../tests/compat/evidence/native-macos-arm64-preview-3ff359.json) [`9b253f661`](../tests/compat/evidence/stock-tree-roundtrip-9b253-linux.json) Native preview boots and synthetic handoff are recorded. The six same-run formal release archives and final release gates have not been qualified. |
 | Whole-session differential in a stock tree (load, settings, characters, chat, send, stream, save, reload) | OPEN | 0 | [`253504ba0`](../tests/compat/evidence/browser-ordinary-handoff-2535-linux.json) [`d53705e7f`](../tests/compat/evidence/browser-stream-d537-linux.json) [`d53705e7f`](../tests/compat/evidence/browser-stop-d537-linux.json) [`9b253f661`](../tests/compat/evidence/stock-tree-roundtrip-9b253-linux.json) [`78c515d41`](../tests/compat/evidence/browser-stream-restart-78c515-linux.json) [`4ae098b56`](../tests/compat/evidence/browser-stream-restart-4ae-ci.json) A composed four-launch Chromium journey and synthetic stock handoff are measured. Neither qualifies the full required whole-session test on the final candidate. |
 
-The final candidate must satisfy the formal same-commit workflows, the archive checks, and the uninterrupted 30-hour workload. No preview or short diagnostic substitutes for them.
+The final candidate must satisfy the formal same-commit workflows, the archive checks, and the current versioned uninterrupted mixed workload. No preview or short diagnostic substitutes for them.

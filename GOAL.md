@@ -123,7 +123,7 @@ JSON loads; it is compatible because the context it produces is the same. An ava
 
 ## 4. Primary oracle and its precedence
 
-Pinned baseline: **SillyTavern 1.19.0**, commit `06bde939fb1e9c4c8d8641d810f0a916b5bce127`.
+Use the upstream [version](upstream/SILLYTAVERN_VERSION) and [commit](upstream/SILLYTAVERN_COMMIT) in this checkout as the oracle (SillyTavern 1.19.1 for the Beta 2 candidate). Compare both before recording a result. The 1.19.0 captures remain evidence for their original pin only; never relabel them.
 
 Evidence precedence, highest first:
 

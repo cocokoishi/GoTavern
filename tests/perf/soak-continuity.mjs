@@ -1,9 +1,8 @@
-export const qualificationMinimumSeconds = 30 * 60 * 60;
-
-export function meetsQualificationDuration(workSeconds, workWallSeconds) {
-    return [workSeconds, workWallSeconds].every(value =>
-        Number.isFinite(value) && value >= qualificationMinimumSeconds);
-}
+// Versioned Beta 2 workload policy. A developer smoke is never release evidence.
+export const qualificationPolicy = 'beta2-mixed-work-v2';
+export const qualificationMinimumWaves = 450; // ten complete 45-wave load cycles
+export const meetsQualificationWork = waves =>
+    Number.isSafeInteger(waves) && waves >= qualificationMinimumWaves;
 
 // All timestamps and durations here are milliseconds. Only a fully checked
 // workload wave, not a sleep or a report write, can complete the requested run.

@@ -29,7 +29,9 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import process from 'node:process';
+import { assessEvidence } from '../tests/perf/q22-evidence.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 
@@ -64,29 +66,74 @@ function readJson(file, label) {
 }
 
 const report = readJson(q22Path, '--q22');
+// Schema 1 recorded configured windows only. Recognize the one actual archived raw report,
+// not a general downgrade path to publishing new measurements without elapsed/body evidence.
+const archived = report.schemaVersion === 1 && runId === '42012475880'
+    && commit === 'f1396cec6a26719501801846577f26d0cca0156b'
+    && createHash('sha256').update(JSON.stringify(report)).digest('hex') ===
+        'd074a54644517ecbcc5872ec5bce172736d0ec2de265ff67fcbd2dd98fde590a';
+if (!archived) {
+    const m = report.measurement, host = m?.host;
+    if (report.schemaVersion !== 2 || m?.runId !== runId || m?.commit !== commit
+        || m.binaryCommit !== commit || m.binaryClean !== true || !/^[0-9a-f]{64}$/.test(m.binarySha256 ?? '')
+        || !/^\d+\.\d+\.\d+$/.test(m.goVersion ?? '') || host?.runnerImage !== report.runnerImage
+        || ![host?.runnerImage,host?.runnerOs,host?.runnerArch,host?.kernel,host?.nodeVersion].every(v => typeof v === 'string' && v.length > 0)
+        || ![host?.cpuCount,host?.totalMemoryBytes].every(v => Number.isSafeInteger(v) && v > 0))
+        throw Error('missing or mismatched Q22 paired-job identity or measured host/toolchain');
+    if (report.upstream?.version !== readFileSync(path.join(ROOT,'upstream/SILLYTAVERN_VERSION'),'utf8').trim()
+        || report.upstream?.commit !== readFileSync(path.join(ROOT,'upstream/SILLYTAVERN_COMMIT'),'utf8').trim()
+        || report.indexHtmlSha256 !== createHash('sha256').update(readFileSync(path.join(ROOT,'upstream/public/index.html'))).digest('hex'))
+        throw Error('Q22 upstream identity or index.html differs from the pinned product');
+}
 for (const field of ['summary', 'rounds', 'requestsPerRound', 'runnerImage', 'asserted']) {
     if (!(field in report)) throw new Error(`the q22 artefact is missing ${field}; refusing to record a baseline that cannot be checked`);
 }
-for (const subject of ['pinned', 'gotavern']) {
-    const summary = report.summary[subject];
-    if (!summary || typeof summary !== 'object') throw new Error(`the q22 artefact has no summary.${subject}`);
-    for (const metric of ['bootMsMedian', 'rssBytesMedian', 'versionMedianMs', 'rootMedianMs']) {
-        if (typeof summary[metric] !== 'number' || !Number.isFinite(summary[metric])) {
-            throw new Error(`the q22 artefact summary.${subject}.${metric} is not a finite number; refusing to record it`);
-        }
-    }
-    for (const sample of ['boot', 'rss', 'version', 'root']) {
-        if (typeof summary.samples?.[sample] !== 'number') throw new Error(`the q22 artefact summary.${subject}.samples.${sample} is missing`);
-    }
+// The report is a recorded artefact, not an assertion that CI produced valid data.
+// Check its flags AND replay the structural checks from raw observations. A no-soak
+// scout can be useful locally, but it is not a complete published baseline.
+for (const key of ['rounds', 'requestsPerRound']) {
+    if (!Number.isSafeInteger(report[key]) || report[key] < 1) throw Error('invalid Q22 ' + key);
 }
-if (report.asserted.everyRoundAnswered !== true) throw new Error('the q22 artefact did not answer in every round; refusing to record it as a baseline');
-if (report.asserted.sampleCountsMatch !== true) throw new Error('the q22 artefact sample counts disagree; refusing to record it as a baseline');
-if (!Array.isArray(report.soak) || report.soak.length !== 2) throw new Error('the q22 artefact has no two-subject soak; refusing to record it as a baseline');
+if (!Array.isArray(report.samples) || !Array.isArray(report.soak) || report.soak.length !== 2)
+    throw Error('the Q22 baseline needs the raw rounds and both measured soak arms');
+const { windowMs, sampleEveryMs } = report.soak[0] ?? {};
+if (![windowMs, sampleEveryMs].every(n => Number.isSafeInteger(n) && n > 0) || sampleEveryMs > windowMs)
+    throw Error('invalid measured Q22 soak window/cadence');
+const checked = assessEvidence(report, { windowMs, sampleEveryMs, requestsPerSample: 20 }, true);
+for (const [key, valid] of Object.entries(checked)) {
+    if (!valid || report.asserted?.[key] !== true) throw Error('invalid or missing recorded Q22 evidence: ' + key);
+}
+function median(values) {
+    const ordered = [...values].sort((a,b) => a-b), i = Math.floor(ordered.length/2);
+    return ordered.length % 2 ? ordered[i] : (ordered[i-1] + ordered[i])/2;
+}
+for (const subject of ['pinned','gotavern']) {
+    const summary = report.summary?.[subject], rows = report.samples.filter(s => s.subject === subject);
+    if (summary?.rounds !== rows.length || !Array.isArray(summary.failures) || summary.failures.length !== 0)
+        throw Error('invalid Q22 summary rounds/failures for ' + subject);
+    const version = rows.flatMap(s => s.latencyVersion);
+    const checks = [
+        ['boot', 'bootMsMedian', rows.map(s => s.bootMs)],
+        ['rss', 'rssBytesMedian', rows.flatMap(s => s.rssBytes)],
+        ['version', 'versionMedianMs', version],
+        ['root', 'rootMedianMs', rows.flatMap(s => s.latencyRoot)],
+    ];
+    for (const [countKey, metric, raw] of checks) {
+        if (summary.samples?.[countKey] !== raw.length || summary[metric] !== median(raw))
+            throw Error('Q22 summary disagrees with recorded samples: ' + subject + '/' + metric);
+    }
+    const orderedVersion = [...version].sort((a,b) => a-b);
+    if (summary.versionP95Ms !== orderedVersion[Math.min(version.length-1,Math.floor(version.length*0.95))])
+        throw Error('Q22 summary disagrees with recorded samples: ' + subject + '/versionP95Ms');
+}
 for (const entry of report.soak) {
-    if (typeof entry.rssDriftBytes !== 'number' || typeof entry.p95DriftMs !== 'number' || !Array.isArray(entry.series) || entry.series.length === 0) {
-        throw new Error(`the q22 artefact soak for ${entry.subject ?? 'unknown'} is incomplete; refusing to record it as a baseline`);
-    }
+    const first = entry.series[0], last = entry.series.at(-1);
+    if (entry.rssDriftBytes !== last.rssBytes-first.rssBytes || entry.p95DriftMs !== last.p95Ms-first.p95Ms
+        || entry.series.some(t => t.p95Ms < t.medianMs))
+        throw Error('Q22 soak drift or latency disagrees with recorded series for ' + entry.subject);
 }
+const soakDuration = windowMs % 60000 === 0 ? `${windowMs/60000}-minute` :
+    windowMs % 1000 === 0 ? `${windowMs/1000}-second` : `${windowMs}-millisecond`;
 
 let host = null;
 if (hostPath) {
@@ -116,6 +163,8 @@ if (hostPath) {
     }
 }
 
+if (!archived) host = { ...report.measurement.host, source: 'Q22 paired benchmark process on the measured runner' };
+
 const baseline = {
     schemaVersion: 1,
     provenance: {
@@ -125,14 +174,16 @@ const baseline = {
         job: 'paired-linux-amd64',
         artifact: 'q22-paired-benchmark',
         recordedAt,
-        measuredBy: 'tests/perf/q22-paired-benchmark.mjs (--rounds 3 --requests 30, 10-minute soak per subject)',
+        measuredBy: `tests/perf/q22-paired-benchmark.mjs (--rounds ${report.rounds} --requests ${report.requestsPerRound}, ${soakDuration} soak per subject)`,
+        soakEvidence: archived ? 'configured window only; no observed elapsed time was recorded' :
+            'monotonic elapsed after readiness observed separately on both subjects',
         build: {
             cgoEnabled: '0',
             trimpath: true,
             ldflags: `-s -w -X main.version=paired-${runId}`,
             source: 'smoke-metrics.yml paired-linux-amd64 build step',
         },
-        goVersion: {
+        goVersion: !archived ? { value: report.measurement.goVersion, source: 'go version -m on the measured binary' } : {
             value: readGoDirective(),
             source: 'go.mod `go` directive at the measured commit; the workflow uses setup-go `go-version-file: go.mod`; the artefact itself does not record the toolchain',
         },
@@ -143,7 +194,7 @@ const baseline = {
         host: host ?? { value: null, reason: 'recorded with --no-host: the q22 artefact carries the runner image only, not OS/CPU/RAM' },
         notes: [
             'The q22 artefact is embedded verbatim under `report`; no number is retyped.',
-            'Host facts come from the smoke-metrics.json of the SAME run id and commit, verified by the recorder.',
+            archived ? 'Historical smoke host facts are from a sibling job; its machine is not proven to be the paired runner.' : 'Host and Go version come from the paired benchmark job itself.',
             'A new run replaces this file and the docs it feeds in ONE commit; see docs/perf-baseline.md.',
         ],
     },

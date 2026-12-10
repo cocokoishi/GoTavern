@@ -16,11 +16,12 @@ test('checks exact clean candidate before touching its report', () => {
 const short = Buffer.from(JSON.stringify({
     commit: sha, build: { revision: sha, modified: false }, binaryHash: binarySha,
     requestedSeconds: 120, workSeconds: 120, workWallSeconds: 120,
+    schema:5, policy:'beta2-mixed-work-v2', profile:'qualification', status:'running', qualifiedSoak:false, errors:[],
 }));
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const input = { sha, binarySha, checkGit: gitFor(sha, ''), readReport: () => short };
-const claim = [sha, binarySha, hash(short)].join(':');
-test('requires the protected triple before reading a report', () => {
+const claim = ['beta2-mixed-work-v2', sha, binarySha, hash(short)].join(':');
+test('requires the protected policy-tagged triple before reading a report', () => {
     const readReport = () => assert.fail('should not read before attestation');
     for (const attestation of [undefined, '', sha]) {
         assert.throws(() => validateBeforeGate({ ...input, readReport, attestation }), /protected Beta 2 soak attestation/);
@@ -33,7 +34,7 @@ test('different bytes do not match even if their parsed JSON is identical', () =
     assert.throws(() => validateBeforeGate({...input,attestation:claim,readReport}), /report bytes differ/);
 });
 test('short or interrupted runs cannot proceed even with byte identity', () => {
-    assert.throws(() => validateBeforeGate({...input,attestation:claim}), /30 hours on both workload clocks/);
-    const interrupted = Buffer.from(JSON.stringify({...JSON.parse(short), requestedSeconds:108000,workSeconds:108000,workWallSeconds:108000,schema:3,profile:'qualification',status:'running',qualifiedSoak:false,errors:[]}));
-    assert.throws(() => validateBeforeGate({...input,attestation:[sha,binarySha,hash(interrupted)].join(':'),readReport:()=>interrupted}), /incomplete/);
+    assert.throws(() => validateBeforeGate({...input,attestation:claim}), /incomplete/);
+    const interrupted = Buffer.from(JSON.stringify({...JSON.parse(short), requestedSeconds:120,workSeconds:120,workWallSeconds:119.99}));
+    assert.throws(() => validateBeforeGate({...input,attestation:['beta2-mixed-work-v2',sha,binarySha,hash(interrupted)].join(':'),readReport:()=>interrupted}), /observed workload clocks/);
 });

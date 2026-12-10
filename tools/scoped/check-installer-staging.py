@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify a failed Linux installer copy cannot replace the installed payload."""
+"""Verify Linux installer staging, interruption recovery, and explicit downgrade."""
 import contextlib
 import functools
 import hashlib
@@ -85,6 +85,18 @@ if [ "${TEST_FAIL_ACTIVATION:-0}" = 1 ] && [ "$1" = -f ] && [ "${3##*/}" = gotav
     printf 'simulated ordinary activation rename failure\n' >&2
     exit 1
 fi
+# Signal only the shell running this disposable install, after the real move
+# has completed. The shell handles TERM before starting its next command.
+case "${TEST_INTERRUPT_SWAP:-0}:${1##*/}:${2##*/}" in
+    1:.tokenizers.new.*:tokenizers)
+        "$TEST_REAL_MV" "$@" || exit 1
+        [ -f "$2/v0.1.0-testnew.model" ] || exit 1
+        [ -f "${2%/*}/.tokenizers.old.$PPID/v0.1.0-testold.model" ] || exit 1
+        [ -f "${2%/src/tokenizers}/.gotavern.new.$PPID" ] || exit 1
+        echo 'TERM checkpoint: new tokenizers active; old backup and staged binary present' >&2
+        kill -TERM "$PPID" || exit 1
+        exit 0 ;;
+esac
 case "${TEST_FAIL_TOKENIZER_ACTIVATION:-0}:${1##*/}:${2##*/}" in
     1:.tokenizers.new.*:tokenizers)
         printf 'simulated ordinary tokenizer move failure\n' >&2
@@ -133,6 +145,12 @@ exec "$TEST_REAL_MV" "$@"
         assert failed.returncode != 0 and 'simulated ordinary activation rename failure' in failed.stdout, failed.stdout
         assert snapshot(prefix) == before, 'A failed binary activation did not restore the exact old tokenizer tree.'
 
+        interrupted = install('v0.1.0-testnew', {**normal_env, 'PATH': str(wrappers) + ':' + os.environ['PATH'],
+                                                 'TEST_INTERRUPT_SWAP': '1', 'TEST_REAL_MV': shutil.which('mv')})
+        assert interrupted.returncode == 143 and 'TERM checkpoint: new tokenizers active' in interrupted.stdout, interrupted.stdout
+        assert snapshot(prefix) == before, 'TERM after tokenizer swap left altered files, modes or staging residue.'
+        check_launcher('v0.1.0-testold')
+
         new = install('v0.1.0-testnew', normal_env)
         assert new.returncode == 0 and 'Checksum verified.' in new.stdout, new.stdout
         check_launcher('v0.1.0-testnew')
@@ -144,7 +162,7 @@ exec "$TEST_REAL_MV" "$@"
         assert {p for p in before.keys() & after.keys() if before[p] != after[p]} == {'gotavern', 'src/tokenizers/example.model'}
         assert b'release: v0.1.0-testnew' in after['gotavern'][0]
         assert after[new_only][0] == b'v0.1.0-testnew'
-        print('PASS: three ordinary installation failure points preserve the old payload; clean retry upgrades it.')
+        print('PASS: three installation failures and TERM after tokenizer swap preserved the old payload; clean retry upgraded it.')
 
         refused_tag = 'v0.1.0-refused'
         refused = root / 'mirror' / refused_tag

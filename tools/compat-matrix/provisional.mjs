@@ -59,5 +59,5 @@ if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === imp
     if (args.length > 1 || (args.length && args[0] !== '--require-release')) throw new Error('usage: provisional.mjs [--require-release]');
     const result = inspect();
     console.log(JSON.stringify(result));
-    if (args.length) { console.error('Provisional observations are not release evidence. The full active matrix, actual release-candidate tests, and 30-hour soak remain separate gates.'); process.exitCode = 1; }
+    if (args.length) { console.error('Provisional observations are not release evidence. The full active matrix, actual release-candidate tests, and formal mixed workload remain separate gates.'); process.exitCode = 1; }
 }

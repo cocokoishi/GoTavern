@@ -5,8 +5,8 @@ import path from 'node:path';
 // after verifying the actual saved run. Digests are not an attestation by
 // themselves; trust comes from who can set that value, not the tag payload.
 export function requireSoakAttestation(value, candidate, archiveBinary) {
-    const fields = /^([a-f0-9]{40}):([a-f0-9]{64}):([a-f0-9]{64})$/.exec(value ?? '');
-    if (!fields) throw Error('missing or invalid protected Beta 2 soak attestation');
+    const fields = /^beta2-mixed-work-v2:([a-f0-9]{40}):([a-f0-9]{64}):([a-f0-9]{64})$/.exec(value ?? '');
+    if (!fields) throw Error('missing or invalid protected Beta 2 soak attestation for beta2-mixed-work-v2');
     const [, revision, binary, report] = fields;
     if (revision !== candidate) throw Error('Beta 2 soak attestation belongs to another candidate');
     if (binary !== archiveBinary) throw Error('published Linux amd64 binary differs from the soaked binary');

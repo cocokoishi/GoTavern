@@ -335,7 +335,7 @@ The [two-minute Linux diagnostic](../tests/compat/evidence/lib-method-soak-smoke
 fixed a false failure in the soak checker: upstream GET serves the webpack
 bundle while HEAD reports the smaller on-disk entry. After checking each
 representation independently, the eight-account smoke completed 6,800 HTTP
-requests with zero errors. It does not qualify as any part of the 30-hour run.
+requests with zero errors. It does not qualify as a release workload.
 
 The same command also accepts `stream`, `stop` or `formatting` as the last argument.
 In the [stream recording](../tests/compat/evidence/browser-stream-d537-linux.json),
@@ -382,8 +382,7 @@ binary and corpus.
 The [ten-minute Linux diagnostic](../tests/compat/evidence/mixed-load-smoke-9b253-linux.json)
 on that same binary ran eight accounts through repeated writes, reads and
 static requests. It completed 33,184 requests, including 11,360 static
-requests, with no errors. The short run does not qualify or count toward the
-uninterrupted 30-hour requirement.
+requests, with no errors. The short run does not qualify as the final-candidate mixed workload.
 
 See the [1.19.1 evidence ledger](compatibility-matrix-1.19.1.md) for the Go commit
 and known gap behind each observation. The 1.19.0 declaration matrix remains a

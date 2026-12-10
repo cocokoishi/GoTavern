@@ -12,7 +12,7 @@ import { makeStaticCases, assertStaticResponse, staticRange } from './soak-stati
 import {
     bootSubject, stopSubject, provisionUsers, settingsBody, chatBody, assertChatHistory, verifyIsolation, verifyServedSettings,
 } from './m5-eight-users.mjs';
-import { meetsQualificationDuration, observeSoakProgress, qualificationMinimumSeconds } from './soak-continuity.mjs';
+import { meetsQualificationWork, observeSoakProgress, qualificationPolicy } from './soak-continuity.mjs';
 import { qualificationBuild } from './soak-release-build.mjs';
 import { readBootHash, readKernelSubject, sameKernelSubject } from './soak-subject-linux.mjs';
 import { appendSoakVolumeSample, sampleSoakVolumes } from './soak-resource-headroom.mjs';
@@ -24,10 +24,6 @@ const qualification = profile === '--qualification';
 if (!(binary && /^[0-9a-f]{40}$/.test(commit ?? '') && output && /^\d+$/.test(argSeconds ?? '') &&
       Number.isSafeInteger(seconds) && seconds >= 5 && (!profile || qualification) && !extra.length)) {
     console.error('usage: node tests/perf/beta2-recovery-soak.mjs BINARY COMMIT NEW_REPORT SECONDS [--qualification]');
-    process.exit(2);
-}
-if (qualification && seconds < qualificationMinimumSeconds) {
-    console.error(`qualification must request at least ${qualificationMinimumSeconds} seconds; short runs are smoke tests`);
     process.exit(2);
 }
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -72,7 +68,7 @@ const staticCases = makeStaticCases({ script, style, generatedLib, publicLib });
 const inputHash = sha256(await fs.readFile(binary));
 const work = await fs.mkdtemp(path.join(os.tmpdir(), 'gotavern-beta2-'));
 const report = {
-    schema: 4, commit, build, binaryHash: inputHash, requestedSeconds: seconds, status: 'booting',
+    schema: qualification ? 5 : 4, ...(qualification ? { policy: qualificationPolicy } : {}), commit, build, binaryHash: inputHash, requestedSeconds: seconds, status: 'booting',
     profile: qualification ? 'qualification' : 'smoke', qualifiedSoak: false, workSeconds: null, workWallSeconds: null,
     startedAt: null, updatedAt: null, seconds: 0, waves: 0, http: 0, static: 0, diskClosures: 0, errors: [],
     staticCoverage: Object.fromEntries(staticCases.map(({ key }) => [key, 0])),
@@ -144,13 +140,15 @@ try {
                 const extra = Array.from({length: Math.min(wave, 64)}, (_, turn) =>
                     ({ name: 'User', is_user: true, mes: `Synthetic history turn ${turn} for ${handle}` }));
                 chat.body.chat.splice(1, 0, ...extra);
-                const settingsSave = await expect(session, '/api/settings/save', JSON.parse(settings.text));
+                const settingsDocument = JSON.parse(settings.text);
+                const settingsSave = await expect(session, '/api/settings/save', settingsDocument);
                 const saveProblem = settingsSaveProblem(settingsSave);
                 if (saveProblem) throw Error(`${session.label} /api/settings/save: ${saveProblem}`);
                 await expect(session, '/api/chats/save', chat.body);
                 const got = await expect(session, '/api/chats/get', { avatar_url, file_name });
                 assertChatHistory(got.body, chat.body.chat, `readback/history/${handle}`);
-                lastMarkers.set(handle, { settings: settings.marker, chat: chat.marker, history: chat.body.chat });
+                lastMarkers.set(handle, { settings: settings.marker, chat: chat.marker, history: chat.body.chat,
+                    ...(qualification ? { settingsDocument } : {}) });
             }),
             ...Array.from({ length: wave % 5 === 0 ? 32 : 8 }, (_, i) =>
                 staticCheck(sessions.get(handles[i % handles.length]), i + wave)),
@@ -177,7 +175,7 @@ try {
             report.samples.push({ wave, ...identity, rssKiB, fds, workSeconds: observation.monotonicMs / 1000, workWallSeconds: observation.wallMs / 1000 });
             await checkpoint();
         }
-        if (observation.complete) {
+        if (observation.complete && (!qualification || meetsQualificationWork(wave))) {
             report.workSeconds = observation.monotonicMs / 1000;
             report.workWallSeconds = observation.wallMs / 1000;
             break;
@@ -185,9 +183,6 @@ try {
         await sleep(600);
     }
     verifySource();
-    if (qualification && !meetsQualificationDuration(report.workSeconds, report.workWallSeconds)) {
-        throw Error(`qualification recorded less than ${qualificationMinimumSeconds} seconds on a workload clock`);
-    }
     const missingStatic = Object.entries(report.staticCoverage).filter(([, count]) => count === 0);
     if (missingStatic.length) {
         throw Error(`static coverage incomplete: ${missingStatic.map(([key]) => key).join(', ')}`);

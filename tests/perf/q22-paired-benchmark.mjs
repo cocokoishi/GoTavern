@@ -27,6 +27,8 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { readUpstreamPin } from '../../tools/lib/upstream-pin.mjs';
 
+import { readSoakPlan, assessEvidence, evidenceFailures, timeRequests } from './q22-evidence.mjs';
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..', '..');
 const pin = readUpstreamPin(repoRoot);
@@ -116,7 +118,7 @@ async function waitForVersion(port, deadlineMs) {
         } catch {
             // not listening yet
         }
-        if (response?.ok) {
+        if (response?.status === 200) {
             const body = await response.json();
             if (body.pkgVersion !== pin.version || body.gitRevision !== pin.commit.slice(0, 9)) {
                 throw Error(`unrelated /version identity at port ${port}`);
@@ -126,18 +128,6 @@ async function waitForVersion(port, deadlineMs) {
         await new Promise(resolve => setTimeout(resolve, 25));
     }
     throw new Error(`the server on port ${port} never answered GET /version within ${deadlineMs} ms`);
-}
-
-async function timeRequests(port, pathName, count) {
-    const samples = [];
-    for (let index = 0; index < count; index++) {
-        const started = process.hrtime.bigint();
-        const response = await fetch(`http://127.0.0.1:${port}${pathName}`);
-        await response.arrayBuffer();
-        if (!response.ok) throw new Error(`GET ${pathName} answered ${response.status}`);
-        samples.push(Number(process.hrtime.bigint() - started) / 1e6);
-    }
-    return samples;
 }
 
 function median(values) {
@@ -171,8 +161,8 @@ async function measureRound(subject, reference) {
         const readyAt = await waitForVersion(port, Number(process.env.Q22_READY_MS ?? 120000));
         round.bootMs = readyAt - startedAt;
         round.rssBytes.push(await residentBytes(child.pid));
-        round.latencyVersion = await timeRequests(port, '/version', requestsPerRound);
-        round.latencyRoot = await timeRequests(port, '/', requestsPerRound);
+        round.latencyVersion = await timeRequests(port, '/version', requestsPerRound, pin, indexHash);
+        round.latencyRoot = await timeRequests(port, '/', requestsPerRound, pin, indexHash);
         round.rssBytes.push(await residentBytes(child.pid));
     } catch (error) {
         round.failure = String(error?.message ?? error);
@@ -197,7 +187,7 @@ async function soak(subject, reference, { windowMs, sampleEveryMs, requestsPerSa
     const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), `gotavern-q22-soak-${subject}-`));
     await fs.writeFile(path.join(dataRoot, 'config.yaml'), seedConfig);
     const port = await freePort();
-    const startedAt = Date.now();
+    let elapsedMs = null;
     const child = subject === 'gotavern'
         ? spawn(path.resolve(binarySetting), ['start', '--port', String(port), '--dataRoot', dataRoot, '--configPath', path.join(dataRoot, 'config.yaml'), '--listen', 'false', '--browserLaunchEnabled', 'false'], { cwd: repoRoot, stdio: ['ignore', 'pipe', 'pipe'] })
         : spawn(process.execPath, ['server.js', '--port', String(port), '--dataRoot', dataRoot, '--configPath', path.join(dataRoot, 'config.yaml'), '--listen', 'false', '--browserLaunchEnabled', 'false'], { cwd: reference, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.abbrev', GIT_CONFIG_VALUE_0: '9' } });
@@ -207,25 +197,32 @@ async function soak(subject, reference, { windowMs, sampleEveryMs, requestsPerSa
     let failures = [];
     try {
         await waitForVersion(port, Number(process.env.Q22_READY_MS ?? 120000));
-        const deadline = Date.now() + windowMs;
-        while (Date.now() < deadline) {
-            const tickStart = Date.now();
+        // Monotonic offsets start after readiness: process startup cannot satisfy the soak.
+        const start = performance.now();
+        const waitUntil = async offset => {
+            let remaining;
+            while ((remaining = start + offset - performance.now()) > 0)
+                await new Promise(resolve => setTimeout(resolve, Math.ceil(remaining)));
+        };
+        while (performance.now() - start < windowMs) {
             let latencies = [];
             try {
-                latencies = await timeRequests(port, '/version', requestsPerSample);
+                latencies = await timeRequests(port, '/version', requestsPerSample, pin, indexHash);
             } catch (error) {
                 failures.push(String(error?.message ?? error));
             }
             series.push({
-                atMs: Date.now() - startedAt,
+                atMs: performance.now() - start,
                 rssBytes: await residentBytes(child.pid),
                 p95Ms: percentile(latencies, 0.95),
                 medianMs: median(latencies),
                 requests: latencies.length,
             });
-            const spent = Date.now() - tickStart;
-            if (spent < sampleEveryMs) await new Promise(resolve => setTimeout(resolve, sampleEveryMs - spent));
+            await waitUntil(Math.min(series.length * sampleEveryMs, windowMs));
         }
+        elapsedMs = performance.now() - start;
+    } catch (error) {
+        failures.push(String(error?.message ?? error));
     } finally {
         child.kill('SIGTERM');
         await new Promise(resolve => {
@@ -240,6 +237,7 @@ async function soak(subject, reference, { windowMs, sampleEveryMs, requestsPerSa
         subject,
         windowMs,
         sampleEveryMs,
+        elapsedMs,
         series,
         failures,
         rssDriftBytes: first && last && typeof first.rssBytes === 'number' && typeof last.rssBytes === 'number' ? last.rssBytes - first.rssBytes : null,
@@ -247,10 +245,26 @@ async function soak(subject, reference, { windowMs, sampleEveryMs, requestsPerSa
     };
 }
 
+const soakPlan = readSoakPlan(process.env);
 const reference = await resolveReference();
+// Pair the exact canonical bytes with the checked-out, clean, verified upstream commit.
+const indexHash = createHash('sha256').update(await fs.readFile(path.join(reference, 'public/index.html'))).digest('hex');
+const compiledInfo = process.env.GITHUB_ACTIONS === 'true'
+    ? execFileSync('go',['version','-m',path.resolve(binarySetting)],{encoding:'utf8'}) : null;
 const runnerImage = process.env.ImageOS ?? process.env.RUNNER_IMAGE ?? `${process.platform} ${os.release()}`;
 const report = {
-    schemaVersion: 1,
+    schemaVersion: 2,
+    indexHtmlSha256: indexHash,
+    measurement: process.env.GITHUB_ACTIONS === 'true' ? {
+        runId: process.env.GITHUB_RUN_ID, commit: execFileSync('git',['rev-parse','HEAD'],{cwd:repoRoot,encoding:'utf8'}).trim(),
+        goVersion: compiledInfo.split('\n')[0].match(/:\s+go(\d+\.\d+\.\d+)$/)?.[1] ?? null,
+        binarySha256: createHash('sha256').update(await fs.readFile(binarySetting)).digest('hex'),
+        binaryCommit: /^\s*build\s+vcs\.revision=([0-9a-f]{40})$/m.exec(compiledInfo)?.[1] ?? null,
+        binaryClean: /^\s*build\s+vcs\.modified=false$/m.test(compiledInfo),
+        host: { runnerImage, runnerImageVersion: process.env.ImageVersion ?? null,
+            runnerOs: process.env.RUNNER_OS, runnerArch: process.env.RUNNER_ARCH, kernel: os.release(),
+            cpuCount: os.availableParallelism(), totalMemoryBytes: os.totalmem(), nodeVersion: process.version },
+    } : null,
     question: 'With the same runner, the same fresh data root and the same requests, how do pinned Node SillyTavern and GoTavern compare on boot, RSS and latency?',
     runnerImage,
     upstream: pin,
@@ -265,6 +279,7 @@ const report = {
     },
     notes: [
         'A paired median on a shared runner is evidence for a report, not a release gate; asserting a threshold here would encode the runner into the product contract.',
+        'Every timed response was a direct 200; after timing, verify pinned JSON identity or exact index.html SHA-256.',
         'RSS comes from /proc/<pid>/status VmRSS and is null off Linux, with that reason rather than a zero.',
         'Both subjects boot over a mkdtemp data root that each round deletes, so a warm page cache is the only carry-over.',
         'The soak window is bounded and its samples are a SERIES: a stable creep and a single collection-then-recovery are different facts and a delta alone cannot distinguish them.',
@@ -279,12 +294,10 @@ try {
     }
     // THE LONG-RUN PHASE, BEFORE THE SUMMARY IS BUILT. Bounded window; a failure to drive is recorded in failures[]
     // rather than thrown, so one broken subject cannot destroy the whole record.
-    const soakWindowMs = Number(process.env.Q22_SOAK_MS ?? 600000);
-    const soakSampleEveryMs = Number(process.env.Q22_SOAK_SAMPLE_MS ?? 30000);
-    if (soakWindowMs > 0) {
+    if (soakPlan.windowMs > 0) {
         report.soak = [];
         for (const subject of ['pinned', 'gotavern']) {
-            report.soak.push(await soak(subject, reference, { windowMs: soakWindowMs, sampleEveryMs: soakSampleEveryMs, requestsPerSample: 20 }));
+            report.soak.push(await soak(subject, reference, soakPlan));
         }
     }
 } finally {
@@ -307,26 +320,14 @@ try {
         };
     };
     report.summary = { pinned: summarise('pinned'), gotavern: summarise('gotavern') };
-    report.asserted.everyRoundAnswered = ['pinned', 'gotavern'].every(subject =>
-        bySubject(subject).length === rounds && bySubject(subject).every(sample => !sample.failure));
-    if (Array.isArray(report.soak) && report.soak.length === 2) {
-        // ONLY STRUCTURAL: both subjects completed the window without a drive failure, and produced series of the
-        // same length. The DRIFT VALUES are reported, never asserted.
-        report.asserted.soakCompleted = report.soak.every(entry => entry.failures.length === 0);
-        report.asserted.soakSeriesMatch = new Set(report.soak.map(entry => entry.series.length)).size === 1;
-    }
-    report.asserted.sampleCountsMatch = report.summary.pinned.samples.boot === report.summary.gotavern.samples.boot
-        && report.summary.pinned.samples.version === report.summary.gotavern.samples.version;
+    report.asserted = assessEvidence(report, soakPlan, process.platform === 'linux');
     await fs.writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`);
     console.log(`pinned:   boot ${report.summary.pinned.bootMsMedian} ms, rss ${report.summary.pinned.rssBytesMedian} B, /version ${report.summary.pinned.versionMedianMs} ms`);
     console.log(`gotavern: boot ${report.summary.gotavern.bootMsMedian} ms, rss ${report.summary.gotavern.rssBytesMedian} B, /version ${report.summary.gotavern.versionMedianMs} ms`);
     console.log(`report: ${reportPath}`);
-    if (!report.asserted.everyRoundAnswered) {
-        console.error('a subject failed to answer in at least one round; see samples[].failure');
-        process.exitCode = 1;
-    }
-    if (!report.asserted.sampleCountsMatch) {
-        console.error('the two subjects did not produce the same number of samples, so no comparison is claimed');
+    const failures = evidenceFailures(report.asserted);
+    if (failures.length > 0) {
+        console.error('Incomplete paired benchmark evidence: ' + failures.join(', ') + '; see samples and soak series.');
         process.exitCode = 1;
     }
 }

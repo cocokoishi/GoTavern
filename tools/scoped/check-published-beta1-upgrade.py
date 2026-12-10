@@ -3,7 +3,7 @@
 
 Requires GitHub Releases access to install the old release. The unpublished
 candidate archive and disposable synthetic user data stay on loopback.
-This is not the release workflow or the 30-hour qualification.
+This is not the release workflow or the mixed-workload qualification.
 """
 import contextlib, functools, hashlib, http.cookiejar, http.server, json, os, pathlib, shutil, socket, subprocess, tarfile, tempfile, threading, time, urllib.request
 import argparse

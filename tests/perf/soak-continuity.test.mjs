@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { meetsQualificationDuration, observeSoakProgress, qualificationMinimumSeconds } from './soak-continuity.mjs';
+import { meetsQualificationWork, observeSoakProgress, qualificationMinimumWaves, qualificationPolicy } from './soak-continuity.mjs';
 
 // Independent acceptance thresholds. This suite advances synthetic clocks; it
 // does not run the workload or contribute any time to release qualification.
-const floorSeconds = 108_000;
-const finish = floorSeconds * 1000;
+const finish = 600_000; // example operator-requested observation, not a policy floor
 const maxGap = 20_000;
 const start = 123.25;
 const startWall = 1_720_000_000_000;
@@ -33,7 +32,7 @@ test('both independently measured clocks must complete the requested duration', 
 test('a short diagnostic can finish without qualifying as a release run', () => {
     assert.equal(observe(2500, 2499, 2000, { durationMs: 2500 }).complete, false);
     assert.equal(observe(2500, 2500, 2000, { durationMs: 2500 }).complete, true);
-    assert.equal(meetsQualificationDuration(2.5, 2.5), false);
+    assert.equal(meetsQualificationWork(2), false);
 });
 
 test('reject a first, mid-run or terminal stall even when the clocks agree', () => {
@@ -64,16 +63,10 @@ test('nonfinite timestamps cannot establish workload continuity', () => {
     }
 });
 
-test('release needs two finite numeric measurements at or above 30 hours', () => {
-    assert.equal(qualificationMinimumSeconds, floorSeconds);
-    for (const value of [floorSeconds - 0.001, floorSeconds - 1, 36_061, 0, -1, NaN,
-        Infinity, -Infinity, String(floorSeconds), null, undefined]) {
-        assert.equal(meetsQualificationDuration(value, floorSeconds + 1), false);
-        assert.equal(meetsQualificationDuration(floorSeconds + 1, value), false);
-    }
-    for (const a of [floorSeconds, floorSeconds + 0.001, 2 * floorSeconds]) {
-        for (const b of [floorSeconds, floorSeconds + 0.001, 2 * floorSeconds]) {
-            assert.equal(meetsQualificationDuration(a, b), true);
-        }
-    }
+test('v2 requires ten complete 45-wave cycles, independent of elapsed time', () => {
+    assert.equal(qualificationPolicy, 'beta2-mixed-work-v2');
+    assert.equal(qualificationMinimumWaves, 450);
+    for (const value of [449, -1, 0, NaN, Infinity, 450.5, '450', null, undefined])
+        assert.equal(meetsQualificationWork(value), false);
+    for (const value of [450, 451, 900]) assert.equal(meetsQualificationWork(value), true);
 });

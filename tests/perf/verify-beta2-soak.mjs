@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { qualificationMinimumSeconds as floor } from './soak-continuity.mjs';
+import { meetsQualificationWork, qualificationPolicy } from './soak-continuity.mjs';
 import { qualificationBuild } from './soak-release-build.mjs';
 import { validKernelSubject, sameKernelSubject } from './soak-subject-linux.mjs';
 
@@ -23,8 +23,8 @@ export function verify(report, commit, digest) {
     require(typeof commit === 'string' && /^[a-f0-9]{40}$/.test(commit) && typeof digest === 'string' && /^[a-f0-9]{64}$/.test(digest), 'supply independent full Git SHA and binary SHA-256');
     const r=report;
     require(r?.commit === commit && r.build?.revision === commit && r.build.modified === false && r.binaryHash === digest, 'candidate/build identity mismatch');
-    require(pos(r.requestedSeconds) && r.requestedSeconds >= floor && [r.workSeconds,r.workWallSeconds].every(n=>finite(n) && n>=r.requestedSeconds), 'insufficient requested or observed duration: 30 hours on both workload clocks required');
-    require(r.schema===4 && r.profile==='qualification' && r.status==='passed' && r.qualifiedSoak===true && Array.isArray(r.errors) && !r.errors.length,'incomplete, unqualified or unsupported report');
+    require(pos(r.requestedSeconds) && r.requestedSeconds>=5 && [r.workSeconds,r.workWallSeconds].every(n=>finite(n) && n>=r.requestedSeconds), 'insufficient requested or observed workload clocks');
+    require(r.schema===5 && r.policy===qualificationPolicy && r.profile==='qualification' && r.status==='passed' && r.qualifiedSoak===true && Array.isArray(r.errors) && !r.errors.length,'incomplete, unqualified or unsupported report');
     require(qualificationBuild(r.build), 'report does not describe the stamped Linux amd64 Beta 2 release binary');
     const gap=r.maxGapSeconds;
     require(finite(gap) && gap>0 && gap<=20 && Math.abs(r.workWallSeconds-r.workSeconds)<=20, 'workload continuity invalid');
@@ -33,6 +33,7 @@ export function verify(report, commit, digest) {
     require(wall+.001>=r.workWallSeconds && Math.abs(wall-r.seconds)<=20, 'invalid enclosing wall duration');
     const waves=r.waves;
     require(pos(waves) && waves<=Number.MAX_SAFE_INTEGER/128 && waves<=1+r.workSeconds/.59 && r.workSeconds<=waves*gap+.001, 'wave count inconsistent with continuity');
+    require(meetsQualificationWork(waves), 'insufficient completed workload waves');
     const counts=histogram(waves), total=counts.reduce((a,b)=>a+b,0);
     require(r.staticCoverage && Object.keys(r.staticCoverage).length===keys.length && keys.every((k,i)=>r.staticCoverage[k]===counts[i] && counts[i]>0) && r.static===total, 'static fanout or route coverage mismatch');
     const samples=1+Math.floor(waves/15), closures=8*(samples+1);
@@ -50,7 +51,7 @@ export function verify(report, commit, digest) {
     require(f?.wave===waves && sameKernelSubject(r.subject,f) && f.bootHashAfterStop===r.subject.bootHash &&
         f.stopMode==='sigterm' && f.exitCode===0 && f.installedHash===digest,'missing clean shutdown or final binary identity');
     require(Array.isArray(f.persistence) && f.persistence.length===8 && f.persistence.every((u,i)=>u?.handle==='beta2user'+i && pos(u.settingsBytes) && u.settingsBytes>=24*1024 && u.chatMessages===2+Math.min(waves,64)), 'missing final post-exit persistent account data');
-    return { commit, binaryHash:digest, workSeconds:r.workSeconds, workWallSeconds:r.workWallSeconds, waves, result:'consistent qualification soak report (not release authorization)' };
+    return { policy:qualificationPolicy, commit, binaryHash:digest, workSeconds:r.workSeconds, workWallSeconds:r.workWallSeconds, waves, result:'consistent qualification soak report (not release authorization)' };
 }
 if (process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
     try {

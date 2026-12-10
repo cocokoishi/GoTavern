@@ -1,12 +1,14 @@
 # GoTavern
 
-**GoTavern replaces the SillyTavern server, not your chats or browser UI.** The prebuilt Go executable uses the original `config.yaml` and `data/` without Node.js. Keep the Node installation to switch back.
+**GoTavern replaces the SillyTavern server, not your chats or browser UI.** The Go binary reads and writes your original `config.yaml` and `data/`. Node.js is not needed to run GoTavern; keep it for rollback.
+
+[Historical 1.19.0 benchmark](#performance): 165 ms to first `/version` response with Go vs 14,515 ms with Node on one Linux runner. These are not Beta 2 timings.
 
 ## Install
 
 ### 1. Drop it into the SillyTavern you already run (fastest)
 
-Stop Node and back up config, data (including external roots), and any custom tokenizers. [Verify the archive checksum](docs/INSTALLATION.md#verify-a-manual-download), then extract the matching [release archive](https://github.com/cocokoishi/GoTavern/releases) separately and copy **both** the executable and tokenizers. Keep the Node launcher and dependencies.
+Stop Node. Back up config, data (including external roots) and custom tokenizers. [Verify the checksum](docs/INSTALLATION.md#verify-a-manual-download) of your [release archive](https://github.com/cocokoishi/GoTavern/releases). Extract separately; copy **both** the executable and tokenizers. Keep the Node launcher and dependencies.
 
 [Check the upstream pin](docs/INSTALLATION.md#verify-the-upstream-pin) before using your live data.
 
@@ -42,7 +44,7 @@ Set-Location -LiteralPath $st -ErrorAction Stop
 if ($LASTEXITCODE -eq 0) { .\gotavern.exe }
 ```
 
-Keep `server.js`. GoTavern uses local `public/` and embedded `/lib.js`; verify the installed tokenizer path. Custom UI patches may differ. [Node server plugins are unsupported](docs/extension-route-coverage.md).
+Keep `server.js`. GoTavern uses local `public/` and embedded `/lib.js`; custom UI patches may differ.
 
 **Service managers:** in standalone mode, defaults resolve beside the executable, not the working directory. If you override either path, pass both as absolute paths:
 
@@ -50,9 +52,9 @@ Keep `server.js`. GoTavern uses local `public/` and embedded `/lib.js`; verify t
 /path/to/SillyTavern/gotavern --configPath /path/to/SillyTavern/config.yaml --dataRoot /path/to/SillyTavern/data --browserLaunchEnabled false
 ```
 
-Global mode ignores the path flags. First boot may add files; try a copy first. Never run both servers against the same writable data. Keep the same browser profile and URL to retain browser-only preferences.
+Global mode ignores these flags. Try a copy first: boot can add files. Never run both servers on one writable tree. Retain your browser profile and URL for browser-only preferences.
 
-**Back to Node:** stop GoTavern, back up current config and data (including external roots), then start matching SillyTavern with the original launcher and same paths. Leave current data in place and check a recent GoTavern message. Restore an old backup only to undo later changes, with both servers stopped. [Rollback checklist](docs/INSTALLATION.md#9-rollback-to-sillytavern) · [Beta 1 Windows verification](docs/beta1/install-verification.md) · 1.19.1 previews: [Linux](docs/node-stock-tree.md), [Windows ARM64](docs/compatibility-matrix-1.19.1.md#preview-results-stock-folder-and-saved-worldbook).
+**Back to Node:** stop GoTavern, back up the current config and all data roots, then start the matching Node version with its original launcher and paths. Reopen a chat saved in GoTavern. Only restore an older backup to undo newer changes, with both servers stopped. [Rollback checklist](docs/INSTALLATION.md#9-rollback-to-sillytavern).
 
 ### 2. Installer script into a fresh folder
 
@@ -77,32 +79,34 @@ Both installers verify `checksums.txt`. Omit the version flag for the [latest st
 docker pull ghcr.io/cocokoishi/gotavern:v0.1.0-beta.1
 ```
 
-`:latest` stays on the newest stable release; a prerelease publishes only its own tag.
+`:latest` follows stable releases, not prereleases.
 
 ### 4. Existing data, explicit copy
 
-`gotavern migrate` copies a SillyTavern installation without writing to the source. Symlinks are refused rather than followed, and a destination holding runtime state is refused unless `--force` backs it up first. Platform matrix, update, rollback and preflight refusals: [`docs/INSTALLATION.md`](docs/INSTALLATION.md).
+`gotavern migrate` copies without writing to the source. Symlinks are refused. A destination with runtime state is refused unless `--force` backs it up first. [Migration and platform guide](docs/INSTALLATION.md).
 
-> The tests use synthetic data. The [`GOAL.md` §14](GOAL.md) requirement for a real, long-used user directory is **not met**. Back up before switching.
+> The stock-folder tests use synthetic data. The [`GOAL.md` §14](GOAL.md) bar is **not met**: no real, long-used private tree has passed the file census, browser/provider comparison, handback and failure-recovery checks together. Back up before switching.
 
 ## Compatibility
 
-GoTavern writes SillyTavern files directly, with no private database. Differential tests compare browser behavior, HTTP, provider traffic, disk state, and lifecycle against original Node. See [1.19.1 evidence by measured commit](docs/compatibility-matrix-1.19.1.md).
+No private database. The [1.19.1 matrix](docs/compatibility-matrix-1.19.1.md) names each tested build: original Node read settings saved by Go on Windows ARM64 (`cdcc65ed`); a separate Chromium worldbook test compared the final request to an offline provider (`c1cc29a2`). Neither is a whole-release verdict.
+
+Browser extensions are in scope. The [20 locked revisions](tests/browser/third-party-extensions.lock.json) are a test set, not an ecosystem guarantee. Tavern Helper (JS-Slash-Runner) needs separate tests: its iframe bridge, saved variables, events and generation traffic matter, not just loading its files. LittleWhiteBox's standard file, worldbook, group and image APIs are in scope. GoTavern does **not** run Node server plugins: LittleWhiteBox's plugin-backed background jobs and Exa proxy require Node. See the [pinned scenarios](docs/extension-route-coverage.md).
 
 ## Release status
 
-Install examples use the published [`v0.1.0-beta.1` prerelease](docs/release-notes-v0.1.0-beta.1.md), pinned to SillyTavern 1.19.0. Source builds on this validation branch pin original [SillyTavern 1.19.1](upstream/SILLYTAVERN_VERSION) (`82b64a45c`). CI compares assets and runtime identity with stock. [Node observations](tests/oracle/1.19.1/) and [Linux rollback tests](docs/node-stock-tree.md) are scoped; past measurements do not become 1.19.1 results. **This is a runtime preview, not the Beta 2 release.**
+Install examples use the published [`v0.1.0-beta.1` prerelease](docs/release-notes-v0.1.0-beta.1.md) (SillyTavern 1.19.0). This branch targets stock [1.19.1](upstream/SILLYTAVERN_VERSION) at [`82b64a45c`](upstream/SILLYTAVERN_COMMIT). **Beta 2 is not published.** [Stock observations](tests/oracle/1.19.1/) · [Linux rollback previews](docs/node-stock-tree.md).
 
 [![GoTavern CI](https://github.com/cocokoishi/GoTavern/actions/workflows/ci.yml/badge.svg)](https://github.com/cocokoishi/GoTavern/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/cocokoishi/GoTavern?label=release)](https://github.com/cocokoishi/GoTavern/releases)
 
 ## Performance
 
-These benchmarks use the 1.19.0 baseline, not Beta 2.
+**Historical 1.19.0 benchmark, not Beta 2.** For 1.19.1 the [paired benchmark](tests/perf/q22-paired-benchmark.mjs) compares startup, process RSS and sequential HTTP latency against stock. No final-package speedup is claimed here.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/benchmark.svg">
-  <img src="docs/assets/benchmark-light.svg" alt="Paired benchmark, one shared runner, both servers from the same checkout: GoTavern cold-starts in 165 ms against Node's 14,515 ms (87.97x faster), holds 40.5 MB RSS against 915 MB (22.60x lighter), answers GET /version in 0.429 ms against 65.55 ms (152.9x faster) and GET / in 8.59 ms against 13.78 ms (1.60x faster). Each row has its own zero-based axis whose maximum is printed; method and caveats are in the Performance section." width="1200">
+  <img src="docs/assets/benchmark-light.svg" alt="Paired benchmark, one shared runner, both servers from the same checkout: GoTavern cold-starts in 165 ms against Node's 14,515 ms (87.97x faster), holds 40.5 MB RSS against 915 MB (22.60x lighter), answers GET /version in 0.429 ms against 65.55 ms (152.9x faster) and GET / in 8.59 ms against 13.78 ms (1.60x faster). Axes start at zero; units and method are below." width="1200">
 </picture>
 
 | Metric | Pinned Node SillyTavern | GoTavern | How it was measured |
@@ -112,10 +116,10 @@ These benchmarks use the 1.19.0 baseline, not Beta 2.
 | `GET /version` latency | 65.55 ms | **0.429 ms** | median of 90 sequential requests (p95: 70.33 / 0.596) |
 | `GET /` latency (HTML shell) | 13.78 ms | **8.59 ms** | median of 90 sequential requests; GoTavern's number includes gzip CPU |
 
-Memory is decimal MB (1 MB = 1,000,000 bytes); every other number is milliseconds. [The committed benchmark](tests/perf/q22-baseline.json) drives this table and both figures; CI recomputes the values. The record is `GoTavern smoke metrics` run `42012475880` (success) at commit `f1396ce`: one shared runner, both servers booted from the same pinned checkout. These are server measurements, not minimum RAM requirements: they exclude the browser and any local inference service. Budget separately for those and for your own data and concurrent clients.
+Memory is decimal MB (1 MB = 1,000,000 bytes); times are milliseconds. [Raw record](tests/perf/q22-baseline.json): `GoTavern smoke metrics` run `42012475880` at `f1396ce`, both servers on one runner. These are server measurements, not minimum RAM, browser load time or model-generation speed.
 
-- `/` carries gzip CPU for HTML compression. This release does not claim an improvement in the four headline metrics: 1–6% changes are within run-to-run variation.
-- A ten-minute soak per subject recorded GoTavern RSS drift `-0.1 MB` and p95 `+0.35 ms` (pinned: `-571.3 MB` RSS, `-3.29 ms` p95). Method, the shipped optimization's on/off arms with the cost beside the gain, and every UNPROVEN row are in [`docs/performance.md`](docs/performance.md).
+- `/` includes gzip CPU. The historical comparison with the preceding build shows no improvement beyond run-to-run variation.
+- Ten-minute drift: Go RSS `-0.1 MB`, p95 `+0.35 ms`; Node RSS `-571.3 MB`, p95 `-3.29 ms`. [Method and limits](docs/performance.md).
 
 ## Evidence
 
@@ -123,11 +127,9 @@ Historical regression counts, not 1.19.1 coverage: <!-- BEGIN GENERATED: provide
 
 ## Documentation
 
-- [`docs/INSTALLATION.md`](docs/INSTALLATION.md): install, update, rollback, migration, platform matrix and acceptance evidence.
-- [`docs/performance.md`](docs/performance.md): the paired benchmark, the recorded method and every unproven row.
-- [`docs/SEMANTIC-COMPATIBILITY.md`](docs/SEMANTIC-COMPATIBILITY.md): the five observer surfaces and the pass standard.
-- [`docs/goal-scorecard.md`](docs/goal-scorecard.md): 22 user questions, each with a state and an artefact.
-- [`docs/development-loop.md`](docs/development-loop.md): test tiers, and what only the oracle can decide.
+- [Installation](docs/INSTALLATION.md) · [Performance evidence](docs/performance.md)
+- [Compatibility standard](docs/SEMANTIC-COMPATIBILITY.md) · [Evidence scorecard](docs/goal-scorecard.md)
+- [Test tiers and the Node oracle](docs/development-loop.md)
 
 ## License
 

@@ -39,7 +39,7 @@ test('production tag step binds HEAD and the extracted amd64 executable, not the
     pack();
     const exercise = (revision,subject,ok) => {
         rmSync(env.GITHUB_STEP_SUMMARY,{force:true});
-        const res = spawnSync('bash',['-c',command],{cwd:root,env:{...env,BETA2_SOAK_ATTESTATION:[revision,subject,report].join(':')},encoding:'utf8'});
+        const res = spawnSync('bash',['-c',command],{cwd:root,env:{...env,BETA2_SOAK_ATTESTATION:['beta2-mixed-work-v2',revision,subject,report].join(':')},encoding:'utf8'});
         if (ok) {
             assert.equal(res.status,0,res.stderr);
             assert.ok(readFileSync(env.GITHUB_STEP_SUMMARY,'utf8').includes(report));

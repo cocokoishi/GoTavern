@@ -166,6 +166,10 @@ jobs:
           CGO_ENABLED: '0'
         run: |
           set -eu
+          # The pinned checkout and this job’s output are inputs/outputs, not product source.
+          # Preserve Go's clean VCS stamp and refuse any other edited or untracked source.
+          printf '\n/.reference/\n/paired-work/\n' >> "$(git rev-parse --git-path info/exclude)"
+          test -z "$(git status --porcelain)" || { git status --short; exit 1; }
           mkdir -p paired-work/install/src
           go build -trimpath -ldflags="-s -w -X main.version=paired-${GITHUB_RUN_ID}" -o paired-work/install/gotavern ./cmd/gotavern
           # THE TOKENIZER TREE IS PART OF THE PRODUCT, NOT OPTIONAL. With it absent the tokenizer routes take

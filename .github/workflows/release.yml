@@ -418,6 +418,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: gotavern-darwin-amd64.tar.gz

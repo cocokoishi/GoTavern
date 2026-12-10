@@ -110,6 +110,10 @@ const pinned = requireField(report, 'summary', 'report').pinned;
 const gotavern = requireField(report, 'summary', 'report').gotavern;
 const runnerImage = requireField(report, 'runnerImage', 'report');
 const rounds = requireField(report, 'rounds', 'report');
+const hasSeed = Object.hasOwn(report, 'seedConfigSha256');
+if (hasSeed && !(typeof report.seedConfigSha256 === 'string' && /^[a-f0-9]{64}$/.test(report.seedConfigSha256))) {
+    throw Error('invalid report.seedConfigSha256; refusing to label the cold-start conditions');
+}
 const requestsPerRound = requireField(report, 'requestsPerRound', 'report');
 
 const BYTES_PER_MEGABYTE = 1e6;
@@ -136,7 +140,7 @@ const metrics = [
         pinnedValue: requireField(pinned, 'bootMsMedian', 'summary.pinned'),
         goValue: requireField(gotavern, 'bootMsMedian', 'summary.gotavern'),
         format: value => `${groupedInteger(value)} ms`,
-        note: [`median of ${rounds} alternating rounds;`, 'fresh data root, no config.yaml'],
+        note: [`median of ${rounds} alternating rounds;`, hasSeed ? 'fresh data root, seeded config' : 'fresh data root, no config.yaml'],
     },
     {
         key: 'rss',

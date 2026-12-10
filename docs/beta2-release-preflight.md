@@ -8,7 +8,11 @@ The Beta 2 build requires its own matrix-produced Linux, Windows and macOS
 ARM64 archives to boot on native runners. Publication checks the receipts
 against the actual commit and archive bytes. The archive results, the
 14 required same-commit workflows, and the protected digest of an independently
-verified 30-hour report are separate requirements.
+verified mixed-workload report are separate requirements. For this policy the
+protected value is `beta2-mixed-work-v2:COMMIT:LINUX_AMD64_BINARY_SHA256:RAW_REPORT_SHA256`.
+A maintainer independently validates the actual schema-5 report and its bytes
+before recording the value; the tag checks this binding, not the raw report.
+Legacy triples and smoke reports do not qualify.
 
 Do not tag an ordinary preview. A short diagnostic, a run on a different
 commit, or a partial report cannot satisfy the continuous test. Complete any

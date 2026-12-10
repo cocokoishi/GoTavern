@@ -97,5 +97,5 @@ if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === imp
         return readFileSync(target);
     }, candidate);
     console.log(JSON.stringify(report));
-    if (release) { console.error('Scoped observations cannot qualify a formal release or a continuous 30-hour test.'); process.exitCode = 1; }
+    if (release) { console.error('Scoped observations cannot qualify a formal release or a final-candidate mixed workload.'); process.exitCode = 1; }
 }
