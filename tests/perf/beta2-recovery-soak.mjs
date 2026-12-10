@@ -10,7 +10,7 @@ import { performance } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { makeStaticCases, assertStaticResponse, staticRange } from './soak-static.mjs';
 import {
-    bootSubject, stopSubject, provisionUsers, settingsBody, chatBody, verifyIsolation, verifyServedSettings,
+    bootSubject, stopSubject, provisionUsers, settingsBody, chatBody, assertChatHistory, verifyIsolation, verifyServedSettings,
 } from './m5-eight-users.mjs';
 import { meetsQualificationDuration, observeSoakProgress, qualificationMinimumSeconds } from './soak-continuity.mjs';
 import { qualificationBuild } from './soak-release-build.mjs';
@@ -149,10 +149,8 @@ try {
                 if (saveProblem) throw Error(`${session.label} /api/settings/save: ${saveProblem}`);
                 await expect(session, '/api/chats/save', chat.body);
                 const got = await expect(session, '/api/chats/get', { avatar_url, file_name });
-                if (!Array.isArray(got.body) || got.body.at(-1)?.mes !== `ack ${chat.marker}`) {
-                    throw Error(`chat readback mismatch for ${handle}`);
-                }
-                lastMarkers.set(handle, { settings: settings.marker, chat: chat.marker });
+                assertChatHistory(got.body, chat.body.chat, `readback/history/${handle}`);
+                lastMarkers.set(handle, { settings: settings.marker, chat: chat.marker, history: chat.body.chat });
             }),
             ...Array.from({ length: wave % 5 === 0 ? 32 : 8 }, (_, i) =>
                 staticCheck(sessions.get(handles[i % handles.length]), i + wave)),

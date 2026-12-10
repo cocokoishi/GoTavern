@@ -95,6 +95,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
+import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readUpstreamPin } from '../../tools/lib/upstream-pin.mjs';
 
@@ -517,7 +518,7 @@ async function driveWaves({ origin, sessions, handles, waves, bodyBytes, deadlin
                     routes[route].errors.push({ handle, wave, status: response.status, head: saveProblem || response.text().slice(0, 200) });
                 }
             }
-            lastMarkers.set(handle, { settings: settings.marker, chat: chat.marker });
+            lastMarkers.set(handle, { settings: settings.marker, chat: chat.marker, history: chat.body.chat });
         }));
         waveCount += 1;
         if (process.env.M5_8USER_VERBOSE === '1') {
@@ -527,13 +528,23 @@ async function driveWaves({ origin, sessions, handles, waves, bodyBytes, deadlin
     return { routes, lastMarkers, waveCount };
 }
 
-function readJsonlMessages(text) {
+// Compare parsed JSON, not serialization: object key order is immaterial; row order is not.
+export function assertChatHistory(actual, expected, surface) {
+    if (!Array.isArray(expected) || !Array.isArray(actual) || actual.length !== expected.length) {
+        refuse(surface, 'chat row count differs or the history is not an array');
+    }
+    for (let i = 0; i < expected.length; i++) {
+        if (!isDeepStrictEqual(actual[i], expected[i])) refuse(surface, `chat row ${i} differs`);
+    }
+}
+
+function readJsonlRows(text) {
     const messages = [];
     for (const line of text.split('\n')) {
         if (line.trim() === '') continue;
         let parsed;
         try { parsed = JSON.parse(line); } catch { refuse('isolation/parse', `a chat line is not valid JSON: ${line.slice(0, 160)}`); }
-        if (parsed && typeof parsed === 'object' && typeof parsed.mes === 'string') messages.push(parsed);
+        messages.push(parsed);
     }
     return messages;
 }
@@ -558,7 +569,8 @@ async function verifyIsolation({ dataRoot, handles, lastMarkers }) {
         const chatText = await fs.readFile(chatPath, 'utf8').catch(error => {
             refuse(`isolation/disk/${handle}`, `the account's chat is unreadable at ${chatPath}: ${error?.message ?? error}`);
         });
-        const messages = readJsonlMessages(chatText);
+        const rows = readJsonlRows(chatText);
+        const messages = rows.filter(row => typeof row?.mes === 'string');
         if (messages.length === 0) refuse(`isolation/parse/${handle}`, `the account's chat carries no message records`);
         if (!messages.some(message => String(message.mes).includes(own.chat))) {
             refuse(`isolation/disk-own/${handle}`, `the chat does not carry this account's last marker ${own.chat}`);
@@ -576,6 +588,7 @@ async function verifyIsolation({ dataRoot, handles, lastMarkers }) {
                 }
             }
         }
+        assertChatHistory(rows, own.history, `isolation/disk-history/${handle}`);
         perUser.push({ handle, settingsBytes: Buffer.byteLength(settingsText), chatMessages: messages.length });
     }
     checks.push({ name: 'isolation/disk-and-cross-user', ok: true, detail: `${handles.length} accounts, own markers present, no cross-user marker` });
@@ -641,7 +654,7 @@ async function measure({ origin, dataRoot, users, waves, bodyBytes, deadline, ha
         errorRate: operations > 0 ? errors.length / operations : null,
         isolationChecks: isolation.checks,
         perUser: isolation.perUser,
-        lastMarkers: Object.fromEntries([...lastMarkers.entries()]),
+        lastMarkers: Object.fromEntries([...lastMarkers].map(([handle, { settings, chat }]) => [handle, { settings, chat }])),
     };
 }
 
@@ -969,7 +982,7 @@ function startContractStub({ dataRoot }) {
                 const file = String(body?.file_name ?? CHAT_FILE);
                 const directory = path.join(dataRoot, session.handle, 'chats', card);
                 await fs.mkdir(directory, { recursive: true });
-                const lines = (body?.chat ?? []).filter(message => typeof message?.mes === 'string').map(message => JSON.stringify(message));
+                const lines = (body?.chat ?? []).map(row => JSON.stringify(row));
                 await fs.writeFile(path.join(directory, `${file}.jsonl`), `${lines.join('\n')}\n`);
                 return json(response, 200, {});
             }
@@ -1077,6 +1090,27 @@ async function runSelfTest() {
         record('contract-stub-drive', measurement.operations === 12 && measurement.errorRate === 0 && measurement.handles.length === 2, { operations: measurement.operations, errorRate: measurement.errorRate });
         record('contract-stub-isolation', measurement.isolationChecks.length === 1 && measurement.perUser.length === 2, measurement.perUser);
         record('contract-stub-throughput', Number.isFinite(measurement.throughputOpsPerSec) && measurement.throughputOpsPerSec > 0, measurement.throughputOpsPerSec);
+
+        // Keep the row count and last acknowledgement intact, just like a false green under
+        // marker-only checks. Exercise both the parsed HTTP comparison and the actual JSONL path.
+        const handle = measurement.handles[0];
+        const chat = chatBody(handle, 2);
+        const rows = chat.body.chat;
+        rows.splice(1, 0, { name: 'User', is_user: true, mes: 'earlier turn' });
+        const surface = `readback/history/${handle}`;
+        const file = path.join(workRoot, handle, 'chats', CHAT_CARD, `${CHAT_FILE}.jsonl`);
+        const markers = new Map([[handle, { ...measurement.lastMarkers[handle], history: rows }]]);
+        const keyOrderOnly = rows.map(row => Object.fromEntries(Object.entries(row).reverse()));
+        assertChatHistory(keyOrderOnly, rows, surface);
+        for (const [mutation, changed] of [
+            ['shuffled', [rows[0], rows[2], rows[1], rows[3]]],
+            ['substituted', [rows[0], { ...rows[1], mes: 'wrong earlier turn' }, rows[2], rows[3]]],
+        ]) {
+            await expectFailure('http-history-' + mutation, surface, async () => assertChatHistory(changed, rows, surface));
+            await fs.writeFile(file, changed.map(row => JSON.stringify(row)).join('\n'));
+            await expectFailure('disk-history-' + mutation, `isolation/disk-history/${handle}`,
+                () => verifyIsolation({ dataRoot: workRoot, handles: [handle], lastMarkers: markers }));
+        }
 
         // 4b. READINESS IS AUTH-AWARE. The row's own boot config enables accounts, so an anonymous GET /version
         // is 403 by the pinned contract (the stub reproduces it). The REAL waitForReady must log in and read the
