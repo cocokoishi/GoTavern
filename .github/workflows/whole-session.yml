@@ -57,9 +57,6 @@ concurrency:
   group: whole-session-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  PINNED_BASELINE_COMMIT: 06bde939fb1e9c4c8d8641d810f0a916b5bce127
-
 jobs:
   whole-session:
     runs-on: ubuntu-latest
@@ -72,11 +69,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # THE PINNED REFERENCE IS THE ORACLE, at the baseline commit AGENTS.md names — the same commit the oracle job and
-      # the browser differential use, so no lane can drift onto a different baseline.
+      - name: Read the active upstream commit
+        id: oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(cat upstream/SILLYTAVERN_COMMIT)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
+
       - uses: ./.github/actions/checkout-pinned
         with:
-          commit: ${{ env.PINNED_BASELINE_COMMIT }}
+          commit: ${{ steps.oracle.outputs.commit }}
 
       - uses: actions/setup-node@v4
         with:
@@ -95,7 +99,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .reference/SillyTavern/node_modules
-          key: ${{ runner.os }}-pinned-node-modules-${{ env.PINNED_BASELINE_COMMIT }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
+          key: ${{ runner.os }}-pinned-node-modules-${{ steps.oracle.outputs.commit }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
 
       - name: Cache the harness node_modules
         id: cache-harness-modules
@@ -115,7 +119,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${{ steps.cache-pinned-modules.outputs.cache-hit }}" = "true" ]; then
-            echo "pinned server node_modules: CACHE HIT for ${{ env.PINNED_BASELINE_COMMIT }} -- install SKIPPED"
+            echo "pinned server node_modules: CACHE HIT for ${{ steps.oracle.outputs.commit }} -- install SKIPPED"
           else
             echo "pinned server node_modules: cache MISS -- installing from the pinned checkout's own manifest"
             cd .reference/SillyTavern

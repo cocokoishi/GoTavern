@@ -54,13 +54,19 @@ jobs:
       - name: Checkout GoTavern
         uses: actions/checkout@v4
 
+      - name: Read the active upstream commit
+        id: oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(cat upstream/SILLYTAVERN_COMMIT)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
+
       - name: Checkout pinned SillyTavern oracle
-        uses: actions/checkout@v4
+        uses: ./.github/actions/checkout-pinned
         with:
-          repository: SillyTavern/SillyTavern
-          ref: 06bde939fb1e9c4c8d8641d810f0a916b5bce127
-          path: .reference/SillyTavern
-          persist-credentials: false
+          commit: ${{ steps.oracle.outputs.commit }}
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -78,7 +84,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .reference/SillyTavern/node_modules
-          key: pinned-06bde939-node24-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
+          key: pinned-${{ steps.oracle.outputs.commit }}-node24-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
 
       - name: Cache browser harness node_modules
         id: harness-modules
