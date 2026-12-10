@@ -96,6 +96,9 @@ jobs:
           test "$(git -C "$stock" branch --show-current)" = release
           test "$(git -C "$stock" rev-parse HEAD)" = "$STOCK_SHA"
           (cd "$stock" && npm ci --no-audit --no-fund)
+      - name: Test the stock handoff preservation assertions
+        run: node --test tools/node-stock-tree/handoff-regression.test.mjs
+
       - name: Compare active-only stock observations with the committed evidence
         run: |
           set -euo pipefail

@@ -99,6 +99,9 @@ jobs:
         with:
           node-version: 24.19.0
 
+      - name: Test the stock handoff preservation assertions
+        run: node --test tools/node-stock-tree/handoff-regression.test.mjs
+
       - name: Compute the pinned dependency identity
         id: pinned
         # A cache key must PROVE what it restores. Keying on "node_modules" alone would restore a dependency

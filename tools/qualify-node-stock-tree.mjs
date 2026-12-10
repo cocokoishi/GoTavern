@@ -43,7 +43,8 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 import {
     MARKERS, PINNED_COMMIT, PINNED_VERSION, PinnedSession, TREE_USER,
@@ -456,12 +457,13 @@ async function goLogin(session, label, report) {
     return me;
 }
 
-async function gotavernReads({ session, treeRoot, expected, report, label, mutateFrom = null }) {
+async function gotavernReads({ session, treeRoot, expected, expectedSettings, report, label }) {
     // ---- settings: the whole document, compared field by field to the recorded file.
     const settingsOnDisk = await readTreeJSON(treeRoot, expected.settingsFile);
     const envelope = await session.postJSON('/api/settings/get', {});
     report.assert(`${label}.settingsIsJSONString`, typeof envelope?.settings === 'string', typeof envelope?.settings);
     const settingsRead = JSON.parse(envelope.settings);
+    assertSettingsMatch(report, `${label}.settingsMatchesDonor`, expectedSettings, settingsRead);
     report.assert(`${label}.settingsUsername`, settingsRead.username === settingsOnDisk.username, { read: settingsRead.username, disk: settingsOnDisk.username });
     report.assert(`${label}.settingsPersona`, settingsRead.power_user?.default_persona === settingsOnDisk.power_user?.default_persona, { read: settingsRead.power_user?.default_persona, disk: settingsOnDisk.power_user?.default_persona });
     report.assert(`${label}.settingsPresetSelection`, settingsRead.oai_settings?.preset_settings_openai === settingsOnDisk.oai_settings?.preset_settings_openai, { read: settingsRead.oai_settings?.preset_settings_openai, disk: settingsOnDisk.oai_settings?.preset_settings_openai });
@@ -546,7 +548,6 @@ async function gotavernReads({ session, treeRoot, expected, report, label, mutat
     const groupChatRead = await session.postJSON('/api/chats/group/get', { id: expected.surfaces.groups.chatId });
     report.assert(`${label}.groupChatReadable`, Array.isArray(groupChatRead) && groupChatRead.length === groupChatOnDisk.length, { read: Array.isArray(groupChatRead) ? groupChatRead.length : typeof groupChatRead, disk: groupChatOnDisk.length });
 
-    void mutateFrom;
 }
 
 async function goReads(ctx) {
@@ -557,7 +558,7 @@ async function goReads(ctx) {
     try {
         const session = new PinnedSession(server.origin, 'gotavern-read');
         await goLogin(session, 'goRead', report);
-        await gotavernReads({ session, treeRoot, expected, report, label: 'goRead' });
+        await gotavernReads({ session, treeRoot, expected, expectedSettings: ctx.expectedSettings, report, label: 'goRead' });
         return server;
     } finally {
         const stop = await server.stop();
@@ -606,33 +607,38 @@ async function mutateChat({ session, treeRoot, expected, report, label, marker, 
     return after.length;
 }
 
-async function mutateSettings({ session, treeRoot, expected, report, label, tag }) {
+// The expected document is advanced by explicit actions starting at the verified Node donor, never
+// sourced from the product's post-write API or disk. Compare JSON values, not insertion order.
+export function settingsDifferences(expected, actual) {
+    if (actual === null || typeof actual !== 'object' || Array.isArray(actual)) return ['<not an object>'];
+    return [...new Set([...Object.keys(expected), ...Object.keys(actual)])].sort().filter(key =>
+        !Object.hasOwn(expected, key) || !Object.hasOwn(actual, key) || !isDeepStrictEqual(expected[key], actual[key]));
+}
+
+function assertSettingsMatch(report, label, expected, actual) {
+    const differences = settingsDifferences(expected, actual);
+    report.assert(label, differences.length === 0, { differentKeys: differences });
+}
+
+function goSettingsWrite(settings, label, tag) {
+    const next = structuredClone(settings);
+    next[GO_MARKERS.settingsKey] = { at: tag, phase: label };
+    next[MARKERS.legacySetting].goWrite = `${GO_MARKERS.settingsNested}:${tag}`;
+    next.extension_settings[MARKERS.extensionSetting].goWrite = `${GO_MARKERS.settingsNested}:${tag}`;
+    return next;
+}
+
+async function mutateSettings({ session, treeRoot, expected, report, label, tag, before }) {
     const envelope = await session.postJSON('/api/settings/get', {});
     const settings = JSON.parse(envelope.settings);
-    settings[GO_MARKERS.settingsKey] = { at: tag, phase: label };
-    // A NESTED unknown key, edited rather than replaced: if the writer re-serialises through a schema, this is
-    // the field that disappears first.
-    settings[MARKERS.legacySetting] = { ...(settings[MARKERS.legacySetting] ?? {}), goWrite: `${GO_MARKERS.settingsNested}:${tag}` };
-    settings.extension_settings = settings.extension_settings ?? {};
-    settings.extension_settings[MARKERS.extensionSetting] = {
-        ...(settings.extension_settings[MARKERS.extensionSetting] ?? {}),
-        goWrite: `${GO_MARKERS.settingsNested}:${tag}`,
-    };
-    const save = await session.post('/api/settings/save', settings);
+    assertSettingsMatch(report, `${label}.settingsBeforeSaveMatchesDonor`, before, settings);
+    const next = goSettingsWrite(before, label, tag);
+    const save = await session.post('/api/settings/save', goSettingsWrite(settings, label, tag));
     report.assert(`${label}.settingsSaveAccepted`, save.status === 200, { status: save.status });
     const reread = JSON.parse((await session.postJSON('/api/settings/get', {})).settings);
-    report.assert(`${label}.settingsGoKeyReadBack`, reread[GO_MARKERS.settingsKey]?.phase === label, reread[GO_MARKERS.settingsKey] ?? null);
-    report.assert(`${label}.settingsNestedUnknownKeyRetained`, reread[MARKERS.legacySetting]?.goWrite === `${GO_MARKERS.settingsNested}:${tag}`, reread[MARKERS.legacySetting] ?? null);
-    report.assert(`${label}.settingsExtensionStateRetained`, reread.extension_settings?.[MARKERS.extensionSetting]?.unknown_member?.keep === true && reread.extension_settings?.[MARKERS.extensionSetting]?.goWrite === `${GO_MARKERS.settingsNested}:${tag}`, reread.extension_settings?.[MARKERS.extensionSetting] ?? null);
-    // Everything the node-origin generator wrote must still be there after Go's write.
-    const onDisk = await readTreeJSON(treeRoot, expected.settingsFile);
-    for (const key of ['firstRun', 'username', 'user_avatar', 'main_api', 'preset_settings', 'amount_gen', 'max_context', MARKERS.legacySetting]) {
-        report.assert(`${label}.settingsOriginalField.${key}`, JSON.stringify(reread[key]) === JSON.stringify(onDisk[key]) || key === MARKERS.legacySetting, { read: typeof reread[key] === 'object' ? 'object' : reread[key], disk: typeof onDisk[key] === 'object' ? 'object' : onDisk[key] });
-    }
-    report.assert(`${label}.settingsPersonaRetained`, reread.power_user?.default_persona === onDisk.power_user?.default_persona, { read: reread.power_user?.default_persona, disk: onDisk.power_user?.default_persona });
-    report.assert(`${label}.settingsPresetPromptsRetained`, Array.isArray(reread.oai_settings?.prompts) && reread.oai_settings.prompts.length === onDisk.oai_settings.prompts.length, { read: reread.oai_settings?.prompts?.length ?? null, disk: onDisk.oai_settings?.prompts?.length ?? null });
-    report.assert(`${label}.settingsGlobalRegexRetained`, JSON.stringify(reread.extension_settings?.regex) === JSON.stringify(onDisk.extension_settings?.regex), { read: reread.extension_settings?.regex?.length ?? null });
-    return reread;
+    assertSettingsMatch(report, `${label}.settingsAfterSaveAPI`, next, reread);
+    assertSettingsMatch(report, `${label}.settingsAfterSaveDisk`, next, await readTreeJSON(treeRoot, expected.settingsFile));
+    return next;
 }
 
 async function mutateCharacter({ session, treeRoot, expected, report, label }) {
@@ -723,7 +729,7 @@ async function goMutatesAndRestarts(ctx) {
         const session = new PinnedSession(server.origin, 'gotavern-write');
         await goLogin(session, 'goWrite1', report);
         await mutateChat({ session, treeRoot, expected, report, label: 'goWrite1', marker: GO_MARKERS.append1, swipeMarker: GO_MARKERS.swipe });
-        await mutateSettings({ session, treeRoot, expected, report, label: 'goWrite1', tag: 'one' });
+        ctx.expectedSettings = await mutateSettings({ session, treeRoot, expected, report, label: 'goWrite1', tag: 'one', before: ctx.expectedSettings });
         await mutateCharacter({ session, treeRoot, expected, report, label: 'goWrite1' });
         await mutateWorld({ session, treeRoot, expected, report, label: 'goWrite1' });
     } finally {
@@ -766,7 +772,7 @@ async function goMutatesAndRestarts(ctx) {
         const world = await session.postJSON('/api/worldinfo/get', { name: expected.surfaces['world-info'].name });
         report.assert('goWrite2.worldEditSurvivedRestart', Object.values(world?.entries ?? {}).some(entry => entry?.content === `${GO_MARKERS.worldEntry}_CONTENT`), null);
         await mutateChat({ session, treeRoot, expected, report, label: 'goWrite2', marker: GO_MARKERS.append2, swipeMarker: `${GO_MARKERS.swipe}_TWO` });
-        await mutateSettings({ session, treeRoot, expected, report, label: 'goWrite2', tag: 'two' });
+        ctx.expectedSettings = await mutateSettings({ session, treeRoot, expected, report, label: 'goWrite2', tag: 'two', before: ctx.expectedSettings });
     } finally {
         ctx.goWrite2Stop = await second.stop();
         assertGracefulStop(report, 'goWrite2', ctx.goWrite2Stop);
@@ -851,6 +857,7 @@ async function pinnedReadsAndMutates(ctx) {
         report.assert('pinned.readsGoWorldEntry', Object.values(world?.entries ?? {}).some(entry => entry?.content === `${GO_MARKERS.worldEntry}_CONTENT`), { entries: Object.keys(world?.entries ?? {}).length });
 
         const settings = JSON.parse((await session.postJSON('/api/settings/get', {})).settings);
+        assertSettingsMatch(report, 'pinned.readsExactGoSettings', ctx.expectedSettings, settings);
         report.assert('pinned.readsGoSettingsKey', settings[GO_MARKERS.settingsKey]?.phase === 'goWrite2', settings[GO_MARKERS.settingsKey] ?? null);
         report.assert('pinned.readsSettingsOriginalUnknownKey', settings[MARKERS.legacySetting]?.goWrite === `${GO_MARKERS.settingsNested}:two`, settings[MARKERS.legacySetting] ?? null);
         report.assert('pinned.readsSettingsExtensionState', settings.extension_settings?.[MARKERS.extensionSetting]?.unknown_member?.keep === true, settings.extension_settings?.[MARKERS.extensionSetting] ?? null);
@@ -894,10 +901,15 @@ async function pinnedReadsAndMutates(ctx) {
         report.assert('pinned.chatContinueReadBack', after.some(message => message?.mes === GO_MARKERS.nodeAppend), { length: after.length });
 
         const settingsAfter = JSON.parse((await session.postJSON('/api/settings/get', {})).settings);
-        settingsAfter[GO_MARKERS.nodeSettingsKey] = { by: 'pinned-node', at: 'phase-3' };
+        assertSettingsMatch(report, 'pinned.settingsBeforeSaveMatchesDonor', ctx.expectedSettings, settingsAfter);
+        const nodeWrite = { by: 'pinned-node', at: 'phase-3' };
+        settingsAfter[GO_MARKERS.nodeSettingsKey] = nodeWrite;
+        ctx.expectedSettings = { ...ctx.expectedSettings, [GO_MARKERS.nodeSettingsKey]: nodeWrite };
         const settingsSave = await session.post('/api/settings/save', settingsAfter);
         report.assert('pinned.settingsSaveAccepted', settingsSave.status === 200, { status: settingsSave.status });
         const settingsRead = JSON.parse((await session.postJSON('/api/settings/get', {})).settings);
+        assertSettingsMatch(report, 'pinned.settingsAfterSaveAPI', ctx.expectedSettings, settingsRead);
+        assertSettingsMatch(report, 'pinned.settingsAfterSaveDisk', ctx.expectedSettings, await readTreeJSON(treeRoot, expected.settingsFile));
         report.assert('pinned.settingsReadBack', settingsRead[GO_MARKERS.nodeSettingsKey]?.by === 'pinned-node', settingsRead[GO_MARKERS.nodeSettingsKey] ?? null);
         report.assert('pinned.settingsKeepsGoKey', settingsRead[GO_MARKERS.settingsKey]?.phase === 'goWrite2', settingsRead[GO_MARKERS.settingsKey] ?? null);
         report.assert('pinned.settingsKeepsUnknownKeys', settingsRead[MARKERS.legacySetting]?.schema === 2 && settingsRead[MARKERS.legacySetting]?.goWrite === `${GO_MARKERS.settingsNested}:two`, settingsRead[MARKERS.legacySetting] ?? null);
@@ -927,6 +939,12 @@ async function pinnedReadsAndMutates(ctx) {
 // ---------------------------------------------------------------------------------------------------------------
 // PHASE 4: GO READS THE NODE MUTATION
 // ---------------------------------------------------------------------------------------------------------------
+// Go's final leg logs in and reads only. Never carry forward the earlier allowance to edit
+// settings, chat, world, or character files. Compare to the stopped Node leg's actual tree.
+export async function compareFinalReadOnlyTree(treeRoot, beforeEntries) {
+    return compareTree(treeRoot, beforeEntries, { excluded: RUNTIME_CACHES });
+}
+
 async function goReadsNodeMutation(ctx) {
     const { report, treeRoot, expected, binary } = ctx;
     report.phase('4-gotavern-reads-node', 'GoTavern boots again on the tree pinned Node wrote and reads the Node mutation');
@@ -942,6 +960,7 @@ async function goReadsNodeMutation(ctx) {
         report.assert('goFinal.readsItsOwnEarlierAppends', chat.some(message => message?.mes === GO_MARKERS.append1) && chat.some(message => message?.mes === GO_MARKERS.append2), null);
         report.assert('goFinal.readsNodeWrittenSwipes', chat.some(message => Array.isArray(message?.swipes) && message.swipes.includes(GO_MARKERS.swipe)), null);
         const settings = JSON.parse((await session.postJSON('/api/settings/get', {})).settings);
+        assertSettingsMatch(report, 'goFinal.readsExactNodeSettings', ctx.expectedSettings, settings);
         report.assert('goFinal.readsNodeSettingsKey', settings[GO_MARKERS.nodeSettingsKey]?.by === 'pinned-node', settings[GO_MARKERS.nodeSettingsKey] ?? null);
         report.assert('goFinal.readsItsOwnSettingsKey', settings[GO_MARKERS.settingsKey]?.phase === 'goWrite2', settings[GO_MARKERS.settingsKey] ?? null);
         report.assert('goFinal.settingsOriginalUnknownKeysRetained', settings[MARKERS.legacySetting]?.schema === 2 && settings[MARKERS.legacySetting]?.goWrite === `${GO_MARKERS.settingsNested}:two`, settings[MARKERS.legacySetting] ?? null);
@@ -949,7 +968,10 @@ async function goReadsNodeMutation(ctx) {
         ctx.goFinalStop = await server.stop();
         assertGracefulStop(report, 'goFinal', ctx.goFinalStop);
     }
+    assertSettingsMatch(report, 'goFinal.settingsAfterStopDisk', ctx.expectedSettings, await readTreeJSON(treeRoot, expected.settingsFile));
     await assertTreeIntegrity(report, treeRoot, 'final', RUNTIME_CACHES);
+    ctx.preservationAfterFinal = await compareFinalReadOnlyTree(treeRoot, ctx.preservationAfterPinned.afterEntries);
+    reportPreservation(report, 'final', ctx.preservationAfterFinal);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1021,6 +1043,7 @@ async function main() {
         report.assert('tree.preparedItemsAreLabelled', Array.isArray(ctx.generatorReport.prepared) && ctx.generatorReport.prepared.length > 0 && ctx.generatorReport.prepared.every(entry => typeof entry.path === 'string' && typeof entry.why === 'string'), (ctx.generatorReport.prepared ?? []).map(entry => entry?.path ?? null));
         report.assert('tree.pinnedCheckoutReadOnly', Array.isArray(ctx.generatorReport.pinned?.checkoutCleanAfter) && ctx.generatorReport.pinned.checkoutCleanAfter.length === 0, ctx.generatorReport.pinned?.checkoutCleanAfter ?? null);
         ctx.expected = resolveExpected(ctx.generatorReport);
+        ctx.expectedSettings = await readTreeJSON(ctx.sourceTree, ctx.expected.settingsFile);
 
         // The qualification runs on a COPY, so the recorded tree stays pristine and a re-run compares the same
         // input bytes.
@@ -1055,6 +1078,7 @@ async function main() {
             afterGoWrite1: summariseComparison(ctx.preservationAfterGo),
             afterGoWrite2: summariseComparison(ctx.preservationAfterGo2),
             afterPinnedWrite: summariseComparison(ctx.preservationAfterPinned),
+            final: summariseComparison(ctx.preservationAfterFinal),
         };
         report.report.stops = {
             goWrite1: ctx.goWrite1Stop,
@@ -1071,7 +1095,7 @@ async function main() {
         const reportPath = path.resolve(options.report ?? path.join(work ?? REPO_ROOT, 'node-stock-tree-roundtrip.report.json'));
         await writeJSON(reportPath, finished).catch(() => {});
         if (finished.ok) {
-            report.say(`\nROUND TRIP: match -- ${finished.steps.length} assertion(s), 0 failed`);
+            report.say(`\nROUND TRIP: match -- ${finished.steps.length} recorded steps, 0 failed`);
             report.say(`recorded tree sha256 ${finished.tree.recorded?.sha256}`);
             report.say(`report: ${reportPath}`);
         } else {
@@ -1101,4 +1125,4 @@ function summariseComparison(comparison) {
 }
 
 const ctx = {};
-await main();
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) await main();

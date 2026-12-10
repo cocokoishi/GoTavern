@@ -119,13 +119,19 @@ into a qualification workspace and runs:
 3. **2-gotavern-mutates** — GoTavern writes through its own API: appends a chat message, adds a swipe and
    selects it, saves settings (a new top-level key plus an edited NESTED unknown key), edits a character
    (description marker, preserving greetings/extensions/chat binding), and edits the world book (new entry).
-   Every write is read back through GoTavern.
+   Every write is read back through GoTavern. The complete settings document must match the original
+   manifest-bound Node donor plus only the explicit edits, on both disk and API; comparing two
+   post-save views would let both lose the same field. The first Go read and the handbacks also
+   check full settings equality.
 4. **2b-gotavern-restarts** — a second boot must read all of the above (durability across a process boundary),
    then mutates again.
 5. **3-pinned-reads-go / 3b-pinned-continues** — the pinned Node server boots on the SAME tree. It reads every
    Go-written marker (chat appends, swipe, card edit, world entry, settings keys, unknown keys) and then
    **continues**: it appends a turn through its own `/api/chats/save` and saves a settings key.
-6. **4-gotavern-reads-node** — a final GoTavern boot reads the pinned Node mutation.
+6. **4-gotavern-reads-node** — a final GoTavern boot reads the pinned Node mutation. After shutdown,
+   its regular-file manifest is compared with the stopped Node leg, not the initial donor.
+   The three declared cache directories remain excluded. Every other regular file must keep the
+   same content and mode; nothing may appear or disappear in this leg.
 7. **5-verdict** — the report says `match` only if every assertion passed.
 
 Between phases the driver asserts **tree preservation**: for every file that is not a declared mutation target
@@ -186,7 +192,10 @@ gate run against the recorded tree, the assertion that fired recorded, the sourc
 | 1 | settings save re-serialises through a map and drops the unknown top-level key `node_origin_legacy_state` (`internal/startup/settings_json.go`) | `goWrite1.settingsNestedUnknownKeyRetained` | `null` (the key was gone from the document GoTavern read back) | unknown-key preservation is a real assertion, named, not a property of the fixture |
 | 2 | chat save omits the `swipes` member of every message (`internal/server/chats.go`) | `goWrite1.chatSwipeReadBack` | `{"swipeId":null,"alternatives":null}` | the swipe/`swipe_id` round trip is asserted; a save that keeps only the visible text is caught |
 
-After both restores the gate re-ran green: `ROUND TRIP: match -- 194 assertion(s), 0 failed`.
+After both restores the historical gate re-ran green with 194 recorded steps and zero failures.
+The exact check names in that historical table are retained; the stronger settings comparison
+now reports `goWrite1.settingsAfterSaveAPI` when the key is missing. Run the small settings and
+final-file negative controls with `node --test tools/node-stock-tree/handoff-regression.test.mjs`.
 
 The exact commands, for reproduction:
 
@@ -196,7 +205,7 @@ The exact commands, for reproduction:
 go build -trimpath -o /tmp/gotavern-mut-a ./cmd/gotavern
 sh scripts/qualify-node-stock-tree.sh --pinned ../SillyTavern --tree /tmp/tree \
   --manifest /tmp/tree.manifest.json --gotavern /tmp/gotavern-mut-a --work /tmp/mut-a
-#   -> FAIL goWrite1.settingsNestedUnknownKeyRetained -- null
+#   -> FAIL goWrite1.settingsAfterSaveAPI, differentKeys includes node_origin_legacy_state
 # restore the file from the copy, rebuild, re-run: match
 
 # mutation 2: patch internal/server/chats.go so serveChatsSave calls
