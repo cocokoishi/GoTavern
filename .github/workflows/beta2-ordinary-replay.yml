@@ -575,6 +575,19 @@ jobs:
           path: ${{ runner.temp }}/chromium-connection-profile-handoff.json
           if-no-files-found: error
 
+      - name: Edit the middle of a long chat without changing other messages
+        run: |
+          set -euo pipefail
+          node tools/scoped/check-browser-chat-handoff.mjs "$RUNNER_TEMP/browser-stock" \
+            "$RUNNER_TEMP/GoTavern browser preview" "$GITHUB_SHA" \
+            "$RUNNER_TEMP/chromium-long-chat-middle-edit.json" \
+            "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" long-chat-middle-edit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-long-chat-middle-edit-preview
+          path: ${{ runner.temp }}/chromium-long-chat-middle-edit.json
+          if-no-files-found: error
+
       - name: Download an inactive chat without changing either transcript
         run: |
           set -euo pipefail
@@ -654,6 +667,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24.19.0
+      - name: Reject reordered or altered earlier chat rows in the load harness
+        run: node tests/perf/m5-eight-users.mjs --self-test
       - name: Exercise real concurrent settings, chats and static resources
         run: |
           set -euo pipefail

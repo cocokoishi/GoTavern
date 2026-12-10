@@ -12,7 +12,7 @@ import os from 'node:os';
 import {createRequire} from 'node:module';
 import {setTimeout as sleep} from 'node:timers/promises';
 const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, scenario = 'chat'] = process.argv.slice(2);
-assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'group-append-templates', 'settings-snapshot-handoff', 'inactive-transcript-export', 'chat-text-attachment-handoff', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'connection-profile-handoff', 'persona-default-rename', 'persona-chat-lock-handoff', 'sampler-preset-sibling', 'preset-reindex', 'openai-preset-export', 'theme-export-live', 'history-active-rename', 'character-avatar-refresh', 'greeting-swipe-handoff', 'earlier-message-edit', 'chat-authors-note', 'character-lorebook-link', 'quickreply-chat-link', 'moving-layout-preset', 'mobile-chat-handoff', 'message-display', 'message-style', 'chat-pagination', 'preset-history-wire', 'worldinfo-same-history'].includes(scenario), 'unknown scenario');
+assert.ok(['chat', 'characters', 'theme', 'stream', 'stop', 'formatting', 'client-extension', 'worldinfo', 'tokenizer', 'group-history', 'group-append-templates', 'settings-snapshot-handoff', 'inactive-transcript-export', 'chat-text-attachment-handoff', 'background', 'stream-restart', 'character-chat-selection', 'worldinfo-prompt-order', 'background-inactive-rename', 'quickreply-list', 'connection-profile-handoff', 'persona-default-rename', 'persona-chat-lock-handoff', 'sampler-preset-sibling', 'preset-reindex', 'openai-preset-export', 'theme-export-live', 'history-active-rename', 'character-avatar-refresh', 'greeting-swipe-handoff', 'earlier-message-edit', 'long-chat-middle-edit', 'chat-authors-note', 'character-lorebook-link', 'quickreply-chat-link', 'moving-layout-preset', 'mobile-chat-handoff', 'message-display', 'message-style', 'chat-pagination', 'preset-history-wire', 'worldinfo-same-history'].includes(scenario), 'unknown scenario');
 const useTrustedExtensions = ['client-extension', 'tokenizer', 'quickreply-list', 'quickreply-chat-link', 'connection-profile-handoff'].includes(scenario);
 assert.ok(sourceArg && packageArg && reportArg);
 assert.match(expectedGo, /^[0-9a-f]{40}$/);
@@ -143,6 +143,9 @@ try {
                 } else if (scenario === 'chat-authors-note') {
                     const {checkChatAuthorsNote}=await import('./browser-chat-authors-note.mjs');
                     phases=await checkChatAuthorsNote({page,origin,openList,boot,stop,data});
+                } else if (scenario === 'long-chat-middle-edit') {
+                    const {checkLongChatMiddleEdit}=await import('./browser-long-chat-middle-edit.mjs');
+                    phases=await checkLongChatMiddleEdit({page,origin,openList,boot,stop,data});
                 } else if (scenario === 'earlier-message-edit') {
                     const {checkEarlierMessageEdit}=await import('./browser-earlier-message-edit.mjs');
                     phases=await checkEarlierMessageEdit({page,origin,openList,boot,stop,data});
