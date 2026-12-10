@@ -30,6 +30,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 
+import { settingsContract, observeBooleanSetting } from './extension-settings-contract.mjs';
 import { extensionByKey, loadLock, needsGenerationLeg } from './third-party-extensions.mjs';
 import { describeInstalledExtension, installedRevision, userExtensionsDirectory } from './install-pinned-extension.mjs';
 
@@ -56,6 +57,8 @@ const reportPath = path.resolve(argumentValue('--report', path.join(here, `exten
 const baseURL = process.env.PROBE_BASE_URL ?? argumentValue('--base-url', null);
 if (!baseURL) throw new Error('PROBE_BASE_URL is required: the runner owns the subject process so a restart is a real restart');
 
+const declaredSetting = settingsContract(extension);
+const loadSettingsDocument = async () => JSON.parse(await fs.readFile(path.join(dataRoot, 'default-user', 'settings.json'), 'utf8'));
 const extensionDirectory = path.join(userExtensionsDirectory(dataRoot), extension.name);
 const extensionPrefix = `/scripts/extensions/third-party/${extension.name}/`;
 
@@ -287,7 +290,9 @@ try {
             // pinned frontend stores per-extension state and `saveSettings()` is how it writes the file;
             // mutating the object in the page and calling the exported save is exactly what an extension's
             // own setting handler does, without depending on any particular extension's DOM.
-            const settingsResult = await activation.page.evaluate(async ({ extensionName, marker }) => {
+            const settingsResult = declaredSetting
+                ? await observeBooleanSetting(activation.page, declaredSetting, true, loadSettingsDocument)
+                : await activation.page.evaluate(async ({ extensionName, marker }) => {
                 const script = await import('./script.js');
                 const extensionsModule = await import('./scripts/extensions.js');
                 const settings = extensionsModule.extension_settings;
@@ -318,7 +323,9 @@ try {
         recordStep('activation-after-restart', { extensionLoaded: activation.extensionLoaded, settingsReady: activation.reachedUserState?.settingsReady ?? false });
 
         // DID THE SETTING SURVIVE A NEW SERVER PROCESS? This is the whole reason the phase split exists.
-        const persisted = await activation.page.evaluate(async ({ extensionName }) => {
+        const persisted = declaredSetting
+            ? await observeBooleanSetting(activation.page, declaredSetting, false, loadSettingsDocument)
+            : await activation.page.evaluate(async ({ extensionName }) => {
             const extensionsModule = await import('./scripts/extensions.js');
             const settings = extensionsModule.extension_settings;
             const candidates = [extensionName, ...Object.keys(settings ?? {}).filter(key => key.toLowerCase() === extensionName.toLowerCase())];

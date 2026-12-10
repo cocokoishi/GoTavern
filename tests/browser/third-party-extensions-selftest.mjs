@@ -178,6 +178,35 @@ async function runComparator(legs) {
     return { status: result.status, stdout: result.stdout, stderr: result.stderr, parsed };
 }
 
+// Both sentinel clients use documented namespaces rather than their checkout names.
+// Historical four-leg bundles wrongly marked this real setting N/A; neither side may silently opt out.
+{
+    const ext = {name:'SillyTavern-Horae',repo:'SenriYuki/SillyTavern-Horae',commit:'7a8859897bbfc6f0781ac5eb2451bc607e2bab95'};
+    const setting = {available:true,key:'horae',field:'showTopIcon',value:false,disk:false,probe:{value:false}};
+    function fourLegs() {
+        return [['gotavern','before'],['pinned','before'],['gotavern','after'],['pinned','after']].map(([subject,phase])=>{
+            const r=report({subject,phase,extensionName:ext.name});
+            Object.assign(r.provenance.extension,ext);
+            r.provenance.installedRevision=ext.commit;
+            if(phase==='before') r.phases.settings={...setting,initial:true};
+            else r.phases.settingPersisted={...setting};
+            return r;
+        });
+    }
+    for(const [label,mutate,expected] of [
+        ['complete setting flip and restart',()=>{},'PASS'],
+        ['old N/A reports on both subjects',legs=>{for(const i of [2,3]) legs[i].phases.settingPersisted={available:false}},'UPSTREAM_FAIL'],
+        ['missing Go namespace',legs=>{delete legs[2].phases.settingPersisted},'FAIL'],
+        ['Go restored a different value',legs=>{Object.assign(legs[2].phases.settingPersisted,{value:true,disk:true})},'FAIL'],
+        ['no actual Go change',legs=>{legs[0].phases.settings.initial=false},'FAIL'],
+    ]) {
+        const legs=fourLegs(); mutate(legs);
+        const result=await runComparator(legs);
+        check('declared extension setting: '+label, result.parsed?.capabilities?.settings?.verdict===expected
+            && result.parsed?.verdict===expected && result.status===(expected==='PASS'?0:1));
+    }
+}
+
 const healthyRows = [row('/api/extensions/discover', 200, 'GET'), row('/api/settings/get'), row('/scripts/extensions/third-party/probe-extension/index.js', 200, 'GET')];
 {
     const result = await runComparator([

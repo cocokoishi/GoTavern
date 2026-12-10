@@ -23,6 +23,7 @@
 //   * browser integrity: an error the Go leg produced and stock did not is a Go-only error and fails;
 //     an error both legs produced is the extension's own and is recorded as upstream.
 
+import { settingsContract, settingsVerdict } from './extension-settings-contract.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
@@ -240,7 +241,12 @@ if (pinnedLifecycle.uninstallDirectoryGone && !gotavernLifecycle.uninstallDirect
 if (pinnedLifecycle.pageHealthyAfterUninstall && !gotavernLifecycle.pageHealthyAfterUninstall) lifecycleProblems.push('the page did not reach settingsReady after the uninstall on GoTavern');
 
 // The settings capability is N/A when the extension keeps no per-extension state in extension_settings.
-const settingsApplicable = pinnedLifecycle.settingsAvailable === true;
+const declaredSetting = settingsContract(goBefore.provenance?.extension);
+const settingsApplicable = Boolean(declaredSetting) || pinnedLifecycle.settingsAvailable === true;
+const declaredVerdict = declaredSetting && settingsVerdict(declaredSetting,
+    pinBefore.phases?.settings, pinAfter.phases?.settingPersisted,
+    goBefore.phases?.settings, goAfter.phases?.settingPersisted);
+if (declaredVerdict && declaredVerdict !== 'PASS') lifecycleProblems.push('The pinned extension setting did not demonstrate a matching UI change, filesystem write and restart read.');
 const capabilities = {
     activation: {
         applicable: true,
@@ -258,7 +264,7 @@ const capabilities = {
         reason: settingsApplicable ? null : 'the extension keeps no object entry in extension_settings, so there is no per-extension setting to persist (recorded, not skipped silently)',
         stock: pinnedLifecycle,
         gotavern: gotavernLifecycle,
-        verdict: !settingsApplicable ? 'N/A' : (stockBeforeBroken ? 'UPSTREAM_FAIL' : (lifecycleProblems.length > 0 ? 'FAIL' : 'PASS')),
+        verdict: declaredVerdict || (!settingsApplicable ? 'N/A' : (stockBeforeBroken ? 'UPSTREAM_FAIL' : (lifecycleProblems.length > 0 ? 'FAIL' : 'PASS'))),
         reasons: lifecycleProblems,
     },
     disable: {
