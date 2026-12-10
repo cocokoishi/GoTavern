@@ -462,7 +462,7 @@ Copy migration is easier to roll back during initial evaluation; direct-use mini
 ### 7.1 The drop-in recipe (the README's primary path since beta.1)
 
 The README leads with this form because it is the shortest working install for a SillyTavern user who already
-has a tree. It is direct-use mode with the binary placed OUTSIDE the config/data root it reads:
+has a tree. In this direct-use mode, the binary goes alongside the existing configuration and data:
 
 1. stop the Node server (rule 1 above);
 2. [verify the archive](#verify-a-manual-download), then extract it to a temporary folder — do NOT extract it over the existing tree in place:
@@ -475,11 +475,11 @@ has a tree. It is direct-use mode with the binary placed OUTSIDE the config/data
    (`{"ids":[],"count":0,"chunks":[]}`) instead of failing. The supported layouts are
    `<root>/src/tokenizers`, `<root>/tokenizers` and `<root>/upstream/tokenizers`; the pinned tree's layout is
    the first;
-4. run the binary from that folder (`./gotavern` or `.\gotavern.exe`). It resolves its install root as the
-   directory containing the executable, so `config.yaml` and `data/` are the tree's own;
-5. run `./gotavern assets verify` (Windows: `.\gotavern.exe assets verify`). It must exit 0 and name the
-   tokenizers path it verified; a nonzero exit means the copy in step 3 did not land, and the tokenizer
-   routes will degrade silently if it is ignored.
+4. before launching the server, run `./gotavern assets verify` (Windows: `.\gotavern.exe assets verify`).
+   It must exit 0 and name the tokenizers path it verified. If it fails, fix the copy in step 3 before starting;
+   otherwise routes that need the missing files can return empty results.
+5. run the binary from that folder (`./gotavern` or `.\gotavern.exe`). It resolves its install root as the
+   directory containing the executable, so `config.yaml` and `data/` are the tree's own.
 
 Observed first-start behaviour on a copy of pinned `1.19.0` (Windows/amd64, v0.1.0-beta.1 candidate): the
 existing `config.yaml` is read and left byte-identical, pre-existing data is untouched, and the first boot
