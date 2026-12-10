@@ -9,7 +9,7 @@ GoTavern targets SillyTavern users, not Go developers. A normal production insta
 Stable releases provide three first-class paths:
 
 1. **One-line installer** (`install.sh` / `install.ps1`): downloads a prebuilt GitHub Release asset and verifies its checksum.
-2. **Manual GitHub Release download**: download the archive for the operating system/architecture, extract it, run `start.sh` / `Start.cmd` or the binary directly.
+2. **Manual GitHub Release download**: download the archive for the operating system/architecture, [verify it](#verify-a-manual-download), extract it, run `start.sh` / `Start.cmd` or the binary directly.
 3. **Container image**: the release workflows publish versioned images to
    `ghcr.io/cocokoishi/gotavern`. For a reproducible deployment, use an explicit published version tag.
 
@@ -57,6 +57,40 @@ BUILD-INFO.txt            # GoTavern version + pinned ST version/SHA
 ```
 
 **Do not package live `config.yaml`, `data/`, extension repositories or certificates in a way that archive extraction can overwrite an existing installation.** Fresh runtime state is created by the binary from its embedded pinned SillyTavern defaults.
+
+### Verify a manual download
+
+Download the archive for your OS and CPU **and** `checksums.txt` from the same official GitHub release into an empty folder. In that folder, set the filename below to the archive you selected. Continue to extraction only on `Verified`; otherwise stop. This checks the downloaded archive, not the installed tokenizers.
+
+Linux or macOS:
+
+```sh
+(
+  set -eu
+  asset=gotavern-linux-amd64.tar.gz
+  expected=$(awk -v f="$asset" 'NF==2 && ($2==f || $2=="*" f) { n++; h=$1 } END { if (n!=1 || length(h)!=64 || h ~ /[^0-9A-Fa-f]/) exit 1; print tolower(h) }' checksums.txt)
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual=$(sha256sum "$asset")
+  else
+    actual=$(shasum -a 256 "$asset")
+  fi
+  [ "${actual%% *}" = "$expected" ]
+  echo "Verified: $asset"
+)
+```
+
+Windows PowerShell:
+
+```powershell
+$asset = 'gotavern-windows-amd64.zip'
+$entry = '^(\S+) [ *]' + [regex]::Escape($asset) + '$'
+$lines = @(Get-Content -LiteralPath checksums.txt -ErrorAction Stop | Where-Object { $_ -cmatch $entry })
+if ($lines.Count -ne 1) { throw "Expected one checksum for $asset" }
+$expected = [regex]::Match($lines[0], $entry).Groups[1].Value
+if ($expected -notmatch '^[0-9a-f]{64}$') { throw "Invalid checksum for $asset" }
+if ((Get-FileHash -LiteralPath $asset -Algorithm SHA256 -ErrorAction Stop).Hash -ne $expected) { throw "Checksum mismatch: $asset" }
+"Verified: $asset"
+```
 
 ---
 
@@ -431,7 +465,7 @@ The README leads with this form because it is the shortest working install for a
 has a tree. It is direct-use mode with the binary placed OUTSIDE the config/data root it reads:
 
 1. stop the Node server (rule 1 above);
-2. extract the release archive to a temporary folder — do NOT extract it over the existing tree in place:
+2. [verify the archive](#verify-a-manual-download), then extract it to a temporary folder — do NOT extract it over the existing tree in place:
    `Expand-Archive` refuses an existing `LICENSE`/`src/tokenizers/*` without `-Force`, and `-Force` would
    overwrite the user's files;
 3. copy TWO things into the existing SillyTavern folder: the binary, and the archive's `src/tokenizers/`

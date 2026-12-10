@@ -6,7 +6,7 @@
 
 ### 1. Drop it into the SillyTavern you already run (fastest)
 
-Stop Node and back up config, data (including external roots), and any custom tokenizers. Extract the matching [release archive](https://github.com/cocokoishi/GoTavern/releases) separately and copy **both** the executable and tokenizers. Keep the Node launcher and dependencies.
+Stop Node and back up config, data (including external roots), and any custom tokenizers. [Verify the archive checksum](docs/INSTALLATION.md#verify-a-manual-download), then extract the matching [release archive](https://github.com/cocokoishi/GoTavern/releases) separately and copy **both** the executable and tokenizers. Keep the Node launcher and dependencies.
 
 [Check the upstream pin](docs/INSTALLATION.md#verify-the-upstream-pin) before using your live data.
 

@@ -142,6 +142,17 @@ jobs:
             ${{ runner.temp }}/snapshot-handoff-external.json
           if-no-files-found: error
 
+      - name: Preserve acknowledged settings when Go is stopped abruptly
+        run: |
+          set -euo pipefail
+          node tools/scoped/check-settings-acknowledged-restart.mjs "$RUNNER_TEMP/upstream-stock" \
+            "$RUNNER_TEMP/settings-acknowledged-restart.json" "$RUNNER_TEMP/gotavern-active-package/gotavern" "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: active-settings-acknowledged-restart-preview
+          path: ${{ runner.temp }}/settings-acknowledged-restart.json
+          if-no-files-found: error
+
       - name: Boot both backends over original group metadata in both directions
         run: |
           set -euo pipefail
