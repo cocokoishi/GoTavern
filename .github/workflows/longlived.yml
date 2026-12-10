@@ -82,9 +82,6 @@ concurrency:
   group: longlived-${{ github.workflow }}-${{ github.ref }}-${{ github.event.inputs.size || github.event_name }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
-env:
-  PINNED_BASELINE_COMMIT: 06bde939fb1e9c4c8d8641d810f0a916b5bce127
-
 jobs:
   # ---------------------------------------------------------------------------------------------------------------
   # SMALL: the fast gate. Both browser subjects, the comparator, the teeth proof, and the Go corpus gate.
@@ -99,10 +96,17 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-
+      - name: Read the candidate's active SillyTavern commit
+        id: oracle-pin
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(tr -d '[:space:]' < upstream/SILLYTAVERN_COMMIT)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/checkout-pinned
         with:
-          commit: ${{ env.PINNED_BASELINE_COMMIT }}
+          commit: ${{ steps.oracle-pin.outputs.commit }}
 
       - uses: actions/setup-node@v4
         with:
@@ -120,7 +124,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .reference/SillyTavern/node_modules
-          key: ${{ runner.os }}-pinned-node-modules-${{ env.PINNED_BASELINE_COMMIT }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
+          key: ${{ runner.os }}-pinned-node-modules-${{ steps.oracle-pin.outputs.commit }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
 
       - name: Cache the harness node_modules
         id: cache-harness-modules
@@ -140,7 +144,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${{ steps.cache-pinned-modules.outputs.cache-hit }}" = "true" ]; then
-            echo "pinned server node_modules: CACHE HIT for ${{ env.PINNED_BASELINE_COMMIT }} -- install SKIPPED"
+            echo "pinned server node_modules: CACHE HIT for ${{ steps.oracle-pin.outputs.commit }} -- install SKIPPED"
           else
             echo "pinned server node_modules: cache MISS -- installing from the pinned checkout's own manifest"
             cd .reference/SillyTavern
@@ -288,9 +292,17 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - name: Read the candidate's active SillyTavern commit
+        id: oracle-pin
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(tr -d '[:space:]' < upstream/SILLYTAVERN_COMMIT)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/checkout-pinned
         with:
-          commit: ${{ env.PINNED_BASELINE_COMMIT }}
+          commit: ${{ steps.oracle-pin.outputs.commit }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24.19.0
@@ -303,7 +315,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .reference/SillyTavern/node_modules
-          key: ${{ runner.os }}-pinned-node-modules-${{ env.PINNED_BASELINE_COMMIT }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
+          key: ${{ runner.os }}-pinned-node-modules-${{ steps.oracle-pin.outputs.commit }}-${{ hashFiles('.reference/SillyTavern/package-lock.json') }}
       - name: Cache the harness node_modules
         id: cache-harness-modules
         uses: actions/cache@v4
@@ -441,6 +453,14 @@ jobs:
           const crypto = require('node:crypto');
           const [verdictPath, extensionsPath, outPath] = process.argv.slice(2);
           const headSha = process.env.GITHUB_SHA;
+          const { execFileSync } = require('node:child_process');
+          const stock = '.reference/SillyTavern';
+          const pinnedCommit = execFileSync('git', ['-C', stock, 'rev-parse', 'HEAD^{commit}'], { encoding: 'utf8' }).trim();
+          const pinnedVersion = JSON.parse(fs.readFileSync(`${stock}/package.json`, 'utf8')).version;
+          if (pinnedCommit !== fs.readFileSync('upstream/SILLYTAVERN_COMMIT', 'utf8').trim() ||
+              pinnedVersion !== fs.readFileSync('upstream/SILLYTAVERN_VERSION', 'utf8').trim()) {
+            throw new Error('the measured stock checkout does not match the candidate upstream pin');
+          }
           const verdict = JSON.parse(fs.readFileSync(verdictPath, 'utf8'));
           const extensionBytes = fs.readFileSync(extensionsPath);
           const extensions = JSON.parse(extensionBytes.toString('utf8'));
@@ -455,6 +475,8 @@ jobs:
             kind: 'gotavern-longlived-corpus-evidence',
             workflow: 'GoTavern long-lived corpus qualification',
             headSha,
+            pinnedCommit,
+            pinnedVersion,
             event: process.env.GITHUB_EVENT_NAME,
             runId: process.env.GITHUB_RUN_ID,
             runAttempt: process.env.GITHUB_RUN_ATTEMPT,

@@ -210,7 +210,7 @@
     },
     {
       "workflow": "GoTavern long-lived corpus qualification",
-      "why": "LONG-LIVED SESSION DATA at the MEDIUM tier: a deterministic synthetic corpus (~50 MB, 2400-message histories) generated and re-walked, then booted as two subject copies and driven through resume -> send -> swipe -> switch preset/world/character/temperature -> reload repeatedly -> save -> restart -> resume -> continue, judged by a legs comparator with a named-mutation teeth proof, while the 20 pinned third-party extensions are installed on the complex instance and their manifest digest is recorded. INDEPENDENCE: whole-session proves a fresh-install journey, drop-in proves a packaged-archive boot and extension-compat proves the 20-client roster on a fresh tree; NONE of them exercises an existing multi-thousand-message history across a restart with a long context, so this gate buys evidence no other manifest entry produces. THE MEDIUM TIER IS THE REQUIREMENT, because the workflow's default dispatch runs SMALL only and leaves the medium job SKIPPED while the RUN concludes success -- the gate therefore requires the medium-corpus job green AND the fixed-name longlived-medium-evidence artifact whose embedded tier marker is `medium`, whose head SHA is the candidate, and whose extension-manifest digest is a recorded SHA-256. The LARGE tier is a nightly/large-dispatch RAIL (generator determinism + loader + Go boot; the browser driver refuses large by design) and is NOT a same-SHA release gate: a nightly run predates the release candidate and cannot be same-SHA by construction. RAIL: the embedded size marker must state medium (the medium job already must be green, but the marker is the second, independent proof), and the medium evidence bundle must be this run's bytes (API sha256 digest) and this run's artifact (freshness), so a small dispatch's green run -- which leaves medium-corpus SKIPPED and uploads no medium evidence -- cannot satisfy the gate.",
+      "why": "LONG-LIVED SESSION DATA at the MEDIUM tier: a deterministic synthetic corpus (~50 MB, 2400-message histories) generated and re-walked, then booted as two subject copies and driven through resume -> send -> swipe -> switch preset/world/character/temperature -> reload repeatedly -> save -> restart -> resume -> continue, judged by a legs comparator with a named-mutation teeth proof, while the 20 pinned third-party extensions are installed on the complex instance and their manifest digest is recorded. INDEPENDENCE: whole-session proves a fresh-install journey, drop-in proves a packaged-archive boot and extension-compat proves the 20-client roster on a fresh tree; NONE of them exercises an existing multi-thousand-message history across a restart with a long context, so this gate buys evidence no other manifest entry produces. THE MEDIUM TIER IS THE REQUIREMENT, because the workflow's default dispatch runs SMALL only and leaves the medium job SKIPPED while the RUN concludes success -- the gate therefore requires the medium-corpus job green AND the fixed-name longlived-medium-evidence artifact whose embedded tier marker is `medium`, whose head SHA is the candidate, and whose extension-manifest digest is a recorded SHA-256. The LARGE tier is a nightly/large-dispatch RAIL (generator determinism + loader + Go boot; the browser driver refuses large by design) and is NOT a same-SHA release gate: a nightly run predates the release candidate and cannot be same-SHA by construction. RAIL: the embedded size marker must state medium (the medium job already must be green, but the marker is the second, independent proof), and the medium evidence bundle must be this run's bytes (API sha256 digest) and this run's artifact (freshness) and its measured stock HEAD must match the active pin, so a small dispatch's green run -- which leaves medium-corpus SKIPPED and uploads no medium evidence -- cannot satisfy the gate.",
       "requiredEvent": "workflow_dispatch",
       "requiredJobs": [
         "medium-corpus"
@@ -220,6 +220,7 @@
         "kind": "gotavern-longlived-corpus-evidence",
         "tierField": "size",
         "tier": "medium",
+        "pinnedShaField": "pinnedCommit",
         "requireTruthy": [
           "ok",
           "comparatorTeeth.ok"
@@ -237,6 +238,7 @@
           }
         ]
       },
+      "requiredPinnedSha": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
       "requireArtifactDigest": true,
       "requiredArtifactFresh": true
     },

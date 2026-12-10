@@ -272,6 +272,7 @@ function goodLongEvidence(overrides = {}) {
         schemaVersion: 1,
         kind: LONG_EVIDENCE_KIND,
         headSha: SHA,
+        pinnedCommit: PINNED,
         size: 'medium',
         ok: true,
         legs: [{ name: 'gotavern-drive', skipped: false, exitCode: 0 }],
@@ -290,9 +291,11 @@ function longGateEntry(overrides = {}) {
             kind: LONG_EVIDENCE_KIND,
             tierField: 'size',
             tier: 'medium',
+            pinnedShaField: 'pinnedCommit',
             requireTruthy: ['ok', 'comparatorTeeth.ok'],
             requireSha256: ['pinnedExtensions.manifestSha256', 'corpus.treeSha256'],
         },
+        requiredPinnedSha: PINNED,
         ...overrides,
     });
 }
@@ -311,6 +314,15 @@ test('rails: the positive control passes with jobs, artifact and embedded eviden
     assert.equal(verdict.rows[0].verdict, 'success');
     assert.equal(verdict.rows[0].artifact, 'longlived-medium-evidence');
     assert.equal(verdict.rows[0].evidence, LONG_EVIDENCE_KIND);
+});
+
+test('medium corpus: historical or absent stock identity cannot satisfy active-oracle evidence', () => {
+    for (const pinnedCommit of ['06bde939fb1e9c4c8d8641d810f0a916b5bce127', undefined]) {
+        const evidence = goodLongEvidence({ pinnedCommit });
+        const verdict = evaluateLong(longRun({ artifacts: [{ name: 'longlived-medium-evidence', expired: false, evidence }] }));
+        assert.equal(verdict.ok, false);
+        assert.ok(verdict.problems.some(problem => /pinned/i.test(problem)), JSON.stringify(verdict.problems));
+    }
 });
 
 test('rails: jobs and artifacts must coexist on one eligible run, independent of API ordering', () => {
@@ -1270,6 +1282,8 @@ test('manifest: the applied alpha.18 rails are present on all thirteen gates, an
     // Pinned-oracle binding where the producer actually writes a pinned member; the Node gate's producer calls it
     // pinnedCommit, so the manifest names that member rather than pretending every producer uses the same field name.
     assert.equal(byWorkflow['Combination journey differential'].requiredPinnedSha, PINNED);
+    assert.equal(byWorkflow['GoTavern long-lived corpus qualification'].requiredPinnedSha, PINNED);
+    assert.equal(byWorkflow['GoTavern long-lived corpus qualification'].requiredEvidence.pinnedShaField, 'pinnedCommit');
     assert.equal(byWorkflow['GoTavern Node stock tree round trip'].requiredPinnedSha, PINNED);
     assert.equal(byWorkflow['GoTavern Node stock tree round trip'].requiredEvidence.pinnedShaField, 'pinnedCommit');
     // The four artifact gates bind the bytes (API sha256 digest) and the run identity (freshness).
