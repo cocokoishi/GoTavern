@@ -646,6 +646,26 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: Check the ordinary Windows archive layout contract
+        run: python3 -B tools/scoped/test-check-windows-preview-layout.py
+      - name: Build the canonical Windows ARM64 preview executable on Linux
+        shell: bash
+        env:
+          GOOS: windows
+          GOARCH: arm64
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/canonical-windows-arm64"
+          bash scripts/build-release-binary.sh v0.1.0-beta.2 "$out/gotavern.exe"
+          (cd "$out" && sha256sum gotavern.exe > gotavern.exe.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: canonical-windows-arm64-preview-exe
+          path: |
+            ${{ runner.temp }}/canonical-windows-arm64/gotavern.exe
+            ${{ runner.temp }}/canonical-windows-arm64/gotavern.exe.sha256
+          if-no-files-found: error
+          overwrite: true
       - name: Rehearse Linux install, verified update and rollback with synthetic archives
         shell: bash
         run: |
@@ -756,6 +776,7 @@ jobs:
 
   windows-arm64-runtime:
     name: Native Windows ARM64 packaged runtime
+    needs: go-race
     runs-on: windows-11-arm
     timeout-minutes: 20
     env:
@@ -773,9 +794,13 @@ jobs:
         with:
           node-version: 24.19.0
           architecture: arm64
+      - uses: actions/download-artifact@v4
+        with:
+          name: canonical-windows-arm64-preview-exe
+          path: ${{ runner.temp }}/canonical-windows-arm64
       - name: Validate the copied-stock configuration policy
         run: node --test tools/scoped/prepare-windows-stock-copy.test.mjs tools/scoped/check-windows-node-handback.test.mjs
-      - name: Build, extract and boot the pinned ARM64 runtime
+      - name: Package and boot the canonical Windows ARM64 preview executable
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -786,15 +811,21 @@ jobs:
           $archiveDir = Join-Path $env:RUNNER_TEMP 'archive'
           $archive = Join-Path $archiveDir 'gotavern-windows-arm64.zip'
           New-Item -ItemType Directory -Path (Join-Path $stage 'src'), $archiveDir -Force | Out-Null
-          $env:GOOS = 'windows'
-          $env:GOARCH = 'arm64'
-          $env:CGO_ENABLED = '0'
-          go build -mod=readonly -trimpath -buildvcs=true -ldflags '-s -w -X main.version=v0.1.0-beta.2' -o (Join-Path $stage 'gotavern.exe') ./cmd/gotavern
-          if ($LASTEXITCODE -ne 0) { throw "Go build failed: $LASTEXITCODE" }
+          $payload = Join-Path $env:RUNNER_TEMP 'canonical-windows-arm64'
+          $sourceExe = Join-Path $payload 'gotavern.exe'
+          $sum = (Get-Content -Raw -LiteralPath (Join-Path $payload 'gotavern.exe.sha256')).Trim()
+          if ($sum -cmatch '^([a-f0-9]{64})  gotavern\.exe$') { $expectedExeHash = $Matches[1] }
+          else { throw 'Invalid canonical EXE checksum record' }
+          if ((Get-FileHash -LiteralPath $sourceExe -Algorithm SHA256).Hash.ToLowerInvariant() -cne $expectedExeHash) {
+            throw 'Downloaded canonical EXE does not match Linux build'
+          }
+          Copy-Item -LiteralPath $sourceExe -Destination (Join-Path $stage 'gotavern.exe')
           Copy-Item -LiteralPath upstream/tokenizers -Destination (Join-Path $stage 'src/tokenizers') -Recurse
           Copy-Item -LiteralPath Start.cmd, LICENSE, THIRD_PARTY_NOTICES.txt -Destination $stage
           Set-Content -Path (Join-Path $stage 'BUILD-INFO.txt') -Value 'GoTavern 1.19.1 runtime preview'
           Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $archive
+          python tools/scoped/check-windows-preview-layout.py $archive $PWD.Path
+          if ($LASTEXITCODE -ne 0) { throw "Unexpected preview archive layout: $LASTEXITCODE" }
           $report = Join-Path $env:RUNNER_TEMP 'windows-arm64-report.json'
           $stock = Join-Path $env:RUNNER_TEMP 'stock-windows-arm64-source'
           git init --quiet $stock
@@ -807,6 +838,8 @@ jobs:
           $binding = Join-Path $env:RUNNER_TEMP 'windows-arm64-archive-binding.json'
           node tools/scoped/verify-native-preview-archive.mjs $report $archive $env:GITHUB_SHA windows-arm64 > $binding
           if ($LASTEXITCODE -ne 0) { throw "Preview archive binding failed: $LASTEXITCODE" }
+          $nativeReport = Get-Content -Raw -LiteralPath $report | ConvertFrom-Json
+          if ($nativeReport.binarySha256 -cne $expectedExeHash) { throw 'Native test did not boot the canonical EXE bytes' }
           Get-Content -Raw -LiteralPath $report
       - uses: actions/upload-artifact@v4
         with:
