@@ -512,6 +512,19 @@ jobs:
           path: ${{ runner.temp }}/chromium-chat-authors-note.json
           if-no-files-found: error
 
+      - name: Open ordinary text attachments from the right messages after handback
+        run: |
+          set -euo pipefail
+          node tools/scoped/check-browser-chat-handoff.mjs "$RUNNER_TEMP/browser-stock" \
+            "$RUNNER_TEMP/GoTavern browser preview" "$GITHUB_SHA" \
+            "$RUNNER_TEMP/chromium-chat-text-attachment-handoff.json" \
+            "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" chat-text-attachment-handoff
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-chat-text-attachment-preview
+          path: ${{ runner.temp }}/chromium-chat-text-attachment-handoff.json
+          if-no-files-found: error
+
       - name: Download an inactive chat without changing either transcript
         run: |
           set -euo pipefail
