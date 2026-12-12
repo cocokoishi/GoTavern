@@ -21,7 +21,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -285,91 +285,137 @@ func TestNicheDataConcurrentChatReadWhileWritingIsNeverTorn(t *testing.T) {
 		t.Fatal("the two control bodies are identical, so the torn-read assertion could not discriminate")
 	}
 
-	type observation struct {
-		mu      sync.Mutex
-		reads   int
-		sawA    int
-		sawB    int
-		empty   int
-		partial int
-		samples []string
+	get, err := marshalJSON(map[string]any{"avatar_url": avatar, "file_name": "race"})
+	if err != nil {
+		t.Fatal(err)
 	}
-	observed := &observation{}
-	stop := make(chan struct{})
-	var reader sync.WaitGroup
-	reader.Add(1)
+	var reads, sawA, sawB, overlaps, empty, transient, partial int
+	var samples []string
+	var writes atomic.Uint32 // odd inside a save, even between saves
+	stop, done := make(chan struct{}), make(chan struct{})
+	checkpoint := make(chan chan string)
 	go func() {
-		defer reader.Done()
+		defer close(done)
 		for {
+			var ack chan string
 			select {
 			case <-stop:
 				return
+			case ack = <-checkpoint:
 			default:
 			}
-			status, body := nicheGetChat(t, booted.client, avatar, "race")
-			observed.mu.Lock()
-			observed.reads++
+			// Keep transport errors fatal to the test, without calling t.Fatal from a goroutine.
+			start := writes.Load()
+			status, body, _, err := postTolerantJSON(booted.client, "/api/chats/get", get)
+			end := writes.Load()
+			duringSave := start%2 == 1 || start != end
+			reads++
+			marker := ""
 			switch {
+			case err != nil:
+				partial++
+				if len(samples) < 3 {
+					samples = append(samples, err.Error())
+				}
 			case status != 200:
-				observed.partial++
-				if len(observed.samples) < 3 {
-					observed.samples = append(observed.samples, "status "+itoaForTest(status))
+				partial++
+				if len(samples) < 3 {
+					samples = append(samples, "status "+itoaForTest(status))
 				}
 			case body == expectedA:
-				observed.sawA++
+				sawA++
+				marker = "A"
 			case body == expectedB:
-				observed.sawB++
-				// pinned's getChatData turns a READ ERROR into [] (tryReadFileSync(...) ?? ''), so an empty
-				// array is not a torn byte sequence; it is the pinned reader's failure fallback. Windows can
-				// produce it during a rename-over-open sharing race (the A15 reader case records the same
-				// class). It is counted separately and only fails on non-Windows hosts, where rename-over-open
-				// cannot fail this way.
+				sawB++
+				marker = "B"
 			case body == "[]":
-				observed.empty++
-				if len(observed.samples) < 3 {
-					observed.samples = append(observed.samples, "empty-array-read")
+				empty++
+				if ack == nil && duringSave && nicheHostIsWindows() {
+					transient++ // A15 sharing race, never an overlap witness or checkpoint.
 				}
 			default:
-				observed.partial++
-				if len(observed.samples) < 3 {
-					observed.samples = append(observed.samples, truncateForLog(body, 120))
+				partial++
+				if len(samples) < 3 {
+					samples = append(samples, truncateForLog(body, 120))
 				}
 			}
-			observed.mu.Unlock()
+			if ack != nil {
+				ack <- marker
+			} else if marker != "" && duringSave {
+				// A checkpoint can never provide the overlap witness.
+				overlaps++
+			}
 		}
 	}()
 	saveFailures := 0
-	for round := 0; round < 8; round++ {
-		marker := "A"
-		if round%2 == 1 {
-			marker = "B"
+	confirmed := map[string]bool{}
+	func() {
+		defer func() { close(stop); <-done }()
+		for round := 0; round < 8; round++ {
+			marker := "A"
+			if round%2 == 1 {
+				marker = "B"
+			}
+			data, err := marshalJSON(map[string]any{
+				"avatar_url": avatar, "file_name": "race", "chat": makeBody(marker, 64<<10),
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			writes.Add(1)
+			status, _, _, err := postTolerantJSON(writer, "/api/chats/save", data)
+			writes.Add(1)
+			if err != nil {
+				t.Fatalf("POST /api/chats/save: %v", err)
+			}
+			if status != 200 {
+				saveFailures++
+				continue
+			}
+			if !confirmed[marker] {
+				// A free-running reader may sample only every second save. Ask that same
+				// reader to start a fresh GET after each marker's first success. Older
+				// in-flight reads cannot acknowledge it. All other reads remain concurrent.
+				ack := make(chan string, 1)
+				deadline := time.After(30 * time.Second)
+				select {
+				case checkpoint <- ack:
+				case <-deadline:
+					t.Fatalf("reader did not start checkpoint %s", marker)
+				}
+				select {
+				case got := <-ack:
+					if got != marker {
+						t.Fatalf("fresh GET after save %s returned marker %q", marker, got)
+					}
+					confirmed[marker] = true
+				case <-deadline:
+					t.Fatalf("reader did not complete checkpoint %s", marker)
+				}
+			}
 		}
-		status, _ := nicheSaveChat(t, writer, avatar, "race", makeBody(marker, 64<<10))
-		if status != 200 {
-			saveFailures++
-		}
-	}
-	close(stop)
-	reader.Wait()
-	observed.mu.Lock()
-	reads, sawA, sawB, empty, partial, samples := observed.reads, observed.sawA, observed.sawB, observed.empty, observed.partial, append([]string(nil), observed.samples...)
-	observed.mu.Unlock()
-	t.Logf("race: reads=%d old=%d new=%d empty-array-reads=%d non-complete=%d saveFailures=%d", reads, sawA, sawB, empty, partial, saveFailures)
+	}()
+	t.Logf("race: reads=%d old=%d new=%d empty-array-reads=%d non-complete=%d saveFailures=%d overlapping=%d", reads, sawA, sawB, empty, partial, saveFailures, overlaps)
 	if partial != 0 {
 		t.Fatalf("a concurrent reader observed %d non-complete chat response(s), samples: %s; a save must publish old XOR new",
 			partial, strings.Join(samples, " | "))
 	}
-	if empty > 0 {
-		if nicheHostIsWindows() {
-			t.Logf("HOST FINDING (windows): %d read(s) during the save returned [] because pinned's reader maps a read error to an empty chat; recorded, not treated as a product finding (A15 reader case records the same sharing race)", empty)
-		} else {
-			t.Fatalf("on %s a concurrent chat read returned [] %d time(s); rename-over-open must not make the reader fail", runtime.GOOS, empty)
-		}
+	if empty != transient {
+		t.Fatalf("on %s %d empty reads were not concurrent Windows sharing transients", runtime.GOOS, empty-transient)
 	}
-	if sawA == 0 || sawB == 0 {
+	if transient > 0 {
+		t.Logf("HOST FINDING (windows): %d overlapping [] reads (possible A15 sharing race)", transient)
+	}
+	if overlaps == 0 {
+		t.Fatal("no complete non-checkpoint read overlapped a save")
+	}
+	if !confirmed["A"] || !confirmed["B"] || sawA == 0 || sawB == 0 {
 		t.Fatalf("the reader never observed both published documents (old=%d new=%d), so the torn-read assertion would pass vacuously", sawA, sawB)
 	}
 	if saveFailures > 0 {
+		if !nicheHostIsWindows() {
+			t.Fatalf("%d/8 chat saves failed on %s", saveFailures, runtime.GOOS)
+		}
 		t.Logf("RACE FINDING on this host: %d/8 chat saves failed while a reader was active (the A15 reader case records the same Windows sharing race)", saveFailures)
 	}
 }
