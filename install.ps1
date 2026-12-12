@@ -156,12 +156,21 @@ try {
         throw 'Release archive is missing src/tokenizers/. GoTavern needs that directory beside the binary; without it tokenizer counts silently fall back.'
     }
 
-    New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
     $targetExe = Join-Path $InstallDir 'gotavern.exe'
     $newExe = Join-Path $InstallDir ('.gotavern.new.' + [Guid]::NewGuid().ToString('N') + '.exe')
     $srcDirectory = Join-Path $InstallDir 'src'
-    New-Item -ItemType Directory -Path $srcDirectory -Force | Out-Null
     $tokenizersTarget = Join-Path $srcDirectory 'tokenizers'
+    # A folder named gotavern.exe or an ordinary file at src/tokenizers
+    # is not an old payload. Do not move it to a backup that cleanup removes.
+    if ((Test-Path -LiteralPath $targetExe) -and -not (Test-Path -LiteralPath $targetExe -PathType Leaf)) {
+        throw "Binary install target is not a file: $targetExe"
+    }
+    if ((Test-Path -LiteralPath $tokenizersTarget) -and -not (Test-Path -LiteralPath $tokenizersTarget -PathType Container)) {
+        throw "Tokenizer install target is not a directory: $tokenizersTarget"
+    }
+
+    New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
+    New-Item -ItemType Directory -Path $srcDirectory -Force | Out-Null
     $tokenizersNew = Join-Path $srcDirectory ('.tokenizers.new.' + [Guid]::NewGuid().ToString('N'))
     $tokenizersOld = Join-Path $srcDirectory ('.tokenizers.old.' + [Guid]::NewGuid().ToString('N'))
     $oldExe = Join-Path $InstallDir ('.gotavern.old.' + [Guid]::NewGuid().ToString('N') + '.exe')

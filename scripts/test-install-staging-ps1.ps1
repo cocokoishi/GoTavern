@@ -178,6 +178,49 @@ try {
     Check-NoStaging
     Write-Output 'PASS: fresh install staging failure publishes neither executable nor tokenizers'
 
+    # A path collision is not an old release. Refuse before moving either
+    # occupant, not on cleanup after the new payload has already gone live.
+    $failure = $null
+    foreach ($case in @('binary-folder', 'tokenizer-file')) {
+        $prefix = Join-Path $work ('conflict ' + $case)
+        [IO.Directory]::CreateDirectory((Join-Path $prefix 'data')) | Out-Null
+        [IO.Directory]::CreateDirectory((Join-Path $prefix 'src')) | Out-Null
+        if ($case -eq 'binary-folder') {
+            [IO.Directory]::CreateDirectory((Join-Path $prefix 'gotavern.exe')) | Out-Null
+            [IO.Directory]::CreateDirectory((Join-Path $prefix 'src/tokenizers')) | Out-Null
+            Put-Text (Join-Path $prefix 'gotavern.exe/user.txt') 'unrelated folder'
+            Put-Text (Join-Path $prefix 'src/tokenizers/old.model') 'old tokens'
+            $expectedError = 'Binary install target is not a file:*'
+        } else {
+            Put-Text (Join-Path $prefix 'gotavern.exe') 'old exe'
+            Put-Text (Join-Path $prefix 'src/tokenizers') 'unrelated file'
+            $expectedError = 'Tokenizer install target is not a directory:*'
+        }
+        Put-Text (Join-Path $prefix 'Start.cmd') 'original Node launcher'
+        Put-Text (Join-Path $prefix 'config.yaml') 'original config'
+        Put-Text (Join-Path $prefix 'data/settings.json') 'original data'
+        $before = @{}
+        foreach ($item in Get-ChildItem -LiteralPath $prefix -Force -Recurse) {
+            $before[$item.FullName] = if ($item.PSIsContainer) { 'directory' } else {
+                (Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash
+            }
+        }
+        $message = $null
+        try { & $installer -InstallDir $prefix -Version 'staging-rehearsal' }
+        catch { $message = $_.Exception.Message }
+        Assert-True ($message -like $expectedError) "Unexpected $case result: $message"
+        $after = @(Get-ChildItem -LiteralPath $prefix -Force -Recurse)
+        Assert-True ($after.Count -eq $before.Count) "$case changed the number of paths"
+        foreach ($item in $after) {
+            $stamp = if ($item.PSIsContainer) { 'directory' } else {
+                (Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash
+            }
+            Assert-True ($stamp -ceq $before[$item.FullName]) "$case changed $($item.FullName)"
+        }
+        Check-NoStaging
+        Write-Output "PASS: $case fails before activation and preserves the complete install tree"
+    }
+
 } finally {
     $env:GOTAVERN_RELEASES_BASE_URL = $oldMirror
     if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
