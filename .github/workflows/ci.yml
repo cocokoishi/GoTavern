@@ -474,7 +474,7 @@ jobs:
       - name: Verify the browser comparison artifacts support their claims
         run: node tools/verify-browser-comparisons.mjs
       - name: Verify the source catalogue, its coverage and the leg-name ignore patterns
-        run: node --test tests/browser/catalog.test.mjs
+        run: node --test tests/browser/catalog.test.mjs tests/browser/active-browser-pin.test.mjs
       - name: Verify the preset-knob A/B differential discriminates
         # The provider-wire probe proves Node(A)==Go(A) and Node(B)==Go(B) LIVE (oracle job). This step proves the
         # committed pinned captures actually DIFFER for each declared knob (Node(A)!=Node(B)) and that every

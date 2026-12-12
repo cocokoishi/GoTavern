@@ -24,6 +24,7 @@
 // FROM DISK after a fresh page and after a new server process. (i) alone is satisfied by a page-only write that is
 // never saved; (ii) alone is satisfied by a write that never reaches a prompt. Neither is the claim.
 
+import { activeBrowserPin } from '../active-browser-pin.mjs';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -37,7 +38,7 @@ export const repoRoot = path.resolve(here, '..', '..', '..');
 
 export const PINNED_HELPER_COMMIT = PINNED_EXTENSIONS['tavern-helper'].commit;
 export const PINNED_HELPER_VERSION = '4.11.3';
-export const PINNED_BASELINE_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
+export const PINNED_BASELINE_COMMIT = activeBrowserPin.commit;
 
 export const READY_PROBE_NAME = 'ready-probe';
 export const TARGET_PRESET_NAME = 'probe-preset';

@@ -22,6 +22,7 @@
 //
 // Usage: node capture-settings.mjs --base-url http://127.0.0.1:8127
 
+import { activeBrowserLabel, verifyCaptureHost } from './active-browser-pin.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
@@ -47,6 +48,7 @@ const consoleErrors = [];
 page.on('pageerror', error => consoleErrors.push(String(error.message ?? error).slice(0, 200)));
 try {
     await page.goto(`${baseURL}/`);
+    await verifyCaptureHost(page, baseURL);
     await page.waitForFunction('document.getElementById("preloader") === null', { timeout: 120000 });
 
     const captured = await page.evaluate(async options => {
@@ -196,7 +198,7 @@ try {
                 // The port is replaced because it is chosen per run: recording it would make every
                 // re-capture differ for a reason that says nothing about the frontend.
                 server: baseURL.replace(/:\d+$/, ':<port>'),
-                pinnedBaseline: 'SillyTavern 1.19.0, commit 06bde939fb1e9c4c8d8641d810f0a916b5bce127',
+                pinnedBaseline: activeBrowserLabel,
                 uiPath: [
                     '1. #settings_preset_openai set to the first selectable preset and change dispatched; awaited through getPresetApplicationPromise() and asserted preset_settings_openai took the option text',
                     '2. #chat_completion_source set to custom and change dispatched; asserted chat_completion_source stayed custom across a 500ms stable window',

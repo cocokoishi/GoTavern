@@ -57,11 +57,12 @@
 // pinned FRONTEND assembling a prompt against two servers; it is not evidence about either server's prompt handling.
 // =====================================================================================================================
 
+import { activeBrowserPin } from './active-browser-pin.mjs';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-export const PINNED_BASELINE = 'SillyTavern 1.19.0 @ 06bde939fb1e9c4c8d8641d810f0a916b5bce127';
+export const PINNED_BASELINE = 'SillyTavern ' + activeBrowserPin.version + ' @ ' + activeBrowserPin.commit;
 
 /** Every guard in the comparator names one of these by `id`; the comparator refuses to judge a guard with no fact. */
 export const PINNED_FACTS = {

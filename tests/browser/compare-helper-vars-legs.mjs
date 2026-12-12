@@ -27,6 +27,7 @@
 // property the pinned leg is still read, because "the token is present" and "the token is present in the pinned
 // position" are different claims.
 
+import { activeBrowserPin } from './active-browser-pin.mjs';
 import fs from 'node:fs/promises';
 import process from 'node:process';
 
@@ -274,6 +275,7 @@ for (const subject of subjects) {
         },
         apiSurface: leg?.apiSurface ? {
             pinnedCommit: leg.apiSurface.pinnedCommit,
+            baselineCommit: leg.apiSurface.baselineCommit,
             manifestVersion: leg.apiSurface.manifestVersion,
             scopes: Object.keys(leg.apiSurface.scopes ?? {}),
             exportCount: Object.keys(leg.apiSurface.exports ?? {}).length,
@@ -299,7 +301,7 @@ const subjectGuards = {
     legsPresent: subjects.map(subject => observed[subject].legPresent),
     sameApiSurface: subjects.map(subject => {
         const surface = observed[subject].apiSurface;
-        return Boolean(surface) && surface.pinnedCommit === PINNED_HELPER_COMMIT && surface.scopes.length === 7;
+        return Boolean(surface) && surface.pinnedCommit === PINNED_HELPER_COMMIT && surface.baselineCommit === activeBrowserPin.commit && surface.scopes.length === 7;
     }),
 
     // HALF (i)
@@ -403,7 +405,7 @@ const artefact = {
     schemaVersion: 1,
     question: 'Does a 酒馆助手 variable change the FINAL provider request through host macro substitution AND survive on disk (fresh page, new process), does an injection land at the index pinned produces, and do both behave identically on GoTavern and pinned Node?',
     generatedBy: 'tests/browser/compare-helper-vars-legs.mjs',
-    subject: 'tavern-helper@837a6288135cde61522a9279173b98020f08807e (manifest 4.11.3), host SillyTavern 06bde939fb1e9c4c8d8641d810f0a916b5bce127',
+    subject: 'tavern-helper@837a6288135cde61522a9279173b98020f08807e (manifest 4.11.3), host SillyTavern ' + (on.pinned?.apiSurface?.baselineCommit ?? 'unverified'),
     surface: 'variables + injection (Q10, Q11)',
     verdict: failedGuards.length === 0 && asymmetries.length === 0 ? 'PASS' : 'FAIL',
     guards,

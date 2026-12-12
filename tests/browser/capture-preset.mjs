@@ -26,6 +26,7 @@
 //
 // Usage: node capture-preset.mjs --base-url http://127.0.0.1:8127 [--out <path>]
 
+import { activeBrowserLabel, verifyCaptureHost } from './active-browser-pin.mjs';
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
@@ -370,6 +371,7 @@ installInstrumentation(page);
 // dry pre-scan, which must assemble the same list a send produces (a send appends the typed turn itself).
 async function bootScenario({ includeTypedTurn }) {
     await page.goto(`${baseURL}/`);
+    await verifyCaptureHost(page, baseURL);
     await page.waitForFunction('document.getElementById("preloader") === null', { timeout: 120000 });
     const applied = await page.evaluate(applyPresetKit, spec);
     const state = await page.evaluate(async ({ send, customModel, peerOrigin, includeTypedTurn }) => {
@@ -695,7 +697,7 @@ try {
             provenance: {
                 capturedAt: process.env.CAPTURE_TIMESTAMP ?? new Date().toISOString(),
                 server: baseURL.replace(/:\d+$/, ':<port>'),
-                pinnedBaseline: 'SillyTavern 1.19.0, commit 06bde939fb1e9c4c8d8641d810f0a916b5bce127',
+                pinnedBaseline: activeBrowserLabel,
                 uiPath: [
                     '1. getCharacters() + selectCharacterById(0) -- prompt assembly reads characters[this_chid]',
                     '2. character description/personality/scenario/examples set on the bound card and read back',

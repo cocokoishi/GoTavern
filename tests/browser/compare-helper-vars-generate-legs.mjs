@@ -16,6 +16,7 @@
 // THE OFF CONTROL IS PART OF THE VERDICT. Rule 50: if the on and off captures are identical, the pair cannot show the
 // variable is what changed anything, so `offIsTheControl` is required and is computed from the OFF legs.
 
+import { activeBrowserPin } from './active-browser-pin.mjs';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -314,6 +315,7 @@ for (const subject of subjects) {
         legPresent: Boolean(leg),
         apiSurface: leg?.apiSurface ? {
             pinnedCommit: leg.apiSurface.pinnedCommit,
+            baselineCommit: leg.apiSurface.baselineCommit,
             manifestVersion: leg.apiSurface.manifestVersion,
             scopes: Object.keys(leg.apiSurface.scopes ?? {}),
             exportCount: Object.keys(leg.apiSurface.exports ?? {}).length,
@@ -378,7 +380,7 @@ const subjectGuards = {
     restartLegIsReadOnly: restartLegIsReadOnly,
     sameApiSurface: subjects.map(subject => {
         const surface = observed[subject].apiSurface;
-        return Boolean(surface) && surface.pinnedCommit === PINNED_HELPER_COMMIT && surface.scopes.length === 7 && surface.exportCount >= 14;
+        return Boolean(surface) && surface.pinnedCommit === PINNED_HELPER_COMMIT && surface.baselineCommit === activeBrowserPin.commit && surface.scopes.length === 7 && surface.exportCount >= 14;
     }),
     // HALF (i)
     valueOnWire: subjects.map(subject => observed[subject].halfI.valueOnWire),
@@ -454,7 +456,7 @@ const artefact = {
     generatedBy: 'tests/browser/compare-helper-vars-generate-legs.mjs',
     vehicle: on.gotavern?.vehicle ?? on.pinned?.vehicle ?? null,
     uiVehicleRedRuns: on.gotavern?.uiVehicleRedRuns ?? on.pinned?.uiVehicleRedRuns ?? null,
-    subject: 'tavern-helper@837a6288135cde61522a9279173b98020f08807e (manifest 4.11.3), host SillyTavern 06bde939fb1e9c4c8d8641d810f0a916b5bce127',
+    subject: 'tavern-helper@837a6288135cde61522a9279173b98020f08807e (manifest 4.11.3), host SillyTavern ' + (on.pinned?.apiSurface?.baselineCommit ?? 'unverified'),
     surface: 'variables through the host macro engine (Q10), narrow vehicle',
     verdict: failedGuards.length === 0 && asymmetries.length === 0 ? 'PASS' : 'FAIL',
     guards,
