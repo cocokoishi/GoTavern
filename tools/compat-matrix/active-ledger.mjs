@@ -80,6 +80,16 @@ export function verifyLedger(data, profile, read, candidate = null) {
     return { candidate, matchingReceiptCitations: matching, otherReceiptCitations: other, releaseReady: false };
 }
 
+export function auditLedger(candidate = null) {
+    inspect(); // Verify active pin, capture registry and historical seal before using profile.
+    const data = JSON.parse(readFileSync(path.join(root, 'docs/compatibility-matrix-1.19.1.json')));
+    return verifyLedger(data, loadProfile(), f => {
+        const target = path.resolve(root, f);
+        assert.equal(realpathSync(target), target, 'receipt must be an in-tree regular path');
+        return readFileSync(target);
+    }, candidate);
+}
+
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
     const args = process.argv.slice(2);
     let candidate = null, release = false;
@@ -89,13 +99,7 @@ if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === imp
         else if (flag === '--require-release' && !release) release = true;
         else throw Error('usage: active-ledger.mjs [--candidate <full-Go-SHA>] [--require-release]');
     }
-    inspect(); // Verify active pin, capture registry and historical seal before using profile.
-    const data = JSON.parse(readFileSync(path.join(root, 'docs/compatibility-matrix-1.19.1.json')));
-    const report = verifyLedger(data, loadProfile(), f => {
-        const target = path.resolve(root, f);
-        assert.equal(realpathSync(target), target, 'receipt must be an in-tree regular path');
-        return readFileSync(target);
-    }, candidate);
+    const report = auditLedger(candidate);
     console.log(JSON.stringify(report));
     if (release) { console.error('Scoped observations cannot qualify a formal release or a final-candidate mixed workload.'); process.exitCode = 1; }
 }

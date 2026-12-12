@@ -2,8 +2,22 @@
   "schemaVersion": 1,
   "generatedBy": "tools/compat-matrix/surface-coverage.mjs",
   "baseline": {
-    "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127",
-    "version": "1.19.0"
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "inventory": {
+    "scope": "Active frontend and route shapes only. Upstream status and line citations are historical, not active behavior proofs.",
+    "active": {
+      "version": "1.19.1",
+      "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+    },
+    "classification": {
+      "version": "1.19.0",
+      "commit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127"
+    },
+    "routes": 342,
+    "redirects": 50,
+    "lineChanges": 18
   },
   "sources": {
     "pinnedInventoryRows": 342,
@@ -8819,7 +8833,7 @@
       "path": "/api/tokenizers/claude/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/claude/decode",
@@ -8827,7 +8841,7 @@
       "path": "/api/tokenizers/claude/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/claude/encode",
@@ -8835,7 +8849,7 @@
       "path": "/api/tokenizers/claude/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/claude/encode",
@@ -8843,7 +8857,7 @@
       "path": "/api/tokenizers/claude/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/command-a/decode",
@@ -8851,7 +8865,7 @@
       "path": "/api/tokenizers/command-a/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/command-a/decode",
@@ -8859,7 +8873,7 @@
       "path": "/api/tokenizers/command-a/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/command-a/encode",
@@ -8867,7 +8881,7 @@
       "path": "/api/tokenizers/command-a/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/command-a/encode",
@@ -8875,7 +8889,7 @@
       "path": "/api/tokenizers/command-a/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/command-r/decode",
@@ -8883,7 +8897,7 @@
       "path": "/api/tokenizers/command-r/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/command-r/decode",
@@ -8891,7 +8905,7 @@
       "path": "/api/tokenizers/command-r/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/command-r/encode",
@@ -8899,7 +8913,7 @@
       "path": "/api/tokenizers/command-r/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/command-r/encode",
@@ -8907,7 +8921,7 @@
       "path": "/api/tokenizers/command-r/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/deepseek/decode",
@@ -8915,7 +8929,7 @@
       "path": "/api/tokenizers/deepseek/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/deepseek/decode",
@@ -8923,7 +8937,7 @@
       "path": "/api/tokenizers/deepseek/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/deepseek/encode",
@@ -8931,7 +8945,7 @@
       "path": "/api/tokenizers/deepseek/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/deepseek/encode",
@@ -8939,7 +8953,7 @@
       "path": "/api/tokenizers/deepseek/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/gemma/decode",
@@ -8947,7 +8961,7 @@
       "path": "/api/tokenizers/gemma/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/gemma/decode",
@@ -8955,7 +8969,7 @@
       "path": "/api/tokenizers/gemma/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/gemma/encode",
@@ -8963,7 +8977,7 @@
       "path": "/api/tokenizers/gemma/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/gemma/encode",
@@ -8971,7 +8985,7 @@
       "path": "/api/tokenizers/gemma/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/gpt2/decode",
@@ -8979,7 +8993,7 @@
       "path": "/api/tokenizers/gpt2/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:93"
+      "evidence": "internal/server/tokenizers.go:94"
     },
     {
       "pattern": "/api/tokenizers/gpt2/encode",
@@ -8987,7 +9001,7 @@
       "path": "/api/tokenizers/gpt2/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:92"
+      "evidence": "internal/server/tokenizers.go:93"
     },
     {
       "pattern": "/api/tokenizers/jamba/decode",
@@ -8995,7 +9009,7 @@
       "path": "/api/tokenizers/jamba/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/jamba/decode",
@@ -9003,7 +9017,7 @@
       "path": "/api/tokenizers/jamba/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/jamba/encode",
@@ -9011,7 +9025,7 @@
       "path": "/api/tokenizers/jamba/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/jamba/encode",
@@ -9019,7 +9033,7 @@
       "path": "/api/tokenizers/jamba/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/llama/decode",
@@ -9027,7 +9041,7 @@
       "path": "/api/tokenizers/llama/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/llama/decode",
@@ -9035,7 +9049,7 @@
       "path": "/api/tokenizers/llama/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/llama/encode",
@@ -9043,7 +9057,7 @@
       "path": "/api/tokenizers/llama/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/llama/encode",
@@ -9051,7 +9065,7 @@
       "path": "/api/tokenizers/llama/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/llama3/decode",
@@ -9059,7 +9073,7 @@
       "path": "/api/tokenizers/llama3/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/llama3/decode",
@@ -9067,7 +9081,7 @@
       "path": "/api/tokenizers/llama3/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/llama3/encode",
@@ -9075,7 +9089,7 @@
       "path": "/api/tokenizers/llama3/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/llama3/encode",
@@ -9083,7 +9097,7 @@
       "path": "/api/tokenizers/llama3/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/mistral/decode",
@@ -9091,7 +9105,7 @@
       "path": "/api/tokenizers/mistral/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/mistral/decode",
@@ -9099,7 +9113,7 @@
       "path": "/api/tokenizers/mistral/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/mistral/encode",
@@ -9107,7 +9121,7 @@
       "path": "/api/tokenizers/mistral/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/mistral/encode",
@@ -9115,7 +9129,7 @@
       "path": "/api/tokenizers/mistral/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/nemo/decode",
@@ -9123,7 +9137,7 @@
       "path": "/api/tokenizers/nemo/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/nemo/decode",
@@ -9131,7 +9145,7 @@
       "path": "/api/tokenizers/nemo/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/nemo/encode",
@@ -9139,7 +9153,7 @@
       "path": "/api/tokenizers/nemo/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/nemo/encode",
@@ -9147,7 +9161,7 @@
       "path": "/api/tokenizers/nemo/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/nerdstash_v2/decode",
@@ -9155,7 +9169,7 @@
       "path": "/api/tokenizers/nerdstash_v2/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/nerdstash_v2/decode",
@@ -9163,7 +9177,7 @@
       "path": "/api/tokenizers/nerdstash_v2/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/nerdstash_v2/encode",
@@ -9171,7 +9185,7 @@
       "path": "/api/tokenizers/nerdstash_v2/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/nerdstash_v2/encode",
@@ -9179,7 +9193,7 @@
       "path": "/api/tokenizers/nerdstash_v2/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/nerdstash/decode",
@@ -9187,7 +9201,7 @@
       "path": "/api/tokenizers/nerdstash/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/nerdstash/decode",
@@ -9195,7 +9209,7 @@
       "path": "/api/tokenizers/nerdstash/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/nerdstash/encode",
@@ -9203,7 +9217,7 @@
       "path": "/api/tokenizers/nerdstash/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/nerdstash/encode",
@@ -9211,7 +9225,7 @@
       "path": "/api/tokenizers/nerdstash/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/openai/count",
@@ -9219,7 +9233,7 @@
       "path": "/api/tokenizers/openai/count",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:105"
+      "evidence": "internal/server/tokenizers.go:106"
     },
     {
       "pattern": "/api/tokenizers/openai/decode",
@@ -9227,7 +9241,7 @@
       "path": "/api/tokenizers/openai/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:104"
+      "evidence": "internal/server/tokenizers.go:105"
     },
     {
       "pattern": "/api/tokenizers/openai/encode",
@@ -9235,7 +9249,7 @@
       "path": "/api/tokenizers/openai/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:103"
+      "evidence": "internal/server/tokenizers.go:104"
     },
     {
       "pattern": "/api/tokenizers/qwen2/decode",
@@ -9243,7 +9257,7 @@
       "path": "/api/tokenizers/qwen2/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/qwen2/decode",
@@ -9251,7 +9265,7 @@
       "path": "/api/tokenizers/qwen2/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/qwen2/encode",
@@ -9259,7 +9273,7 @@
       "path": "/api/tokenizers/qwen2/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/qwen2/encode",
@@ -9267,7 +9281,7 @@
       "path": "/api/tokenizers/qwen2/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:94"
+      "evidence": "internal/server/tokenizers.go:95"
     },
     {
       "pattern": "/api/tokenizers/remote/kobold/count",
@@ -9275,7 +9289,7 @@
       "path": "/api/tokenizers/remote/kobold/count",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:106"
+      "evidence": "internal/server/tokenizers.go:107"
     },
     {
       "pattern": "/api/tokenizers/remote/textgenerationwebui/encode",
@@ -9283,7 +9297,7 @@
       "path": "/api/tokenizers/remote/textgenerationwebui/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:107"
+      "evidence": "internal/server/tokenizers.go:108"
     },
     {
       "pattern": "/api/tokenizers/yi/decode",
@@ -9291,7 +9305,7 @@
       "path": "/api/tokenizers/yi/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/yi/decode",
@@ -9299,7 +9313,7 @@
       "path": "/api/tokenizers/yi/decode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/yi/encode",
@@ -9307,7 +9321,7 @@
       "path": "/api/tokenizers/yi/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/tokenizers/yi/encode",
@@ -9315,7 +9329,7 @@
       "path": "/api/tokenizers/yi/encode",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/tokenizers.go:83"
+      "evidence": "internal/server/tokenizers.go:84"
     },
     {
       "pattern": "/api/translate/deepl",

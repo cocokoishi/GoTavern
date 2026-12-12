@@ -52,6 +52,8 @@
 //   --root=<dir>                                              # derive against another tree (self-test only)
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, cpSync, rmSync, mkdtempSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readUpstreamPin } from '../lib/upstream-pin.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -236,20 +238,57 @@ function splitTableRow(line) {
     return fields;
 }
 
-export function parsePinnedInventory(root) {
-    const lines = read(root, 'docs/api-inventory.md').split(/\r?\n/);
+export function parsePinnedInventory(root, inventory = 'docs/api-inventory.md') {
+    const lines = read(root, inventory).split(/\r?\n/);
     const rows = [];
     const redirects = [];
     for (const line of lines) {
-        const route = line.match(/^\| (GET|POST|PUT|PATCH|DELETE|ALL|OPTIONS|HEAD) \| `([^`]+)` \| \[([^:\]]+):(\d+)\]\(([^)]+)\) \| (.*) \|$/);
+        const route = line.match(/^\| (GET|POST|PUT|PATCH|DELETE|ALL|OPTIONS|HEAD) \| `([^`]+)` \| \[([^:\]]+):(\d+)\]\(([^)]+)\) \|(?: (.*) \|)?$/);
         if (route) {
             rows.push({ method: route[1], path: route[2], file: route[3], line: Number(route[4]), status: route[6] });
             continue;
         }
-        const redirect = line.match(/^\| `([^`]+)` \| `([^`]+)` \| \[([^:\]]+):(\d+)\]\(([^)]+)\) \| (.*) \|$/);
+        const redirect = line.match(/^\| `([^`]+)` \| `([^`]+)` \| \[([^:\]]+):(\d+)\]\(([^)]+)\) \|(?: (.*) \|)?$/);
         if (redirect) redirects.push({ source: redirect[1], destination: redirect[2], file: redirect[3], line: Number(redirect[4]) });
     }
     return { rows, redirects };
+}
+
+// These are distinct sources. The active inventory is generated from unmodified 1.19.1
+// stock with NO status column. The old column classifies route shapes only; it cannot
+// establish current behavior. Compare multisets, including duplicate declarations.
+// Line numbers may drift, but neither source may silently change under the same pin.
+export function verifySurfaceInventories(root) {
+    const active = readUpstreamPin(root);
+    if (active.version !== '1.19.1' || active.commit !== '82b64a45c34facbc98ff4b9f33c067d3ccab6a17') {
+        throw new Error('unexpected active surface inventory pin');
+    }
+    const classification = { version: '1.19.0', commit: '06bde939fb1e9c4c8d8641d810f0a916b5bce127' };
+    const source = 'docs/upstream-inventories/1.19.1/';
+    for (const [file, expected] of [
+        ['docs/api-inventory.md', '6ab8a8c3f7d1028183ab2f8e79a85fab29162fe652a091dc0c41a3ccd0130b2e'],
+        [source + 'api-inventory.md', 'bb7be3a811eaf3802ee556b6650d3fc06023dac11f2eef56e694f8ffdda2ff79'],
+        [source + 'config-inventory.md', '58cabf3c749322ec0c7feb8bc08114fa8ae421e1fb66b35f7eb134afb2274f4b'],
+    ]) {
+        const bytes = readFileSync(path.join(root, file));
+        if (createHash('sha256').update(bytes).digest('hex') !== expected) throw new Error('unverified inventory: ' + file);
+    }
+    const history = parsePinnedInventory(root);
+    const declarations = parsePinnedInventory(root, source + 'api-inventory.md');
+    const project = ({ rows, redirects }) => [
+        ...rows.map(r => [JSON.stringify([r.method, r.path, r.file]), r.line]),
+        ...redirects.map(r => [JSON.stringify(['redirect', r.source, r.destination, r.file]), r.line]),
+    ].sort();
+    const before = project(history), now = project(declarations);
+    if (declarations.rows.length !== 342 || declarations.redirects.length !== 50 ||
+        now.length !== before.length || now.some(([key], i) => before[i][0] !== key)) {
+        throw new Error('inventory route or redirect declaration mismatch; review classifications');
+    }
+    return {
+        scope: 'Active frontend and route shapes only. Upstream status and line citations are historical, not active behavior proofs.',
+        active, classification, routes: declarations.rows.length, redirects: declarations.redirects.length,
+        lineChanges: now.filter(([, line], i) => before[i][1] !== line).length,
+    };
 }
 
 // A pinned inventory row's STATUS COLUMN is its evidence classification:
@@ -711,6 +750,10 @@ function goMatches(goRoutes, surface) {
 }
 
 export function deriveSurfaceCoverage(root = repoRoot, overrides = {}) {
+    return classifySurfaces(root, overrides, verifySurfaceInventories(root));
+}
+
+function classifySurfaces(root, overrides, inventory) {
     const classifications = resolveClassifications(overrides);
     const { rows: pinnedRows, redirects } = parsePinnedInventory(root);
     const go = parseGoRegistrations(root);
@@ -960,10 +1003,8 @@ export function deriveSurfaceCoverage(root = repoRoot, overrides = {}) {
     const report = {
         schemaVersion: 1,
         generatedBy: 'tools/compat-matrix/surface-coverage.mjs',
-        baseline: {
-            commit: read(root, 'upstream/SILLYTAVERN_COMMIT').trim().split(/\s+/)[0],
-            version: read(root, 'upstream/SILLYTAVERN_VERSION').trim(),
-        },
+        baseline: inventory.active,
+        inventory,
         sources: {
             pinnedInventoryRows: pinnedRows.length,
             pinnedRedirectAliases: redirects.length,
@@ -998,6 +1039,10 @@ export function renderReport(report) {
 export function renderBlock(report) {
     const lines = [];
     const counts = report.classificationCounts;
+    lines.push('The active [1.19.1 declarations](upstream-inventories/1.19.1/api-inventory.md) match the');
+    lines.push(`[1.19.0 inventory](api-inventory.md) in route shape (${report.inventory.routes} routes and ${report.inventory.redirects} redirects; ${report.inventory.lineChanges} source lines moved).`);
+    lines.push('Status classifications and source-line citations below refer to the historical inventory, not new 1.19.1 behavioral proof.');
+    lines.push('');
     lines.push(`Frontend-derived backend surfaces: **${counts.surfaces}** classified (implemented ${counts.implemented}, intentionally-passthrough ${counts['intentionally-passthrough']}, not-applicable ${counts['not-applicable']}, unsupported-with-reason ${counts['unsupported-with-reason']}); **0 unknown**. Go registrations: **${report.goClassificationCounts.routes}** classified (implemented ${report.goClassificationCounts.implemented}, intentionally-passthrough ${report.goClassificationCounts['intentionally-passthrough']}, not-applicable ${report.goClassificationCounts['not-applicable']}, unsupported-with-reason ${report.goClassificationCounts['unsupported-with-reason']}). Pinned redirect aliases: **${report.redirectAliasCounts.registered}** registered, **${report.redirectAliasCounts.open}** open gap(s). Inputs: ${report.sources.frontendFiles} pinned frontend module(s), ${report.sources.startupObservedRequests} observed startup request(s), ${report.sources.extensionRouteRows} extension-dependency row(s), ${report.sources.pinnedInventoryRows} pinned route(s), ${report.sources.goRegistrations} Go registration(s) in ${report.sources.goRegistrationFiles} file(s). A new frontend route/request shape, a new Go route with no classification, or a new unregistered pinned redirect alias fails \`node tools/compat-matrix/surface-coverage.mjs --check\` (run by \`tools/compat-matrix/check.mjs\` in \`ci.yml#verify\`), which is the drift gate rule 43 requires.`);
     lines.push('');
     lines.push('| Classification | Frontend surfaces | Go registrations |');
@@ -1023,10 +1068,9 @@ export function renderBlock(report) {
 }
 
 export function writeSurfaceCoverage(root = repoRoot) {
-    const { report } = deriveSurfaceCoverage(root);
-    if (report.problems.length > 0) {
-        for (const problem of report.problems) process.stderr.write(`  - ${problem}\n`);
-        throw new Error('refusing to write a surface report while the gate has findings');
+    const { report, problems } = deriveSurfaceCoverage(root);
+    if (problems.length > 0) {
+        throw new Error('refusing to write a surface report while the gate has findings: ' + problems.slice(0, 5).join('; '));
     }
     // The emit path WRITES UNDER THE ROOT IT DERIVED FROM, not the checkout: `--root` exists for the
     // mutation self-test and for copying the real tree's bytes into a scratch tree, and an emit that silently
@@ -1034,12 +1078,12 @@ export function writeSurfaceCoverage(root = repoRoot) {
     const reportTarget = path.join(root, 'docs', 'generated', 'surface-coverage.json');
     const documentTarget = path.join(root, 'docs', 'surface-coverage.md');
     mkdirSync(path.dirname(reportTarget), { recursive: true });
-    writeFileSync(reportTarget, renderReport(report), 'utf8');
     const original = read(root, 'docs/surface-coverage.md');
     const marker = new RegExp(`<!-- BEGIN GENERATED: ${BLOCK_NAME.replaceAll('.', '\\.')} -->([\\s\\S]*?)<!-- END GENERATED: ${BLOCK_NAME.replaceAll('.', '\\.')} -->`);
     if (!marker.test(original)) throw new Error(`docs/surface-coverage.md: missing ${BLOCK_NAME} marker`);
     const newline = original.includes('\r\n') ? '\r\n' : '\n';
     const block = renderBlock(report).replace(/\r?\n/g, newline);
+    writeFileSync(reportTarget, renderReport(report), 'utf8');
     writeFileSync(documentTarget, original.replace(marker, `<!-- BEGIN GENERATED: ${BLOCK_NAME} -->${block}<!-- END GENERATED: ${BLOCK_NAME} -->`), 'utf8');
     return report;
 }
@@ -1124,7 +1168,7 @@ export function selftestSurfaceCoverage(root = repoRoot) {
         ].join('\n'));
         remember('upstream/public/scripts/selftest.js', "export async function f() { return fetch('/api/selftest/known', { method: 'POST' }); }\n");
 
-        const derive = () => deriveSurfaceCoverage(scratch, { classifications: decisions });
+        const derive = () => classifySurfaces(scratch, { classifications: decisions }, { active: readUpstreamPin(scratch) });
         const expectFinding = (name, fragment) => {
             const { problems } = derive();
             const hit = problems.find(problem => problem.includes(fragment));

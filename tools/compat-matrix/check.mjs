@@ -27,6 +27,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import { loadMatrix, render, computeDerived, goTestFunctions, repoRoot, markdownPath } from './render.mjs';
+import { auditLedger } from './active-ledger.mjs';
 import { checkSurfaceCoverage } from './surface-coverage.mjs';
 import { buildReport as buildConfigParityReport, render as renderConfigParity } from '../generate-config-parity.mjs';
 
@@ -88,11 +89,10 @@ const matrix = loadMatrix();
 
 if (matrix.schemaVersion !== 1) fail('meta', `schemaVersion is ${matrix.schemaVersion}, expected 1`);
 
-// Baseline must match the recorded pin, or every row is evidence about a different version.
-const pinnedCommit = readFileSync(path.join(repoRoot, 'upstream', 'SILLYTAVERN_COMMIT'), 'utf8').trim().split(/\s+/)[0];
-if (matrix.baseline.commit !== pinnedCommit) {
-    fail('meta', `baseline.commit is ${matrix.baseline.commit} but upstream/SILLYTAVERN_COMMIT records ${pinnedCommit}`);
-}
+// The 1.19.0 declaration matrix remains sealed (except live counters). Verify the
+// exact active stock, its registered captures and the separate 1.19.1 receipt ledger.
+// Neither historical PASS rows nor old preview receipts authorize this release.
+auditLedger();
 
 const seenIds = new Set();
 for (const row of matrix.rows) {
@@ -286,7 +286,7 @@ if (!process.argv.includes('--quiet')) {
     const counts = {};
     for (const row of matrix.rows) counts[row.status] = (counts[row.status] || 0) + 1;
     const summary = ['PASS', 'PARTIAL', 'FAIL', 'NOT_APPLICABLE'].map(status => `${status} ${counts[status] || 0}`).join(' | ');
-    process.stdout.write(`compatibility matrix: ${matrix.rows.length} rows (${summary}), ${(matrix.gaps ?? []).length} gaps, ${matrix.session?.steps?.length ?? 0} session steps — every citation resolves\n`);
+    process.stdout.write(`active 1.19.1 scoped ledger verified (not release evidence); historical 1.19.0 compatibility matrix: ${matrix.rows.length} rows (${summary}), ${(matrix.gaps ?? []).length} gaps, ${matrix.session?.steps?.length ?? 0} session steps — every citation resolves\n`);
     const surfaces = surface.report.classificationCounts;
     const aliases = surface.report.redirectAliasCounts;
     process.stdout.write(`surface coverage: ${surfaces.surfaces} frontend surface(s) (implemented ${surfaces.implemented}, intentionally-passthrough ${surfaces['intentionally-passthrough']}, not-applicable ${surfaces['not-applicable']}, unsupported-with-reason ${surfaces['unsupported-with-reason']}; 0 unknown), ${surface.report.goClassificationCounts.routes} Go registration(s), ${aliases.registered}/${aliases.aliases} redirect alias(es) registered, ${surface.report.missingReachablePinnedRoutes.length} recorded open missing route(s) — drift gate green\n`);
