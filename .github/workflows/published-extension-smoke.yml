@@ -39,7 +39,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PINNED_BASELINE_COMMIT: 06bde939fb1e9c4c8d8641d810f0a916b5bce127
+  PINNED_BASELINE_COMMIT: 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
 
 jobs:
   published-linux-artifact:
@@ -154,6 +154,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Pull the published image by version tag and by latest
         env:
           TAG: ${{ inputs.tag }}
@@ -208,6 +211,16 @@ jobs:
             exit 1
           fi
           cat "$RUNNER_TEMP/version.json"
-          node -e "const v=require(process.argv[1]); if (v.pkgVersion !== '1.19.0') { console.error('container /version does not name the SillyTavern baseline:', JSON.stringify(v)); process.exit(1); }" "$RUNNER_TEMP/version.json"
+          node --input-type=module - "$RUNNER_TEMP/version.json" <<'EOF'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          import { readUpstreamPin } from './tools/lib/upstream-pin.mjs';
+          const pin = readUpstreamPin(process.cwd());
+          const version = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+          assert.equal(process.env.PINNED_BASELINE_COMMIT, pin.commit);
+          assert.equal(version.pkgVersion, pin.version);
+          assert.match(version.gitRevision, /^[0-9a-f]{7,40}$/);
+          assert.ok(pin.commit.startsWith(version.gitRevision));
+          EOF
           docker exec gotavern-published-smoke /app/gotavern version | head -1
           docker rm --force gotavern-published-smoke

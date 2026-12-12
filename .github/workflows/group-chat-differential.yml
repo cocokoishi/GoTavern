@@ -20,7 +20,7 @@
 # truncation drops history) and fails itself as HARNESS NON-DISCRIMINATING when those knobs stop
 # mattering.
 #
-# THE ORACLE FIXTURE IS PINNED NODE'S OWN OBSERVATION. `tests/browser/fixtures/group-chat/pinned-oracle.json`
+# THE ORACLE FIXTURE IS PINNED NODE'S OWN OBSERVATION. `tests/browser/fixtures/group-chat/pinned-oracle-1.19.1.json`
 # is packaged from a pinned recording by `group-chat-record-fixture.mjs`; this workflow re-records the
 # pinned legs on every run and REFUSES if the fresh recording differs from the committed fixture,
 # naming the first differing field. A fixture that re-records byte-identically is the check that it
@@ -53,9 +53,13 @@ on:
       - 'tests/browser/seed-leg-config.mjs'
       - 'upstream/tokenizers/**'
       - 'upstream/default/config.yaml'
+      - 'upstream/default/content/settings.json'
+      - 'upstream/SILLYTAVERN_COMMIT'
+      - 'upstream/SILLYTAVERN_VERSION'
+      - 'tools/lib/upstream-pin.mjs'
 
 env:
-  PINNED_BASELINE_COMMIT: 06bde939fb1e9c4c8d8641d810f0a916b5bce127
+  PINNED_BASELINE_COMMIT: 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
 
 jobs:
   group-chat:
@@ -186,7 +190,7 @@ jobs:
           set -euo pipefail
           work="$GROUP_CHAT_WORK"
           node tests/browser/group-chat-record-fixture.mjs \
-            --check tests/browser/fixtures/group-chat/pinned-oracle.json \
+            --check tests/browser/fixtures/group-chat/pinned-oracle-1.19.1.json \
             --full "$work/pinned-full.json" --restart "$work/pinned-restart.json"
 
       - name: Compare the legs
