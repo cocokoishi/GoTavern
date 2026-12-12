@@ -32,24 +32,40 @@ const build=execFileSync('go',['version','-m',binary],{encoding:'utf8'}).split('
 for(const value of ['GOOS='+process.platform,'GOARCH='+goarch,'vcs.revision='+candidate,'vcs.modified=false','CGO_ENABLED=0'])assert.ok(build.includes('\tbuild\t'+value),value);
 const dir=await fs.mkdtemp(path.join(os.tmpdir(),'gotavern-native-chat-'));
 const tree=path.join(dir,'Original 茶室'),p=(...s)=>path.join(tree,...s);
-let stockTokens;
+let stockTokens,configPort;
 const launches=[],ref=name=>({avatar_url:'Alice.png',file_name:name});
 const active='Afternoon 茶',other='Morning 雪';
 const record=(mes,is_user)=>({name:is_user?'User':'Alice',is_user,mes,extra:{nativeChatMarker:mes}});
 const initial=[{user_name:'User',character_name:'Alice',chat_metadata:{note:'春'}},record('Tea? ☕',false)];
 const sibling=[{user_name:'User',character_name:'Alice',chat_metadata:{note:'冬'}},record('Sibling remains unchanged.',false)];
 const interim=[...initial,record('Yes, please.\n谢谢',true)];
-const appended=[...interim,record('再来一杯? 🍵',false)];
+const viaLauncher=[...interim,record('Saved from the bare executable. 茶',false)];
+const appended=[...viaLauncher,record('再来一杯? 🍵',true)];
 const chatPath=name=>p('data','default-user','chats','Alice',name+'.jsonl');
 const readDisk=async name=>(await fs.readFile(chatPath(name),'utf8')).trimEnd().split('\n').map(x=>JSON.parse(x));
 const readFileSet=async names=>Object.fromEntries(await Promise.all(names.map(async n=>[n,sha(await fs.readFile(p(n)))])));
+async function freePort(){
+    const server=net.createServer();
+    server.listen(0,'127.0.0.1');
+    await once(server,'listening');
+    const port=server.address().port;
+    await new Promise((resolve,reject)=>server.close(err=>err?reject(err):resolve()));
+    return port;
+}
 async function leg(kind,visit){
-    const s=net.createServer();s.listen(0,'127.0.0.1');await once(s,'listening');const port=s.address().port;await new Promise(r=>s.close(r));
-    const origin='http://127.0.0.1:'+port,isNode=kind==='stock';
-    // Launch the copied binary from outside stock, with neither install nor data overrides.
-    const bare=kind==='bare';
-    const args=bare?['start']:[isNode?'server.js':'start','--configPath','config.yaml','--dataRoot','data'];
-    const child=spawn(isNode?process.execPath:p('gotavern'),[...args,'--port',String(port),'--listen','false','--enableIPv4','true','--enableIPv6','false','--listenAddressIPv4','127.0.0.1','--browserLaunchEnabled','false','--heartbeatInterval','0'],{cwd:bare?dir:tree,stdio:['ignore','pipe','pipe']});
+    const launchDirectly=kind==='zero-args'||kind==='stock-rollback';
+    const port=launchDirectly?configPort:await freePort();
+    const origin='http://127.0.0.1:'+port,isNode=kind==='stock'||kind==='stock-rollback';
+    // Test both a foreign-CWD CLI start and the literal stock-directory
+    // launch. The latter must find the configured port without any switches.
+    const foreign=kind==='bare';
+    let args=isNode?['server.js']:[];
+    if(!launchDirectly){
+        if(!isNode)args.push('start');
+        if(!foreign)args.push('--configPath','config.yaml','--dataRoot','data');
+        args.push('--port',String(port),'--listen','false','--enableIPv4','true','--enableIPv6','false','--listenAddressIPv4','127.0.0.1','--browserLaunchEnabled','false','--heartbeatInterval','0');
+    }
+    const child=spawn(isNode?process.execPath:p('gotavern'),args,{cwd:foreign?dir:tree,stdio:['ignore','pipe','pipe']});
     const ended=once(child,'exit');let tail='';for(const pipe of [child.stdout,child.stderr])pipe.on('data',b=>tail=(tail+b).slice(-2000));
     const calls=[];
     try{
@@ -84,13 +100,20 @@ async function leg(kind,visit){
         const timer=setTimeout(()=>child.kill('SIGKILL'),10000);
         try{assert.deepEqual(await ended,[0,null]);}finally{clearTimeout(timer);}
     }
-    launches.push({kind,calls,cleanExit:true});
+    launches.push({kind,args,cwd:foreign?'outside':'stock',calls,cleanExit:true});
 }
 try{
     await fs.mkdir(tree);
     execFileSync('tar',['-xf','-','-C',tree],{input:execFileSync('git',['-C',stock,'archive',pin.commit],{maxBuffer:128*1024*1024})});
     execFileSync('cp',['-R',deps,p('node_modules')]);
-    await fs.writeFile(p('config.yaml'),offlineStockConfig(await fs.readFile(p('default','config.yaml'),'utf8')),{flag:'wx'});
+    configPort=await freePort();
+    const template=offlineStockConfig(await fs.readFile(p('default','config.yaml'),'utf8'));
+    const browser=/^(browserLaunch:\r?\n(?: +#[^\n]*\n)*  enabled:) true$/m;
+    assert.match(template,browser);
+    assert.match(template,/^port: 8000$/m);
+    assert.notEqual(configPort,8000);
+    const configured=template.replace(browser,'$1 false').replace(/^port: 8000$/m,'port: '+configPort);
+    await fs.writeFile(p('config.yaml'),configured,{flag:'wx'});
     const names=['config.yaml','start.sh','Start.bat','server.js'],immutable=await readFileSet(names);
     assert.deepEqual(await fs.readdir(p('data')),['.gitkeep']);
     await leg('stock',async({write,read})=>{
@@ -117,7 +140,18 @@ try{
     assert.deepEqual(await readFileSet(stockTokenPaths),before);
     assert.deepEqual(await fs.readFile(chatPath(other)),control);
     assert.deepEqual(await readFileSet(names),immutable);
-    await leg('stock',async({read})=>{assert.deepEqual(await read(active),interim);assert.deepEqual(await read(other),sibling);});
+    await leg('zero-args',async({read,write})=>{
+        assert.deepEqual(await read(active),interim);assert.deepEqual(await read(other),sibling);
+        await write(active,viaLauncher);assert.deepEqual(await read(active),viaLauncher);
+    });
+    assert.deepEqual(await readDisk(active),viaLauncher);
+    assert.deepEqual(await readFileSet(names),immutable);
+    assert.deepEqual((await fs.readdir(stockDir)).sort(),stockFiles);
+    assert.deepEqual(await readFileSet(stockTokenPaths),before);
+    const afterLauncher=await fs.readFile(chatPath(active));
+    await leg('stock-rollback',async({read})=>{assert.deepEqual(await read(active),viaLauncher);assert.deepEqual(await read(other),sibling);});
+    assert.deepEqual(await fs.readFile(chatPath(active)),afterLauncher);
+    assert.deepEqual(await fs.readFile(chatPath(other)),control);
     assert.deepEqual(await readFileSet(names),immutable);
     const manifest=await fs.readFile(path.join(repo,'upstream/manifests/tokenizers.sha256'),'utf8');
     for(const line of manifest.trimEnd().split('\n')){
@@ -127,7 +161,7 @@ try{
         try{await fs.writeFile(dest,bytes,{flag:'wx'});}catch(e){if(e.code!=='EEXIST')throw e;assert.equal(sha(await fs.readFile(dest)),digest);}
     }
     await leg('go',async({read,write})=>{
-        assert.deepEqual(await read(active),interim);assert.deepEqual(await read(other),sibling);
+        assert.deepEqual(await read(active),viaLauncher);assert.deepEqual(await read(other),sibling);
         await write(active,appended);assert.deepEqual(await read(active),appended);
     });
     assert.deepEqual(await readDisk(active),appended);
@@ -136,6 +170,8 @@ try{
     await leg('stock',async({read})=>{assert.deepEqual(await read(active),appended);assert.deepEqual(await read(other),sibling);});
     assert.deepEqual(await fs.readFile(chatPath(active)),finalActive);assert.deepEqual(await fs.readFile(chatPath(other)),control);
     assert.deepEqual(await readFileSet(names),immutable);
-    const proof={scope:'bare binary and package: ordinary chat and tiktoken in one stock installation; not installer or release qualification',candidate,upstream:pin,platform:process.platform,arch:process.arch,launches,immutable,stockTokenFiles:stockFiles,stockTokens,activeSha256:sha(finalActive),siblingSha256:sha(control),binarySha256:sha(await fs.readFile(p('gotavern')))};
+    assert.deepEqual(launches.find(row=>row.kind==='zero-args')?.args,[]);
+    assert.deepEqual(launches.find(row=>row.kind==='stock-rollback')?.args,['server.js']);
+    const proof={scope:'bare CLI, zero-argument launch, stock rollback and package: ordinary chat and tiktoken in one stock installation; not installer or release qualification',candidate,upstream:pin,platform:process.platform,arch:process.arch,launches,immutable,stockTokenFiles:stockFiles,stockTokens,activeSha256:sha(finalActive),siblingSha256:sha(control),binarySha256:sha(await fs.readFile(p('gotavern')))};
     await fs.writeFile(output,JSON.stringify(proof,null,2)+'\n',{flag:'wx'});
 }finally{await fs.rm(dir,{recursive:true,force:true});}
