@@ -51,7 +51,14 @@ func pinnedChatInfo(pathToFile string, additionalData *orderedNodeJSON, withMeta
 				return
 			}
 			if len(pending) != 0 {
-				message, _ := nodeGet(parsed, "mes").stringValue()
+				// Stock appends mes || '' and searches String(value). Only
+				// coerce truthy non-strings: missing, null, false and zero
+				// must not add literal search terms to the archive.
+				value := nodeGet(parsed, "mes")
+				message, ok := value.stringValue()
+				if !ok && jsTruthy(value) {
+					message = searchJSString(value)
+				}
 				lower := chatSearchLower(message)
 				unmatched := pending[:0]
 				for _, fragment := range pending {
@@ -98,8 +105,26 @@ type chatPreviewSplit struct {
 	tail string
 }
 
+const chatPreviewUnits = 400
+
+// getPreviewMessage returns a short typed value unchanged. For a
+// non-string whose length exceeds 400, stock tries .substring and the
+// search route catches the failure. Only matched files reach this step.
+func chatSearchPreview(message orderedNodeJSON) (orderedNodeJSON, bool) {
+	if text, ok := message.stringValue(); ok {
+		return pinnedPreviewMessage(text), true
+	}
+	if !jsTruthy(message) {
+		return nodeString(""), true
+	}
+	if len(message.array) > chatPreviewUnits || pinnedJSToNumber(nodeGet(message, "length")) > chatPreviewUnits {
+		return nodeUndefined(), false
+	}
+	return message, true
+}
+
 func pinnedPreviewMessage(lastMessage string) orderedNodeJSON {
-	const maxUnits = 400
+	const maxUnits = chatPreviewUnits
 	if len(lastMessage) <= maxUnits {
 		return nodeString(lastMessage)
 	}
@@ -279,13 +304,17 @@ func (runtime *accountRuntime) serveChatsSearch(w http.ResponseWriter, request *
 			continue
 		}
 		if !jsTruthy(query) || hasMatch {
-			message, _ := nodeGet(chatInfo, "mes").stringValue()
+			preview, ok := chatSearchPreview(nodeGet(chatInfo, "mes"))
+			if !ok {
+				respondJSON(w, http.StatusInternalServerError, map[string]string{"error": "Search failed"})
+				return
+			}
 			result := nodeObject()
 			result.setMember("file_name", nodeString(fileID))
 			result.setMember("file_size", nodeGet(chatInfo, "file_size"))
 			result.setMember("message_count", nodeNumber(chatItems))
 			result.setMember("last_mes", nodeGet(chatInfo, "last_mes"))
-			result.setMember("preview_message", pinnedPreviewMessage(message))
+			result.setMember("preview_message", preview)
 			results = append(results, result)
 		}
 	}
