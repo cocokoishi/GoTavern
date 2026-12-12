@@ -18,13 +18,15 @@ package e2e
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"fmt"
 	"io"
 	"net/http"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/cocokoishi/gotavern/internal/testoracle"
+	"github.com/cocokoishi/gotavern/upstream"
 )
 
 // nicheResponse is one raw HTTP exchange.
@@ -329,10 +331,8 @@ func TestNicheHTTPCORSAndPreflight(t *testing.T) {
 }
 
 // HTTP-005: validators and ranges on a DISK-backed static asset (seeded under installRoot/public before the
-// boot, so the pinned stat-based validators exist) and on the EMBEDDED frontend tree. The embedded residual
-// is asserted explicitly: static.go:46-49 records that an embedded-only file carries no ETag and no
-// Last-Modified, so it answers 200 where a disk file answers 304. A future change that adds embedded
-// validators must update this test and that comment together.
+// boot, so the pinned stat-based validators exist) and on the EMBEDDED frontend tree. Embedded
+// content has no disk modification time, but its weak content tag must support revalidation.
 func TestNicheHTTPStaticValidatorsRangesAndEmbeddedResidual(t *testing.T) {
 	tree := newNicheTree(t)
 	asset := []byte("0123456789abcdefghij")
@@ -411,8 +411,13 @@ func TestNicheHTTPStaticValidatorsRangesAndEmbeddedResidual(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 
-	// The EMBEDDED residual: /script.js exists only in the vendored tree, so it must serve 200 + a range
-	// but carry no ETag. This is the documented boundary of static.go:46-49, not an accident.
+	// /script.js exists only in the vendored tree. The tag describes the full representation,
+	// including when a client requests one byte and later revalidates the cached object.
+	script, err := upstream.Assets.ReadFile("public/script.js")
+	if err != nil || len(script) == 0 {
+		t.Fatalf("read nonempty embedded script: %v (%d bytes)", err, len(script))
+	}
+	tag := fmt.Sprintf(`W/"sha256-%x"`, sha256.Sum256(script))
 	embedded := nicheDo(t, client, http.MethodGet, "/script.js", nil, [][2]string{{"Range", "bytes=0-0"}})
 	if err := nicheCheckStatus("embedded range", embedded.status, 206); err != nil {
 		t.Fatalf("%v", err)
@@ -420,11 +425,25 @@ func TestNicheHTTPStaticValidatorsRangesAndEmbeddedResidual(t *testing.T) {
 	if err := nicheCheckHeader("embedded range", "Content-Type", embedded.header.Get("Content-Type"), "application/javascript; charset=UTF-8"); err != nil {
 		t.Fatalf("%v", err)
 	}
-	if err := nicheCheckHeaderAbsent("embedded range", "ETag", embedded.header.Get("ETag")); err != nil {
-		t.Fatalf("%v: the embedded tree has no stat identity; static.go:46-49 records this residual", err)
+	if err := nicheCheckHeader("embedded range", "ETag", embedded.header.Get("ETag"), tag); err != nil {
+		t.Fatal(err)
 	}
-	if !strings.HasPrefix(embedded.header.Get("Content-Range"), "bytes 0-0/") {
-		t.Fatalf("embedded range Content-Range = %q, want a bytes 0-0/<size> form", embedded.header.Get("Content-Range"))
+	if err := nicheCheckHeaderAbsent("embedded range", "Last-Modified", embedded.header.Get("Last-Modified")); err != nil {
+		t.Fatal(err)
+	}
+	if err := nicheCheckHeader("embedded range", "Content-Range", embedded.header.Get("Content-Range"), fmt.Sprintf("bytes 0-0/%d", len(script))); err != nil {
+		t.Fatal(err)
+	}
+	if embedded.body != string(script[:1]) {
+		t.Fatalf("embedded range body = %q, want %q", embedded.body, script[:1])
+	}
+	cached := nicheDo(t, client, http.MethodGet, "/script.js", nil, [][2]string{{"If-None-Match", tag}})
+	if cached.status != http.StatusNotModified || cached.body != "" || cached.header.Get("ETag") != tag {
+		t.Fatalf("matching If-None-Match: status=%d ETag=%q body=%d bytes", cached.status, cached.header.Get("ETag"), len(cached.body))
+	}
+	miss := nicheDo(t, client, http.MethodGet, "/script.js", nil, [][2]string{{"If-None-Match", `W/"stale"`}})
+	if miss.status != http.StatusOK || miss.body != string(script) || miss.header.Get("ETag") != tag {
+		t.Fatalf("stale If-None-Match: status=%d ETag=%q body=%d bytes", miss.status, miss.header.Get("ETag"), len(miss.body))
 	}
 }
 
