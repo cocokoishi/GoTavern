@@ -1,5 +1,6 @@
 // Ordinary trusted client asset fixture. No server plugin, updates, or provider access.
 import assert from 'node:assert/strict';
+import {openExtensionsDrawer} from './browser-extension-drawer.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -43,7 +44,7 @@ export async function checkClientExtension({page,boot,stop,data,origin}){
     }
     async function toggle(to){
         const manage=page.locator('#extensions_details');
-        if(!await manage.isVisible())await page.locator('#extensions-settings-button > .drawer-toggle').click();
+        await openExtensionsDrawer(page);
         await manage.click();
         const popup=page.locator('dialog[open]').filter({has:page.locator('.extensions_info')});
         const cb=popup.locator('.extension_toggle input[data-name="'+id+'"]');

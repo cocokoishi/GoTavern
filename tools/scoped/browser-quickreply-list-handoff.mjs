@@ -1,6 +1,7 @@
 // Stock's bundled Quick Reply editor only. The two entries are inert plain text;
 // we edit and inspect them, but never click a reply or contact a model.
 import assert from 'node:assert/strict';
+import {openQuickReplyEditor} from './browser-extension-drawer.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -11,12 +12,7 @@ export async function checkQuickReplyListHandoff({page,boot,stop,data,origin}){
     const links=page.locator('#qr--global-setList .qr--item'), editor=page.locator('#qr--set'), rows=page.locator('#qr--set-qrList .qr--set-item');
     const enabled=page.locator('#qr--isEnabled');
     const phases=[];
-    async function open(){
-        await page.locator('#qr--settings').waitFor({state:'attached'});
-        if(!await page.locator('#qr--settings .inline-drawer-header').isVisible())await page.locator('#extensions-settings-button > .drawer-toggle').click();
-        if(!await editor.isVisible())await page.locator('#qr--settings .inline-drawer-header').click();
-        await editor.waitFor();
-    }
+    const open=()=>openQuickReplyEditor(page);
     async function fill(i,entry){
         await rows.nth(i).locator('.qr--set-itemLabel').fill(entry.label);
         await rows.nth(i).locator('.qr--set-itemMessage').fill(entry.message);
