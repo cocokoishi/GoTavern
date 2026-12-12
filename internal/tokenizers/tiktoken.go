@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/pkoukk/tiktoken-go"
 )
@@ -57,6 +58,7 @@ type Tiktoken struct {
 type TiktokenSet struct {
 	dir       string
 	models    map[string]string
+	mu        sync.RWMutex // protects only the lazy encoding cache; models is immutable
 	encodings map[string]*Tiktoken
 }
 
@@ -95,7 +97,17 @@ func (s *TiktokenSet) ForModel(model string) (*Tiktoken, error) {
 
 // Encoding loads and caches one encoding by name.
 func (s *TiktokenSet) Encoding(name string) (*Tiktoken, error) {
-	if cached, ok := s.encodings[name]; ok {
+	s.mu.RLock()
+	cached := s.encodings[name]
+	s.mu.RUnlock()
+	if cached != nil {
+		return cached, nil
+	}
+	// Publish one complete table. Another cold request can finish while
+	// this one waits for the writer lock. Failed reads remain retryable.
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if cached := s.encodings[name]; cached != nil {
 		return cached, nil
 	}
 	loaded, err := loadTiktoken(s.dir, name)
