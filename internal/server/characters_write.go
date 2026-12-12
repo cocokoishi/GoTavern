@@ -94,11 +94,11 @@ func defaultAvatarBytes() []byte {
 // reencodeImage decodes the image, applies the pinned crop/cover geometry and
 // re-encodes it as PNG.
 func reencodeImage(raw []byte, crop *avatarCrop) ([]byte, bool) {
-	decoded, _, err := image.Decode(bytes.NewReader(raw))
+	decoded, format, err := image.Decode(bytes.NewReader(raw))
 	if err != nil {
 		return nil, false
 	}
-	current := toNRGBA(decoded)
+	current := avatarPixels(decoded, format)
 	finalWidth := current.Bounds().Dx()
 	finalHeight := current.Bounds().Dy()
 	if crop != nil {
@@ -121,6 +121,67 @@ func reencodeImage(raw []byte, crop *avatarCrop) ([]byte, bool) {
 		return nil, false
 	}
 	return buffer.Bytes(), true
+}
+
+// avatarPixels keeps the normal Go conversion for JPEG and for every
+// non-WebP input. The Go lossy WebP decoder exposes VP8 video-range 4:2:0
+// samples. Treating them as full-range JPEG YCbCr raises black to gray
+// and sampling the nearest chroma block displaces color at sharp edges.
+func avatarPixels(source image.Image, format string) *image.NRGBA {
+	if format != "webp" {
+		return toNRGBA(source)
+	}
+	var planes *image.YCbCr
+	var alpha *image.NYCbCrA
+	switch img := source.(type) {
+	case *image.YCbCr:
+		planes = img
+	case *image.NYCbCrA:
+		planes, alpha = &img.YCbCr, img
+	default:
+		return toNRGBA(source) // lossless WebP already has unassociated RGBA
+	}
+	if planes.Rect.Min != (image.Point{}) || planes.SubsampleRatio != image.YCbCrSubsampleRatio420 {
+		return toNRGBA(source)
+	}
+
+	// Chroma is centered on each 2x2 luma block. The neighbor contributes
+	// one quarter along each axis; replicate the border and round only once.
+	neighbor := func(pixel, size int) int {
+		if pixel%2 == 0 {
+			return max(pixel/2-1, 0)
+		}
+		return min(pixel/2+1, (size-1)/2)
+	}
+	dst := image.NewNRGBA(planes.Rect)
+	width, height := planes.Rect.Dx(), planes.Rect.Dy()
+	for y := 0; y < height; y++ {
+		row := y / 2 * planes.CStride
+		other := neighbor(y, height) * planes.CStride
+		for x := 0; x < width; x++ {
+			col, next := x/2, neighbor(x, width)
+			interpolate := func(p []byte) int {
+				center := int(p[row+col])
+				edges := int(p[other+col]) + int(p[row+next])
+				return (9*center + 3*edges + int(p[other+next]) + 8) >> 4
+			}
+			cb, cr := interpolate(planes.Cb), interpolate(planes.Cr)
+			// Limited-range BT.601, using the same fixed-point coefficients
+			// and rounding as the pinned Jimp WebP codec. Formula reference:
+			// https://github.com/webmproject/libwebp/blob/main/src/dsp/yuv.h
+			luma := int(planes.Y[planes.YOffset(x, y)]) * 19077 >> 8
+			clip := func(v int) byte { return byte(min(255, max(0, v>>6))) }
+			rgba := dst.Pix[dst.PixOffset(x, y):][:4]
+			rgba[0] = clip(luma + (26149 * cr >> 8) - 14234)
+			rgba[1] = clip(luma - (6419 * cb >> 8) - (13320 * cr >> 8) + 8708)
+			rgba[2] = clip(luma + (33050 * cb >> 8) - 17685)
+			rgba[3] = 255
+			if alpha != nil {
+				rgba[3] = alpha.A[alpha.AOffset(x, y)]
+			}
+		}
+	}
+	return dst
 }
 
 func toNRGBA(source image.Image) *image.NRGBA {
