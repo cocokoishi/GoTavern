@@ -475,6 +475,12 @@ func flattenChubChat(lines []string) (string, bool) {
 		if swipes := nodeGet(parsed, "swipes"); swipes.kind == 'a' {
 			flattened := make([]orderedNodeJSON, 0, len(swipes.array))
 			for _, swipe := range swipes.array {
+				// Stock reads swipe.message without optional chaining. A null
+				// slot aborts flattening of the entire archive; the caller
+				// must copy the original upload, not reserialize earlier rows.
+				if swipe.isNull() {
+					return "", false
+				}
 				if message := nodeGet(swipe, "message"); jsTruthy(message) {
 					flattened = append(flattened, message)
 				} else {
