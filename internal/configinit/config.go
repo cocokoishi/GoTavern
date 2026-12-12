@@ -472,16 +472,6 @@ func migrateConfig(document *yaml.Node) bool {
 
 func mergeDefaults(destinationDocument, defaultsDocument *yaml.Node) bool {
 	dest, base := destinationDocument.Content[0], defaultsDocument.Content[0]
-	// Stock treats an existing background dimensions array as one config
-	// key: completing that array alone does not trigger an on-disk rewrite.
-	// Pre-fill only this array before computing whether other edits require
-	// persistence. Keep all unrelated arrays' existing behavior.
-	const bg = "thumbnails.dimensions.bg"
-	value, found := getPath(dest, bg)
-	defaultValue, hasDefault := getPath(base, bg)
-	if found && hasDefault && value.Kind == yaml.SequenceNode && defaultValue.Kind == yaml.SequenceNode {
-		mergeNode(value, defaultValue)
-	}
 	return mergeNode(dest, base)
 }
 
@@ -506,15 +496,16 @@ func mergeNode(destination, defaults *yaml.Node) bool {
 			}
 		}
 	case destination.Kind == yaml.SequenceNode && defaults.Kind == yaml.SequenceNode:
+		// src/config-init.js uses defaultsDeep but getAllKeys treats every
+		// array as a single leaf. Fill the values for a possible migration
+		// or missing key elsewhere; completing an existing array (including
+		// its children) does not by itself justify rewriting the user's file.
 		for index, defaultValue := range defaults.Content {
 			if index >= len(destination.Content) {
 				destination.Content = append(destination.Content, cleanClone(defaultValue, make(map[*yaml.Node]*yaml.Node)))
-				changed = true
 				continue
 			}
-			if mergeNode(destination.Content[index], defaultValue) {
-				changed = true
-			}
+			mergeNode(destination.Content[index], defaultValue)
 		}
 	}
 	return changed

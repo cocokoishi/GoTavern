@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/cocokoishi/gotavern/upstream"
@@ -29,7 +30,10 @@ func TestConfigArrayDefaultsWriteback(t *testing.T) {
 		wantWidth   int
 	}{
 		{"short array alone", short, false, 240},
-		{"short bg and unrelated shortened avatar list", bytes.Replace(short, []byte("'avatar': [96, 144]"), []byte("'avatar': [96]"), 1), true, 240},
+		{"short bg and unrelated shortened avatar list", bytes.Replace(short, []byte("'avatar': [96, 144]"), []byte("'avatar': [128]"), 1), false, 240},
+		{"empty persona alone", bytes.Replace(short, []byte("'persona': [96, 144]"), []byte("'persona': []"), 1), false, 240},
+		{"short whitelist alone", bytes.Replace(short, []byte("whitelist:\n  - ::1\n  - 127.0.0.1"), []byte("whitelist:\n  - 127.0.0.1"), 1), false, 240},
+		{"short avatar and migration", append(bytes.Replace(short, []byte("'avatar': [96, 144]"), []byte("'avatar': [128]"), 1), []byte("\nautorun: false\n")...), true, 240},
 		{"short array and missing scalar", bytes.Replace(short, []byte("skipContentCheck: false\n"), nil, 1), true, 240},
 		{"present empty dimensions mapping", bytes.Replace(defaults, []byte("{ 'bg': [160, 90], 'avatar': [96, 144], 'persona': [96, 144] }"), []byte("{}"), 1), true, 160},
 	} {
@@ -60,6 +64,9 @@ func TestConfigArrayDefaultsWriteback(t *testing.T) {
 			bg := parsed.Thumbnails.Dimensions["bg"]
 			if len(bg) == 0 || bg[0] != tc.wantWidth || (tc.wantRewrite && (len(bg) != 2 || bg[1] != 90)) || (!tc.wantRewrite && len(bg) != 1) || parsed.SkipContentCheck == nil || *parsed.SkipContentCheck {
 				t.Fatalf("wrong persisted defaults: bg=%v, skipContentCheck=%v", bg, parsed.SkipContentCheck)
+			}
+			if tc.name == "short avatar and migration" && !slices.Equal(parsed.Thumbnails.Dimensions["avatar"], []int{128, 144}) {
+				t.Fatalf("migration did not also complete avatar dimensions: %v", parsed.Thumbnails.Dimensions)
 			}
 			second, err := Initialize(cfg)
 			if err != nil {
