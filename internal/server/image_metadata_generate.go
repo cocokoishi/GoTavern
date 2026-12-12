@@ -101,7 +101,14 @@ func generateImageMetadata(filePath string, typeValue orderedNodeJSON, thumbnail
 	}
 
 	hash := sha256.Sum256(buffer)
-	aspectRatio := math.Round((float64(config.Width)/float64(config.Height))*10000) / 10000
+	// Stock calls parseFloat(aspectRatio.toFixed(4)). Round the exact
+	// binary64 quotient, with decimal ties away from zero. Multiplying
+	// by 10000 first can create a false tie (e.g. 648 / 1280).
+	ratio := float64(config.Width) / float64(config.Height)
+	aspectRatio, err := strconv.ParseFloat(new(big.Rat).SetFloat64(ratio).FloatString(4), 64)
+	if err != nil {
+		return orderedNodeJSON{}, nil, false, err
+	}
 	metadata := orderedNodeJSON{kind: 'o', object: []orderedNodeJSONEntry{
 		{key: "hash", value: orderedNodeJSON{kind: 's', scalar: hex.EncodeToString(hash[:])}},
 		{key: "aspectRatio", value: orderedNodeJSON{kind: 'v', scalar: aspectRatio}},
