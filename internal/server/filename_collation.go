@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"os"
 	"sort"
 	"strings"
@@ -28,24 +29,39 @@ func pinnedCatalogLanguage(names []string) language.Tag {
 		case "sv-se":
 			return language.Swedish
 		case "zh-cn":
-			// The bundled collation table places Han after Latin, unlike
-			// stock zh-CN. Limit this change to verified Han-only lists.
 			for _, name := range names {
-				stem := strings.TrimSuffix(name, ".json")
-				if stem == "" {
-					return language.AmericanEnglish
-				}
-				for _, r := range stem {
-					if !unicode.Is(unicode.Han, r) {
-						return language.AmericanEnglish
-					}
+				if strings.ContainsFunc(name, isCatalogHan) {
+					return language.SimplifiedChinese
 				}
 			}
-			return language.SimplifiedChinese
 		}
 		break
 	}
 	return language.AmericanEnglish
+}
+
+func isCatalogHan(r rune) bool { return unicode.Is(unicode.Han, r) }
+
+// On a zh_CN host stock orders digits, Han (pinyin), then Latin. x/text
+// supplies the pinyin weights, but puts Han after Latin and its Reorder
+// option is not implemented. Reserve two adjacent digit groups in the
+// comparison key only: every decimal digit becomes 0 + digit, every Han
+// character 1 + Han. This handles shared prefixes (1猫 vs 1a, 新年猫 vs
+// 新年A) without splitting Latin contractions or reordering punctuation.
+// Never use these keys as names: filenames and preset bodies stay paired.
+func chineseCatalogKey(name string) string {
+	var out strings.Builder
+	out.Grow(len(name))
+	for _, r := range name {
+		switch {
+		case unicode.IsDigit(r):
+			out.WriteByte('0')
+		case isCatalogHan(r):
+			out.WriteByte('1')
+		}
+		out.WriteRune(r)
+	}
+	return out.String()
 }
 
 // Keep input order for equivalent names, as JavaScript stable sort does.
@@ -54,7 +70,26 @@ func sortPinnedLocaleFilenames(names []string) {
 	if len(names) < 2 {
 		return
 	}
-	collator := collate.New(pinnedCatalogLanguage(names))
+	tag := pinnedCatalogLanguage(names)
+	collator := collate.New(tag)
+	if tag == language.SimplifiedChinese {
+		type entry struct {
+			name string
+			key  []byte
+		}
+		var buf collate.Buffer
+		entries := make([]entry, len(names))
+		for i, name := range names {
+			entries[i] = entry{name, collator.KeyFromString(&buf, chineseCatalogKey(name))}
+		}
+		sort.SliceStable(entries, func(i, j int) bool {
+			return bytes.Compare(entries[i].key, entries[j].key) < 0
+		})
+		for i, item := range entries {
+			names[i] = item.name
+		}
+		return
+	}
 	sort.SliceStable(names, func(i, j int) bool {
 		return collator.CompareString(names[i], names[j]) < 0
 	})

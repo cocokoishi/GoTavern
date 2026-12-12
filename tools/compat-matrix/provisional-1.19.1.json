@@ -43,7 +43,8 @@
         "settings-save.json",
         "localized-settings-en_US.json",
         "localized-settings-sv_SE.json",
-        "localized-settings-zh_CN.json"
+        "localized-settings-zh_CN.json",
+        "localized-settings-zh_CN-mixed.json"
       ]
     },
     {

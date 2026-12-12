@@ -13,8 +13,13 @@ import (
 )
 
 func TestStockLocalizedSettingsCatalog(t *testing.T) {
-	for _, locale := range []string{"en_US", "sv_SE", "zh_CN"} {
-		t.Run(locale, func(t *testing.T) {
+	for _, scenario := range []string{"en_US", "sv_SE", "zh_CN", "zh_CN-mixed"} {
+		t.Run(scenario, func(t *testing.T) {
+			locale := strings.TrimSuffix(scenario, "-mixed")
+			count := 6
+			if scenario == "zh_CN-mixed" {
+				count = 44
+			}
 			type entry struct {
 				Name  string
 				Value struct{ Label string }
@@ -29,11 +34,11 @@ func TestStockLocalizedSettingsCatalog(t *testing.T) {
 					Entries         []entry
 				}
 			}
-			b, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "1.19.1", "localized-settings-"+locale+".json"))
+			b, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "1.19.1", "localized-settings-"+scenario+".json"))
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err = json.Unmarshal(b, &f); err != nil || f.Baseline.Commit != "82b64a45c34facbc98ff4b9f33c067d3ccab6a17" || f.Baseline.Version != "1.19.1" || f.Locale != locale || len(f.World) != 6 || len(f.Presets) != 6 || len(f.Observed.FileIDs) != 6 {
+			if err = json.Unmarshal(b, &f); err != nil || f.Baseline.Commit != "82b64a45c34facbc98ff4b9f33c067d3ccab6a17" || f.Baseline.Version != "1.19.1" || f.Locale != locale || len(f.World) != count || len(f.Presets) != count || len(f.Observed.FileIDs) != count || len(f.Observed.Worlds) != count || len(f.Observed.Entries) != count {
 				t.Fatal("invalid stock observation", err)
 			}
 			for _, key := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
@@ -44,7 +49,9 @@ func TestStockLocalizedSettingsCatalog(t *testing.T) {
 				t.Fatal(err)
 			}
 			user := filepath.Join(root, "default-user")
+			immutable := make(map[string]string)
 			write := func(path, body string) {
+				immutable[path] = body
 				t.Helper()
 				if err := os.WriteFile(filepath.Join(user, path), []byte(body), 0600); err != nil {
 					t.Fatal(err)
@@ -112,18 +119,41 @@ func TestStockLocalizedSettingsCatalog(t *testing.T) {
 					t.Fatalf("world IDs %v want %v", ids, f.Observed.FileIDs)
 				}
 			}
+			for name, initial := range immutable {
+				got, err := os.ReadFile(filepath.Join(user, name))
+				if err != nil || string(got) != initial {
+					t.Fatalf("catalog read changed %q: %v", name, err)
+				}
+			}
 		})
 	}
 }
 
-// Hosts without a supported observation keep the previous catalog order.
+// Unsupported hosts and Chinese catalogs without Han names keep the previous order.
 func TestCatalogCollationFallbacks(t *testing.T) {
+	// The mixed-name order is a host-locale rule, not a global rule for any
+	// directory containing Han. Compared with Linux Node 24.19.0 / ICU 78.3.
+	for _, locale := range []string{"en_US", "sv_SE", "fr_FR", "C", "POSIX", "zh_CN"} {
+		t.Run("mixed-"+locale, func(t *testing.T) {
+			t.Setenv("LC_ALL", locale+".UTF-8")
+			t.Setenv("LANG", "zh_CN.UTF-8")
+			names := []string{"波浪.json", "1猫.json", "1a.json", "Aster.json"}
+			want := []string{"1a.json", "1猫.json", "Aster.json", "波浪.json"}
+			if locale == "zh_CN" {
+				want = []string{"1猫.json", "1a.json", "波浪.json", "Aster.json"}
+			}
+			sortPinnedLocaleFilenames(names)
+			if !reflect.DeepEqual(names, want) {
+				t.Fatalf("mixed filename order: %q, want %q", names, want)
+			}
+		})
+	}
 	for _, tc := range []struct {
 		host  string
 		names []string
 	}{
 		{"C.UTF-8", []string{"波浪", "阿尔法"}}, {"POSIX", []string{"Åbo", "Zebra"}},
-		{"fr_FR.UTF-8", []string{"Öland", "Aster"}}, {"zh_CN.UTF-8", []string{"波浪", "Aster"}},
+		{"fr_FR.UTF-8", []string{"Öland", "Aster"}}, {"zh_CN.UTF-8", []string{"Åbo", "Aster"}},
 	} {
 		t.Run(tc.host, func(t *testing.T) {
 			t.Setenv("LC_ALL", tc.host)

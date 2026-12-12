@@ -8,10 +8,13 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { awaitStockCsrf } from './lib/stock-csrf-readiness.mjs';
-const [source, outFile, expected, locale] = process.argv.slice(2);
+const [source, outFile, expected, scenario] = process.argv.slice(2);
+const mixed = scenario === 'zh_CN-mixed';
+const locale = mixed ? 'zh_CN' : scenario;
 const pin = execFileSync('git',['-C',source,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const version = ({'06bde939fb1e9c4c8d8641d810f0a916b5bce127':'1.19.0','82b64a45c34facbc98ff4b9f33c067d3ccab6a17':'1.19.1'})[pin];
 assert.ok(['en_US','sv_SE','zh_CN'].includes(locale));assert.ok(version); assert.equal(version,expected);
+if (mixed) assert.equal(version, '1.19.1');
 const output=path.resolve(outFile);
 assert.equal(JSON.parse(await fs.readFile(path.join(source,'package.json'))).version,version);
 assert.equal(await fs.realpath(path.join(source,'node_modules')),path.join(await fs.realpath(source),'node_modules'));
@@ -43,10 +46,26 @@ try {
     const record={name:'imported-user-profile',power_user:{theme:'Default (Dark) 1.7.1'},extension_settings:{}};
     const raw=JSON.stringify(record,null,4)+'\n',root=path.join(data,'default-user');
     await fs.writeFile(path.join(root,'settings.json'),raw);
-    const world=['波浪','阿尔法','上海','程序','中原','北京'];
-    const presets=['Åbo','Zebra','Älv','Öland','Aster','Alpha'];
+    // Mixed prefixes matter: order is by full filename (including the extension)
+    // on the server host, not by UI language or the stem displayed by the client.
+    const world = mixed ? [
+        '波浪','阿尔法','上海','程序','中原','北京','世界书','多人','猫','Aster','Alpha',
+        'Zebra','tea','Åbo','2号','10号','1a','1猫','新年','新年2','新年A','新年猫',
+        '新年 记','新年-记','A猫','a茶','a2','A1','A.记录','A-测试','🍵','_存档','【测试】',
+        'preset #1','预设 α','星星✨','快乐','default','✨ 卡片','你好世界','龙','苹果','你我','上海-01',
+    ] : ['波浪','阿尔法','上海','程序','中原','北京'];
+    const presets = mixed ? [...world].reverse() : ['Åbo','Zebra','Älv','Öland','Aster','Alpha'];
     for(const name of world)await fs.writeFile(path.join(root,'worlds',name+'.json'),JSON.stringify({entries:{}}));
     for(const name of presets)await fs.writeFile(path.join(root,'OpenAI Settings',name+'.json'),JSON.stringify({label:name}));
+    const immutable = new Map();
+    if (mixed) {
+        for (const directory of ['worlds', 'OpenAI Settings']) {
+            for (const name of world) {
+                const file = path.join(root,directory,name+'.json');
+                immutable.set(file, await fs.readFile(file));
+            }
+        }
+    }
     let observed;
     for(let i=0;i<2;i++){
         const res=await post('/api/settings/get',{});assert.equal(res.status,200);
@@ -60,6 +79,7 @@ try {
         const fileIDs=(await worldList.json()).map(w=>w.file_id).filter(name=>world.includes(name));assert.deepEqual(fileIDs,worlds);
         const read={worlds,entries,fileIDs};if(i)assert.deepEqual(read,observed);observed=read;
     }
+    for (const [file,bytes] of immutable) assert.deepEqual(await fs.readFile(file),bytes);
     await fs.writeFile(output,JSON.stringify({baseline:{version,commit:pin},locale,localeEnv,raw,world,presets,observed},null,2)+'\n',{flag:'wx'});
 } finally {
     if(child?.pid && child.exitCode===null && child.signalCode===null){const done=once(child,'exit');child.kill('SIGINT');const t=setTimeout(()=>child.kill('SIGKILL'),5000);try{await done;}finally{clearTimeout(t);}}

@@ -38,7 +38,7 @@ export function plan(version, names) {
             return { name, recorder: 'tools/record-' + name + '.mjs', file: '1.19.1/' + name + '.json',
                 outputFile: true, args: [version] };
         }
-        if (version === '1.19.1' && /^localized-settings-(en_US|sv_SE|zh_CN)$/.test(name)) {
+        if (version === '1.19.1' && /^localized-settings-(en_US|sv_SE|zh_CN|zh_CN-mixed)$/.test(name)) {
             return { name, recorder: 'tools/record-localized-settings-catalog.mjs', file: version + '/' + name + '.json',
                 outputFile: true, args: [version, name.slice('localized-settings-'.length)] };
         }

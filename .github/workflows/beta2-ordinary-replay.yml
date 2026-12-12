@@ -103,7 +103,7 @@ jobs:
         run: |
           set -euo pipefail
           node tools/oracle/profile-runner.mjs "$STOCK_VERSION" "$RUNNER_TEMP/upstream-stock" \
-            localized-settings-en_US localized-settings-sv_SE localized-settings-zh_CN fresh-config-notice path-flag-aliases chat-backup-boot repeat-chat-upload extension-config-restart character-tag-rename custom-404 group-chat-export commandline-paths settings-get heartbeat stats-init access-log-migration system-prompt-migration group-metadata-migration
+            localized-settings-en_US localized-settings-sv_SE localized-settings-zh_CN localized-settings-zh_CN-mixed fresh-config-notice path-flag-aliases chat-backup-boot repeat-chat-upload extension-config-restart character-tag-rename custom-404 group-chat-export commandline-paths settings-get heartbeat stats-init access-log-migration system-prompt-migration group-metadata-migration
 
       - name: Replay ordinary backup and local extension restarts on the Go binary
         run: |
