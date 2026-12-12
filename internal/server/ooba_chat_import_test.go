@@ -14,7 +14,7 @@ import (
 // synthetic JSON values: only the independently generated ISO clocks vary.
 func TestOobaChatImportPreservesTruthyMessageValues(t *testing.T) {
 	root := filepath.Join("..", "..", "tests", "oracle")
-	input, err := os.ReadFile(filepath.Join(root, "sillytavern-1.19.1-ooba-chat-input.json"))
+	input, err := os.ReadFile(filepath.Join("testdata", "sillytavern-1.19.1-ooba-chat-input.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

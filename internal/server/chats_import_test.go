@@ -365,7 +365,7 @@ func assertChatsImportTree(t *testing.T, label string, got []chatsTreeEntry, wan
 // Explicit timestamps make the imported rows independent of the server clock.
 func TestRisuChatImportNullishFieldsMatchStock(t *testing.T) {
 	fixtureRoot := filepath.Join("..", "..", "tests", "oracle")
-	input, err := os.ReadFile(filepath.Join(fixtureRoot, "sillytavern-1.19.1-risu-chat-input.json"))
+	input, err := os.ReadFile(filepath.Join("testdata", "sillytavern-1.19.1-risu-chat-input.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -387,7 +387,7 @@ func TestRisuChatImportNullishFieldsMatchStock(t *testing.T) {
 // these two independently captured ordinary multipart import observations.
 func TestAgnaiChatImportPreservesStockMessageValues(t *testing.T) {
 	fixtureRoot := filepath.Join("..", "..", "tests", "oracle")
-	input, err := os.ReadFile(filepath.Join(fixtureRoot, "sillytavern-1.19.1-agnai-chat-input.json"))
+	input, err := os.ReadFile(filepath.Join("testdata", "sillytavern-1.19.1-agnai-chat-input.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

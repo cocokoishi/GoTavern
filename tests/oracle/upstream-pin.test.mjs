@@ -123,10 +123,10 @@ test('Go version generation refuses a mixed or detached upstream capture', t => 
     const root = mkdtempSync(path.join(os.tmpdir(), 'gotavern-oracle-version-test-'));
     t.after(() => rmSync(root, { force: true, recursive: true }));
     mkdirSync(path.join(root, 'upstream'));
-    mkdirSync(path.join(root, 'tests/oracle'), { recursive: true });
+    mkdirSync(path.join(root, 'tests/oracle', pin.version), { recursive: true });
     writeFileSync(path.join(root, 'upstream/SILLYTAVERN_VERSION'), pin.version);
     writeFileSync(path.join(root, 'upstream/SILLYTAVERN_COMMIT'), pin.commit);
-    const file = path.join(root, 'tests/oracle', `sillytavern-${pin.version}-fresh-start.json`);
+    const file = path.join(root, 'tests/oracle', pin.version, 'fresh-start.json');
     const baseline = {
         baseline: pin,
         http: { responses: { '/version': {
