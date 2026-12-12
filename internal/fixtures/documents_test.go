@@ -30,6 +30,8 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	"github.com/cocokoishi/gotavern/upstream"
 )
 
 // documentsRoot is the repository root as seen from internal/fixtures.
@@ -116,7 +118,7 @@ func allWorkflowFiles(root string) ([]string, error) {
 // artefact naming a commit that does not exist is evidence for a baseline nobody can resolve, and the failure mode
 // is silent: the comparison still passes, because the wrong label is not compared with anything.
 //
-// The scan is prefix-bounded (`06bde…`), not a general 38-44 hex search, because this tree legitimately contains
+// The scan is prefix-bounded (active and archived heads), not a general 38-44 hex search, because this tree legitimately contains
 // 40-hex content hashes (fixture digests, object ids in prose); a general window produced the phantom-defect shape
 // AGENTS.md rule 18 records. A pin-family typo always keeps the head of the pin, so the prefix is the discriminator
 // and a dropped/repeated digit in the tail is still visible.
@@ -156,30 +158,27 @@ func allHarnessEvidenceFiles(root string) ([]string, error) {
 	return out, nil
 }
 
-// pinFamilyPattern finds a pin-family object id anywhere in a line, in either spelling (quoted, bare, or embedded in
-// a JSON string). The family is recognised by the pin's own head rather than by length, so a truncated tail is still
-// caught; the value is 8..44 hex characters after the family prefix.
-var pinFamilyPattern = regexp.MustCompile(`(?:^|[^0-9a-f])(06bde[0-9a-f]{2,38})(?:$|[^0-9a-f])`)
+// Extract whole hex runs, then compare their heads to the actual active and
+// archived pins below. Do not consume separators: two typos can be adjacent.
+var pinFamilyPattern = regexp.MustCompile(`[0-9a-f]{7,}`)
 
 // pinFamilyMismatches returns every pin-family string in one carrier that is not the pin. It is deliberately narrower
 // than pinnedCommitMatches: it only reports values that BEGIN with the pin's own leading hex, which is what a
 // transcription error preserves and what no fixture digest or unrelated object id does.
 func pinFamilyMismatches(doc documentFile, pin string) []pinMismatch {
-	head := pin[:5]
+	frozen := matchesHistoricalCitations(doc)
 	var out []pinMismatch
 	for i, line := range strings.Split(doc.text, "\n") {
-		for _, m := range pinFamilyPattern.FindAllStringSubmatch(line, -1) {
-			value := m[1]
-			if value == pin || !strings.HasPrefix(value, head) {
+		for _, value := range pinFamilyPattern.FindAllString(line, -1) {
+			if value == pin || (value == historicalStockCommit && frozen) {
 				continue
 			}
-			// A TRUNCATED SPELLING IS NOT A WRONG ONE. A short display prefix (`06bde939`, a cache-key label, a
-			// snapshot name) resolves unambiguously to the pin and is common in this tree; flagging it would be the
-			// phantom-defect shape rule 18 records. A mistyped copy is not a prefix, because the error is in the tail.
-			if strings.HasPrefix(pin, value) {
+			if !strings.HasPrefix(value, pin[:5]) && !strings.HasPrefix(value, historicalStockCommit[:5]) {
 				continue
 			}
-			if _, declared := declaredOtherPins[value]; declared {
+			// Display abbreviations are fine; the full historic object only
+			// belongs in its reviewed archive, not in new recordings.
+			if len(value) < len(pin) && (strings.HasPrefix(pin, value) || strings.HasPrefix(historicalStockCommit, value)) {
 				continue
 			}
 			reason := "not the pinned commit and not a declared other pin"
@@ -198,6 +197,10 @@ func pinFamilyMismatches(doc documentFile, pin string) []pinMismatch {
 // repeats the pin without adding it here is itself red.
 func contractDocumentFiles() []string {
 	return []string{
+		"docs/release-notes-v0.1.0-beta.2.md",
+		"docs/compatibility-matrix-1.19.1.md",
+		"docs/upstream-inventories/1.19.1/api-inventory.md",
+		"docs/upstream-inventories/1.19.1/config-inventory.md",
 		"GOAL.md",
 		"AGENTS.md",
 		"ARCHITECTURE.md",
@@ -469,9 +472,8 @@ var describesCommitPhrase = regexp.MustCompile(`(?i)(describes:\s*commit\s+\x60)
 var backtickedObjectIDPattern = regexp.MustCompile("\x60([0-9a-f]{38,44})\x60")
 
 // workflowPinMismatches finds a wrong pin in a workflow's VALUE position: the right-hand side of a `ref:`
-// key or of a `PINNED_BASELINE_COMMIT` key. The window is 38-44 characters because in this position any
-// commit-length hex run IS a pin claim, so a padded or truncated spelling must be caught rather than
-// skipped by a 40-character rule.
+// key, `STOCK_SHA` or `PINNED_BASELINE_COMMIT`. Do not allow historical or
+// unrelated product IDs in a live checkout, even when quoted or abbreviated.
 func workflowPinMismatches(doc documentFile, pin string) []pinMismatch {
 	var out []pinMismatch
 	for i, line := range strings.Split(doc.text, "\n") {
@@ -479,28 +481,23 @@ func workflowPinMismatches(doc documentFile, pin string) []pinMismatch {
 		if strings.HasPrefix(trimmed, "#") {
 			continue // a comment is prose; the bare/backticked rules already cover it
 		}
-		m := workflowPinValuePattern.FindStringSubmatch(line)
-		if m == nil {
-			continue
+		for _, m := range workflowPinValuePattern.FindAllStringSubmatch(line, -1) {
+			value := m[1]
+			if value == pin {
+				continue
+			}
+			reason := "not the active upstream commit"
+			if len(value) != len(pin) {
+				reason = fmt.Sprintf("%d characters, but the pin is %d: this is the typo shape -- a digit repeated or dropped in a copy of the pin", len(value), len(pin))
+			}
+			out = append(out, pinMismatch{rel: doc.rel, value: value, line: i + 1, reason: reason})
 		}
-		value := m[1]
-		if value == pin {
-			continue
-		}
-		if _, declared := declaredOtherPins[value]; declared {
-			continue
-		}
-		reason := "not the pinned commit and not a declared other pin"
-		if len(value) != len(pin) {
-			reason = fmt.Sprintf("%d characters, but the pin is %d: this is the typo shape -- a digit repeated or dropped in a copy of the pin", len(value), len(pin))
-		}
-		out = append(out, pinMismatch{rel: doc.rel, value: value, line: i + 1, reason: reason})
 	}
 	return out
 }
 
-// workflowPinValuePattern matches `ref: <hex>` and `PINNED_BASELINE_COMMIT: <hex>`, quoted or bare.
-var workflowPinValuePattern = regexp.MustCompile(`(?:PINNED_BASELINE_COMMIT|ref)\s*:\s*['"]?([0-9a-f]{38,44})`)
+// Match a full or abbreviated literal input, quoted or bare.
+var workflowPinValuePattern = regexp.MustCompile(`(?:PINNED_BASELINE_COMMIT|STOCK_SHA|ref)\s*:\s*['"]?([0-9a-fA-F]{7,})`)
 
 // pinMismatch is one object-id-shaped string in one document that is neither the pin nor a declared
 // other pin. It carries the LINE and the reason so a reader is sent to the defect rather than hunting.
@@ -517,6 +514,7 @@ type pinMismatch struct {
 // is the phantom-defect shape `AGENTS.md` rule 18's case-insensitive sweep records. Each declared pin
 // names WHAT it pins, because an allowlist of bare hashes becomes a place to hide a typo.
 func pinnedCommitMatches(doc documentFile, pin string) []pinMismatch {
+	frozen := matchesHistoricalCitations(doc)
 	var out []pinMismatch
 	lines := strings.Split(doc.text, "\n")
 	for i, line := range lines {
@@ -534,7 +532,7 @@ func pinnedCommitMatches(doc documentFile, pin string) []pinMismatch {
 		}
 		sort.Strings(values)
 		for _, value := range values {
-			if value == pin {
+			if value == pin || (frozen && isHistoricalObject(value)) {
 				continue
 			}
 			if _, declared := declaredOtherPins[value]; declared {
@@ -813,7 +811,7 @@ func TestPinnedCommitStringsMatchThePin(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 	if carrying < 4 {
-		t.Fatalf("only %d contract documents carry the pinned commit %q; GOAL.md, AGENTS.md, ARCHITECTURE.md and HANDOFF.md all state it, so a lower count means the gate stopped reading them (rule 19: a filter that matches nothing reports ok)", carrying, "")
+		t.Fatalf("only %d contract documents carry the pinned commit %q; active release notes, compatibility matrix and two generated inventories all state it, so a lower count means the gate stopped reading them (rule 19: a filter that matches nothing reports ok)", carrying, upstream.SillyTavernCommit)
 	}
 }
 
