@@ -7,6 +7,7 @@
 package tokenizers
 
 import (
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -56,7 +57,7 @@ type Tiktoken struct {
 // TiktokenSet loads encodings lazily from a directory and caches them per process,
 // mirroring the pinned tokenizersCache.
 type TiktokenSet struct {
-	dir       string
+	load      func(string) (*Tiktoken, error)
 	models    map[string]string
 	mu        sync.RWMutex // protects only the lazy encoding cache; models is immutable
 	encodings map[string]*Tiktoken
@@ -69,6 +70,52 @@ func OpenTiktokenSet(dir string) (*TiktokenSet, error) {
 	if err != nil {
 		return nil, err
 	}
+	return newTiktokenSet(raw, func(name string) (*Tiktoken, error) { return loadTiktoken(dir, name) })
+}
+
+// OpenStockTiktokenSet reads the JSON distributed by the locked tiktoken npm
+// dependency. Do not execute or copy any package content. Hash the same bytes
+// we parse, including lazy reads after the model map was loaded.
+func OpenStockTiktokenSet(dir string, manifest []byte) (*TiktokenSet, error) {
+	pinned := make(map[string]string)
+	for _, line := range strings.Split(string(manifest), "\n") {
+		digest, name, ok := strings.Cut(line, "  tiktoken/")
+		if ok && filepath.IsLocal(name) && filepath.Base(name) == name && strings.HasSuffix(name, ".json") {
+			pinned[name] = digest
+		}
+	}
+	read := func(name string) ([]byte, error) {
+		digest, ok := pinned[name]
+		if !ok {
+			return nil, fmt.Errorf("tokenizers: %q is not a pinned JSON asset", name)
+		}
+		file := filepath.Join(dir, "encoders", name)
+		if name == "model_to_encoding.json" {
+			file = filepath.Join(dir, name)
+		}
+		raw, err := os.ReadFile(file)
+		if err != nil {
+			return nil, err
+		}
+		if fmt.Sprintf("%x", sha256.Sum256(raw)) != digest {
+			return nil, fmt.Errorf("tokenizers: stock %s does not match pinned SHA-256", name)
+		}
+		return raw, nil
+	}
+	raw, err := read("model_to_encoding.json")
+	if err != nil {
+		return nil, err
+	}
+	return newTiktokenSet(raw, func(name string) (*Tiktoken, error) {
+		ranks, err := read(name + ".json")
+		if err != nil {
+			return nil, err
+		}
+		return parseTiktoken(name, name+".json", ranks)
+	})
+}
+
+func newTiktokenSet(raw []byte, load func(string) (*Tiktoken, error)) (*TiktokenSet, error) {
 	var models map[string]string
 	if err := json.Unmarshal(raw, &models); err != nil {
 		return nil, fmt.Errorf("tokenizers: model_to_encoding.json: %w", err)
@@ -76,7 +123,7 @@ func OpenTiktokenSet(dir string) (*TiktokenSet, error) {
 	if len(models) == 0 {
 		return nil, fmt.Errorf("tokenizers: model_to_encoding.json is empty")
 	}
-	return &TiktokenSet{dir: dir, models: models, encodings: map[string]*Tiktoken{}}, nil
+	return &TiktokenSet{load: load, models: models, encodings: map[string]*Tiktoken{}}, nil
 }
 
 // EncodingForModel mirrors pinned tiktoken's encoding_for_model: an exact lookup that
@@ -110,7 +157,7 @@ func (s *TiktokenSet) Encoding(name string) (*Tiktoken, error) {
 	if cached := s.encodings[name]; cached != nil {
 		return cached, nil
 	}
-	loaded, err := loadTiktoken(s.dir, name)
+	loaded, err := s.load(name)
 	if err != nil {
 		return nil, err
 	}
@@ -124,6 +171,10 @@ func loadTiktoken(dir, name string) (*Tiktoken, error) {
 	if err != nil {
 		return nil, err
 	}
+	return parseTiktoken(name, path, raw)
+}
+
+func parseTiktoken(name, path string, raw []byte) (*Tiktoken, error) {
 	var file tiktokenFile
 	if err := json.Unmarshal(raw, &file); err != nil {
 		return nil, fmt.Errorf("tokenizers: %s: %w", path, err)

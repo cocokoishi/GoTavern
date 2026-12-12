@@ -43,6 +43,7 @@ import (
 	"github.com/cocokoishi/gotavern/internal/fsretry"
 	"github.com/cocokoishi/gotavern/internal/httpx"
 	"github.com/cocokoishi/gotavern/internal/tokenizers"
+	"github.com/cocokoishi/gotavern/upstream"
 )
 
 // tokenizerSentencePieceModels are the models served by the SentencePiece engine, in the
@@ -328,7 +329,21 @@ func (set *tokenizerSet) tiktoken() (*tokenizers.TiktokenSet, error) {
 	if set.tiktokenSet != nil {
 		return set.tiktokenSet, nil
 	}
-	loaded, err := tokenizers.OpenTiktokenSet(filepath.Join(set.assets, "tiktoken"))
+	dir := filepath.Join(set.assets, "tiktoken")
+	loaded, err := tokenizers.OpenTiktokenSet(dir)
+	// A stock Node tree ships the nine local models in src/tokenizers,
+	// but keeps tiktoken in node_modules. Never mask a partial installed
+	// GoTavern package, or search beyond the exact src/tokenizers layout.
+	if errors.Is(err, fs.ErrNotExist) && filepath.Base(set.assets) == "tokenizers" && filepath.Base(filepath.Dir(set.assets)) == "src" {
+		if _, statErr := os.Lstat(dir); errors.Is(statErr, fs.ErrNotExist) {
+			manifest, readErr := upstream.Assets.ReadFile("manifests/tokenizers.sha256")
+			if readErr != nil {
+				return nil, readErr
+			}
+			root := filepath.Dir(filepath.Dir(set.assets))
+			loaded, err = tokenizers.OpenStockTiktokenSet(filepath.Join(root, "node_modules", "tiktoken"), manifest)
+		}
+	}
 	if err != nil {
 		return nil, err
 	}
