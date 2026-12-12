@@ -89,6 +89,8 @@ docker pull ghcr.io/cocokoishi/gotavern:v0.1.0-beta.1
 
 ## Compatibility
 
+**Trying the bare binary?** [Check the 1.19.1 drop-in and rollback guide](docs/beta2-drop-in.md) first. A working Node tree can supply some tokenizer data, but it is not the full archive. **Convert AVIF to PNG or JPEG before upload:** a successful response can still leave you without a saved card.
+
 No private database. The [1.19.1 matrix](docs/compatibility-matrix-1.19.1.md) names each tested build: original Node read settings saved by Go on Windows ARM64 (`cdcc65ed`); a separate Chromium worldbook test compared the final request to an offline provider (`c1cc29a2`). Neither is a whole-release verdict.
 
 Browser extensions are in scope. The [20 locked revisions](tests/browser/third-party-extensions.lock.json) are a test set, not an ecosystem guarantee. Tavern Helper (JS-Slash-Runner) needs separate tests: its iframe bridge, saved variables, events and generation traffic matter, not just loading its files. LittleWhiteBox's standard file, worldbook, group and image APIs are in scope. GoTavern does **not** run Node server plugins: LittleWhiteBox's plugin-backed background jobs and Exa proxy require Node. See the [pinned scenarios](docs/extension-route-coverage.md).

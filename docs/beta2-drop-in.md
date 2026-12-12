@@ -1,0 +1,33 @@
+# Trying GoTavern in an existing SillyTavern folder
+
+This is a **preview**, not a release receipt. The reference is [SillyTavern 1.19.1 at `82b64a45`](https://github.com/SillyTavern/SillyTavern/tree/82b64a45c34facbc98ff4b9f33c067d3ccab6a17). A moving branch with the same version string is not necessarily the same code. Check the [version and commit](INSTALLATION.md#verify-the-upstream-pin) of your own download.
+
+## Pick the right install
+
+| What you have | What to do |
+|---|---|
+| A working Node installation | For a **local preview**, stop Node, follow the backup steps below and try the bare executable on a disposable copy. Put it next to `server.js` and run `./gotavern` or `.\gotavern.exe` without arguments. Keep the original launchers, dependencies and tokenizers. |
+| A fresh folder or a reproducible deployment | Use the **native archive for your OS and CPU**, not GitHub's source ZIP. [Verify the checksum](INSTALLATION.md#verify-a-manual-download), extract separately and follow the [two-part installation](INSTALLATION.md#71-the-drop-in-recipe-the-readmes-primary-path-since-beta1). The binary and its matching `src/tokenizers/` go together. Run `./gotavern assets verify` (Windows: `.\gotavern.exe assets verify`) from the installation before use. |
+| Custom UI, tokenizers, plugins or an external data root | Keep the originals. Check paths and plugin requirements below before switching. The installers treat `src/tokenizers/` as replaceable release data, not a directory for user files. |
+
+A working bare launch does **not** mean the full package is present. Stock supplies nine tokenizer files. When the entire `src/tokenizers/tiktoken` directory is absent, GoTavern can use matching rank tables in the stock `node_modules/tiktoken`. It does not ignore a partially copied directory. For Qwen2, Command R, Command A, NeMo and DeepSeek, cold-cache behavior also depends on the [packaged tokenizer data](../upstream/tokenizers/PROVENANCE.md) and download settings. Without usable data, a request can fall back to Llama 3 tokenization. `X-GoTavern-Tokenizer-Exact: true` signals a detected tokenizer directory, not a checksum or a guarantee about each model. A stock-only tree is not expected to pass the full 23-entry package check.
+
+## Rehearse the switch and the rollback
+
+1. Stop Node. Back up the installation, config, accounts, **all** data roots, custom files and launchers. Take a consistent copy with the server stopped. Make sure the copy's config and launch flags point to copies of the data, not the live original. Never run both writers against the same data.
+2. Start GoTavern on the copy. Open an existing chat and an unrelated one. Save a distinctive message to the first, restart GoTavern and check both. If you use multiple accounts, repeat with a second account that has similarly named files.
+3. Stop GoTavern and take a fresh snapshot. Start the matching Node server with its original launcher, config and paths. Reopen the new message and check that the unrelated chat is unchanged. Keep your original browser profile and URL for preferences held by the browser. [Rollback checklist](INSTALLATION.md#9-rollback-to-sillytavern).
+4. Restoring an **older** snapshot loses later changes. Only do that deliberately, offline. An account ZIP is not an installation backup: the [two-account handoff test](../tools/scoped/check-account-backup-handoff.py) verifies a streamed export and offline restoration into a copy with an **existing** account store. It does not reconstruct accounts, credentials or server configuration and does not test a server-side restore endpoint.
+
+On Linux x64, the [zero-argument handoff](../tools/scoped/check-native-chat-handoff.mjs) verifies local chat reads, writes, tokenizer calls and a return to stock. The tests use synthetic data. They do not establish that every private installation, operating system or extension can switch safely.
+
+## What the checks cover
+
+These are local Linux x64 checks on named development commits. Earlier observations do not transfer to another binary. They do not replace the [compatibility ledger](compatibility-matrix-1.19.1.md), hosted release checks or native tests on other platforms.
+
+- **Character pictures:** Convert **AVIF to PNG or JPEG before upload**. On `37059819`, the Go character creation endpoint could return HTTP 200 and a name without writing a card; avatar replacement could return 500. Confirm the card still opens after restart. PNG, JPEG, BMP, GIF, TIFF and WebP checks used still images, not animation or all metadata variants.
+- **WebP colors:** On `c0c09f35`, character avatar replacement and persona upload each matched stock for 21 synthetic stills without cropping and 21 with an ordinary crop. These comparisons used decoded RGBA, including alpha, with zero tolerance. They do not establish identical PNG file bytes, arbitrary resizing or EXIF orientation.
+- **Browser extensions:** On `ea4c4403`, Chromium checked a settings toggle through restart and handback in both directions for RPG Companion 3.7.4 (`9c480095`, `showUserStats`) and Horae 1.15.1 (`7a885989`, `showTopIcon`). The optional ComfyUI workflow request was blocked; no generation was tested. Discovery of [20 locked clients](../tests/browser/third-party-extensions.lock.json) does not verify all of their features. Node server plugins require Node.
+- **Providers:** In a local Chutes simulation on `4dec59f4`, request payloads and responses matched for 19 scenarios, but outbound compression negotiation differed: Go advertised gzip while stock advertised gzip, deflate and Brotli. The strict wire comparison therefore failed. No live provider or real credentials were used.
+- **Horde image cancellation:** On `2e1df763`, closing an authenticated HTTP request while a local mock held the poll or result reply triggered one cancellation for the known generation ID, as observed on stock. Without an ID there is no job identifier to cancel. A sent cancellation is not proof a live provider stopped or refunded the job.
+- **Platforms:** PowerShell tests under Linux exercise installer logic, not Windows filesystem behavior. A cross-compiled executable is not a native runtime test. Use platform-specific release evidence for the exact package, not a successful build alone.
