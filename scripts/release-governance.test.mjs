@@ -10,6 +10,9 @@
 // Run: node --test scripts/release-governance.test.mjs   (ci.yml `verify` job runs exactly this)
 
 import { test } from 'node:test';
+import { loadLock } from '../tests/browser/third-party-extensions.mjs';
+import { activePin } from './release-governance/active-pin.mjs';
+import { verifyMediumInputs } from './release-governance/longlived-evidence.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -275,10 +278,13 @@ function goodLongEvidence(overrides = {}) {
         pinnedCommit: PINNED,
         size: 'medium',
         ok: true,
-        legs: [{ name: 'gotavern-drive', skipped: false, exitCode: 0 }],
+        pinnedVersion: activePin.version,
+        legs: ['gotavern-drive', 'pinned-drive', 'gotavern-restart', 'pinned-restart', 'gotavern-handback', 'pinned-handback']
+            .map(name => ({ name, skipped: false, exitCode: 0 })),
+        comparator: { ok: true, verdict: 'match' },
         comparatorTeeth: { ok: true },
-        pinnedExtensions: { manifestSha256: 'c'.repeat(64), count: 20 },
-        corpus: { treeSha256: 'd'.repeat(64) },
+        pinnedExtensions: { manifestSha256: 'c'.repeat(64), count: 20, expected: 20, lockSha256: loadLock().sha256 },
+        corpus: { size: 'medium', treeSha256: 'd'.repeat(64) },
         ...overrides,
     };
 }
@@ -314,6 +320,77 @@ test('rails: the positive control passes with jobs, artifact and embedded eviden
     assert.equal(verdict.rows[0].verdict, 'success');
     assert.equal(verdict.rows[0].artifact, 'longlived-medium-evidence');
     assert.equal(verdict.rows[0].evidence, LONG_EVIDENCE_KIND);
+});
+
+test('medium corpus: the gate checks each of six successful legs, comparator, corpus and active roster', () => {
+    const controls = [
+        doc => { doc.legs.length = 4; },
+        doc => { doc.legs.push(doc.legs[0]); },
+        doc => { doc.legs[2] = doc.legs[5]; },
+        doc => { doc.legs[0].skipped = true; },
+        doc => { doc.legs[1].exitCode = 1; },
+        doc => { doc.legs[1] = null; },
+        doc => { doc.comparator.verdict = 'mismatch'; },
+        doc => { delete doc.comparator; },
+        doc => { doc.corpus.size = 'small'; },
+        doc => { doc.pinnedVersion = '0.0.0'; },
+        doc => { doc.pinnedExtensions.count = 19; },
+        doc => { doc.pinnedExtensions.lockSha256 = '0'.repeat(64); },
+    ];
+    for (const change of controls) {
+        const evidence = goodLongEvidence();
+        change(evidence);
+        const result = evaluateLong(longRun({ artifacts: [{ name: 'longlived-medium-evidence', expired: false, evidence }] }));
+        assert.equal(result.ok, false, String(change));
+        assert.ok(result.problems.some(problem => /evidence-mismatch/.test(problem)), JSON.stringify(result.problems));
+    }
+});
+
+test('medium corpus: producer verifies both resumed handbacks and every installed extension against the lock', () => {
+    const { lock, sha256 } = loadLock();
+    const extensions = {
+        schema: 'gotavern-longlived-pinned-extensions', schemaVersion: 1, lock: { sha256 },
+        extensions: lock.selected.map(({ name, repo, commit }) =>
+            ({ name, repo, commit, revision: commit, manifestPresent: true, manifestSha256: 'a'.repeat(64) })),
+    };
+    const verdict = {
+        schemaVersion: 1, legReports: [], handback: {}, startedWith: { pinned: true }, brokenGuards: [],
+        legs: ['verify-corpus', 'compare', 'teeth'].map(name => ({ name, exitCode: 0 })),
+    };
+    for (const subject of ['pinned', 'gotavern']) {
+        for (const phase of ['drive', 'restart', 'handback']) {
+            const report = 'legs/longlived-' + phase + '-' + subject + '.json';
+            verdict.legReports.push({ subject, phase, report, exitCode: 0 });
+            if (phase === 'handback') verdict.handback[subject] = { path: report, failedSteps: [], resumed: true };
+        }
+    }
+    verifyMediumInputs(verdict, extensions);
+    for (const change of [
+        doc => { doc.legReports[1].report = null; },
+        doc => { doc.legReports.pop(); },
+        doc => { doc.legs[1].exitCode = 1; },
+        doc => { doc.startedWith.pinned = false; },
+        doc => { doc.brokenGuards.push('failed'); },
+        doc => { doc.handback.pinned.resumed = false; },
+        doc => { doc.handback.gotavern.failedSteps.push('failed'); },
+        doc => { doc.schemaVersion = 99; },
+    ]) {
+        const bad = structuredClone(verdict);
+        change(bad);
+        assert.throws(() => verifyMediumInputs(bad, extensions), { name: 'AssertionError' });
+    }
+    for (const change of [
+        doc => { doc.extensions.pop(); },
+        doc => { doc.extensions[0] = doc.extensions[2]; },
+        doc => { doc.extensions[7].manifestPresent = false; },
+        doc => { doc.extensions[8].revision = OTHER_SHA; },
+        doc => { doc.extensions[13].repo = 'wrong'; },
+        doc => { doc.lock.sha256 = '0'.repeat(64); },
+    ]) {
+        const bad = structuredClone(extensions);
+        change(bad);
+        assert.throws(() => verifyMediumInputs(verdict, bad), { name: 'AssertionError' });
+    }
 });
 
 test('medium corpus: historical or absent stock identity cannot satisfy active-oracle evidence', () => {

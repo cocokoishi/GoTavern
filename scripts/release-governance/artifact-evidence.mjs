@@ -15,6 +15,7 @@
 // the pure gate depend on a buffer format.
 
 import { inflateRawSync } from 'node:zlib';
+import { mediumEvidenceProblems } from './longlived-evidence.mjs';
 
 // The canonical member name. Every workflow that produces release evidence writes this file at the ARTIFACT ROOT,
 // so the verifier looks for exactly one well-known member instead of globbing arbitrary paths inside the archive.
@@ -138,6 +139,9 @@ export function validateReleaseEvidence({ evidence, spec, sha, artifactName }) {
         } else if (memberAt(evidence, tierField) !== spec.tier) {
             problems.push(`evidence ${tierField} is ${JSON.stringify(memberAt(evidence, tierField))}, expected the required tier ${JSON.stringify(spec.tier)}`);
         }
+    }
+    if (spec.kind === 'gotavern-longlived-corpus-evidence') {
+        problems.push(...mediumEvidenceProblems(evidence));
     }
     for (const path of spec.requireTruthy ?? []) {
         if (memberAt(evidence, path) !== true) {

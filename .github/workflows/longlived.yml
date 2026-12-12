@@ -451,6 +451,7 @@ jobs:
           node - "$verdict" "$extensions" "$out/release-evidence.json" <<'JS'
           const fs = require('node:fs');
           const crypto = require('node:crypto');
+          const { verifyMediumInputs, mediumEvidenceProblems } = require('./scripts/release-governance/longlived-evidence.mjs');
           const [verdictPath, extensionsPath, outPath] = process.argv.slice(2);
           const headSha = process.env.GITHUB_SHA;
           const { execFileSync } = require('node:child_process');
@@ -470,6 +471,7 @@ jobs:
           if (verdict.teeth?.ok !== true) throw new Error('the comparator teeth proof is not ok; refusing to write release evidence');
           if (extensions.installed !== extensions.expected || extensions.installed !== 20) throw new Error(`the pinned-extension manifest records installed=${extensions.installed} expected=${extensions.expected}; the release rail requires the 20-extension roster`);
           if (!/^[0-9a-f]{64}$/.test(String(verdict.corpus?.treeSha256 ?? ''))) throw new Error('the verdict carries no corpus tree sha256');
+          verifyMediumInputs(verdict, extensions);
           const evidence = {
             schemaVersion: 1,
             kind: 'gotavern-longlived-corpus-evidence',
@@ -488,7 +490,8 @@ jobs:
             comparatorTeeth: { ok: verdict.teeth.ok },
             pinnedExtensions: { count: extensions.installed, expected: extensions.expected, lockSha256: extensions.lock?.sha256 ?? null, manifestSha256: crypto.createHash('sha256').update(extensionBytes).digest('hex') },
           };
-          if (evidence.legs.length < 4) throw new Error(`only ${evidence.legs.length} leg(s) were recorded; the medium qualification runs four subject legs plus comparison and teeth`);
+          const problems = mediumEvidenceProblems(evidence);
+          if (problems.length) throw new Error(problems.join('; '));
           if (!/^[0-9a-f]{64}$/.test(String(evidence.pinnedExtensions.manifestSha256))) throw new Error('the extension manifest digest is not a sha256');
           fs.writeFileSync(outPath, `${JSON.stringify(evidence, null, 2)}\n`);
           console.log(`release evidence: head=${headSha} size=${evidence.size} legs=${evidence.legs.length} teeth=${evidence.comparatorTeeth.ok} extensions=${evidence.pinnedExtensions.count} digest=${evidence.pinnedExtensions.manifestSha256}`);
