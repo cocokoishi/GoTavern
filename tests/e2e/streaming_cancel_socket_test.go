@@ -551,7 +551,7 @@ func TestStreamingGzipProviderStreamIsDecompressedAndCancelStillAbortsTheUpstrea
 	// Leg 2: an ENDLESS gzip stream. A close-delimited body (no Content-Length, no Transfer-Encoding) lets
 	// the peer stream a gzip encoder straight to the connection and then hold it open.
 	const heldFrame = "data: {\"held\":true}\n\n"
-	var peerReads int32
+	var peerFlushes int32
 	peer := startRawStreamPeer(t, func(connection net.Conn, _ *bufio.Reader, _ []byte, _ int) {
 		if _, err := io.WriteString(connection, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Encoding: gzip\r\nConnection: close\r\n\r\n"); err != nil {
 			return
@@ -564,7 +564,7 @@ func TestStreamingGzipProviderStreamIsDecompressedAndCancelStillAbortsTheUpstrea
 			return
 		}
 		// Return without closing: the gzip stream has no terminator yet, so the body stays open.
-		atomic.AddInt32(&peerReads, 1)
+		atomic.AddInt32(&peerFlushes, 1)
 	})
 	heldRoute := newStreamingRoute(t)
 	secondFloor := goroutineFloor(3, 20*time.Millisecond)
@@ -580,12 +580,24 @@ func TestStreamingGzipProviderStreamIsDecompressedAndCancelStillAbortsTheUpstrea
 		_ = cancelResponse.Body.Close()
 		t.Fatalf("gzip held stream delivered %q, want the decompressed held frame %q", string(frame), heldFrame)
 	}
+	// The client can read the frame before encoder.Flush returns on the
+	// peer goroutine. Cancel immediately; don't wait for the peer to finish.
+	// The peer observes the upstream close only after its callback returns,
+	// so its bounded close witness also orders the successful-flush count.
+	opened, closed := atomic.LoadInt32(&peer.opened), atomic.LoadInt32(&peer.closed)
+	if opened != 1 || closed != 0 {
+		cancel()
+		_ = cancelResponse.Body.Close()
+		t.Fatalf("before gzip cancel: accepted=%d closed=%d, want one open connection", opened, closed)
+	}
 	cancel()
 	_ = cancelResponse.Body.Close()
-	if atomic.LoadInt32(&peerReads) != 1 {
-		t.Fatalf("the gzip peer served %d connection(s), want 1", atomic.LoadInt32(&peerReads))
-	}
 	peer.requireClosed(t, "gzip held stream cancel", 1, 5*time.Second)
+	opened, closed = atomic.LoadInt32(&peer.opened), atomic.LoadInt32(&peer.closed)
+	flushed := atomic.LoadInt32(&peerFlushes)
+	if opened != 1 || flushed != 1 || closed != 1 {
+		t.Fatalf("after gzip cancel: accepted=%d flushed=%d closed=%d, want 1 each", opened, flushed, closed)
+	}
 	requireGoroutinesReturnTo(t, "gzip held stream cancel", secondFloor, 8, 5*time.Second)
 	heldRoute.requireConnectionsClosed(t, "gzip held stream cancel", 5*time.Second)
 }
