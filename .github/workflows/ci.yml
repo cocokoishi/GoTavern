@@ -599,7 +599,10 @@ jobs:
         # local and cheap to amend, instead of after another rewrite.
         env:
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
-        run: bash scripts/check-commit-identity.sh
+        run: |
+          set -euo pipefail
+          bash scripts/test-check-commit-identity.sh
+          bash scripts/check-commit-identity.sh
       - name: Verify generated documentation facts are current
         # The counts in README/HANDOFF/compat-matrix/surface-coverage are DERIVED (routes, provider-wire
         # sources and scenarios, browser E/stream/cancel breadth, tokenizer cases, secret keys). They were
