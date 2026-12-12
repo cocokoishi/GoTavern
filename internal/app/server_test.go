@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/cocokoishi/gotavern/internal/testoracle"
+	"github.com/cocokoishi/gotavern/upstream"
 )
 
 type pinnedFreshHTTPFixture struct {
@@ -86,7 +87,7 @@ type heartbeatFixture struct {
 }
 
 func TestStartFreshServerMatchesPinnedNodeHTTPResponses(t *testing.T) {
-	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-fresh-start.json"))
+	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", upstream.SillyTavernVersion, "fresh-start.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,10 +95,13 @@ func TestStartFreshServerMatchesPinnedNodeHTTPResponses(t *testing.T) {
 	if err := json.Unmarshal(fixtureBytes, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.Baseline.Version != upstream.SillyTavernVersion || fixture.Baseline.Commit != upstream.SillyTavernCommit {
 		t.Fatalf("fresh-start oracle baseline = %+v", fixture.Baseline)
 	}
 
+	// Fresh-start records /version as a parsed object, not as wire bytes.
+	// Keep the semantic comparison and cross-check the independent raw tape.
+	version, _ := testoracle.VersionWire(t, filepath.Join("..", "..", "tests", "oracle"))
 	installRoot := t.TempDir()
 	port := availableIPv4Port(t)
 	running, err := Start(StartOptions{
@@ -152,6 +156,9 @@ func TestStartFreshServerMatchesPinnedNodeHTTPResponses(t *testing.T) {
 				t.Fatalf("Content-Type = %q; pinned Node has %q", contentType, expected.ContentType)
 			}
 			if route == "/version" {
+				if response.StatusCode != version.Status || len(body) != version.Bytes || sha256Hex(body) != version.SHA256 || string(body) != version.Body || !reflect.DeepEqual(stableResponseHeaders(response.Header), version.Headers) {
+					t.Fatalf("/version differs from active wire recording: status=%d body=%q headers=%v", response.StatusCode, body, stableResponseHeaders(response.Header))
+				}
 				var got, want map[string]any
 				if err := json.Unmarshal(body, &got); err != nil {
 					t.Fatal(err)
