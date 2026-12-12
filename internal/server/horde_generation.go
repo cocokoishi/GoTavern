@@ -509,13 +509,20 @@ func (runtime *accountRuntime) serveHordeGenerateImage(w http.ResponseWriter, re
 		httpx.WriteStatusText(w, http.StatusBadRequest)
 		return
 	}
+	// Stock registers the socket-close handler only after it has an ID.
+	// A disconnect can interrupt either provider GET, not just the poll
+	// delay. Use one cleanup site and a separate bounded context: the
+	// request context is already done and cannot carry the DELETE.
+	defer func() {
+		if request.Context().Err() == nil {
+			return
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		_, _ = hordeSDKRequestWithContext(ctx, http.MethodDelete, "/api/v2/generate/status/"+id, "", nil)
+	}()
 	for attempt := 0; attempt < hordePollMaxAttempts; attempt++ {
 		if !hordeSleepForPoll(request.Context()) {
-			// The pinned handler aborts its controller and DELETEs the generation when the client socket
-			// closes. NOT differentially verified; see this file's header comment.
-			cancelContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-			_, _ = hordeSDKRequestWithContext(cancelContext, http.MethodDelete, "/api/v2/generate/status/"+id, "", nil)
-			cancel()
 			return
 		}
 		check, found := hordeSDKJSON(request, http.MethodGet, "/api/v2/generate/check/"+id, "", nil)
