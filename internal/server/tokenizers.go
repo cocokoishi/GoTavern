@@ -387,11 +387,9 @@ const tokenizerFallbackModel = "llama3"
 // CACHE-WRITE FAILURE SEMANTICS (D-H17). Pinned's cache writes are writeFileAtomicSync calls
 // inside getPathToTokenizer's try block (tokenizers.js:9,116,136,140); when one throws, the
 // catch logs and RETURNS THE FALLBACK MODEL (tokenizers.js:144-146), so the route answers with
-// llama3's tokenization rather than the tokenizer that could not be cached. The Go side ignores
-// the write error today, so it would answer with the tokenizer it failed to persist -- a
-// parity difference AND a data-safety one (the cache may be a truncated file the next request
-// reads as a tokenizer). This now falls back to llama3 on a cache-write failure, matching
-// pinned. Deliberate residual difference: pinned logs `console.error` on the fallback and the
+// llama3's tokenization rather than the tokenizer that could not be cached. Go also falls back
+// to llama3 if the write fails, never exposing a truncated file to the next request.
+// Deliberate residual difference: pinned logs `console.error` on the fallback and the
 // Go tokenizer path is silent on every fallback (the pre-existing cold-cache fallback is silent
 // too); adding a logger here would need the options writer that tokenizerSet does not carry.
 func (set *tokenizerSet) webBytes(model string) ([]byte, error) {
@@ -402,21 +400,26 @@ func (set *tokenizerSet) webBytes(model string) ([]byte, error) {
 		if raw, err := os.ReadFile(filepath.Join(set.cache, model+".json")); err == nil {
 			return raw, nil
 		}
-		if compressed, err := os.ReadFile(filepath.Join(set.cache, model+".json.gz")); err == nil {
-			if raw, err := gunzipBytes(compressed); err == nil {
-				if err := set.publishCacheFile(model+".json", raw); err != nil {
-					return set.webBytes(tokenizerFallbackModel)
-				}
-				// Deliberate difference from pinned: pinned's `await fs.promises.unlink(...)`
-				// (tokenizers.js:117) inside the try means an unlink failure ALSO falls back to
-				// llama3. GoTavern ignores the unlink failure and uses the bytes it just cached
-				// successfully -- the uncompressed cache file now exists, so the next request
-				// uses it either way, and a failed cleanup is not a tokenizer resolution
-				// failure. Nothing observable differs unless unlink fails, in which case the
-				// pinned and Go answers diverge for one request.
-				_ = os.Remove(filepath.Join(set.cache, model+".json.gz"))
-				return raw, nil
+		// An interrupted manual download is not a cache miss. Stock handles
+		// read, decompression, publication and unlink in one try block, so a
+		// failure uses llama3 instead of installing a different tokenizer.
+		archive := filepath.Join(set.cache, model+".json.gz")
+		compressed, err := os.ReadFile(archive)
+		if err == nil {
+			raw, err := gunzipBytes(compressed)
+			if err != nil {
+				return set.webBytes(tokenizerFallbackModel)
 			}
+			if err := set.publishCacheFile(model+".json", raw); err != nil {
+				return set.webBytes(tokenizerFallbackModel)
+			}
+			if err := os.Remove(archive); err != nil {
+				return set.webBytes(tokenizerFallbackModel)
+			}
+			return raw, nil
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			return set.webBytes(tokenizerFallbackModel)
 		}
 	}
 	if set.allowDownloads {

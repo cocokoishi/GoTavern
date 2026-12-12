@@ -262,3 +262,113 @@ func TestTokenizerCacheReaderNeverObservesPartialBytes(t *testing.T) {
 	}
 	assertNoTokenizerCacheScratch(t, directory)
 }
+
+// A manually downloaded archive can exist before the last byte arrives.
+// In pinned getPathToTokenizer, read/gunzip errors go straight to the catch
+// block even when downloads are allowed; they do not initiate another fetch.
+func TestInterruptedManualTokenizerDownloadsMatchStock(t *testing.T) {
+	assets := tokenizerRaceTestAssets(t)
+	fallback, err := os.ReadFile(filepath.Join(assets, "llama3.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, model := range []string{"command-a", "command-r", "qwen2", "nemo", "deepseek"} {
+		t.Run(model, func(t *testing.T) {
+			cache := t.TempDir()
+			compressed := seedTokenizerCompressedCache(t, cache, model)
+			full, err := gunzipBytes(compressed)
+			if err != nil || bytes.Equal(full, fallback) {
+				t.Fatalf("invalid or non-discriminating %s control: %v", model, err)
+			}
+			archive := filepath.Join(cache, model+".json.gz")
+			unpacked := filepath.Join(cache, model+".json")
+			set := &tokenizerSet{assets: assets, cache: cache}
+			for _, size := range []int{0, 9, len(compressed) / 2, len(compressed) - 1} {
+				partial := compressed[:size]
+				if err := os.WriteFile(archive, partial, 0o600); err != nil {
+					t.Fatal(err)
+				}
+				for _, allow := range []bool{false, true} {
+					set.allowDownloads = allow
+					got, err := set.webBytes(model)
+					if err != nil || !bytes.Equal(got, fallback) {
+						t.Fatalf("partial gzip size %d, downloads=%t: want llama3, got %d bytes, err=%v", size, allow, len(got), err)
+					}
+					if _, err := os.Stat(unpacked); !errors.Is(err, fs.ErrNotExist) {
+						t.Fatalf("fallback must not install a replacement: %v", err)
+					}
+					if after, err := os.ReadFile(archive); err != nil || !bytes.Equal(after, partial) {
+						t.Fatalf("manual download changed: %v", err)
+					}
+				}
+			}
+			// A later boot can use a completed archive. Once unpacked, the JSON
+			// wins even if another interrupted manual download is present.
+			for _, data := range [][]byte{compressed, compressed[:9]} {
+				if err := os.WriteFile(archive, data, 0o600); err != nil {
+					t.Fatal(err)
+				}
+				got, err := set.webBytes(model)
+				if err != nil || !bytes.Equal(got, full) {
+					t.Fatalf("completed download did not recover: %v", err)
+				}
+				if disk, err := os.ReadFile(unpacked); err != nil || !bytes.Equal(disk, full) {
+					t.Fatalf("decompressed cache changed: %v", err)
+				}
+				if len(data) == len(compressed) {
+					if _, err := os.Stat(archive); !errors.Is(err, fs.ErrNotExist) {
+						t.Fatalf("completed archive not consumed: %v", err)
+					}
+				} else if disk, err := os.ReadFile(archive); err != nil || !bytes.Equal(disk, data) {
+					t.Fatalf("shadowed archive changed: %v", err)
+				}
+			}
+			assertNoTokenizerCacheScratch(t, cache)
+		})
+	}
+}
+
+// Node's unlink is in the same try block as the manual download read and
+// write. If a second process removes the archive before cleanup, this load
+// falls back, but the newly published JSON still wins on the next boot.
+func TestManualTokenizerArchiveDisappearsDuringPublish(t *testing.T) {
+	const model = "qwen2"
+	cache := t.TempDir()
+	assets := tokenizerRaceTestAssets(t)
+	set := &tokenizerSet{assets: assets, cache: cache, allowDownloads: true}
+	fallback, err := os.ReadFile(filepath.Join(assets, "llama3.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive := filepath.Join(cache, model+".json.gz")
+	if err := os.Mkdir(archive, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := set.webBytes(model); err != nil || !bytes.Equal(got, fallback) {
+		t.Fatalf("unreadable archive should use fallback, got %d bytes: %v", len(got), err)
+	}
+	if err := os.Remove(archive); err != nil {
+		t.Fatal(err)
+	}
+	compressed := seedTokenizerCompressedCache(t, cache, model)
+	full, err := gunzipBytes(compressed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	original := tokenizerCacheTempWrite
+	t.Cleanup(func() { tokenizerCacheTempWrite = original })
+	tokenizerCacheTempWrite = func(file *os.File, body []byte) error {
+		if err := os.Remove(archive); err != nil {
+			t.Fatal(err)
+		}
+		return original(file, body)
+	}
+	if got, err := set.webBytes(model); err != nil || !bytes.Equal(got, fallback) {
+		t.Fatalf("unlink failure should use fallback, got %d bytes: %v", len(got), err)
+	}
+	tokenizerCacheTempWrite = original
+	if got, err := set.webBytes(model); err != nil || !bytes.Equal(got, full) {
+		t.Fatalf("published JSON missing after failed unlink: %v", err)
+	}
+	assertNoTokenizerCacheScratch(t, cache)
+}
