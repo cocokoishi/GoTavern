@@ -20,11 +20,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { readUpstreamPin } from '../../tools/lib/upstream-pin.mjs';
 
 const BASELINE = Object.freeze({
     name: 'SillyTavern',
-    version: '1.19.0',
-    commit: '06bde939fb1e9c4c8d8641d810f0a916b5bce127',
+    ...readUpstreamPin(path.resolve(import.meta.dirname, '../..')),
 });
 
 function argumentValue(name, fallback = null) {
@@ -32,10 +32,23 @@ function argumentValue(name, fallback = null) {
     return index === -1 ? fallback : process.argv[index + 1];
 }
 
+// Verify the actual checkout identity BEFORE removing CI-dependent abbreviation
+// and branch names. Relabelling an old recording as today's pin is never valid.
+function matchesActiveVersion(version) {
+    const revision = version?.gitRevision;
+    return version?.pkgVersion === BASELINE.version && typeof revision === 'string'
+        && /^[0-9a-f]{7,40}$/.test(revision) && BASELINE.commit.startsWith(revision);
+}
+
 function readLeg(filePath, label) {
     try {
         const leg = JSON.parse(readFileSync(path.resolve(filePath), 'utf8'));
         if (leg.subject !== 'pinned') throw new Error(`the ${label} leg is ${JSON.stringify(leg.subject)}, not the pinned oracle`);
+        if (leg.phase !== label || leg.failure !== null || !Array.isArray(leg.cases) || leg.cases.length === 0
+            || !Array.isArray(leg.pageErrors) || leg.pageErrors.length !== 0) {
+            throw new Error('incomplete or failed pinned ' + label + ' capture');
+        }
+        if (!matchesActiveVersion(JSON.parse(leg.serverVersion))) throw new Error('pinned /version differs from active upstream');
         return leg;
     } catch (error) {
         const failure = new Error(`cannot read the ${label} pinned leg at ${filePath}: ${error.message}`);
@@ -48,7 +61,7 @@ function readLeg(filePath, label) {
 // fields: `gitRevision` is the short hash as this clone abbreviates it (`06bde939f` here, `06bde93` on
 // a CI clone that fetched the commit by SHA) and `gitBranch` is whatever ref was checked out (`release`
 // on the oracle mirror, `HEAD` on a detached CI fetch). Neither is a property of SillyTavern 1.19.0 at
-// 06bde939fb1e9c4c8d8641d810f0a916b5bce127, and comparing them made the committed fixture fail its own
+// its historical revision, and comparing them made the committed fixture fail its own
 // freshness check on the first Linux CI run (run 41270986544: `gitRevision: "06bde939f" != "06bde93"`,
 // `gitBranch: "release" != "HEAD"`). They are removed here, by name, instead of being tolerated by a
 // looser comparison: `agent` (build identity), `pkgVersion`, `commitDate` and `isLatest` stay in the
@@ -99,6 +112,9 @@ function normalise(leg) {
 }
 
 function buildFixture(fullLeg, restartLeg) {
+    if (!/^[0-9a-f]{64}$/.test(fullLeg.seedDigest) || fullLeg.seedDigest !== restartLeg.seedDigest) {
+        throw new Error('missing or inconsistent group chat seed digest');
+    }
     return {
         schemaVersion: 1,
         question: 'What provider request does pinned Node send for each group-chat scenario?',
@@ -140,10 +156,16 @@ try {
     // browser and no pinned boot: two `/version` bodies that differ only in the clone-derived fields
     // must compare equal, while a different pinned build identity must still compare different.
     if (process.argv.includes('--selftest')) {
-        const base = { agent: 'SillyTavern:1.19.0:Cohee#1207', pkgVersion: '1.19.0', gitRevision: '06bde939f', gitBranch: 'release', commitDate: '2026-09-14 21:01:34 +0200', isLatest: true };
-        const onCi = { ...base, gitRevision: '06bde93', gitBranch: 'HEAD' };
-        const differentBuild = { ...base, agent: 'SillyTavern:1.19.1:Cohee#1207' };
+        const base = { agent: 'SillyTavern:' + BASELINE.version + ':Cohee#1207', pkgVersion: BASELINE.version,
+            gitRevision: BASELINE.commit.slice(0, 9), gitBranch: 'release', commitDate: 'synthetic', isLatest: true };
+        const onCi = { ...base, gitRevision: BASELINE.commit.slice(0, 7), gitBranch: 'HEAD' };
+        const differentBuild = { ...base, agent: base.agent + '-different' };
         const failures = [];
+        if (!matchesActiveVersion(base) || !matchesActiveVersion(onCi)) failures.push('refused correct checkout identity');
+        for (const wrong of [{ pkgVersion: '0.0.0' }, { gitRevision: '' }, { gitRevision: BASELINE.commit.slice(0, 6) },
+            { gitRevision: BASELINE.commit + '0' }, { gitRevision: '00000000' }]) {
+            if (matchesActiveVersion({ ...base, ...wrong })) failures.push('accepted wrong /version: ' + JSON.stringify(wrong));
+        }
         if (normaliseServerVersion(JSON.stringify(base)) !== normaliseServerVersion(JSON.stringify(onCi))) {
             failures.push('clone-derived gitRevision/gitBranch change the normalised /version');
         }

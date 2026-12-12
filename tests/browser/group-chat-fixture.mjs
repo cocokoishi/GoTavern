@@ -8,6 +8,7 @@
 // This module writes that tree directly in the PINNED SillyTavern layout:
 //
 //   default-user/characters/<avatar>.png   V2 cards (1x1 PNG carrying the `chara` tEXt payload)
+//   default-user/settings.json            choose the local test provider before the UI initializes
 //   default-user/groups/<group id>.json    group metadata
 //   default-user/worlds/<name>.json        world-info books
 //   config.yaml                            the pinned fresh-install config, byte-identical on both legs
@@ -230,12 +231,27 @@ export const MARKERS = {
 
 // ---------------------------------------------------------------------------------------------
 
+// Fresh stock selects koboldhorde before the probe can change providers.
+// Do not let the comparison depend on an unrelated public network service.
+// The real frontend still selects and connects to its local provider in
+// group-chat-probe.mjs. No requests, errors or responses are intercepted.
+async function groupSettings() {
+    const file = path.join(repositoryRoot, 'upstream', 'default', 'content', 'settings.json');
+    const settings = JSON.parse(await fs.readFile(file, 'utf8'));
+    settings.main_api = 'openai';
+    settings.power_user.auto_connect = false;
+    return Buffer.from(JSON.stringify(settings, null, 4) + '\n');
+}
+
 export async function seedGroupChatTree(dataRoot) {
     const root = path.resolve(dataRoot);
     const userDirectory = path.join(root, 'default-user');
     for (const directory of ['characters', 'groups', 'worlds', 'chats', 'group chats']) {
         await fs.mkdir(path.join(userDirectory, directory), { recursive: true });
     }
+
+    const settings = await groupSettings();
+    await fs.writeFile(path.join(userDirectory, 'settings.json'), settings);
 
     const cards = {
         [MEMBERS.ALICE]: characterCard({
@@ -294,6 +310,7 @@ export async function seedGroupChatTree(dataRoot) {
         groups: GROUPS.map(entry => ({ id: entry.id, members: entry.members, activation: entry.activation_strategy, disabled: entry.disabled_members })),
         worlds: Object.keys(worlds),
         configSha256: createHash('sha256').update(configBody).digest('hex'),
+        settingsSha256: createHash('sha256').update(settings).digest('hex'),
     };
 }
 
@@ -303,16 +320,18 @@ export async function seedGroupChatTree(dataRoot) {
 // record the same digest as the Go leg that did.
 export function seedDigest(seeded) {
     return createHash('sha256')
-        .update(JSON.stringify({ cards: seeded.cards, groups: seeded.groups, worlds: seeded.worlds, configSha256: seeded.configSha256 }))
+        .update(JSON.stringify({ cards: seeded.cards, groups: seeded.groups, worlds: seeded.worlds, configSha256: seeded.configSha256, settingsSha256: seeded.settingsSha256 }))
         .digest('hex');
 }
 
 export async function expectedSeedDigest() {
+    const settings = await groupSettings();
     const configBody = await fs.readFile(PINNED_DEFAULT_CONFIG);
     return seedDigest({
         cards: Object.values(MEMBERS),
         groups: GROUPS.map(entry => ({ id: entry.id, members: entry.members, activation: entry.activation_strategy, disabled: entry.disabled_members })),
         worlds: ['AliceLore.json', 'GlobalLore.json', 'ChatLore.json'],
         configSha256: createHash('sha256').update(configBody).digest('hex'),
+        settingsSha256: createHash('sha256').update(settings).digest('hex'),
     });
 }

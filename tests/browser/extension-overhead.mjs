@@ -61,6 +61,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import { readUpstreamPin } from '../../tools/lib/upstream-pin.mjs';
 import { loadLock } from './third-party-extensions.mjs';
 import { ensurePinnedExtensionInstalled, installedRevision, userExtensionsDirectory } from './install-pinned-extension.mjs';
 import { seedLegConfig } from './seed-leg-config.mjs';
@@ -68,8 +69,7 @@ import { allocatePort, releasePort, waitForIdentity } from './port-lease.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..', '..');
-const STOCK_SILLYTAVERN_SHA = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_PACKAGE_VERSION = '1.19.0';
+const { commit: STOCK_SILLYTAVERN_SHA, version: PINNED_PACKAGE_VERSION } = readUpstreamPin(repoRoot);
 const EXTENSION_ASSET_PREFIX = '/scripts/extensions/third-party/';
 const CONDITION_SPECS = [
     { id: 'gotavern-clean', subject: 'gotavern', withExtensions: false },

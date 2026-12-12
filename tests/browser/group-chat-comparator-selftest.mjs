@@ -24,10 +24,13 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+import { readUpstreamPin } from '../../tools/lib/upstream-pin.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const comparator = path.join(here, 'compare-group-chat-legs.mjs');
-const fixturePath = path.join(here, 'fixtures', 'group-chat', 'pinned-oracle.json');
+const activePin = readUpstreamPin(path.resolve(here, '../..'));
+const fixturePath = path.join(here, 'fixtures', 'group-chat', 'pinned-oracle-' + activePin.version + '.json');
 
 function sha256(text) {
     return createHash('sha256').update(text).digest('hex');
@@ -35,6 +38,8 @@ function sha256(text) {
 
 const scratch = mkdtempSync(path.join(os.tmpdir(), 'gotavern-group-teeth-'));
 const fixture = JSON.parse(readFileSync(fixturePath, 'utf8'));
+assert.equal(fixture.baseline.version, activePin.version);
+assert.equal(fixture.baseline.commit, activePin.commit);
 
 // The packaged oracle fixture is two legs in one file; the comparator consumes leg files. Write
 // the pinned pair once, byte-identical to what a fresh pinned recording would have produced.
@@ -214,7 +219,7 @@ function record(name, expectedGuard, outcome) {
 const summary = {
     schemaVersion: 1,
     question: 'Can the group-chat comparator be made to fail by the mutations the lane requires?',
-    fixture: 'tests/browser/fixtures/group-chat/pinned-oracle.json',
+    fixture: 'tests/browser/fixtures/group-chat/' + path.basename(fixturePath),
     rows,
     failures,
     verdict: failures.length === 0 ? 'teeth-proven' : 'no-teeth',
