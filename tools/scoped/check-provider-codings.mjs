@@ -9,6 +9,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import * as z from 'node:zlib';
+import { providerHeadersForComparison } from '../compare-observations.mjs';
 import { readUpstreamPin } from '../lib/upstream-pin.mjs';
 import { awaitStockCsrf } from '../lib/stock-csrf-readiness.mjs';
 
@@ -191,8 +192,7 @@ async function run(name) {
 // duplicates, preserving order within a field. Never parse a provider body.
 function comparable(rows) {
     return rows.map(row => ({ ...row, requests: row.requests.map(request => ({
-        ...request, headers: request.headers.map(([key, value]) => [key.toLowerCase(), value])
-            .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
+        ...request, headers: providerHeadersForComparison(request.headers.map(([name, value]) => ({ name, value }))),
     })) }));
 }
 fs.mkdirSync(out);

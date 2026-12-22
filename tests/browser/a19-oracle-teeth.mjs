@@ -460,15 +460,15 @@ record('lifecycle-reload-lost-messages', ['lifecycle-reload-preserves-chat'], di
     leg.layers.lifecycle.reload = { sameChatId: true, lengthPreserved: false };
     writeLeg(dir, 'a19-drive-pinned.json', leg);
 });
-record('wire-accept-encoding-value-survives', ['wire-headers-equal'], dir => {
-    // The ONE named value delta: Go advertises gzip, node-fetch advertised gzip, deflate, br. This mutation puts
-    // the captured value on the GoTavern leg and the guard must STAY GREEN (the normalisation is narrow).
-    const leg = readLeg(dir, 'a19-drive-gotavern.json');
-    for (const header of leg.layers.providerWire.requests[0].rawHeaders) {
-        if (String(header.name).toLowerCase() === 'accept-encoding') header.value = 'gzip, deflate, br';
-    }
-    writeLeg(dir, 'a19-drive-gotavern.json', leg);
-}, { survivor: true });
+for (const [field, replacement] of [['accept-encoding', 'gzip'], ['connection', 'keep-alive']]) {
+    record('wire-' + field + '-value', ['wire-headers-equal'], dir => {
+        const leg = readLeg(dir, 'a19-drive-gotavern.json');
+        const header = leg.layers.providerWire.requests[0].rawHeaders.find(h => h.name.toLowerCase() === field);
+        if (!header || header.value === replacement) throw Error('no discriminating ' + field + ' header');
+        header.value = replacement;
+        writeLeg(dir, 'a19-drive-gotavern.json', leg);
+    });
+}
 record('wire-compared-header-value', ['wire-headers-equal'], dir => {
     const leg = readLeg(dir, 'a19-drive-gotavern.json');
     for (const header of leg.layers.providerWire.requests[0].rawHeaders) {

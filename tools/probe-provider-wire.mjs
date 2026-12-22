@@ -39,7 +39,7 @@ if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf
 // The oracle runner copies this probe into a temporary pinned clone and runs it
 // from there, so a relative import would resolve inside that clone. The
 // comparator is resolved from the GoTavern root instead.
-const { compareObservations } = await import(pathToFileURL(path.join(recordingSource(repositoryRoot), 'tools', 'compare-observations.mjs')).href);
+const { compareObservations, providerHeadersForComparison } = await import(pathToFileURL(path.join(recordingSource(repositoryRoot), 'tools', 'compare-observations.mjs')).href);
 
 const scenarioDirectory = path.join(recordingSource(repositoryRoot), 'tests', 'provider-wire', 'scenarios');
 const scenarios = readdirSync(scenarioDirectory)
@@ -478,48 +478,9 @@ function assertHeaderCoverage(definition, provider, responseHeaderNames) {
 // `x-api-key` is here because the CLAUDE source authenticates with it instead of an Authorization header
 // (chat-completions.js:417); a source that needs a new credential header adds it here, and the tier-2
 // declarations in its scenarios name the pinned line that puts the value on the wire.
-// THE PRODUCTION TRANSPORT DELIBERATELY DIFFERS FROM THE WIRE-EXACT CLIENT, AND THIS PROBE RECORDS BOTH.
-// tests/e2e/deepseek_generate_test.go:465-469 asserts the opposite of "GoTavern should send Connection: close":
-//   "The production client sends no Connection header (it keeps the connection alive and reuses it);
-//    `Connection: close` is the plans' node-fetch value that only the wire-exact client reproduces."
-// The same helper pins accept-encoding to exactly `gzip` and Content-Type to its canonical spelling, for the same
-// reason (AGENTS 30: byte-exact and production transports are different roles). So a GoTavern capture that lacks
-// `Connection` is CORRECT, and this probe must compare it as a declared transport difference rather than as a
-// mismatch -- a change that made the product send it was rejected by that test, and should stay rejected.
-const PRODUCTION_TRANSPORT_DIFFERENCES = new Map([
-    ['connection', 'absent on GoTavern by design; see deepseek_generate_test.go:465-469'],
-    ['accept-encoding', '`gzip` on GoTavern (net/http chooses); `gzip, deflate, br` is the wire-exact value'],
-    // OPTIONAL WHITESPACE SURROUNDING THE AUTHORIZATION VALUE, EMPTY-KEY CASE ONLY. Recorded, not fixed.
-    //
-    //   pinned   node-fetch puts the exact string on the wire. `'Bearer ' + apiKey`
-    //            (chat-completions.js:933) with an EMPTY key is `Bearer ` -- one trailing space -- and the recorded
-    //            capture shows it, because the harness rewrites a bearer value to `Bearer <redacted>` on
-    //            /^Bearer(\s|$)/, which `Bearer ` satisfies.
-    //   GoTavern `net/http`'s Header.writeSubset runs textproto.TrimString on every value, so Go CANNOT emit
-    //            trailing whitespace through its standard request path at all. Measured on run 40474370192's
-    //            provider-wire-captures artifact: 66,101,97,114,101,114 -- six bytes, no whitespace. That same
-    //            predicate must therefore ALSO accept a scheme with an EMPTY remainder, or the two sides are
-    //            normalised differently and compared as different data -- which is what run 40539118984's
-    //            `custom-empty-api-key` red was, reported as pinned `Bearer <redacted>` vs GoTavern `Bearer`.
-    //   scope    the trailing space is INTERNAL when the key is non-empty (`Bearer sk-...`), so ONLY an empty key
-    //            differs. Fixing it means writing the request over a raw connection, bypassing Header entirely, and
-    //            maintaining that against every redirect, retry, TLS and proxy path -- a production-transport change
-    //            far larger than the byte it buys.
-    //   spec     RFC 7230 section 3.2.4: a recipient MUST strip optional whitespace surrounding a field value, so
-    //            `Bearer ` and `Bearer` are the same field value to any conforming server.
-    //   risk     a NON-conforming recipient that distinguishes them on an empty key -- e.g. `auth.split(' ')[1]`
-    //            yielding undefined instead of '' -- would behave differently. No such provider is known; recording
-    //            it here is what lets an operator see what they are inheriting, the same standard AGENTS 36 applies
-    //            to the content-import hostname weakness.
-    //
-    // DELIBERATELY *NOT* AN ENTRY IN THIS MAP. Entries in the map are DROPPED FROM BOTH SIDES of every comparison
-    // (:835-844), so adding `authorization` would stop comparing the header that proves a key reached the provider
-    // -- in EVERY scenario, not just this one. That is the guard-widening this lane has already been burned by
-    // once: a guard that gets widened when it fires is no longer a guard. The difference is expressed NARROWLY in
-    // the assertion that already exists instead: `stripOptionalWhitespace` compares the DECLARED expected value
-    // modulo OWS, so presence, scheme and the key after it are all still exact.
-]);
-
+// Empty bearer credentials have optional trailing whitespace on the Node
+// connection. Header.writeSubset trims it on Go. The credential assertion
+// below still verifies the raw scheme and non-empty key before redaction.
 const REDACTED_PROVIDER_HEADERS = new Map([
     ['x-api-key', '<redacted>'],
     // `x-session-affinity: <HMAC-SHA256(cookieSecret, chat_id) first 16 hex>` when a chat_id is
@@ -720,7 +681,7 @@ async function captureScenario({ file, definition, mockBinary, startBackend, bac
             // is `Bearer ` -- one trailing space -- and node-fetch puts those bytes on the wire. GoTavern builds the
             // same string but `net/http`'s Header.writeSubset runs textproto.TrimString on every value, so Go can
             // NEVER emit trailing whitespace through its standard request path: it sends `Bearer`. That difference is
-            // RECORDED, not fixed (docs, PRODUCTION_TRANSPORT_DIFFERENCES), and it is semantically neutral because a
+            // Recorded as optional whitespace above, and it is semantically neutral because a
             // conforming recipient MUST strip optional whitespace around a field value.
             //
             // So the assertion compares the value with surrounding OWS removed, which keeps the claim it exists to
@@ -890,58 +851,25 @@ function assertGoTavernMatchesPinned(pinnedCaptures, goTavernCaptures) {
             throw new Error(`${name}: the pinned capture verified the declared credential header but the GoTavern capture did not`);
         }
 
-        // THE DECLARED TRANSPORT DIFFERENCES ARE APPLIED TO THE GOTAVERN SIDE ONLY, and named in the artefact so a
-        // reader can see that the comparison was adjusted rather than that the wire agreed. AGENTS 30: the
-        // production transport intentionally differs from the wire-exact client that produced the pinned capture,
-        // and refusing a keep-alive client for not sending `Connection: close` would invert that decision.
-        const appliedTransportDifferences = [];
-        for (const request of candidate.provider.requests ?? []) {
-            request.headers = (request.headers ?? []).filter(header => {
-                const declared = PRODUCTION_TRANSPORT_DIFFERENCES.get(String(header.name ?? '').toLowerCase());
-                if (declared === undefined) return true;
-                appliedTransportDifferences.push({ header: header.name, value: header.value, reason: declared });
-                return false;
-            });
-        }
-        for (const request of reference.provider.requests ?? []) {
-            request.headers = (request.headers ?? []).filter(header => !PRODUCTION_TRANSPORT_DIFFERENCES.has(String(header.name ?? '').toLowerCase()));
-        }
-        if (appliedTransportDifferences.length > 0) {
-            candidate.transportDifferencesApplied = appliedTransportDifferences;
-        }
-        // HEADER ORDER IS NOT PART OF THE CONTRACT, AND THE COMPARATOR WALKS ARRAYS BY INDEX. Pinned emits the
-        // wire-exact client's order (accept first, Host/Connection last); GoTavern emits them in its own order because
-        // net/http owns the framing. The NAME/VALUE pairs are what a provider can observe and what the pinned source
-        // defines, so both captures are sorted by name before comparison -- on BOTH sides, so a header that is present
-        // on one side and absent on the other still fails, and a value still fails.
-        const sortHeaders = capture => {
-            for (const request of capture.provider?.requests ?? []) {
-                if (Array.isArray(request.headers)) {
-                    request.headers = [...request.headers].sort((left, right) =>
-                        String(left?.name ?? '').toLowerCase().localeCompare(String(right?.name ?? '').toLowerCase()));
-                }
-            }
-        };
-        sortHeaders(reference);
-        sortHeaders(candidate);
-        // HEADER-NAME CASING IS THE THIRD PRODUCTION-TRANSPORT FINGERPRINT, AND IT IS ASSERTED AS SUCH. Pinned's
-        // node-fetch writes lower-case names; net/http CANONICALISES them (`Accept`, `Authorization`), and
-        // tests/e2e/deepseek_generate_test.go:471-481 REQUIRES that canonical spelling as proof the request did not
-        // travel the wire-exact client -- alongside `accept-encoding: gzip` and the ABSENCE of `Connection`. Comparing
-        // the casing would therefore demand that GoTavern stop looking like the production transport it is meant to be.
-        // Both sides are lower-cased for comparison; values and membership are still compared exactly.
-        const lowerHeaderNames = capture => {
-            for (const request of capture.provider?.requests ?? []) {
-                if (!Array.isArray(request.headers)) continue;
-                request.headers = request.headers.map(header => ({ ...header, name: String(header?.name ?? '').toLowerCase() }));
-            }
-        };
-        lowerHeaderNames(reference);
-        lowerHeaderNames(candidate);
-        const result = compareObservations(reference, candidate);
+        // Both subjects use the shipped keep-alive default. Compare the
+        // actual Connection and Accept-Encoding values in every request.
+        // Keep the raw input captures intact for inspection.
+        const forComparison = capture => ({
+            ...capture,
+            provider: {
+                ...capture.provider,
+                requests: capture.provider.requests.map(request => ({
+                    ...request,
+                    headers: providerHeadersForComparison(request.headers),
+                })),
+            },
+        });
+        const left = forComparison(reference);
+        const right = forComparison(candidate);
+        const result = compareObservations(left, right);
         if (!result.matches) {
             const detail = result.differences.slice(0, 20).map(difference =>
-                `  ${difference.path}${describeComparedHeader(reference, candidate, difference.path)}: ${difference.reason}\n    pinned Node: ${JSON.stringify(difference.reference)}\n    GoTavern:    ${JSON.stringify(difference.candidate)}`).join('\n');
+                `  ${difference.path}${describeComparedHeader(left, right, difference.path)}: ${difference.reason}\n    pinned Node: ${JSON.stringify(difference.reference)}\n    GoTavern:    ${JSON.stringify(difference.candidate)}`).join('\n');
             throw new Error(`${name}: the GoTavern capture differs from the pinned capture\n${detail}`);
         }
         console.log(`provider-wire differential closed for ${name}: ${result.compared.join(', ')} compared, ${result.skipped.join(', ')} unobserved in both`);

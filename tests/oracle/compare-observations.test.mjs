@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compareObservations } from '../../tools/compare-observations.mjs';
+import { readFileSync } from 'node:fs';
+import { compareObservations, providerHeadersForComparison } from '../../tools/compare-observations.mjs';
 
 test('compares observed HTTP and filesystem surfaces and skips mutually unobserved surfaces', () => {
     const result = compareObservations(
@@ -69,4 +70,34 @@ test('does not treat different observer availability as a passing comparison', (
 
     assert.equal(result.matches, false);
     assert.ok(result.differences.some(item => item.path === '$.provider.observed'));
+});
+
+test('provider field membership, repeated values and coding preferences survive HTTP name folding', () => {
+    const stock = JSON.parse(readFileSync(new URL('./1.19.1/provider-wire.json', import.meta.url)));
+    const capture = stock.scenarios['ai21-empty-placeholder'];
+    const raw = capture.provider.requests[0].headers;
+    const reference = providerHeadersForComparison(raw);
+    assert.ok(reference.some(h => h.name === 'accept-encoding' && h.value === 'gzip, deflate, br'));
+    const comparison = headers => ({
+        ...capture,
+        provider: { ...capture.provider, requests: [{ ...capture.provider.requests[0], headers: providerHeadersForComparison(headers) }] },
+    });
+    const renamed = raw.map(h => ({ ...h, name: h.name.toUpperCase() })).reverse();
+    assert.equal(compareObservations(comparison(raw), comparison(renamed)).matches, true);
+    for (const [field, value] of [['accept-encoding', 'gzip'], ['connection', 'keep-alive']]) {
+        const candidate = structuredClone(renamed);
+        const header = candidate.find(h => h.name === field.toUpperCase());
+        assert.ok(header && header.value !== value, 'missing input for ' + field);
+        header.value = value;
+        const result = compareObservations(comparison(raw), comparison(candidate));
+        assert.equal(result.matches, false);
+        assert.ok(result.differences.some(d => d.path.startsWith('$.provider.requests[0].headers[') && d.candidate === value));
+        const missing = candidate.filter(h => h !== header);
+        assert.equal(compareObservations(comparison(raw), comparison(missing)).matches, false);
+    }
+    const repeated = [{ name: 'X-New', value: 'a' }, { name: 'x-new', value: 'b' }];
+    assert.notDeepEqual(providerHeadersForComparison(repeated), providerHeadersForComparison([...repeated].reverse()));
+    assert.throws(() => providerHeadersForComparison([]), /missing recorded/);
+    assert.throws(() => providerHeadersForComparison([{ name: 'unknown' }]), /invalid recorded/);
+    assert.deepEqual(providerHeadersForComparison(raw), reference);
 });

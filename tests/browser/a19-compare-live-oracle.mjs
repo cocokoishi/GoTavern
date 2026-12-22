@@ -34,6 +34,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { providerHeadersForComparison } from '../../tools/compare-observations.mjs';
 
 const argv = process.argv.slice(2);
 const argument = (name, fallback = null) => {
@@ -163,26 +164,10 @@ const NORMALISATIONS = [
     {
         id: 'provider-wire-header-name-case-and-order',
         reason: 'the production transport is net/http, which canonicalises header NAME casing and writes its own ORDER; pinned provider traffic is node-fetch, which writes lowercase names in its own order. HTTP names are case-insensitive and order-insensitive, so the comparison case-folds and sorts the NAME SET and compares every VALUE',
-        pinnedEvidence: 'internal/outbound/transport.go:16-27 ("Header casing and order, because net/http canonicalises them") and AGENTS rule 30 (byte-exact recorder and production transport are different roles); docs/network-egress.md records the same split',
+        pinnedEvidence: 'internal/outbound/transport.go and the stock/Go headers recorded in 51017023078 and AGENTS rule 30 (byte-exact recorder and production transport are different roles); docs/network-egress.md records the same split',
         field: 'layers.providerWire.requests[].rawHeaders — names case-folded and sorted, order not compared',
         test: 'guard wire-headers-equal uses semanticProviderHeaders(); a name set difference or any non-normalised value difference is reported',
         negativeCase: 'a19-oracle-teeth.mjs mutates the AUTHORIZATION header VALUE on one leg and requires wire-headers-equal red; removing a header from one leg also reds',
-    },
-    {
-        id: 'provider-wire-accept-encoding',
-        reason: 'Go advertises only the encodings it can decode: it has no brotli decoder in the pure-Go dependency set, so net/http sends `gzip` where node-fetch sent `gzip, deflate, br`. An encoding nobody asked for becomes a causal error instead of bytes that fail to parse',
-        pinnedEvidence: 'internal/outbound/transport.go:21-27 ("Accept-Encoding: gzip instead of gzip, deflate, br. We have no brotli decoder...") and docs/network-egress.md:169-170; docs/compat-matrix.md records the same brotli limitation for response compression',
-        field: 'provider request header accept-encoding VALUE only (presence and name still required)',
-        test: 'semanticProviderHeaders() normalises this one value and records this entry; any other header value remains compared',
-        negativeCase: 'a19-oracle-teeth.mjs changes the accept-encoding value on one leg and requires it to SURVIVE (the normalisation is narrow); changing any other value requires a red',
-    },
-    {
-        id: 'provider-wire-connection',
-        reason: 'the captured `connection: close` is node-fetch\'s agent; the production client\'s reuse follows the shipped enableKeepAlive config (default false) and net/http manages the header, so the VALUE is transport, not product. Presence is still required',
-        pinnedEvidence: 'internal/outbound/transport.go:16-21 ("Connection: keep-alive where the captures record close ... enableKeepAlive (src/command-line.js:323, default false at :80) decides it")',
-        field: 'provider request header connection VALUE only',
-        test: 'semanticProviderHeaders() normalises this one value and records this entry',
-        negativeCase: 'a19-oracle-teeth.mjs changes the connection value on one leg and requires it to SURVIVE; a header NAME SET change still reds',
     },
     {
         id: 'http-get-multiplicity',
@@ -598,38 +583,17 @@ const projectBodyForComparison = (text, { routeKey = null } = {}) => {
     }
 };
 
-// HEADER SEMANTICS FOR THE PRODUCTION TRANSPORT (AGENTS rule 30; internal/outbound/transport.go:16-27):
-// header NAME casing and ORDER are net/http's, not node-fetch's, so they are compared case-insensitively and
-// order-insensitively; header VALUES stay compared, except the two value deltas that are themselves recorded
-// decisions (accept-encoding, connection). `host` is the per-leg peer itself, so only its port is normalised.
-const PRODUCTION_TRANSPORT_VALUE_NORMALISATIONS = new Map([
-    ['accept-encoding', 'provider-wire-accept-encoding'],
-    ['connection', 'provider-wire-connection'],
-]);
-const semanticProviderHeaders = rawHeaders => {
-    const names = [];
-    const byName = {};
-    for (const header of rawHeaders ?? []) {
-        const lower = String(header.name).toLowerCase();
-        names.push(lower);
-        if (PRODUCTION_TRANSPORT_VALUE_NORMALISATIONS.has(lower)) {
-            appliedNormalisations.add('provider-wire-header-name-case-and-order');
-            appliedNormalisations.add(PRODUCTION_TRANSPORT_VALUE_NORMALISATIONS.get(lower));
-            byName[lower] = '<normalised>';
-            continue;
-        }
-        if (lower === 'host') {
-            appliedNormalisations.add('per-leg-peer-endpoint');
-            byName.host = String(header.value).replace(/^127\.0\.0\.1:\d+$/, '127.0.0.1:<PEER>');
-            continue;
-        }
-        byName[lower] = header.value;
-    }
-    if (names.length > 0) appliedNormalisations.add('provider-wire-header-name-case-and-order');
-    // SORTED ENTRIES, not an object: an object's key order is insertion order, so JSON.stringify would make two
-    // identical header SETS differ on order alone -- which is the exact thing this normalisation removes.
-    return { names: [...names].sort(), byName: Object.keys(byName).sort().map(name => [name, byName[name]]) };
-};
+// Host is scoped to the two loopback peers. Preserve every other value
+// including repeated names and the two subjects' default transport headers.
+function semanticProviderHeaders(rawHeaders) {
+    const byName = providerHeadersForComparison(rawHeaders).map(header => {
+        if (header.name !== 'host') return header;
+        appliedNormalisations.add('per-leg-peer-endpoint');
+        return { ...header, value: header.value.replace(/^127\.0\.0\.1:\d+$/, '127.0.0.1:<PEER>') };
+    });
+    appliedNormalisations.add('provider-wire-header-name-case-and-order');
+    return { names: byName.map(header => header.name), byName };
+}
 // READ-ONLY / AUTOSAVE ROUTES whose request MULTIPLICITY may differ between two isolated runs. This is a NAMED
 // route list, not a method rule: a write route that is not on it keeps exact multiplicity.
 const READ_MULTIPLICITY_ROUTES = [
@@ -821,9 +785,9 @@ guard('wire-headers-equal', 'providerWire', () => {
         const left = semanticProviderHeaders(a[index].rawHeaders);
         const right = semanticProviderHeaders(b[index].rawHeaders);
         // The NAME SET is compared (a missing/extra header is a difference), case-folded and order-free; every
-        // VALUE is compared except the two recorded transport deltas inside semanticProviderHeaders.
+        // VALUE is compared, with only the documented loopback authority replaced.
         if (JSON.stringify(left.names) !== JSON.stringify(right.names)) problems.push(`request #${index}: header name sets differ: ${JSON.stringify(left.names)} vs ${JSON.stringify(right.names)}`);
-        if (JSON.stringify(left.byName) !== JSON.stringify(right.byName)) problems.push(`request #${index}: header values differ (outside the named transport deltas): ${JSON.stringify(left.byName)} vs ${JSON.stringify(right.byName)}`);
+        if (JSON.stringify(left.byName) !== JSON.stringify(right.byName)) problems.push(`request #${index}: header values differ: ${JSON.stringify(left.byName)} vs ${JSON.stringify(right.byName)}`);
     }
     return problems;
 });

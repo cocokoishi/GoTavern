@@ -8,6 +8,19 @@ import { fileURLToPath } from 'node:url';
 
 const observers = ['http', 'provider', 'providerResponse', 'browserEvents', 'filesystem'];
 
+// The HTTP/1.1 implementations choose field-name casing and order.
+// Use a stable sort on names only. Retain duplicates in order, values
+// exactly as observed, and any additional fields in the recording.
+export function providerHeadersForComparison(headers) {
+    if (!Array.isArray(headers) || !headers.length) throw Error('missing recorded provider headers');
+    return headers.map(header => {
+        if (!header?.name || typeof header.name !== 'string' || typeof header.value !== 'string') {
+            throw Error('invalid recorded provider header');
+        }
+        return { ...header, name: header.name.toLowerCase() };
+    }).sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0);
+}
+
 export function compareObservations(reference, candidate) {
     const compared = [];
     const skipped = [];
