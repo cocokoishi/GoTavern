@@ -2,6 +2,8 @@
 
 For Beta 2 use the [1.19.1 evidence ledger](compatibility-matrix-1.19.1.md) and [cross-version observations](beta2/oracle.md). The route notes below include earlier observations with their original pin.
 
+[Saved chat hand-back](beta2/oracle.md#passing-a-saved-chat-back-to-node) passed twice with a fresh directory. Stock continued and branched a Go chat. Go then saved a turn that stock reopened. The checks include the saved chat ID, three associated files and the branch state.
+
 [Two file presets](beta2/oracle.md#editing-file-presets) matched across model lookup and both requests around a single in-use prompt edit. The public fixtures use synthetic markers and the drive declines embedded scripts.
 
 [Tavern Helper](beta2/oracle.md#tavern-helper-in-a-selected-chat) exercised chat selection, two decoded iframe images, a saved chat variable, generation and restart. The browser used pinned local jQuery files. CDN-dependent scripts remain unverified.

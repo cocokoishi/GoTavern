@@ -212,3 +212,21 @@ originals again. One case changed the first completion and recomputed its length
 while leaving the second completion untouched. Use the `preset-files` browser mode to
 repeat this subset. The fixtures use synthetic markers. This does not qualify private
 presets, embedded scripts or live provider behavior.
+
+## Passing a saved chat back to Node
+
+The [initial attempt](https://github.com/cocokoishi/GoTavern/actions/runs/51055778435)
+stopped before the first save. The workflow created a fresh user profile for
+isolated generation before the [writer](../../tests/browser/q21-data-handback.mjs)
+checked that the data root was empty. The writer now checks the directory first,
+then stages the profile alongside the public card and tokenizer files. Later
+phases use the state on disk, including the saved settings.
+
+[Two independent runs](https://github.com/cocokoishi/GoTavern/actions/runs/51060422561)
+on `fd75112a` reached both directions of the [hand-back check](../../tests/oracle/q21/judge-handback.mjs).
+Each iteration recorded six writer steps and seventeen subsequent steps.
+Stock opened the exact chat Go had saved, added a turn, continued once and
+created a branch. Go reopened the resulting tree, compared the roster,
+card metadata and chat associations, and wrote another turn. Stock then
+found all three markers in the saved conversation. This is one public
+card on a fresh installation. A long-used private profile remains untested.
