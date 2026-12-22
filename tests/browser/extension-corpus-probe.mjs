@@ -417,39 +417,56 @@ try {
         if (await wizard.locator(':focus').count()) await closeWizard();
         await finishStockStartup(page, ready, 'Probe User');
         if (!ready.wizardClosed && names.includes('sillytavern-character-memory')) await closeWizard();
-        // ST-Copilot 1480960 opens a separate overlay, outside dialog,
-        // once per announced version (index.js:15712-15732).
-        const changes = page.locator('#scp-changelog-modal');
-        if (await changes.isVisible() || (ready.onboardingCompleted && names.includes('ST-Copilot'))) {
-            await changes.locator('#scp-changelog-close').click({ timeout: 15000 });
-            await changes.waitFor({ state: 'hidden' });
-            ready.changelogClosed = true;
+        // Copilot (1480960 index.js:15712) and Doom's notes (893b1e1
+        // index.js:4370) save their announcement versions on the server.
+        // RPG Companion uses localStorage and shows the welcome notice
+        // on the next visit (9c48009 src/systems/ui/modals.js:599-731).
+        const notices = [];
+        if (names.includes('ST-Copilot')) {
+            notices.push({ root: '#scp-changelog-modal', button: '#scp-changelog-close' });
         }
-        // RPG Companion checks localStorage, so a fresh browser profile
-        // gets the deprecation notice even on a persisted server. Its
-        // welcome screen can appear on the following page load instead
-        // (9c48009 index.js:1517-1520, src/systems/ui/modals.js:599-731).
+        if (names.includes('Dooms-Enhancement-Suite')) {
+            notices.push({ root: '#dooms-whats-new', button: '.dooms-wn-close' });
+        }
         if (names.includes('rpg-companion-sillytavern')) {
             const notice = await page.evaluate(() => {
                 if (localStorage.getItem('rpg_companion_deprecation_notice_seen') !== '3.7.4') return 'deprecation';
                 if (localStorage.getItem('rpg_companion_welcome_seen') !== '3.0.1') return 'welcome';
                 return null;
             });
-            if (notice) {
-                const modal = page.locator('#rpg-' + notice + '-modal');
-                await modal.locator('#rpg-' + notice + '-close').click({ timeout: 15000 });
-                await modal.waitFor({ state: 'hidden' });
-                ready.rpgClosed = notice;
+            if (notice) notices.push({ root: '#rpg-' + notice + '-modal', button: '#rpg-' + notice + '-close', local: true });
+        }
+        // Wait for the expected first-visit layers, then hit-test each
+        // visible button. Doom's overlay was behind RPG in 51127921867
+        // and in front of it in 51129176401. Never force a click.
+        const pendingNotices = [];
+        for (const notice of notices) {
+            const layer = page.locator(notice.root);
+            if (notice.local || ready.onboardingCompleted || await layer.isVisible()) {
+                await layer.waitFor({ state: 'visible', timeout: 15000 });
+                pendingNotices.push(notice);
             }
         }
-        // Doom's release notes open at idle. Closing through its own
-        // button saves the seen version on the server (893b1e1,
-        // index.js:4370-4385, src/systems/ui/whatsNew.js:147).
-        const notes = page.locator('#dooms-whats-new');
-        if (await notes.isVisible() || (ready.onboardingCompleted && names.includes('Dooms-Enhancement-Suite'))) {
-            await notes.locator('.dooms-wn-close').click({ timeout: 15000 });
-            await notes.waitFor({ state: 'hidden' });
-            ready.notesClosed = true;
+        ready.closedNotices = [];
+        while (pendingNotices.length) {
+            const hit = await page.waitForFunction(notices => {
+                for (const { root, button } of notices) {
+                    const target = document.querySelector(root)?.querySelector(button);
+                    const rect = target?.getBoundingClientRect();
+                    if (!rect?.width || !rect.height) continue;
+                    if (target.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))) {
+                        return root;
+                    }
+                }
+                return false;
+            }, pendingNotices, { timeout: 15000 });
+            const root = await hit.jsonValue();
+            await hit.dispose();
+            const [notice] = pendingNotices.splice(pendingNotices.findIndex(item => item.root === root), 1);
+            const layer = page.locator(root);
+            await layer.locator(notice.button).click({ timeout: 15000 });
+            await layer.waitFor({ state: 'hidden' });
+            ready.closedNotices.push(root);
         }
         ready.title = await page.title();
         ready.waitedMs = Date.now() - started;

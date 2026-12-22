@@ -89,9 +89,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'full includes 30 minutes, diagnostic skips soak, desktop runs the native pair, sentinel runs the Linux pair, soak-preview checks one minute per phase'
+        description: 'full includes 30 minutes, diagnostic skips soak, desktop runs native pairs, sentinel runs the Linux pair, corpus runs all 20 and cluster pairs, soak-preview checks one minute per phase'
         type: choice
-        options: [full, diagnostic, desktop, sentinel, soak-preview]
+        options: [full, diagnostic, desktop, sentinel, corpus, soak-preview]
         default: full
 
 permissions:
@@ -100,7 +100,7 @@ permissions:
 concurrency:
   # A short preview can run alongside a push without replacing its
   # pending lifecycle check in GitHub's single-slot queue.
-  group: third-party-extension-compat-${{ github.ref }}-${{ (inputs.mode == 'desktop' || inputs.mode == 'soak-preview') && inputs.mode || 'suite' }}
+  group: third-party-extension-compat-${{ github.ref }}-${{ (inputs.mode == 'desktop' || inputs.mode == 'corpus' || inputs.mode == 'soak-preview') && inputs.mode || 'suite' }}
   cancel-in-progress: false
 
 env:
@@ -556,7 +556,7 @@ jobs:
   # omits an expected extension and the comparator fails on a Go-only asset, status, shape or browser error.
   corpus:
     needs: selftest
-    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && ((inputs.mode || 'full') == 'full' || inputs.mode == 'diagnostic')) }}
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && ((inputs.mode || 'full') == 'full' || inputs.mode == 'diagnostic' || inputs.mode == 'corpus')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
