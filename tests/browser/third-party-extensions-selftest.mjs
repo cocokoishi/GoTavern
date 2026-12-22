@@ -405,8 +405,26 @@ function shardReport(shardIndex, shardCount, names, overrides = {}) {
         check('a missing ' + mode + ' drive fails the aggregate', refusal.status !== 0
             && refusal.stderr.includes('missing measured completion for ' + mode), refusal.stderr.slice(-400));
     }
+    for (const [label, mutate, expectedStock] of [
+        ['stock failure', row => { row.verdict = 'UPSTREAM_FAIL'; }, 'UPSTREAM_FAIL'],
+        ['missing activation', row => { delete row.capabilityVerdicts.activation; }, 'NOT-OBSERVED'],
+        ['unmeasured uninstall', row => { row.capabilityVerdicts.uninstall = 'N/A'; }, 'NOT-OBSERVED'],
+        ['skipped declared setting', row => { row.capabilityVerdicts.settings = 'N/A'; }, 'NOT-OBSERVED'],
+        ['missing cancellation', row => { delete row.generationLeg.comparisons.cancel; }, 'NOT-OBSERVED'],
+    ]) {
+        const copy = structuredClone(shards);
+        mutate(copy[0].rows[0]);
+        const rejected = await runAggregator(copy);
+        const summary = JSON.parse(await fs.readFile(path.join(rejected.directory, 'out/summary.json'), 'utf8'));
+        const junit = await fs.readFile(path.join(rejected.directory, 'out/junit.xml'), 'utf8');
+        check(label + ' leaves 19 eligible rows in the summary and one failure in JUnit',
+            rejected.status !== 0 && !summary.ok && summary.compatible === 19
+            && summary.rows[0].stock === expectedStock && summary.rows[0].gotavern === 'NOT-OBSERVED'
+            && junit.includes('failures="1"'), rejected.stderr.slice(-400));
+    }
     const restored = await runAggregator(shards);
-    check('original generation summaries accepted after five changes', restored.status === 0, restored.stderr.slice(-400));
+    const summary = JSON.parse(await fs.readFile(path.join(restored.directory, 'out/summary.json'), 'utf8'));
+    check('all 20 original rows accepted after ten changes', restored.status === 0 && summary.compatible === 20 && summary.ok, restored.stderr.slice(-400));
 }
 {
     const shards = [shardReport(1, 4, lockNames.filter((_, index) => index % 4 === 0)), shardReport(2, 4, lockNames.filter((_, index) => index % 4 === 1)), shardReport(3, 4, lockNames.filter((_, index) => index % 4 === 2))];

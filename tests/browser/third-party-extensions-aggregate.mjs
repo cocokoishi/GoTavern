@@ -25,6 +25,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { loadLock, needsGenerationLeg } from './third-party-extensions.mjs';
+import { settingsContract } from './extension-settings-contract.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..', '..');
@@ -83,13 +84,16 @@ if (shards.length > 0) {
 const lockNames = lockInfo.lock.selected.map(extension => extension.name);
 const lockByName = new Map(lockInfo.lock.selected.map(extension => [extension.name, extension]));
 const observed = new Map();
+const requiredCapabilities = ['activation', 'activationAfterRestart', 'settings', 'disable', 'reenable', 'uninstall'];
 for (const { file, shard } of shards) {
     for (const name of shard.expectedNames ?? []) {
         if (!lockByName.has(name)) problems.push(`${file} declares expected extension ${JSON.stringify(name)} that is not in the lock`);
     }
     for (const row of shard.rows ?? []) {
+        const before = problems.length;
         if (observed.has(row.name)) problems.push(`${row.name} was tested by more than one shard (${observed.get(row.name).file} and ${file})`);
-        observed.set(row.name, { file, row });
+        const observation = { file, row, verified: false };
+        observed.set(row.name, observation);
         const lockEntry = lockByName.get(row.name);
         if (!lockEntry) {
             problems.push(`${file} tested ${JSON.stringify(row.name)} which is not in the lock`);
@@ -101,15 +105,22 @@ for (const { file, shard } of shards) {
             if (generation?.verdict !== 'PASS') problems.push(row.name + ' missing required generation drive');
             for (const mode of ['nonstream', 'cancel']) {
                 const result = generation?.comparisons?.[mode];
-                if (result?.pass !== true || !result.primary?.bodyLength || result.primary.stopAndDisconnect !== (mode === 'cancel')) {
+                if (result?.pass !== true || !Number.isSafeInteger(result.primary?.bodyLength)
+                    || result.primary.bodyLength <= 0 || result.primary.stopAndDisconnect !== (mode === 'cancel')) {
                     problems.push(row.name + ' missing measured completion for ' + mode);
                 }
             }
         }
         if (row.verdict !== 'PASS') problems.push(`${row.name} verdict is ${row.verdict}${row.failure ? `: ${row.failure}` : ''}`);
-        for (const [capability, verdict] of Object.entries(row.capabilityVerdicts ?? {})) {
-            if (verdict !== 'PASS' && verdict !== 'N/A') problems.push(`${row.name} capability ${capability} verdict is ${verdict}`);
+        const verdicts = row.capabilityVerdicts ?? {};
+        for (const capability of new Set([...requiredCapabilities, ...Object.keys(verdicts)])) {
+            const verdict = verdicts[capability];
+            // The settings probe can find no applicable key. A pinned UI
+            // setting, an activation or an uninstall always has a result.
+            if (capability === 'settings' && !settingsContract(lockEntry) && verdict === 'N/A') continue;
+            if (verdict !== 'PASS') problems.push(`${row.name} capability ${capability} verdict is ${verdict}`);
         }
+        observation.verified = problems.length === before;
     }
 }
 const missing = lockNames.filter(name => !observed.has(name));
@@ -121,6 +132,11 @@ if (observed.size !== lockInfo.lock.selected.length) problems.push(`observed ${o
 const rows = lockNames.map(name => {
     const lockEntry = lockByName.get(name);
     const observation = observed.get(name);
+    const verdict = observation?.row.verdict;
+    const stockFailed = verdict === 'UPSTREAM_FAIL' || Object.values(observation?.row.capabilityVerdicts ?? {}).includes('UPSTREAM_FAIL');
+    // A row may be present because the driver saved a failure report.
+    // Exclude incomplete observations from both the matrix and JUnit.
+    const observedStatus = observation?.verified ? 'PASS' : 'NOT-OBSERVED';
     return {
         name,
         repo: lockEntry.repo,
@@ -129,8 +145,8 @@ const rows = lockNames.map(name => {
         forksSnapshot: lockEntry.forksSnapshot,
         license: lockEntry.license,
         capabilities: lockEntry.capabilities,
-        stock: observation?.row ? 'PASS' : 'NOT-OBSERVED',
-        gotavern: observation?.row?.verdict ?? 'NOT-OBSERVED',
+        stock: stockFailed ? 'UPSTREAM_FAIL' : observedStatus,
+        gotavern: verdict === 'FAIL' ? 'FAIL' : observedStatus,
         capabilityVerdicts: observation?.row?.capabilityVerdicts ?? null,
         generation: observation?.row?.generationLeg?.verdict ?? 'NOT-OBSERVED',
         shard: observation?.file ?? null,
@@ -168,9 +184,9 @@ await fs.writeFile(path.join(outDirectory, 'junit.xml'), `<?xml version="1.0" en
 
 // The release-notes table, generated from the same rows the gate judged.
 const table = [
-    '| # | Extension | Repository | Pinned commit | Capabilities | Stock | GoTavern |',
-    '|---|---|---|---|---|---|---|',
-    ...rows.map((row, index) => `| ${index + 1} | ${row.name} | ${row.repo} | \`${row.commit.slice(0, 12)}\` | ${row.capabilities.join(', ')} | ${row.stock} | ${row.gotavern} |`),
+    '| # | Extension | Repository | Pinned commit | Capabilities | Stock | GoTavern | Generation |',
+    '|---|---|---|---|---|---|---|---|',
+    ...rows.map((row, index) => `| ${index + 1} | ${row.name} | ${row.repo} | \`${row.commit.slice(0, 12)}\` | ${row.capabilities.join(', ')} | ${row.stock} | ${row.gotavern} | ${row.generation} |`),
 ].join('\n');
 await fs.writeFile(path.join(outDirectory, 'matrix.md'), `${table}\n`);
 
