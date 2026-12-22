@@ -79,9 +79,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'full includes soak, diagnostic skips soak, desktop runs the native pair, sentinel runs the Linux pair'
+        description: 'full includes 30 minutes, diagnostic skips soak, desktop runs the native pair, sentinel runs the Linux pair, soak-preview checks one minute per phase'
         type: choice
-        options: [full, diagnostic, desktop, sentinel]
+        options: [full, diagnostic, desktop, sentinel, soak-preview]
         default: full
 
 permissions:
@@ -652,8 +652,9 @@ jobs:
   # browser errors and an orphan scan on both subjects, with a broad regression guard (Go RSS or p95 more
   # than 3x stock, or a Go-only 5xx) rather than a tight threshold that runner noise would turn red.
   soak:
+    name: ${{ inputs.mode == 'soak-preview' && 'soak-preview' || 'soak' }}
     needs: selftest
-    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.mode || 'full') == 'full') }}
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && ((inputs.mode || 'full') == 'full' || inputs.mode == 'soak-preview')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -730,14 +731,18 @@ jobs:
       - name: Prepare locked extension checkouts before the measurement
         run: node tests/browser/prepare-locked-extensions.mjs --all
       - name: Thirty-minute all-20 soak (both subjects)
+        if: inputs.mode != 'soak-preview'
         run: |
           set -euo pipefail
           bash scripts/run-loopback-only.sh node tests/browser/extension-corpus-run.mjs --mode soak --soak-minutes 30 --work-root "$RUNNER_TEMP/ext-corpus-soak"
+      - name: Check browser observations and counters across restart (preview only)
+        if: inputs.mode == 'soak-preview'
+        run: bash scripts/run-loopback-only.sh node tests/browser/extension-corpus-run.mjs --mode soak --soak-minutes 1 --work-root "$RUNNER_TEMP/ext-corpus-soak"
       - name: Upload the soak evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: extension-compat-soak
+          name: ${{ inputs.mode == 'soak-preview' && 'extension-compat-soak-preview' || 'extension-compat-soak' }}
           path: |
             ${{ runner.temp }}/ext-corpus-soak/*.json
             ${{ runner.temp }}/ext-corpus-soak/legs/*.json

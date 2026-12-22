@@ -512,13 +512,15 @@ try {
                 await new Promise(resolve => setTimeout(resolve, 50));
             }
             const stopPresent = Boolean(stop);
+            const visibleAtClick = stop?.getClientRects().length > 0;
+            const generatingAtClick = script.isGenerating();
             if (stop) stop.click();
             const deadline = performance.now() + 15000;
             while (performance.now() < deadline) {
                 if (script.is_send_press !== true && !script.streamingProcessor) break;
                 await new Promise(resolve => setTimeout(resolve, 50));
             }
-            return { attempted: true, stopPresent, idleAfter: script.is_send_press !== true && !script.streamingProcessor };
+            return { attempted: true, stopPresent, visibleAtClick, generatingAtClick, idleAfter: script.is_send_press !== true && !script.streamingProcessor };
         }, marker);
         return { ...cancelled, marker };
     }
