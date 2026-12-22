@@ -561,6 +561,15 @@ try {
             throw Error('Send would target another chat or a blocked page ' + JSON.stringify(current));
         }
         await page.locator('#send_but').click({ trial: true, timeout: 10000 });
+        // Record the live callback order without installing or replacing a
+        // listener. Stock awaits a snapshot in registration order
+        // (public/lib/eventemitter.js:140-146). Both extensions initialize
+        // asynchronously. A relay can erase an earlier injection.
+        const promptHandlers = await page.evaluate(() => {
+            const { eventSource, eventTypes } = window.SillyTavern.getContext();
+            return (eventSource.events[eventTypes.CHAT_COMPLETION_PROMPT_READY] ?? [])
+                .map(handler => handler.name);
+        });
         const before = peer.requests.length;
         const sent = await sendTurn(page, marker);
         if (!sent?.clicked) return { ok: false, marker, reason: 'send control did not click', sent };
@@ -603,17 +612,22 @@ try {
         }
         const call = calls[0];
         const completion = call && {
-            marker, reply: call.reply, wire: call.sha256, bytes: call.byteLength, transport: call.served.wire,
+            reply: call.reply, wire: call.sha256, bytes: call.byteLength, transport: call.served.wire,
             relay: call.body.includes('__NA_PLACEHOLDER__'), inputAtPeer: call.body.includes(marker),
+            trace: {
+                promptHandlers, method: call.method, target: call.path,
+                horaeTag: /<horae[>\s]/i.test(call.body),
+                roles: JSON.parse(call.body).messages.map(message => message.role),
+            },
         };
         return { ok, marker, sent, replied, providerRequests: calls.length, ...completion };
     }
 
     function sendStep(name, send) {
-        const { marker, reply, wire, bytes, transport, relay, inputAtPeer } = send;
+        const { marker, reply, wire, bytes, transport, relay, inputAtPeer, trace } = send;
         return {
             name, ok: send.ok === true, providerRequests: send.providerRequests ?? 0,
-            marker, reply, wire, bytes, transport, relay, inputAtPeer,
+            marker, reply, wire, bytes, transport, relay, inputAtPeer, trace,
         };
     }
 
