@@ -124,20 +124,65 @@ function check(label, condition, detail) {
     check('final-state mismatch fails', result.status !== 0 && parsed?.guards?.['final-page-state-equal'] === false, `guards=${JSON.stringify(parsed?.guards)}`);
 }
 
-function soakLeg(subject, { rssKb, p95, serverErrors = 0, apiFailures = 0, apiResponses = 100 } = {}) {
+function soakLeg(subject, { rssKb, p95, apiFailures = 0 } = {}) {
     const leg = baseLeg({ subject, mode: 'soak' });
+    // Five responses, including one outside the two iterations. Neither
+    // an unanswered request nor a response from another origin counts.
+    const response = { method: 'POST', path: '/api/settings/get', sameOrigin: true, status: 200, latencyMs: p95 };
+    leg.rows = [
+        ...[0, 1, 1, 2, 2].map((apiIteration, i) => ({ ...response, apiIteration, status: i < apiFailures ? 400 : 200 })),
+        { ...response, status: null, latencyMs: null },
+        { ...response, method: 'GET', path: '/thumbnail' },
+        { ...response, sameOrigin: false },
+    ];
+    const responses = (count, errors) => ({
+        apiResponses: count, apiFailures: errors, serverErrors: 0, failureRate: errors / count,
+        latencyMs: { samples: count, p50: p95, p95, p99: p95, max: p95 },
+    });
     leg.soak = {
-        requestedMinutes: 1, minutes: 1, iterations: 5, samples: [],
-        rssKb: { first: rssKb, last: rssKb, max: rssKb, samples: [rssKb] },
+        requestedMinutes: 1, minutes: 1, iterations: 2, sendRetries: 1,
+        samples: [
+            { iteration: 1, sendOk: true, steps: [{ name: 'send', ok: true }], ...responses(2, apiFailures ? 2 : 0) },
+            { iteration: 2, sendOk: true, steps: [{ name: 'send', ok: false }, { name: 'send-retry', ok: true }], ...responses(2, 0) },
+        ],
+        outsideIterations: responses(1, apiFailures ? 1 : 0),
+        rssKb: { first: rssKb, last: rssKb, max: rssKb, samples: [rssKb, rssKb] },
         goroutines: { value: null, reason: 'no pprof endpoint' },
-        apiResponses, apiFailures, serverErrors,
-        failureRate: apiResponses > 0 ? apiFailures / apiResponses : null,
-        latencyMs: { samples: apiResponses, p50: p95, p95, p99: p95, max: p95 },
+        ...responses(5, apiFailures),
         browserErrorCount: 0,
         unmeasured: [{ metric: 'goroutines', reason: 'no pprof endpoint' }],
         orphanCheck: { checked: true, candidates: [], subjectPid: 1234, subjectPidAlive: true },
     };
     return leg;
+}
+
+// Both legs can have the same accounting bug. Keep the raw HTTP evidence
+// distinct from the summaries and reject each change by name.
+{
+    const make = subject => soakLeg(subject, { rssKb: 1000, p95: 10 });
+    const go = make('gotavern');
+    const pin = make('pinned');
+    const restart = { goAfter: { ...make('gotavern'), phase: 'after' }, pinAfter: { ...make('pinned'), phase: 'after' } };
+    const baseline = await runPair(go, pin, ['--mode', 'soak'], restart);
+    check('ten responses and two retries across restart', baseline.result.status === 0
+        && baseline.parsed.soak.gotavern.apiResponses === 10 && baseline.parsed.soak.stock.sendRetries === 2, baseline.result.stderr);
+    for (const [label, alter] of [
+        ['sum of cumulative samples', l => { l.soak.apiResponses = 3 + 5; }],
+        ['recovered sample missing all counts', l => { delete l.soak.samples[1].apiResponses; }],
+        ['response assigned to another iteration', l => { l.rows[1].apiIteration = 2; }],
+        ['omitted startup response', l => { delete l.soak.outsideIterations; }],
+        ['undisclosed retry', l => { l.soak.sendRetries = 0; }],
+        ['unreported server error', l => { l.rows[4].status = 503; }],
+        ['empty successful run', l => { l.rows = []; }],
+        ['latency from a different row', l => { l.rows[1].latencyMs += 100; }],
+    ]) {
+        const after = structuredClone(restart);
+        alter(after.goAfter);
+        alter(after.pinAfter);
+        const { result, parsed } = await runPair(go, pin, ['--mode', 'soak'], after);
+        check('soak rejects ' + label, result.status === 1 && parsed?.guards?.['soak-api-accounting'] === false
+            && parsed.soak.verdict === 'FAIL', JSON.stringify(parsed?.failedGuards));
+    }
 }
 
 // 6. SOAK RSS REGRESSION -> FAIL.
