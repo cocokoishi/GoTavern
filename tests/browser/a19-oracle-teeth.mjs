@@ -87,10 +87,11 @@ function mutateChangedJsonFile(dir, mutate) {
 function pairedEntry(dir, { path = null, includesPath = null, requireResponseText = false } = {}) {
     const go = readLeg(dir, 'a19-drive-gotavern.json');
     const pin = readLeg(dir, 'a19-drive-pinned.json');
-    const pinnedBodies = new Set((pin.layers.http?.requests ?? []).filter(request => request.origin === 'subject').map(request => request.requestBodySha256 ?? ''));
+    const identity = request => JSON.stringify([request.method, request.path, request.query ?? '', request.requestBodySha256 ?? '']);
+    const pinnedBodies = new Set((pin.layers.http?.requests ?? []).filter(request => request.origin === 'subject').map(identity));
     const candidates = (go.layers.http?.requests ?? []).filter(request => request.origin === 'subject')
         .filter(request => (path === null || request.path === path) && (includesPath === null || String(request.path).includes(includesPath)))
-        .filter(request => pinnedBodies.has(request.requestBodySha256 ?? ''))
+        .filter(request => pinnedBodies.has(identity(request)))
         .filter(request => !requireResponseText || (request.responseBodyText !== null && request.responseBodyText !== undefined && request.responseBodyText !== ''));
     if (candidates.length === 0) throw new Error('no PAIRED observation matches the mutation target: a mutation that changes nothing must not count as a survivor');
     return { leg: go, entry: candidates[0] };
@@ -101,7 +102,12 @@ const record = (name, expectedGuards, run, { survivor = false } = {}) => {
         const before = readLeg(baselineDir, file), after = readLeg(dir, file);
         return JSON.stringify(before) !== JSON.stringify(after);
     });
-    const mutationError = run(dir) || (!changed() && 'mutation changed no observation');
+    let mutationError;
+    try {
+        mutationError = run(dir) || (!changed() && 'mutation changed no observation');
+    } catch (error) {
+        mutationError = error.message || String(error);
+    }
     if (mutationError) {
         results.push({ name, survivor, ok: false, killedBy: [], error: mutationError });
         return;
@@ -124,7 +130,7 @@ const record = (name, expectedGuards, run, { survivor = false } = {}) => {
         baselineVerdict: baseline.comparison?.verdict ?? null,
         mutationVerdict: comparison?.verdict ?? null,
         error: ok ? null : (survivor
-            ? `mutated field was NOT normalised away: expected ${expectedGuards.join('/')} to stay green, got ${JSON.stringify(expectedGuards.map(guardName => [guardName, guardStatus[guardName]]))}`
+            ? 'expected a match with ' + expectedGuards.join('/') + ', exit ' + status + ', failed guards ' + JSON.stringify(failed)
             : (failed.length === 0 ? 'SURVIVED: the comparator still reported match' : `wrong guard: expected ${expectedGuards.join('/')}, got ${failed.join('/')}`)),
     });
 };
@@ -265,13 +271,27 @@ record('http-multipart-field-changed', ['http-bodies-equal'], dir => {
     if (entry) { entry.requestBodyText = String(entry.requestBodyText).replace('ch_name', 'ch_name_mutated'); entry.requestBodySha256 = 'a'.repeat(64); }
     writeLeg(dir, 'a19-drive-gotavern.json', leg);
 });
-record('http-tokenizer-scheduling-survives', ['http-bodies-equal'], dir => {
-    // A tokenizer count request present on only one leg is load-timing (which messages each pass held); the shared
-    // identities' counts are still compared by the tokenizer-count-body tooth.
-    const leg = readLeg(dir, 'a19-drive-pinned.json');
-    leg.layers.http.requests = (leg.layers.http.requests ?? []).filter(request => !(String(request.path) === '/api/tokenizers/openai/count' && String(request.query ?? '').includes('model=')));
-    writeLeg(dir, 'a19-drive-pinned.json', leg);
+const countPath = '/api/tokenizers/openai/count';
+record('http-tokenizer-scheduling-survives', ['http-request-set-equal', 'http-bodies-equal'], dir => {
+    // Remove one shared text, leaving a different shared count on this exact model URL.
+    // A missing URL is a different observation, exercised immediately below.
+    const { leg, entry } = pairedEntry(dir, { path: countPath, requireResponseText: true });
+    const pin = readLeg(dir, 'a19-drive-pinned.json');
+    const sameEndpoint = r => r.origin === 'subject' && r.method === entry.method && r.path === entry.path && r.query === entry.query;
+    const digest = entry.requestBodySha256;
+    const otherCounts = new Set(leg.layers.http.requests.filter(sameEndpoint).map(r => r.requestBodySha256));
+    otherCounts.delete(digest);
+    if (!digest || !pin.layers.http.requests.some(r => sameEndpoint(r) && otherCounts.has(r.requestBodySha256))) {
+        throw new Error('two distinct, shared token count requests are required');
+    }
+    pin.layers.http.requests = pin.layers.http.requests.filter(r => !(sameEndpoint(r) && r.requestBodySha256 === digest));
+    writeLeg(dir, 'a19-drive-pinned.json', pin);
 }, { survivor: true });
+record('http-tokenizer-endpoint-missing', ['http-request-set-equal'], dir => {
+    const leg = readLeg(dir, 'a19-drive-pinned.json');
+    leg.layers.http.requests = leg.layers.http.requests.filter(r => r.path !== countPath);
+    writeLeg(dir, 'a19-drive-pinned.json', leg);
+});
 record('http-char-list-chat-size-survives', ['http-bodies-equal'], dir => {
     // chat_size is derived from the chat JSONL, whose wall-clock members have variable digit counts; the chat
     // semantics are compared separately, so a size-only change survives.
@@ -290,19 +310,32 @@ record('persistence-chat-text-changed', ['persistence-chat-semantics-equal'], di
     const chat = (leg.layers.persistence.chatMessages ?? [])[0];
     if (chat && chat.messages && chat.messages.length > 0) chat.messages[0].mesSha256Stripped = 'f'.repeat(64);
     writeLeg(dir, 'a19-drive-gotavern.json', leg);
-});record('http-tokenizer-exactness-headers-survives', ['http-bodies-equal'], dir => {
-    // The two RECORDED GoTavern-only headers may differ when pinned lacks them (the decision removes only those).
-    const leg = readLeg(dir, 'a19-drive-gotavern.json');
-    const entry = (leg.layers.http.requests ?? []).find(request => request.path === '/api/tokenizers/openai/count');
-    if (entry) entry.responseHeaders = { ...(entry.responseHeaders ?? {}), 'x-gotavern-tokenizer-exact': 'true', 'x-gotavern-tokenizer-layout': 'src/tokenizers' };
-    writeLeg(dir, 'a19-drive-gotavern.json', leg);
-}, { survivor: true });
+});
+for (const [label, name, value] of [
+    ['estimate', 'x-gotavern-tokenizer-exact', 'false'],
+    ['wrong-layout', 'x-gotavern-tokenizer-layout', 'none'],
+    ['missing-exact', 'x-gotavern-tokenizer-exact', null],
+    ['missing-layout', 'x-gotavern-tokenizer-layout', null],
+]) {
+    record('http-tokenizer-' + label, ['http-bodies-equal'], dir => {
+        const { leg, entry } = pairedEntry(dir, { path: countPath, requireResponseText: true });
+        if (value === null) delete entry.responseHeaders[name];
+        else entry.responseHeaders[name] = value;
+        writeLeg(dir, 'a19-drive-gotavern.json', leg);
+    });
+}
 record('http-tokenizer-exactness-on-pinned', ['http-bodies-equal'], dir => {
-    // The delta is one-directional: pinned must NEVER carry these (if it does, it is a product difference).
+    const { entry } = pairedEntry(dir, { path: countPath, requireResponseText: true });
     const leg = readLeg(dir, 'a19-drive-pinned.json');
-    const entry = (leg.layers.http.requests ?? []).find(request => request.path === '/api/tokenizers/openai/count');
-    if (entry) entry.responseHeaders = { ...(entry.responseHeaders ?? {}), 'x-gotavern-tokenizer-exact': 'true' };
+    const pinned = leg.layers.http.requests.find(r => r.origin === 'subject' && r.method === entry.method &&
+        r.path === entry.path && r.query === entry.query && r.requestBodySha256 === entry.requestBodySha256);
+    pinned.responseHeaders['x-gotavern-tokenizer-exact'] = 'true';
     writeLeg(dir, 'a19-drive-pinned.json', leg);
+});
+record('http-tokenizer-header-on-wrong-route', ['http-bodies-equal'], dir => {
+    const { leg, entry } = pairedEntry(dir, { path: '/api/characters/all', requireResponseText: true });
+    entry.responseHeaders['x-gotavern-tokenizer-exact'] = 'true';
+    writeLeg(dir, 'a19-drive-gotavern.json', leg);
 });
 record('http-other-gotavern-only-header', ['http-bodies-equal'], dir => {
     // "GoTavern-only headers are fine" is NOT a general rule: any OTHER name still reds.
@@ -370,8 +403,11 @@ record('http-autosave-request-body-survives', ['http-bodies-equal'], dir => {
     writeLeg(dir, 'a19-drive-gotavern.json', leg);
 }, { survivor: true });
 record('http-tokenizer-count-body', ['http-bodies-equal'], dir => {
-    const { leg, entry } = pairedEntry(dir, { includesPath: '/api/tokenizers/', requireResponseText: true });
-    entry.responseBodyText = '{"token_count":10}';
+    const { leg, entry } = pairedEntry(dir, { path: countPath, requireResponseText: true });
+    const body = JSON.parse(entry.responseBodyText);
+    if (!Number.isSafeInteger(body.token_count)) throw new Error('missing integer token count');
+    body.token_count++;
+    entry.responseBodyText = JSON.stringify(body);
     entry.responseBodySha256 = 'b'.repeat(64);
     writeLeg(dir, 'a19-drive-gotavern.json', leg);
 });record('browser-event-unrelated-addition-survives', ['browser-event-order-equal'], dir => {
@@ -527,11 +563,18 @@ record('http-static-revalidation-status-survives', ['http-bodies-equal'], dir =>
     });
 }, { survivor: true });
 record('persistence-image-metadata-timestamp-survives', ['persistence-changed-content-equal'], dir => {
-    // PINNED-RUNS-TWICE evidence (self-check run 1 vs run 2) shows addedTimestamp is nondeterministic within pinned, so
-    // its mutation must SURVIVE; the file's pointers are still compared.
     const leg = readLeg(dir, 'a19-drive-gotavern.json');
-    const metadata = (leg.layers.persistence.jsonFiles ?? []).find(file => file.path === 'default-user/image-metadata.json');
-    if (metadata) metadata.text = metadata.text.replace('"addedTimestamp":111', '"addedTimestamp":999');
+    const target = 'default-user/image-metadata.json';
+    const changed = [...leg.persistenceDiff.created, ...leg.persistenceDiff.modified];
+    if (!changed.some(file => file.path === target)) throw new Error('the image index was not written');
+    const metadata = leg.layers.persistence.jsonFiles.find(file => file.path === target);
+    // Mutate an actual clock in place, preserving the original JSON formatting.
+    const before = JSON.parse(metadata.text);
+    const first = Object.values(before.images).find(image => Number.isSafeInteger(image.addedTimestamp));
+    if (!first) throw new Error('no image creation clock to shift');
+    metadata.text = metadata.text.replace(/("addedTimestamp"\s*:\s*)(\d+)/, (_, key, value) => key + (Number(value) + 1000));
+    first.addedTimestamp += 1000;
+    if (JSON.stringify(JSON.parse(metadata.text)) !== JSON.stringify(before)) throw new Error('unexpected image clock mutation');
     writeLeg(dir, 'a19-drive-gotavern.json', leg);
 }, { survivor: true });
 record('persistence-image-metadata-added-image', ['persistence-changed-content-equal'], dir => {
@@ -619,8 +662,13 @@ record('http-quick-replies-multiplicity-survives', ['http-request-set-equal', 'h
     writeLeg(dir, 'a19-drive-gotavern.json', leg);
 }, { survivor: true });
 record('persistence-final-setting-value', ['persistence-changed-content-equal'], dir => {
-    // A DIFFERENT mutation on a changed product-surface JSON file, so this tooth cannot be satisfied by the image one.
-    mutateChangedJsonFile(dir, (text) => text.replace('{', '{"mutation_setting":5,'));
+    const leg = readLeg(dir, 'a19-drive-gotavern.json');
+    const target = 'default-user/settings.json';
+    const changed = [...leg.persistenceDiff.created, ...leg.persistenceDiff.modified];
+    if (!changed.some(file => file.path === target)) throw new Error('settings were not written');
+    const settings = leg.layers.persistence.jsonFiles.find(file => file.path === target);
+    settings.text = settings.text.replace('{', '{"mutation_setting":5,');
+    writeLeg(dir, 'a19-drive-gotavern.json', leg);
 });
 record('legs-missing-report', ['legs-present'], dir => {
     fs.rmSync(path.join(dir, 'a19-drive-pinned.json'));

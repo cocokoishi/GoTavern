@@ -323,11 +323,11 @@ const NORMALISATIONS = [
     },
     {
         id: 'tokenizer-exactness-headers',
-        reason: 'exactly TWO GoTavern-only response headers are a RECORDED, accepted delta: X-GoTavern-Tokenizer-Exact and X-GoTavern-Tokenizer-Layout say the tokenizer is exact and which layout served it. Pinned carries NEITHER. The decision removes ONLY these two names and ONLY when pinned does not carry them; any OTHER GoTavern-only response header, and either of these appearing on the PINNED side, still reds',
-        pinnedEvidence: 'docs/gap-sweep.md:185 ("pinned carries no exactness header, GoTavern is exact on every response") and internal/server/tokenizers_exactness_test.go; measured self-check run7: pinned responses carried neither header',
-        field: 'HTTP response headers x-gotavern-tokenizer-exact and x-gotavern-tokenizer-layout, only when absent on the pinned side',
-        test: 'http-bodies-equal removes exactly those two names from the GoTavern header set when pinned lacks them and records this entry; a pinned-side appearance is a problem',
-        negativeCase: 'a19-oracle-teeth.mjs adds a DIFFERENT GoTavern-only response header and requires http-bodies-equal red; adding either exactness header to the PINNED leg also reds',
+        reason: 'The staged runtime reports exact counts and the packaged tokenizer path. Stock has no equivalent headers.',
+        pinnedEvidence: 'Linux run 51015420084, all 43 Go count responses across drive, restart and handback. See internal/server/tokenizers.go.',
+        field: 'The candidate tokenizer response must include x-gotavern-tokenizer-exact=true and x-gotavern-tokenizer-layout=src/tokenizers.',
+        test: 'http-bodies-equal validates each count observation before pairing, including repeats and one-sided scheduling.',
+        negativeCase: 'The controls change the exactness and layout, omit each header, inject one on stock and on another route, and change the paired token count.',
     },
     {
         id: 'tokenizer-count-multiplicity',
@@ -1023,6 +1023,20 @@ guard('http-bodies-equal', 'http', () => {
     for (const phase of ['drive', 'restart']) {
         const left = (legFor(phase, 'gotavern')?.layers?.http?.requests ?? []).filter(request => request.origin === 'subject');
         const right = (legFor(phase, 'pinned')?.layers?.http?.requests ?? []).filter(request => request.origin === 'subject');
+        // This UI run stages src/tokenizers. Check every response, including
+        // additional or unpaired token counts, before comparing shared texts.
+        for (const req of left) {
+            if (!req.path.startsWith('/api/tokenizers/')) continue;
+            if (req.responseHeaders?.['x-gotavern-tokenizer-exact'] !== 'true' ||
+                req.responseHeaders?.['x-gotavern-tokenizer-layout'] !== 'src/tokenizers') {
+                problems.push(phase + ' ' + req.path + ': missing exact packaged tokenizer evidence');
+            }
+        }
+        for (const req of right) {
+            if (['x-gotavern-tokenizer-exact', 'x-gotavern-tokenizer-layout'].some(name => Object.hasOwn(req.responseHeaders ?? {}, name))) {
+                problems.push(phase + ' ' + req.path + ': stock carried a GoTavern-only tokenizer header');
+            }
+        }
         const keyOf = request => `${request.method} ${request.path}${request.query ?? ''}`;
         // PAIRING IS BY REQUEST IDENTITY (method + path + query + request-body digest), NOT ARRIVAL ORDER AND NOT
         // key+index: two isolated runs issue the same requests in different interleavings and, for load/debounce
@@ -1138,17 +1152,10 @@ guard('http-bodies-equal', 'http', () => {
                     delete leftResponseHeaders['content-encoding'];
                     delete rightResponseHeaders['content-encoding'];
                 }
-                // EXACTLY TWO RECORDED GoTavern-only response headers (see the registry entry). A pinned-side
-                // appearance is a product difference and reds; any other GoTavern-only header still reds below.
-                for (const name of ['x-gotavern-tokenizer-exact', 'x-gotavern-tokenizer-layout']) {
-                    if (Object.prototype.hasOwnProperty.call(rightResponseHeaders, name)) {
-                        problems.push(`${phase} ${key}: pinned carries the GoTavern-only header ${name}=${JSON.stringify(rightResponseHeaders[name])}; the recorded delta says pinned never does`);
-                        continue;
-                    }
-                    if (Object.prototype.hasOwnProperty.call(leftResponseHeaders, name)) {
-                        appliedNormalisations.add('tokenizer-exactness-headers');
-                        delete leftResponseHeaders[name];
-                    }
+                if (entry.path.startsWith('/api/tokenizers/')) {
+                    appliedNormalisations.add('tokenizer-exactness-headers');
+                    delete leftResponseHeaders['x-gotavern-tokenizer-exact'];
+                    delete leftResponseHeaders['x-gotavern-tokenizer-layout'];
                 }
                 if (!rawBodiesEqual && (Object.prototype.hasOwnProperty.call(leftResponseHeaders, 'etag') || Object.prototype.hasOwnProperty.call(rightResponseHeaders, 'etag'))) {
                     appliedNormalisations.add('etag-derived-from-projected-body');
