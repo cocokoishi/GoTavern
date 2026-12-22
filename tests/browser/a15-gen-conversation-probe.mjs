@@ -374,7 +374,10 @@ async function main() {
         // ---- STEP 2: SWIPE RIGHT (a NEW swipe, which starts a generation) ---------------------------
         // Use the frontend's actual gate. A swipe index moves before the
         // generated reply is complete (public/script.js:9162-9173).
-        await page.waitForFunction(async () => (await import('./script.js')).isSwipingAllowed());
+        const swipeReady = await waitFor(page, async () => ({
+            ok: await page.evaluate(async () => (await import('./script.js')).isSwipingAllowed()),
+        }), 'swipe-right-ready', 30000);
+        if (!swipeReady.ok) throw Error('Stock still disallows a swipe after turn 1');
         const swipeRightBeforeRequests = completions().length;
         const swipeRight = await page.evaluate(async () => {
             const script = await import('./script.js');

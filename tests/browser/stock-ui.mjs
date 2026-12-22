@@ -4,20 +4,23 @@
 // for layout and image observations.
 export async function finishStockStartup(page, report, user) {
     const prompt = page.locator('dialog.popup[open]').filter({ has: page.locator('.onboarding') });
-    await page.waitForFunction(async () => {
-        const script = await import('./script.js');
-        return script.settingsReady || !!document.querySelector('dialog.popup[open] .onboarding');
-    }, null, { timeout: 30000 });
-    report.onboardingCompleted = false;
-    if (await prompt.count()) {
-        await prompt.locator('.popup-input').fill(user, { timeout: 10000 });
-        await prompt.locator('.popup-button-ok').click({ timeout: 10000 });
-        await prompt.waitFor({ state: 'hidden', timeout: 10000 });
-        report.onboardingCompleted = true;
+    const script = await page.evaluateHandle(() => import('./script.js'));
+    try {
+        await page.waitForFunction(stock => {
+            return stock.settingsReady || !!document.querySelector('dialog.popup[open] .onboarding');
+        }, script, { timeout: 30000 });
+        report.onboardingCompleted = false;
+        if (await prompt.count()) {
+            await prompt.locator('.popup-input').fill(user, { timeout: 10000 });
+            await prompt.locator('.popup-button-ok').click({ timeout: 10000 });
+            await prompt.waitFor({ state: 'hidden', timeout: 10000 });
+            report.onboardingCompleted = true;
+        }
+        await page.waitForFunction(stock => stock.settingsReady === true, script, { timeout: 30000 });
+        report.settingsReady = await script.evaluate(stock => stock.settingsReady);
+    } finally {
+        await script.dispose();
     }
-    await page.waitForFunction(async () => (await import('./script.js')).settingsReady === true,
-        null, { timeout: 30000 });
-    report.settingsReady = true;
     // APP_READY follows the roster and persona render. events.js marks
     // it for replay to late subscribers, so this also works if the last
     // initialization step completed while the popup was closing.
