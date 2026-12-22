@@ -232,7 +232,49 @@ if (healthy.status !== 0) {
     console.log('ok    the unmutated copy passes every coverage check');
 }
 
+// Keep the verdict green in these copies. The verifier must reject
+// evidence that contradicts it, including a different leg per control.
+function changeDisplay(description, needle, mutate) {
+    return {
+        description, needle,
+        apply: root => {
+            const file = path.join(root, 'tests', 'browser', 'asset-comparison.json');
+            const artifact = JSON.parse(readFileSync(file, 'utf8'));
+            mutate(artifact);
+            writeFileSync(file, JSON.stringify(artifact, null, 2) + '\n');
+        },
+    };
+}
+
 const mutations = [
+    changeDisplay('an old schema cannot excuse the gallery click', 'guards.stagedBackgroundDrivenOnBothLegs', a => {
+        a.schemaVersion = 1;
+        delete a.guards.stagedBackgroundDrivenOnBothLegs;
+        a.unproven.push('stagedBackgroundPaintedOnBothLegs: old schema');
+    }),
+    changeDisplay('a missing paint guard stays required', 'guards.stagedBackgroundPaintedOnBothLegs', a => {
+        a.schemaVersion = 1;
+        delete a.guards.stagedBackgroundPaintedOnBothLegs;
+        a.unproven.push('stagedBackgroundDrivenOnBothLegs: old schema');
+    }),
+    changeDisplay('the app never finished startup', 'legs.gotavern.startup', a => {
+        a.legs.gotavern.startup.appReady = false;
+    }),
+    changeDisplay('the selected chat came from another card', 'legs.pinned.selectedAvatar', a => {
+        a.legs.pinned.selectedAvatar = 'Probe Asset Card.png';
+    }),
+    changeDisplay('a direct function call hid a broken persona click', 'legs.gotavern.personaPicker', a => {
+        a.legs.gotavern.personaPicker.directCall = { invoked: true };
+    }),
+    changeDisplay('the gallery selection never changed', 'legs.pinned.backgroundGallery', a => {
+        a.legs.pinned.backgroundGallery.selectedTileAfterClick = '__transparent.png';
+    }),
+    changeDisplay('the CSS background never decoded', 'legs.gotavern.background.driven', a => {
+        a.legs.gotavern.background.driven.decoded.width = 0;
+    }),
+    changeDisplay('a valid response for the default background cannot prove the selected one', 'legs.pinned.background.served', a => {
+        a.legs.pinned.background.served.path = '/backgrounds/__transparent.png';
+    }),
     {
         description: 'Workers AI needs the same account path on cancellation as on the completed stream',
         needle: 'missing account route for cancellation',

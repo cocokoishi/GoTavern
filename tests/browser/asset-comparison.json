@@ -1,18 +1,18 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "question": "Does a browser loading the unmodified pinned frontend display the character-list avatars, the chat-message avatars, the persona thumbnail and the background, on BOTH legs, and does every image the page asks for answer with bytes?",
   "answers": {
     "Q3 character-list avatars": "guards.everyCharacterListAvatarDecoded + guards.noImageRequestFailedOnEitherLeg",
     "Q5 chat avatar": "guards.everyMessageAvatarDecoded + guards.swipedMessageAvatarDecodedOnBothLegs + guards.swipeChangedTheMessageOnBothLegs (the avatar of a message RE-RENDERED by a swipe)",
     "Q6 personas": "guards.personaPickerRenderedOnBothLegs + guards.personaPickerRowImageDecodedOnBothLegs + guards.personaPickerSelectedOnBothLegs + guards.thumbnailResponsesAreImages",
-    "Q7 backgrounds": "guards.galleryRenderedTheStagedTileOnBothLegs + guards.galleryTileThumbnailPaintedOnBothLegs + guards.backgroundServedWithBytesOnBothLegs (the RENDER and the ROUTE); the PAINT is declared unproven in `unproven[]` with its measured cause, which is identical on both subjects",
+    "Q7 backgrounds": "guards.galleryTileThumbnailPaintedOnBothLegs + guards.stagedBackgroundDrivenOnBothLegs + guards.stagedBackgroundPaintedOnBothLegs + guards.stagedBackgroundServedWithBytesOnBothLegs",
     "the real card": "guards.bothLegsStagedTheRealCard + guards.realCardStructureEqualOnBothLegs (tests/browser/fixtures/real/card-a.png, the committed derivation)"
   },
   "legs": {
     "gotavern": {
       "subject": "gotavern",
       "countLoaded": {
-        "imagesRequested": 146,
+        "imagesRequested": 147,
         "imagesFailed": 0,
         "characterListAvatars": 3,
         "characterListDecoded": 3,
@@ -24,6 +24,12 @@
         "backgroundTiles": 24,
         "swipedMessageAvatar": 1
       },
+      "startup": {
+        "onboarding": true,
+        "settingsReady": true,
+        "appReady": true
+      },
+      "selectedAvatar": "Real Structure Card.png",
       "imageRequests": [
         {
           "url": "/backgrounds/__transparent.png",
@@ -56,6 +62,14 @@
           "contentType": "image/svg+xml",
           "byteLength": 123,
           "sha256": "ff9c12ea50cf405d045c1d1d73906fdce52a9d0399d6b66df8ef706d0e372f53"
+        },
+        {
+          "url": "/img/five.png",
+          "kind": "static",
+          "status": 200,
+          "contentType": "image/png",
+          "byteLength": 32292,
+          "sha256": "daa9f8391415d070d55d21d20aa485953c5e3f7e16d5391e1e74b06f0e5f68df"
         },
         {
           "url": "/img/logo.png",
@@ -966,8 +980,8 @@
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/png",
-          "byteLength": 9875,
-          "sha256": "4adc8f6195f77c0c25bc1df1a761f1dfe82de78607299f330193169b031127d5"
+          "byteLength": 9878,
+          "sha256": "7d5ad85493d37c9cfaa917dfb755d4448358aefe7eafb767a18ba297d86b4f4c"
         },
         {
           "url": "/thumbnail?type=avatar&file=Probe%20Asset%20Card.png",
@@ -1015,167 +1029,167 @@
           "status": 200,
           "contentType": "image/jpeg",
           "byteLength": 7297,
-          "sha256": "77b852d2f756779f66ce59d97f985b8e452161c9607abd123b16647fc189d1b8"
+          "sha256": "c1ec04e27eff1f468a9303a023132f8d4d0a470490660014838e0b433aad07b7"
         },
         {
           "url": "/thumbnail?type=bg&file=bedroom%20cyberpunk.jpg",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/jpeg",
-          "byteLength": 7581,
-          "sha256": "c34e6532ed727338c7321384888e6a9c0bf51fe7b4154268de5d749c0c49c429"
+          "byteLength": 7575,
+          "sha256": "a6cb6a87022e7a2ab8c62d561fdd4e38230153283ed440d5f371d8107ea7e887"
         },
         {
           "url": "/thumbnail?type=bg&file=bedroom%20red.jpg",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/jpeg",
-          "byteLength": 5523,
-          "sha256": "9b1fbcee639d61639ef01bb9ab395896417ebb9bbf662fa7109c71f6950d05f8"
+          "byteLength": 5538,
+          "sha256": "a081bace9e2e97207db66995be8cbde661a3850650e5d81b6c440ac917529ee7"
         },
         {
           "url": "/thumbnail?type=bg&file=bedroom%20tatami.jpg",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/jpeg",
-          "byteLength": 6093,
-          "sha256": "4646245fead559d4ed5a1baaf8397442ec0695859c47fae18424a16b5a7f3f44"
+          "byteLength": 6076,
+          "sha256": "e2d7d7c0ac6d993a3f5be939c1a39b8181a9b90772599c50118a757344636706"
         },
         {
           "url": "/thumbnail?type=bg&file=cityscape%20medieval%20market.jpg",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/jpeg",
-          "byteLength": 9651,
-          "sha256": "5da2fb08979d011b4de2b4a0d5db8481fdf868ec811f0434f7934f7bed6d4087"
+          "byteLength": 9661,
+          "sha256": "7447dd75625686da5e7afedd43d92373b4002c4d04cefe96cca61bc2cabdb9ed"
         },
         {
           "url": "/thumbnail?type=bg&file=cityscape%20medieval%20night.jpg",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/jpeg",
-          "byteLength": 6942,
-          "sha256": "23f8ea8bd0c88c345473f8aafd514def04b275f54d5234a9c1783d4680d34e24"
+          "byteLength": 6940,
+          "sha256": "fc221eecad18570a90c5e67acde1c47a017fde113787a0e2aa053348143a5e33"
         },
         {
           "url": "/thumbnail?type=bg&file=cityscape%20postapoc.jpg",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/jpeg",
-          "byteLength": 7909,
-          "sha256": "9e368026bad0d71b4ac034a5c75007ff0bb3b44f00af2257d9ff71bc1a2b669d"
+          "byteLength": 7912,
+          "sha256": "13852d36c1f86e5d2ad0e4af8dfd9f6d4a13653630536e82bb5d6a97678eb874"
         },
         {
           "url": "/thumbnail?type=bg&file=forest%20treehouse%20fireworks%20air%20baloons%20(by%20kallmeflocc).jpg",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/jpeg",
-          "byteLength": 9906,
-          "sha256": "f8e69aaa5777cc04bec0941d11e664bf6b0e1f7d30406780b282f3f06cd43b41"
+          "byteLength": 9915,
+          "sha256": "da5b70cccc96e77c50aa936abe28e7d14eadc53d063696a29a904ebf7b12d579"
         },
         {
           "url": "/thumbnail?type=bg&file=japan%20classroom.jpg",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/jpeg",
-          "byteLength": 9651,
-          "sha256": "fefbe9f0bbbd8c269682a7794bf4d6efd271bf94a48142d4a99e2c014a3724e2"
+          "byteLength": 9649,
+          "sha256": "93361e14e96275f6d8ca92f6b1d22df62cac05bcdb39d685859f4a8a2b9cc427"
         },
         {
           "url": "/thumbnail?type=bg&file=japan%20classroom%20side.jpg",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/jpeg",
-          "byteLength": 9855,
-          "sha256": "1756b8fd24807dba2c48e8de65f3e6a83f8e3f52b0af3a57091dda8d08ce9549"
+          "byteLength": 9837,
+          "sha256": "8ab1efd64f915088d33072f6c340392deadcd30e84c8ca4daa4586db0537d6ce"
         },
         {
           "url": "/thumbnail?type=bg&file=japan%20path%20cherry%20blossom.jpg",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/jpeg",
-          "byteLength": 10165,
-          "sha256": "37330ea0c74d94d6a6f44136bd4ed48ee6272b489c3c9de10c7dc9380567fcef"
+          "byteLength": 10169,
+          "sha256": "fb809650f461b0c68e609a7dcff5123127bd49e39ef9d303cda225194a59d782"
         },
         {
           "url": "/thumbnail?type=bg&file=japan%20university.jpg",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/jpeg",
-          "byteLength": 8472,
-          "sha256": "38411a4e87f4f8a0fca3d7f0e3ce2a4cda3f0d8fc422d4569d426fcbaa575f16"
+          "byteLength": 8496,
+          "sha256": "f66fab704e40fabb1d1554780dc12a832e6142d350ed8e41dde344aa28518c4a"
         },
         {
           "url": "/thumbnail?type=bg&file=landscape%20autumn%20great%20tree.jpg",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/jpeg",
-          "byteLength": 9042,
-          "sha256": "5f2040ab8d3543b8e38e91a4286ec868e5cbce23e96d404f72787a8ed95bebee"
+          "byteLength": 9038,
+          "sha256": "3fcd92e5160140a1982e43cb32f123061d4b2acc22fd1ee0a2e9dad9a89b3030"
         },
         {
           "url": "/thumbnail?type=bg&file=landscape%20beach%20day.png",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/png",
-          "byteLength": 6548,
-          "sha256": "2bca02394daaba6f9fcdce8c49b3ccff8fabf36e8b87e97d656aed589201f4d1"
+          "byteLength": 6540,
+          "sha256": "d507a69f06db66c3b5792febd7b9301065c94792b18cafd9a0007ba05464228a"
         },
         {
           "url": "/thumbnail?type=bg&file=landscape%20beach%20night.jpg",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/jpeg",
-          "byteLength": 4813,
-          "sha256": "86f28a174a0eec0b0fc36c9d63a6468c64475a8bf0d32b394077261f20e7df51"
+          "byteLength": 4816,
+          "sha256": "a54bcb1bee3ef5735af8221449e78effc2cfde88209d9a40259514904f4da730"
         },
         {
           "url": "/thumbnail?type=bg&file=landscape%20mountain%20lake.jpg",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/jpeg",
-          "byteLength": 7686,
-          "sha256": "8ee8e3e66e94505cb2b90221568f9acb792a197ec8077ef4d8e1fb9a32b82d30"
+          "byteLength": 7677,
+          "sha256": "cce6c92f2d87a22ccaabc308de8abe249577a945d5cc57ce69879a505a8f2d13"
         },
         {
           "url": "/thumbnail?type=bg&file=landscape%20postapoc.jpg",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/jpeg",
-          "byteLength": 6427,
-          "sha256": "b0484d77ec5c37d837bad3e9c3683224d8391fe1ab008969e30e28a1b60730e9"
+          "byteLength": 6433,
+          "sha256": "849300cc243d5ccc260bb63dc6d6d28864fafba0bda655cdbc709978c9cd4db4"
         },
         {
           "url": "/thumbnail?type=bg&file=landscape%20winter%20lake%20house.jpg",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/jpeg",
-          "byteLength": 9249,
-          "sha256": "0b133ab81cff38cf2c9ac4c1cbb5b3c3c850062e39893f709f283e6e64d01a4f"
+          "byteLength": 9251,
+          "sha256": "a11d7ff612954dd334017baae79aaa65d7c82cb6c4ba954c8726fb7a888aad71"
         },
         {
           "url": "/thumbnail?type=bg&file=probe-asset-background.png",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/png",
-          "byteLength": 1162,
-          "sha256": "bdb729863b6122cf47aa320f17efa3643977b9ff0e14ebb4772094c2612b1e79"
+          "byteLength": 1165,
+          "sha256": "84198d79193f790d316632e2324f4162da85360f7113554496ffaf1c86fe23ae"
         },
         {
           "url": "/thumbnail?type=bg&file=royal.jpg",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/jpeg",
-          "byteLength": 8769,
-          "sha256": "57ad506ecc5ca0c4bbef82bb3d8c95d94c52d8ef1bcc31b7a2593091a181e2ae"
+          "byteLength": 8772,
+          "sha256": "e465026b5f24ff9bfccb2475a7f358cc2c5d3a807b0852bfc075f8f4da5702cc"
         },
         {
           "url": "/thumbnail?type=bg&file=tavern%20day.jpg",
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/jpeg",
-          "byteLength": 8953,
-          "sha256": "ae66f410b501e54e7f10c461f47a57418c894cc71e167638afb01a264bc8db8f"
+          "byteLength": 8959,
+          "sha256": "06d2c11c7cdb71f46d6484678f8f7c18a9702ce0a32688cd13f6754b26923d60"
         },
         {
           "url": "/thumbnail?type=persona&file=probe-asset-persona.png",
@@ -1190,135 +1204,52 @@
           "kind": "thumbnail",
           "status": 200,
           "contentType": "image/png",
-          "byteLength": 3185,
-          "sha256": "25424475a4d36dcbb46b71f4bec865318ac06c2f0511221fbbd29f34097decd6"
+          "byteLength": 3184,
+          "sha256": "ab57231d447fb5cec06b1e4aec79b6be4d80660cc64b4bb63c3ad0a661fb3e3e"
         }
       ],
       "consoleFailedToLoad": [],
       "pageErrors": [],
       "background": {
-        "url": "<loopback>/backgrounds/__transparent.png",
-        "requestPath": "/backgrounds/__transparent.png",
+        "url": "<loopback>/backgrounds/probe-asset-background.png",
+        "requestPath": "/backgrounds/probe-asset-background.png",
         "served": {
           "kind": "background",
-          "pathAndQuery": "/backgrounds/__transparent.png",
-          "path": "/backgrounds/__transparent.png",
+          "pathAndQuery": "/backgrounds/probe-asset-background.png",
+          "path": "/backgrounds/probe-asset-background.png",
           "status": 200,
           "contentType": "image/png",
-          "byteLength": 68,
-          "sha256": "63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"
+          "byteLength": 124,
+          "sha256": "0c52a5db52b0a2655bd4d122f6dd6c48d84ba09e79032897be337fa4b6f7b60c"
         },
         "driven": {
           "status": "observed",
           "tileBgFile": "probe-asset-background.png",
-          "tileDataUrl": "url(\"backgrounds/probe-asset-background.png\")",
           "tileThumbnailBeforeLoad": "url(\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=\")",
-          "tileThumbnailAfterLoad": "url(\"<loopback>/thumbnail?type=bg&file=probe-asset-background.png\")",
-          "appliedBackgroundImage": "url(\"<loopback>/backgrounds/__transparent.png\")",
           "selectedTileBeforeClick": [
             "__transparent.png"
           ],
-          "selectedTileAfterClick": "__transparent.png",
-          "clickPath": "element.click() then a bubbling MouseEvent",
-          "delegatedBgClickBound": false,
-          "handlerSelectors": [
-            "[data-displayHelp]",
-            ".group_select",
-            ".group_member .right_menu_button",
-            ".api_loading",
-            ".last_mes .swipe_right",
-            ".last_mes .swipe_left",
-            ".character_select",
-            ".bogus_folder_select",
-            ".mes",
-            ".PastChat_cross",
-            ".renameChatButton",
-            ".exportChatButton, .exportRawChatButton",
-            ".mes_edit",
-            ".extraMesButtonsHint",
-            ".mes_edit_cancel",
-            ".mes_edit_up",
-            ".mes_edit_down",
-            ".mes_edit_copy",
-            ".mes_edit_delete",
-            ".mes_edit_done",
-            ".export_format",
-            ".mes_stop",
-            "#form_sheld .stscript_continue",
-            "#form_sheld .stscript_pause",
-            "#form_sheld .stscript_stop",
-            ".drawer-opener",
-            ".inline-drawer-toggle",
-            ".inline-drawer-maximize",
-            ".mes .avatar",
-            ".open_alternate_greetings",
-            ".external_import_button, #external_import_button",
-            "#show_more_messages",
-            ".open_characters_library",
-            "#debug_table [data-debug-function]",
-            ".manage-api-keys",
-            ".openrouter_view_credits",
-            ".nanogpt_view_credits",
-            ".nanogpt_info_btn",
-            ".mes_hide",
-            ".mes_unhide",
-            ".mes_file_delete",
-            ".mes_file_open",
-            ".assistant_note_export",
-            ".assistant_note_import",
-            "#attachFile",
-            "#manageAttachments",
-            ".mes_embed",
-            ".editor_maximize",
-            "body .mes .mes_text, body .mes .mes_reasoning",
-            ".open_media_overrides",
-            ".extensions_info .extension_block .toggle_disable",
-            ".extensions_info .extension_block .toggle_enable",
-            ".extensions_info .extension_block .btn_update",
-            ".extensions_info .extension_block .btn_delete",
-            ".extensions_info .extension_block .btn_clean",
-            ".extensions_info .extension_block .btn_move",
-            ".extensions_info .extension_block .btn_branch",
-            "[data-preset-manager-update]",
-            "[data-preset-manager-new]",
-            "[data-preset-manager-rename]",
-            "[data-preset-manager-export]",
-            "[data-preset-manager-import]",
-            "[data-preset-manager-delete]",
-            "[data-preset-manager-restore]",
-            ".mes_translate",
-            ".mes_img_caption",
-            ".expression_list_item",
-            ".expression_list_upload",
-            ".expression_list_delete",
-            ".sd_message_gen",
-            ".mes_narrate",
-            "null",
-            "null",
-            "null",
-            "null"
-          ],
+          "delegatedBgClickBound": true,
           "startupEvidence": {
-            "backgroundSettingsName": null,
-            "addBgButtonPresent": true,
-            "addBgButtonBound": false,
-            "bgTabsPresent": true,
-            "bgTabHandlers": false,
-            "bgFoldersRequested": true,
-            "tokenizerModule": {
-              "exportsInitTokenizers": true,
-              "exportsCountsFor": true
-            },
-            "documentClickHandlers": 75
+            "backgroundSettingsName": "__transparent.png",
+            "addBgButtonBound": true
           },
-          "tileBox": {
-            "width": 118,
-            "height": 66
-          },
+          "appliedBackgroundImage": "url(\"<loopback>/backgrounds/probe-asset-background.png\")",
+          "selectedTileAfterClick": "probe-asset-background.png",
+          "backgroundSettingsName": "probe-asset-background.png",
           "chatBackgroundLocked": false,
-          "backgroundSettingsName": null,
+          "decoded": {
+            "width": 2,
+            "height": 2
+          },
+          "clickPath": "gallery tile",
+          "tileThumbnailAfterLoad": "url(\"<loopback>/thumbnail?type=bg&file=probe-asset-background.png\")",
+          "tileBox": {
+            "width": 116,
+            "height": 65
+          },
           "gallery": {
-            "tiles": 24,
+            "drawerOpen": true,
             "bgFiles": [
               "__transparent.png",
               "_black.jpg",
@@ -1345,15 +1276,10 @@
               "royal.jpg",
               "tavern day.jpg"
             ],
+            "tiles": 24,
             "stagedTilePresent": true,
-            "drawerOpen": true,
             "drawerOpenedByDrive": true,
-            "drawerWasAlreadyOpen": false,
-            "panelContent": "<div class=\"bg_example flex-container selected-background\" bgfile=\"__transparent.png\" title=\"__transparent.png\" custom=\"false\" animated=\"false\">\n                <div class=\"bg_example_img\"></div>\n    ",
-            "fetchError": null,
-            "fetched": {
-              "returned": null
-            }
+            "drawerWasAlreadyOpen": false
           }
         }
       },
@@ -1414,8 +1340,7 @@
         "steps": [
           "getUserAvatars(true)",
           "opened the drawer",
-          "clicked a NON-CURRENT row",
-          "the click changed nothing, so setUserAvatar was called directly"
+          "clicked a NON-CURRENT row"
         ],
         "rowImage": {
           "src": "/thumbnail?type=persona&file=probe-asset-persona.png",
@@ -1438,11 +1363,8 @@
             "height": 64
           }
         },
-        "directCall": {
-          "invoked": true,
-          "userAvatarAfter": "probe-asset-persona.png"
-        },
-        "clickAloneChangedPersona": false,
+        "directCall": null,
+        "clickAloneChangedPersona": true,
         "userAvatarAfter": "probe-asset-persona.png",
         "personaChanged": true,
         "selectedAfterClick": true,
@@ -1454,109 +1376,24 @@
         "tileBgFile": "probe-asset-background.png",
         "tileThumbnailBeforeLoad": "url(\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=\")",
         "tileThumbnailAfterLoad": "url(\"<loopback>/thumbnail?type=bg&file=probe-asset-background.png\")",
-        "appliedBackgroundImage": "url(\"<loopback>/backgrounds/__transparent.png\")",
-        "handlerSelectors": [
-          "[data-displayHelp]",
-          ".group_select",
-          ".group_member .right_menu_button",
-          ".api_loading",
-          ".last_mes .swipe_right",
-          ".last_mes .swipe_left",
-          ".character_select",
-          ".bogus_folder_select",
-          ".mes",
-          ".PastChat_cross",
-          ".renameChatButton",
-          ".exportChatButton, .exportRawChatButton",
-          ".mes_edit",
-          ".extraMesButtonsHint",
-          ".mes_edit_cancel",
-          ".mes_edit_up",
-          ".mes_edit_down",
-          ".mes_edit_copy",
-          ".mes_edit_delete",
-          ".mes_edit_done",
-          ".export_format",
-          ".mes_stop",
-          "#form_sheld .stscript_continue",
-          "#form_sheld .stscript_pause",
-          "#form_sheld .stscript_stop",
-          ".drawer-opener",
-          ".inline-drawer-toggle",
-          ".inline-drawer-maximize",
-          ".mes .avatar",
-          ".open_alternate_greetings",
-          ".external_import_button, #external_import_button",
-          "#show_more_messages",
-          ".open_characters_library",
-          "#debug_table [data-debug-function]",
-          ".manage-api-keys",
-          ".openrouter_view_credits",
-          ".nanogpt_view_credits",
-          ".nanogpt_info_btn",
-          ".mes_hide",
-          ".mes_unhide",
-          ".mes_file_delete",
-          ".mes_file_open",
-          ".assistant_note_export",
-          ".assistant_note_import",
-          "#attachFile",
-          "#manageAttachments",
-          ".mes_embed",
-          ".editor_maximize",
-          "body .mes .mes_text, body .mes .mes_reasoning",
-          ".open_media_overrides",
-          ".extensions_info .extension_block .toggle_disable",
-          ".extensions_info .extension_block .toggle_enable",
-          ".extensions_info .extension_block .btn_update",
-          ".extensions_info .extension_block .btn_delete",
-          ".extensions_info .extension_block .btn_clean",
-          ".extensions_info .extension_block .btn_move",
-          ".extensions_info .extension_block .btn_branch",
-          "[data-preset-manager-update]",
-          "[data-preset-manager-new]",
-          "[data-preset-manager-rename]",
-          "[data-preset-manager-export]",
-          "[data-preset-manager-import]",
-          "[data-preset-manager-delete]",
-          "[data-preset-manager-restore]",
-          ".mes_translate",
-          ".mes_img_caption",
-          ".expression_list_item",
-          ".expression_list_upload",
-          ".expression_list_delete",
-          ".sd_message_gen",
-          ".mes_narrate",
-          "null",
-          "null",
-          "null",
-          "null"
-        ],
+        "appliedBackgroundImage": "url(\"<loopback>/backgrounds/probe-asset-background.png\")",
+        "handlerSelectors": null,
         "startupEvidence": {
-          "backgroundSettingsName": null,
-          "addBgButtonPresent": true,
-          "addBgButtonBound": false,
-          "bgTabsPresent": true,
-          "bgTabHandlers": false,
-          "bgFoldersRequested": true,
-          "tokenizerModule": {
-            "exportsInitTokenizers": true,
-            "exportsCountsFor": true
-          },
-          "documentClickHandlers": 75
+          "backgroundSettingsName": "__transparent.png",
+          "addBgButtonBound": true
         },
-        "delegatedBgClickBound": false,
+        "delegatedBgClickBound": true,
         "tileBox": {
-          "width": 118,
-          "height": 66
+          "width": 116,
+          "height": 65
         },
-        "clickPath": "element.click() then a bubbling MouseEvent",
+        "clickPath": "gallery tile",
         "selectedTileBeforeClick": [
           "__transparent.png"
         ],
-        "selectedTileAfterClick": "__transparent.png",
+        "selectedTileAfterClick": "probe-asset-background.png",
         "chatBackgroundLocked": false,
-        "backgroundSettingsName": null,
+        "backgroundSettingsName": "probe-asset-background.png",
         "gallery": {
           "tiles": 24,
           "bgFiles": [
@@ -1633,7 +1470,7 @@
     "pinned": {
       "subject": "pinned",
       "countLoaded": {
-        "imagesRequested": 146,
+        "imagesRequested": 147,
         "imagesFailed": 0,
         "characterListAvatars": 3,
         "characterListDecoded": 3,
@@ -1645,6 +1482,12 @@
         "backgroundTiles": 24,
         "swipedMessageAvatar": 1
       },
+      "startup": {
+        "onboarding": true,
+        "settingsReady": true,
+        "appReady": true
+      },
+      "selectedAvatar": "Real Structure Card.png",
       "imageRequests": [
         {
           "url": "/backgrounds/__transparent.png",
@@ -1677,6 +1520,14 @@
           "contentType": "image/svg+xml",
           "byteLength": 123,
           "sha256": "ff9c12ea50cf405d045c1d1d73906fdce52a9d0399d6b66df8ef706d0e372f53"
+        },
+        {
+          "url": "/img/five.png",
+          "kind": "static",
+          "status": 200,
+          "contentType": "image/png",
+          "byteLength": 32292,
+          "sha256": "daa9f8391415d070d55d21d20aa485953c5e3f7e16d5391e1e74b06f0e5f68df"
         },
         {
           "url": "/img/logo.png",
@@ -2818,128 +2669,45 @@
       "consoleFailedToLoad": [],
       "pageErrors": [],
       "background": {
-        "url": "<loopback>/backgrounds/__transparent.png",
-        "requestPath": "/backgrounds/__transparent.png",
+        "url": "<loopback>/backgrounds/probe-asset-background.png",
+        "requestPath": "/backgrounds/probe-asset-background.png",
         "served": {
           "kind": "background",
-          "pathAndQuery": "/backgrounds/__transparent.png",
-          "path": "/backgrounds/__transparent.png",
+          "pathAndQuery": "/backgrounds/probe-asset-background.png",
+          "path": "/backgrounds/probe-asset-background.png",
           "status": 200,
           "contentType": "image/png",
-          "byteLength": 68,
-          "sha256": "63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"
+          "byteLength": 124,
+          "sha256": "0c52a5db52b0a2655bd4d122f6dd6c48d84ba09e79032897be337fa4b6f7b60c"
         },
         "driven": {
           "status": "observed",
           "tileBgFile": "probe-asset-background.png",
-          "tileDataUrl": "url(\"backgrounds/probe-asset-background.png\")",
           "tileThumbnailBeforeLoad": "url(\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=\")",
-          "tileThumbnailAfterLoad": "url(\"<loopback>/thumbnail?type=bg&file=probe-asset-background.png\")",
-          "appliedBackgroundImage": "url(\"<loopback>/backgrounds/__transparent.png\")",
           "selectedTileBeforeClick": [
             "__transparent.png"
           ],
-          "selectedTileAfterClick": "__transparent.png",
-          "clickPath": "element.click() then a bubbling MouseEvent",
-          "delegatedBgClickBound": false,
-          "handlerSelectors": [
-            "[data-displayHelp]",
-            ".group_select",
-            ".group_member .right_menu_button",
-            ".api_loading",
-            ".last_mes .swipe_right",
-            ".last_mes .swipe_left",
-            ".character_select",
-            ".bogus_folder_select",
-            ".mes",
-            ".PastChat_cross",
-            ".renameChatButton",
-            ".exportChatButton, .exportRawChatButton",
-            ".mes_edit",
-            ".extraMesButtonsHint",
-            ".mes_edit_cancel",
-            ".mes_edit_up",
-            ".mes_edit_down",
-            ".mes_edit_copy",
-            ".mes_edit_delete",
-            ".mes_edit_done",
-            ".export_format",
-            ".mes_stop",
-            "#form_sheld .stscript_continue",
-            "#form_sheld .stscript_pause",
-            "#form_sheld .stscript_stop",
-            ".drawer-opener",
-            ".inline-drawer-toggle",
-            ".inline-drawer-maximize",
-            ".mes .avatar",
-            ".open_alternate_greetings",
-            ".external_import_button, #external_import_button",
-            "#show_more_messages",
-            ".open_characters_library",
-            "#debug_table [data-debug-function]",
-            ".manage-api-keys",
-            ".openrouter_view_credits",
-            ".nanogpt_view_credits",
-            ".nanogpt_info_btn",
-            ".mes_hide",
-            ".mes_unhide",
-            ".mes_file_delete",
-            ".mes_file_open",
-            ".assistant_note_export",
-            ".assistant_note_import",
-            "#attachFile",
-            "#manageAttachments",
-            ".mes_embed",
-            ".editor_maximize",
-            "body .mes .mes_text, body .mes .mes_reasoning",
-            ".open_media_overrides",
-            ".extensions_info .extension_block .toggle_disable",
-            ".extensions_info .extension_block .toggle_enable",
-            ".extensions_info .extension_block .btn_update",
-            ".extensions_info .extension_block .btn_delete",
-            ".extensions_info .extension_block .btn_clean",
-            ".extensions_info .extension_block .btn_move",
-            ".extensions_info .extension_block .btn_branch",
-            "[data-preset-manager-update]",
-            "[data-preset-manager-new]",
-            "[data-preset-manager-rename]",
-            "[data-preset-manager-export]",
-            "[data-preset-manager-import]",
-            "[data-preset-manager-delete]",
-            "[data-preset-manager-restore]",
-            ".mes_translate",
-            ".mes_img_caption",
-            ".expression_list_item",
-            ".expression_list_upload",
-            ".expression_list_delete",
-            ".sd_message_gen",
-            ".mes_narrate",
-            "null",
-            "null",
-            "null",
-            "null"
-          ],
+          "delegatedBgClickBound": true,
           "startupEvidence": {
-            "backgroundSettingsName": null,
-            "addBgButtonPresent": true,
-            "addBgButtonBound": false,
-            "bgTabsPresent": true,
-            "bgTabHandlers": false,
-            "bgFoldersRequested": true,
-            "tokenizerModule": {
-              "exportsInitTokenizers": true,
-              "exportsCountsFor": true
-            },
-            "documentClickHandlers": 75
+            "backgroundSettingsName": "__transparent.png",
+            "addBgButtonBound": true
           },
-          "tileBox": {
-            "width": 118,
-            "height": 66
-          },
+          "appliedBackgroundImage": "url(\"<loopback>/backgrounds/probe-asset-background.png\")",
+          "selectedTileAfterClick": "probe-asset-background.png",
+          "backgroundSettingsName": "probe-asset-background.png",
           "chatBackgroundLocked": false,
-          "backgroundSettingsName": null,
+          "decoded": {
+            "width": 2,
+            "height": 2
+          },
+          "clickPath": "gallery tile",
+          "tileThumbnailAfterLoad": "url(\"<loopback>/thumbnail?type=bg&file=probe-asset-background.png\")",
+          "tileBox": {
+            "width": 116,
+            "height": 65
+          },
           "gallery": {
-            "tiles": 24,
+            "drawerOpen": true,
             "bgFiles": [
               "__transparent.png",
               "_black.jpg",
@@ -2966,15 +2734,10 @@
               "royal.jpg",
               "tavern day.jpg"
             ],
+            "tiles": 24,
             "stagedTilePresent": true,
-            "drawerOpen": true,
             "drawerOpenedByDrive": true,
-            "drawerWasAlreadyOpen": false,
-            "panelContent": "<div class=\"bg_example flex-container selected-background\" bgfile=\"__transparent.png\" title=\"__transparent.png\" custom=\"false\" animated=\"false\">\n                <div class=\"bg_example_img\"></div>\n    ",
-            "fetchError": null,
-            "fetched": {
-              "returned": null
-            }
+            "drawerWasAlreadyOpen": false
           }
         }
       },
@@ -3035,8 +2798,7 @@
         "steps": [
           "getUserAvatars(true)",
           "opened the drawer",
-          "clicked a NON-CURRENT row",
-          "the click changed nothing, so setUserAvatar was called directly"
+          "clicked a NON-CURRENT row"
         ],
         "rowImage": {
           "src": "/thumbnail?type=persona&file=probe-asset-persona.png",
@@ -3059,11 +2821,8 @@
             "height": 64
           }
         },
-        "directCall": {
-          "invoked": true,
-          "userAvatarAfter": "probe-asset-persona.png"
-        },
-        "clickAloneChangedPersona": false,
+        "directCall": null,
+        "clickAloneChangedPersona": true,
         "userAvatarAfter": "probe-asset-persona.png",
         "personaChanged": true,
         "selectedAfterClick": true,
@@ -3075,109 +2834,24 @@
         "tileBgFile": "probe-asset-background.png",
         "tileThumbnailBeforeLoad": "url(\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=\")",
         "tileThumbnailAfterLoad": "url(\"<loopback>/thumbnail?type=bg&file=probe-asset-background.png\")",
-        "appliedBackgroundImage": "url(\"<loopback>/backgrounds/__transparent.png\")",
-        "handlerSelectors": [
-          "[data-displayHelp]",
-          ".group_select",
-          ".group_member .right_menu_button",
-          ".api_loading",
-          ".last_mes .swipe_right",
-          ".last_mes .swipe_left",
-          ".character_select",
-          ".bogus_folder_select",
-          ".mes",
-          ".PastChat_cross",
-          ".renameChatButton",
-          ".exportChatButton, .exportRawChatButton",
-          ".mes_edit",
-          ".extraMesButtonsHint",
-          ".mes_edit_cancel",
-          ".mes_edit_up",
-          ".mes_edit_down",
-          ".mes_edit_copy",
-          ".mes_edit_delete",
-          ".mes_edit_done",
-          ".export_format",
-          ".mes_stop",
-          "#form_sheld .stscript_continue",
-          "#form_sheld .stscript_pause",
-          "#form_sheld .stscript_stop",
-          ".drawer-opener",
-          ".inline-drawer-toggle",
-          ".inline-drawer-maximize",
-          ".mes .avatar",
-          ".open_alternate_greetings",
-          ".external_import_button, #external_import_button",
-          "#show_more_messages",
-          ".open_characters_library",
-          "#debug_table [data-debug-function]",
-          ".manage-api-keys",
-          ".openrouter_view_credits",
-          ".nanogpt_view_credits",
-          ".nanogpt_info_btn",
-          ".mes_hide",
-          ".mes_unhide",
-          ".mes_file_delete",
-          ".mes_file_open",
-          ".assistant_note_export",
-          ".assistant_note_import",
-          "#attachFile",
-          "#manageAttachments",
-          ".mes_embed",
-          ".editor_maximize",
-          "body .mes .mes_text, body .mes .mes_reasoning",
-          ".open_media_overrides",
-          ".extensions_info .extension_block .toggle_disable",
-          ".extensions_info .extension_block .toggle_enable",
-          ".extensions_info .extension_block .btn_update",
-          ".extensions_info .extension_block .btn_delete",
-          ".extensions_info .extension_block .btn_clean",
-          ".extensions_info .extension_block .btn_move",
-          ".extensions_info .extension_block .btn_branch",
-          "[data-preset-manager-update]",
-          "[data-preset-manager-new]",
-          "[data-preset-manager-rename]",
-          "[data-preset-manager-export]",
-          "[data-preset-manager-import]",
-          "[data-preset-manager-delete]",
-          "[data-preset-manager-restore]",
-          ".mes_translate",
-          ".mes_img_caption",
-          ".expression_list_item",
-          ".expression_list_upload",
-          ".expression_list_delete",
-          ".sd_message_gen",
-          ".mes_narrate",
-          "null",
-          "null",
-          "null",
-          "null"
-        ],
+        "appliedBackgroundImage": "url(\"<loopback>/backgrounds/probe-asset-background.png\")",
+        "handlerSelectors": null,
         "startupEvidence": {
-          "backgroundSettingsName": null,
-          "addBgButtonPresent": true,
-          "addBgButtonBound": false,
-          "bgTabsPresent": true,
-          "bgTabHandlers": false,
-          "bgFoldersRequested": true,
-          "tokenizerModule": {
-            "exportsInitTokenizers": true,
-            "exportsCountsFor": true
-          },
-          "documentClickHandlers": 75
+          "backgroundSettingsName": "__transparent.png",
+          "addBgButtonBound": true
         },
-        "delegatedBgClickBound": false,
+        "delegatedBgClickBound": true,
         "tileBox": {
-          "width": 118,
-          "height": 66
+          "width": 116,
+          "height": 65
         },
-        "clickPath": "element.click() then a bubbling MouseEvent",
+        "clickPath": "gallery tile",
         "selectedTileBeforeClick": [
           "__transparent.png"
         ],
-        "selectedTileAfterClick": "__transparent.png",
+        "selectedTileAfterClick": "probe-asset-background.png",
         "chatBackgroundLocked": false,
-        "backgroundSettingsName": null,
+        "backgroundSettingsName": "probe-asset-background.png",
         "gallery": {
           "tiles": 24,
           "bgFiles": [
@@ -3263,10 +2937,10 @@
     "everyMessageAvatarDecoded": true,
     "backgroundAppliedOnBothLegs": true,
     "stagedBackgroundServedWithBytesOnBothLegs": true,
-    "stagedBackgroundDrivenOnBothLegs": false,
+    "stagedBackgroundDrivenOnBothLegs": true,
     "galleryRenderedTheStagedTileOnBothLegs": true,
     "galleryTileThumbnailPaintedOnBothLegs": true,
-    "stagedBackgroundPaintedOnBothLegs": false,
+    "stagedBackgroundPaintedOnBothLegs": true,
     "personaPickerRenderedOnBothLegs": true,
     "personaPickerRowIsClickable": true,
     "personaPickerRowImageDecodedOnBothLegs": true,
@@ -3322,8 +2996,8 @@
       "url": "/thumbnail?type=avatar&file=default_Seraphina.png",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 9875,
-        "sha256": "4adc8f6195f77c0c25bc1df1a761f1dfe82de78607299f330193169b031127d5"
+        "byteLength": 9878,
+        "sha256": "7d5ad85493d37c9cfaa917dfb755d4448358aefe7eafb767a18ba297d86b4f4c"
       },
       "pinned": {
         "byteLength": 12755,
@@ -3375,7 +3049,7 @@
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
         "byteLength": 7297,
-        "sha256": "77b852d2f756779f66ce59d97f985b8e452161c9607abd123b16647fc189d1b8"
+        "sha256": "c1ec04e27eff1f468a9303a023132f8d4d0a470490660014838e0b433aad07b7"
       },
       "pinned": {
         "byteLength": 10243,
@@ -3387,8 +3061,8 @@
       "url": "/thumbnail?type=bg&file=bedroom+cyberpunk.jpg",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 7581,
-        "sha256": "c34e6532ed727338c7321384888e6a9c0bf51fe7b4154268de5d749c0c49c429"
+        "byteLength": 7575,
+        "sha256": "a6cb6a87022e7a2ab8c62d561fdd4e38230153283ed440d5f371d8107ea7e887"
       },
       "pinned": {
         "byteLength": 12785,
@@ -3400,8 +3074,8 @@
       "url": "/thumbnail?type=bg&file=bedroom+red.jpg",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 5523,
-        "sha256": "9b1fbcee639d61639ef01bb9ab395896417ebb9bbf662fa7109c71f6950d05f8"
+        "byteLength": 5538,
+        "sha256": "a081bace9e2e97207db66995be8cbde661a3850650e5d81b6c440ac917529ee7"
       },
       "pinned": {
         "byteLength": 8277,
@@ -3413,8 +3087,8 @@
       "url": "/thumbnail?type=bg&file=bedroom+tatami.jpg",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 6093,
-        "sha256": "4646245fead559d4ed5a1baaf8397442ec0695859c47fae18424a16b5a7f3f44"
+        "byteLength": 6076,
+        "sha256": "e2d7d7c0ac6d993a3f5be939c1a39b8181a9b90772599c50118a757344636706"
       },
       "pinned": {
         "byteLength": 8350,
@@ -3426,8 +3100,8 @@
       "url": "/thumbnail?type=bg&file=cityscape+medieval+market.jpg",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 9651,
-        "sha256": "5da2fb08979d011b4de2b4a0d5db8481fdf868ec811f0434f7934f7bed6d4087"
+        "byteLength": 9661,
+        "sha256": "7447dd75625686da5e7afedd43d92373b4002c4d04cefe96cca61bc2cabdb9ed"
       },
       "pinned": {
         "byteLength": 14148,
@@ -3439,8 +3113,8 @@
       "url": "/thumbnail?type=bg&file=cityscape+medieval+night.jpg",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 6942,
-        "sha256": "23f8ea8bd0c88c345473f8aafd514def04b275f54d5234a9c1783d4680d34e24"
+        "byteLength": 6940,
+        "sha256": "fc221eecad18570a90c5e67acde1c47a017fde113787a0e2aa053348143a5e33"
       },
       "pinned": {
         "byteLength": 10504,
@@ -3452,8 +3126,8 @@
       "url": "/thumbnail?type=bg&file=cityscape+postapoc.jpg",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 7909,
-        "sha256": "9e368026bad0d71b4ac034a5c75007ff0bb3b44f00af2257d9ff71bc1a2b669d"
+        "byteLength": 7912,
+        "sha256": "13852d36c1f86e5d2ad0e4af8dfd9f6d4a13653630536e82bb5d6a97678eb874"
       },
       "pinned": {
         "byteLength": 11530,
@@ -3465,8 +3139,8 @@
       "url": "/thumbnail?type=bg&file=forest+treehouse+fireworks+air+baloons+%28by+kallmeflocc%29.jpg",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 9906,
-        "sha256": "f8e69aaa5777cc04bec0941d11e664bf6b0e1f7d30406780b282f3f06cd43b41"
+        "byteLength": 9915,
+        "sha256": "da5b70cccc96e77c50aa936abe28e7d14eadc53d063696a29a904ebf7b12d579"
       },
       "pinned": {
         "byteLength": 16699,
@@ -3478,8 +3152,8 @@
       "url": "/thumbnail?type=bg&file=japan+classroom+side.jpg",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 9855,
-        "sha256": "1756b8fd24807dba2c48e8de65f3e6a83f8e3f52b0af3a57091dda8d08ce9549"
+        "byteLength": 9837,
+        "sha256": "8ab1efd64f915088d33072f6c340392deadcd30e84c8ca4daa4586db0537d6ce"
       },
       "pinned": {
         "byteLength": 14979,
@@ -3491,8 +3165,8 @@
       "url": "/thumbnail?type=bg&file=japan+classroom.jpg",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 9651,
-        "sha256": "fefbe9f0bbbd8c269682a7794bf4d6efd271bf94a48142d4a99e2c014a3724e2"
+        "byteLength": 9649,
+        "sha256": "93361e14e96275f6d8ca92f6b1d22df62cac05bcdb39d685859f4a8a2b9cc427"
       },
       "pinned": {
         "byteLength": 15702,
@@ -3504,8 +3178,8 @@
       "url": "/thumbnail?type=bg&file=japan+path+cherry+blossom.jpg",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 10165,
-        "sha256": "37330ea0c74d94d6a6f44136bd4ed48ee6272b489c3c9de10c7dc9380567fcef"
+        "byteLength": 10169,
+        "sha256": "fb809650f461b0c68e609a7dcff5123127bd49e39ef9d303cda225194a59d782"
       },
       "pinned": {
         "byteLength": 16976,
@@ -3517,8 +3191,8 @@
       "url": "/thumbnail?type=bg&file=japan+university.jpg",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 8472,
-        "sha256": "38411a4e87f4f8a0fca3d7f0e3ce2a4cda3f0d8fc422d4569d426fcbaa575f16"
+        "byteLength": 8496,
+        "sha256": "f66fab704e40fabb1d1554780dc12a832e6142d350ed8e41dde344aa28518c4a"
       },
       "pinned": {
         "byteLength": 13323,
@@ -3530,8 +3204,8 @@
       "url": "/thumbnail?type=bg&file=landscape+autumn+great+tree.jpg",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 9042,
-        "sha256": "5f2040ab8d3543b8e38e91a4286ec868e5cbce23e96d404f72787a8ed95bebee"
+        "byteLength": 9038,
+        "sha256": "3fcd92e5160140a1982e43cb32f123061d4b2acc22fd1ee0a2e9dad9a89b3030"
       },
       "pinned": {
         "byteLength": 14925,
@@ -3543,8 +3217,8 @@
       "url": "/thumbnail?type=bg&file=landscape+beach+day.png",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 6548,
-        "sha256": "2bca02394daaba6f9fcdce8c49b3ccff8fabf36e8b87e97d656aed589201f4d1"
+        "byteLength": 6540,
+        "sha256": "d507a69f06db66c3b5792febd7b9301065c94792b18cafd9a0007ba05464228a"
       },
       "pinned": {
         "byteLength": 10348,
@@ -3556,8 +3230,8 @@
       "url": "/thumbnail?type=bg&file=landscape+beach+night.jpg",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 4813,
-        "sha256": "86f28a174a0eec0b0fc36c9d63a6468c64475a8bf0d32b394077261f20e7df51"
+        "byteLength": 4816,
+        "sha256": "a54bcb1bee3ef5735af8221449e78effc2cfde88209d9a40259514904f4da730"
       },
       "pinned": {
         "byteLength": 6814,
@@ -3569,8 +3243,8 @@
       "url": "/thumbnail?type=bg&file=landscape+mountain+lake.jpg",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 7686,
-        "sha256": "8ee8e3e66e94505cb2b90221568f9acb792a197ec8077ef4d8e1fb9a32b82d30"
+        "byteLength": 7677,
+        "sha256": "cce6c92f2d87a22ccaabc308de8abe249577a945d5cc57ce69879a505a8f2d13"
       },
       "pinned": {
         "byteLength": 11236,
@@ -3582,8 +3256,8 @@
       "url": "/thumbnail?type=bg&file=landscape+postapoc.jpg",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 6427,
-        "sha256": "b0484d77ec5c37d837bad3e9c3683224d8391fe1ab008969e30e28a1b60730e9"
+        "byteLength": 6433,
+        "sha256": "849300cc243d5ccc260bb63dc6d6d28864fafba0bda655cdbc709978c9cd4db4"
       },
       "pinned": {
         "byteLength": 9945,
@@ -3595,8 +3269,8 @@
       "url": "/thumbnail?type=bg&file=landscape+winter+lake+house.jpg",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 9249,
-        "sha256": "0b133ab81cff38cf2c9ac4c1cbb5b3c3c850062e39893f709f283e6e64d01a4f"
+        "byteLength": 9251,
+        "sha256": "a11d7ff612954dd334017baae79aaa65d7c82cb6c4ba954c8726fb7a888aad71"
       },
       "pinned": {
         "byteLength": 14321,
@@ -3608,8 +3282,8 @@
       "url": "/thumbnail?type=bg&file=probe-asset-background.png",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 1162,
-        "sha256": "bdb729863b6122cf47aa320f17efa3643977b9ff0e14ebb4772094c2612b1e79"
+        "byteLength": 1165,
+        "sha256": "84198d79193f790d316632e2324f4162da85360f7113554496ffaf1c86fe23ae"
       },
       "pinned": {
         "byteLength": 643,
@@ -3621,8 +3295,8 @@
       "url": "/thumbnail?type=bg&file=royal.jpg",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 8769,
-        "sha256": "57ad506ecc5ca0c4bbef82bb3d8c95d94c52d8ef1bcc31b7a2593091a181e2ae"
+        "byteLength": 8772,
+        "sha256": "e465026b5f24ff9bfccb2475a7f358cc2c5d3a807b0852bfc075f8f4da5702cc"
       },
       "pinned": {
         "byteLength": 15566,
@@ -3634,8 +3308,8 @@
       "url": "/thumbnail?type=bg&file=tavern+day.jpg",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 8953,
-        "sha256": "ae66f410b501e54e7f10c461f47a57418c894cc71e167638afb01a264bc8db8f"
+        "byteLength": 8959,
+        "sha256": "06d2c11c7cdb71f46d6484678f8f7c18a9702ce0a32688cd13f6754b26923d60"
       },
       "pinned": {
         "byteLength": 12991,
@@ -3660,8 +3334,8 @@
       "url": "/thumbnail?type=persona&file=user-default.png",
       "reason": "ARCHITECTURE.md §35.2: pinned renders thumbnails with Jimp; GoTavern uses a pure-Go codec. The product claims the OBSERVABLE (status, MIME, decodable image, configured dimensions), not the bytes.",
       "gotavern": {
-        "byteLength": 3185,
-        "sha256": "25424475a4d36dcbb46b71f4bec865318ac06c2f0511221fbbd29f34097decd6"
+        "byteLength": 3184,
+        "sha256": "ab57231d447fb5cec06b1e4aec79b6be4d80660cc64b4bb63c3ad0a661fb3e3e"
       },
       "pinned": {
         "byteLength": 2413,
@@ -3683,22 +3357,15 @@
       "source": "public/script.js:getThumbnailUrl (pinned)"
     }
   ],
-  "findings": [
-    "gotavern: the gallery tile click did not select the staged tile (selected tile after click: \"__transparent.png\", path: \"element.click() then a bubbling MouseEvent\") -- the delegated .bg_example click handler is NOT BOUND, and neither is #add_bg_button's change handler -- both are bound INSIDE initBackgrounds() (backgrounds.js:1733 and the upload block), which script.js calls at :762 between `await getBackgrounds()` (:760) and `await initPersonas()` (:764). The page is otherwise healthy: the persona picker and the swipe drive both work and there are no page errors, so the startup sequence reached initPersonas and skipped this call. Evidence: {\"backgroundSettingsName\":null,\"addBgButtonPresent\":true,\"addBgButtonBound\":false,\"bgTabsPresent\":true,\"bgTabHandlers\":false,\"bgFoldersRequested\":true,\"tokenizerModule\":{\"exportsInitTokenizers\":true,\"exportsCountsFor\":true},\"documentClickHandlers\":75}",
-    "pinned: the gallery tile click did not select the staged tile (selected tile after click: \"__transparent.png\", path: \"element.click() then a bubbling MouseEvent\") -- the delegated .bg_example click handler is NOT BOUND, and neither is #add_bg_button's change handler -- both are bound INSIDE initBackgrounds() (backgrounds.js:1733 and the upload block), which script.js calls at :762 between `await getBackgrounds()` (:760) and `await initPersonas()` (:764). The page is otherwise healthy: the persona picker and the swipe drive both work and there are no page errors, so the startup sequence reached initPersonas and skipped this call. Evidence: {\"backgroundSettingsName\":null,\"addBgButtonPresent\":true,\"addBgButtonBound\":false,\"bgTabsPresent\":true,\"bgTabHandlers\":false,\"bgFoldersRequested\":true,\"tokenizerModule\":{\"exportsInitTokenizers\":true,\"exportsCountsFor\":true},\"documentClickHandlers\":75}"
-  ],
+  "findings": [],
   "unproven": [
-    "stagedBackgroundDrivenOnBothLegs: the gallery PAINT is not driven, on EITHER leg, because the pinned frontend's `initBackgrounds()` bindings are absent in this tree (`.bg_example` click and `#add_bg_button` change both unbound; both are registered inside that one function). The page is otherwise healthy -- the persona picker, the swipe drive and the gallery RENDER all work, and there are no page errors. The paint cannot be claimed until a tree exists in which that startup call runs; the ROUTE (`stagedBackgroundServedWithBytesOnBothLegs`) and the RENDER (`galleryRenderedTheStagedTileOnBothLegs`) are proven.",
-    "stagedBackgroundPaintedOnBothLegs: the same cause as the entry above, recorded separately because it is the guard whose name states the paint; a `#bg1` that still carries the fresh tree's __transparent.png is the user-visible consequence of that missing binding, on both subjects.",
-    "image dimensions equal to the configured thumbnail size: both legs report a decoded thumbnail and the configured size is not asserted here, because the configured size comes from the user's own config.yaml and the probe seeds the pinned default; asserting it would test the seed, not the codec",
-    "a real user tree with a hundred cards, where the character list paginates: the probe stages three cards and pagination needs a page size the user sets; the committed derivation proves the STRUCTURE of one real card, not the list's paging behaviour",
-    "the per-chat and locked background branches of onSelectBackgroundClick: they take a different path from the system-background click and are unreachable while the click binding itself is missing"
+    "image dimensions equal to the configured thumbnail size: this drive observes decoded pixels only",
+    "character pagination with a large user library: this drive uses a small staged roster",
+    "per-chat and locked backgrounds: this drive selects an unlocked system background"
   ],
   "declaredUnproven": [
-    "a real user tree with a hundred cards, where the character list paginates",
+    "character pagination with a large user library",
     "image dimensions equal to the configured thumbnail size",
-    "stagedBackgroundDrivenOnBothLegs",
-    "stagedBackgroundPaintedOnBothLegs",
-    "the per-chat and locked background branches of onSelectBackgroundClick"
+    "per-chat and locked backgrounds"
   ]
 }
