@@ -1,27 +1,7 @@
-# THE PINNED ORACLE CHECKOUT, in ONE place, because a pin that is fetched differently in five workflows is five
-# different baselines waiting to disagree.
-#
-# WHY THIS EXISTS. During this release cycle a NEW surface carried a hand-transcribed pin whose last ten characters
-# were transposed. Every oracle-backed job for that surface then failed inside `actions/checkout` with
-#
-#     fatal: remote error: upload-pack: not our ref <sha>
-#
-# which reads like an upstream repository problem, and it was diagnosed as one for a while: the SHA really was
-# missing from upstream when queried, because the queried SHA was the transcription. A byte comparison against
-# `upstream/SILLYTAVERN_COMMIT` settled it. Two things follow, and this action is both of them:
-#
-#   1. the pin is fetched by its advertised REF and then ASSERTED against the commit, so the ref is only a
-#      transport and the SHA is the identity. A moved or rewritten upstream ref, a server that will not serve a
-#      raw commit SHA, and a mistranscribed pin all fail HERE with an error that names the mismatch, instead of
-#      somewhere downstream or -- worse -- against a tree that is not the pin;
-#   2. the pin is fetched in exactly one place, so the five workflows cannot drift onto different baselines.
-#
-# WHAT THIS DOES NOT WEAKEN. The oracle identity is the COMMIT SHA, and the last step refuses to hand back a tree
-# whose `git rev-parse HEAD` is anything else. `upstream/SILLYTAVERN_COMMIT` and every recording still name the
-# same baseline; nothing here re-derives, re-records or tolerates a different tree.
-
+# The SHA is the identity. The release ref is only a transport for hosts
+# which refuse a fetch by object ID, and can never select a new baseline.
 name: Checkout the pinned SillyTavern oracle
-description: Fetch the pinned SillyTavern commit (by ref, asserted by SHA) into a worktree path.
+description: Fetch and verify the pinned commit at the path used by the calling workflow.
 
 inputs:
   commit:
@@ -35,7 +15,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Fetch the pinned commit by ref and assert it is the pinned commit
+    - name: Fetch the exact oracle commit
       shell: bash
       env:
         PINNED_COMMIT: ${{ inputs.commit }}
@@ -56,49 +36,35 @@ runs:
           exit 1
         fi
 
-        fetch_into() {
-          # Both attempts start from the workflow workspace. Changing cwd
-          # here nests the second checkout under the first relative DEST.
-          rm -rf "$DEST"
-          mkdir -p "$DEST"
-          git -C "$DEST" init --quiet
-          git -C "$DEST" remote add origin https://github.com/SillyTavern/SillyTavern
-        }
-
-        fetch_into
-        fetched=""
-        # 1) THE ADVERTISED REF. A transport that works even when the server will not serve a raw SHA.
-        if git -C "$DEST" fetch --quiet --depth=1 origin refs/heads/release:refs/remotes/origin/release 2>/dev/null; then
-          fetched="$(git -C "$DEST" rev-parse refs/remotes/origin/release)"
-          echo "oracle: upstream refs/heads/release -> ${fetched}"
-        else
-          echo "oracle: upstream refs/heads/release could not be fetched; falling back to the pinned commit"
+        # Create one worktree. Never re-enter a relative DEST on fallback or
+        # remove a caller's existing directory to prepare a checkout.
+        mkdir -p -- "$(dirname -- "$DEST")"
+        mkdir -- "$DEST"
+        git -C "$DEST" init --quiet
+        git -C "$DEST" remote add origin https://github.com/SillyTavern/SillyTavern
+        if ! git -C "$DEST" fetch --quiet --no-tags --depth=1 origin "$PINNED_COMMIT"; then
+          echo "oracle: fetch by SHA failed, checking the advertised release ref"
+          git -C "$DEST" fetch --quiet --no-tags --depth=1 origin refs/heads/release
         fi
-
-        # 2) THE PINNED COMMIT ITSELF, when the server will serve it. Reached when the upstream ref has moved
-        # (or disappeared) but the object still exists -- in which case the pin is still satisfiable.
+        fetched="$(git -C "$DEST" rev-parse --verify 'FETCH_HEAD^{commit}')"
         if [ "$fetched" != "$PINNED_COMMIT" ]; then
-          if [ -n "$fetched" ]; then
-            echo "oracle: refs/heads/release is ${fetched}, not the pinned ${PINNED_COMMIT}; trying the commit"
-          fi
-          fetch_into
-          if ! git -C "$DEST" fetch --quiet --depth=1 origin "$PINNED_COMMIT" 2>/dev/null; then
-            echo "::error::the pinned oracle commit ${PINNED_COMMIT} could not be fetched from upstream refs/heads/release (${fetched:-unavailable}) or by SHA. Refusing to run against a different SillyTavern baseline."
-            exit 1
-          fi
-          fetched="$(git -C "$DEST" rev-parse FETCH_HEAD)"
-        fi
-
-        # 3) THE ASSERTION. A ref is a transport; the SHA is the identity.
-        if [ "$fetched" != "$PINNED_COMMIT" ]; then
-          echo "::error::the oracle checkout resolved to ${fetched}, not the pinned ${PINNED_COMMIT}. Refusing to record against a different baseline."
+          echo "::error::oracle fetch resolved to $fetched, expected $PINNED_COMMIT"
           exit 1
         fi
-
         git -C "$DEST" checkout --quiet --detach "$PINNED_COMMIT"
-        test "$(git -C "$DEST" rev-parse HEAD)" = "$PINNED_COMMIT"
-        if [ ! -s "$DEST/package.json" ] || [ ! -s "$DEST/package-lock.json" ]; then
-          echo "::error::the pinned checkout at $DEST is missing package.json or package-lock.json"
+
+    # Start in the caller's workspace. A successful checkout in a nested
+    # directory is useless to every consumer of inputs.path.
+    - name: Verify the oracle at the caller's path
+      shell: bash
+      env:
+        PINNED_COMMIT: ${{ inputs.commit }}
+        DEST: ${{ inputs.path }}
+      run: |
+        set -euo pipefail
+        actual="$(git -C "$DEST" rev-parse --verify HEAD 2>/dev/null || true)"
+        if [ "$actual" != "$PINNED_COMMIT" ] || [ ! -s "$DEST/package.json" ] || [ ! -s "$DEST/package-lock.json" ]; then
+          echo "::error::oracle destination $DEST requires HEAD=$PINNED_COMMIT and both package files (HEAD=${actual:-missing})"
           exit 1
         fi
         echo "oracle: checked out ${PINNED_COMMIT} (asserted; ${DEST})"
