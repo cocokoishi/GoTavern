@@ -241,14 +241,36 @@ A welcome page can already have messages before a user selects a character.
 
 The [render, generation and variable comparisons](../../.github/workflows/browser-differential.yml)
 passed 14, 10 and 15 checks respectively. The [controls](../../tests/browser/helper-evidence-controls.mjs)
-rejected 11 altered render records and 9 altered generation records before accepting the originals
-again. These include deletion of the context setting on both sides and an altered header with
-unchanged body bytes.
+in [run 51107375943](https://github.com/cocokoishi/GoTavern/actions/runs/51107375943)
+rejected 11 altered render records and 13 altered generation records before accepting the originals.
+These include a duplicate lookup on both disabled legs and an altered header with unchanged body bytes.
 
 Both servers ran on loopback. The driver fulfilled four jQuery dependencies with files in the
 pinned public tree and checked jQuery 3.5.1 inside the message frame. Other CDN requests stayed
 blocked. This exercise covers the selected workflows only. Scripts requiring Vue, a live CDN,
 or an arbitrary Node server plugin remain outside this result.
+
+### Waiting for the context limit
+
+[Run 51092262517 failed](https://github.com/cocokoishi/GoTavern/actions/runs/51092262517/job/157765303686)
+with different browser inputs. The Go leg still had a locked 4,095-token context at model
+selection. Its preset request omitted the first example and measured 7,456 bytes.
+The stock leg already had 2,000,000 tokens and sent 8,426 bytes. The disabled Go leg
+also discovered models twice.
+
+[Helper 4.11.3](https://github.com/N0VI028/JS-Slash-Runner/blob/837a6288135cde61522a9279173b98020f08807e/src/panel/optimize/maximize_preset_context_length/index.ts)
+unlocks the context on the first settings update. That input can trigger
+[another connection](../../upstream/public/scripts/openai.js#L6967-L6985).
+[Playwright 1.56.1](https://github.com/microsoft/playwright/blob/v1.56.1/packages/playwright-core/src/server/frames.ts#L1370-L1380)
+tests the return value of each poll immediately. An async function returns a truthy
+Promise even when the condition is false. The driver now imports the module once
+and polls its live settings synchronously. It records the context immediately before
+entering the endpoint and again after discovery.
+
+The [old comparison accepted a locked first reading](https://github.com/cocokoishi/GoTavern/actions/runs/51105477817/job/157811831706)
+when the later one was correct. The [new comparison rejected it](https://github.com/cocokoishi/GoTavern/actions/runs/51107375943/job/157818283905).
+In all four original legs the browser reported an unlocked 2,000,000-token context
+at both observations. Request bytes matched the earlier pinned captures.
 
 ## Editing file presets
 
@@ -273,12 +295,18 @@ reply. Twenty-four marked prompts in A contributed through enabled rows even tho
 prompt entries were disabled. Neither distinguishable unreferenced marker in B reached
 the original request. The other two unused entries had empty bodies.
 
-The [24 checks](../../tests/browser/compare-real-preset-legs.mjs) rejected
-[16 altered inputs](../../tests/browser/file-preset-controls.mjs) and accepted the
-originals again. One case changed the first completion and recomputed its length and digest
-while leaving the second completion untouched. Use the `preset-files` browser mode to
-repeat this subset. The fixtures use synthetic markers. This does not qualify private
-presets, embedded scripts or live provider behavior.
+[Run 51105614471 failed](https://github.com/cocokoishi/GoTavern/actions/runs/51105614471/job/157815887770)
+because changing both pre-connection readings for A to 4,095 tokens escaped the comparison.
+The driver now awaits the [stock preset promise](../../upstream/public/scripts/openai.js#L5009-L5079)
+and checks the [same two context readings](#waiting-for-the-context-limit) as the Helper drive.
+[Run 51107423010 passed](https://github.com/cocokoishi/GoTavern/actions/runs/51107423010/job/157822094571)
+all [24 checks](../../tests/browser/compare-real-preset-legs.mjs). The judge rejected
+[18 altered inputs](../../tests/browser/file-preset-controls.mjs) and accepted the originals
+again. One case changed the first completion and recomputed its length and digest while
+leaving the second completion untouched.
+
+Use the `preset-files` browser mode to repeat this subset. The fixtures use synthetic
+markers. This does not qualify private presets, embedded scripts or live provider behavior.
 
 ## Passing a saved chat back to Node
 

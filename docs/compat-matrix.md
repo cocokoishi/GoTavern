@@ -12,7 +12,7 @@ For Beta 2 use the [1.19.1 evidence ledger](compatibility-matrix-1.19.1.md) and 
 
 [Two file presets](beta2/oracle.md#editing-file-presets) matched across model lookup and both requests around a single in-use prompt edit. The public fixtures use synthetic markers and the drive declines embedded scripts.
 
-[Tavern Helper](beta2/oracle.md#tavern-helper-in-a-selected-chat) exercised chat selection, two decoded iframe images, a saved chat variable, generation and restart. The browser used pinned local jQuery files. CDN-dependent scripts remain unverified.
+[Tavern Helper](beta2/oracle.md#tavern-helper-in-a-selected-chat) exercised chat selection, two decoded iframe images, a saved chat variable, generation and restart. [Context checks](beta2/oracle.md#waiting-for-the-context-limit) now cover both the moment before entering the endpoint and the selected model after discovery. The browser used pinned local jQuery files. CDN-dependent scripts remain unverified.
 
 [Workers AI](beta2/oracle.md#workers-ai-account-selection) now has browser evidence for model discovery, generation, incremental output and cancellation. The [account check](../tools/browser-evidence/account-route.mjs) verifies both typed values, the selected model, the exact escaped GET and POST targets, headers and request bytes. The [computed matrix](surface-coverage.md) distinguishes a provider-wire capture from a browser drive and a preset-boundary test. Coverage does not imply live provider access.
 
