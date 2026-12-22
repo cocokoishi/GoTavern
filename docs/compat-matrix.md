@@ -2,6 +2,10 @@
 
 For Beta 2 use the [1.19.1 evidence ledger](compatibility-matrix-1.19.1.md) and [cross-version observations](beta2/oracle.md). The route notes below include earlier observations with their original pin.
 
+[Display and selection](beta2/oracle.md#displaying-a-card-and-changing-the-background) now covers a loaded chat, a persona change by row click and a decoded system background after the transition. Encoded thumbnail bytes differ. Locked and per-chat backgrounds remain outside this check.
+
+[Token counts at the preset boundary](beta2/oracle.md#counting-the-same-request) match for shared requests in both tested contexts. The browser made different numbers of calls. Frequency and unpaired requests are reported separately.
+
 [Saved chat hand-back](beta2/oracle.md#passing-a-saved-chat-back-to-node) passed twice with a fresh directory. Stock continued and branched a Go chat. Go then saved a turn that stock reopened. The checks include the saved chat ID, three associated files and the branch state.
 
 [Two file presets](beta2/oracle.md#editing-file-presets) matched across model lookup and both requests around a single in-use prompt edit. The public fixtures use synthetic markers and the drive declines embedded scripts.

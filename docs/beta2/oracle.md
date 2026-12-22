@@ -230,3 +230,61 @@ created a branch. Go reopened the resulting tree, compared the roster,
 card metadata and chat associations, and wrote another turn. Stock then
 found all three markers in the saved conversation. This is one public
 card on a fresh installation. A long-used private profile remains untested.
+
+## Counting the same request
+
+In [the first boundary drive](https://github.com/cocokoishi/GoTavern/actions/runs/51055778435),
+the browser kept 12 history messages at a context of 4,260 and 11 at 4,259.
+Each server sent the same 14,581-byte request above the boundary and the same
+13,138-byte request below it. The six Author's Note cases and 31 truncation
+checks passed. That run later stopped at the separate empty-root check
+[described above](#passing-a-saved-chat-back-to-node).
+
+The old count comparison grouped requests by their URL and the first 120
+characters of the first message. That left only 43 shared keys at each limit.
+The [stock tokenizer](https://github.com/SillyTavern/SillyTavern/blob/82b64a45c34facbc98ff4b9f33c067d3ccab6a17/src/endpoints/tokenizers.js#L998-L1028)
+counts the other fields too. In the recorded traffic, including a user name
+changed one count from 243 to 246 even though the text stayed the same.
+
+Rechecking the original reports by method, full target and raw POST body
+gave the following result. Repeated calls enter the last column once for
+each distinct request whose frequency differed.
+
+| Context | Shared requests | Different answers | Node only | Go only | Different frequency |
+|---:|---:|---:|---:|---:|---:|
+| 4,260 | 67 | 0 | 1 | 0 | 8 |
+| 4,259 | 67 | 0 | 0 | 0 | 7 |
+
+The [comparator](../../tests/browser/compare-preset-legs.mjs) now uses the byte
+length and SHA-256 of the full submitted body. It reports frequency and
+one-sided requests separately. `tokenizerCountsAgree` still requires all
+calls to agree. `pairedTokenCountsAgree` checks the answers to shared requests,
+including repeated calls. Missing responses and an empty intersection cannot
+pass. The [controls](../../tests/browser/tokenizer-comparator-selftest.mjs)
+[failed on the previous comparison](https://github.com/cocokoishi/GoTavern/actions/runs/51061436575)
+and [passed with the full identity](https://github.com/cocokoishi/GoTavern/actions/runs/51062350056).
+
+## Displaying a card and changing the background
+
+[The earlier asset test](https://github.com/cocokoishi/GoTavern/actions/runs/51054145358)
+could finish before first-run setup. The gallery click had no handler, a
+direct call could change the persona and the page still showed the transparent
+default. The revised [startup driver](../../tests/browser/stock-ui.mjs) waits
+for `APP_READY`. The [card driver](../../tests/browser/asset-page.mjs) checks
+the selected avatar, waits for `CHAT_LOADED` and declines the stock prompts for
+the embedded regex and lorebook. It waits for the gallery transition to finish
+before decoding the image named by the computed style.
+
+[Run 51062370011](https://github.com/cocokoishi/GoTavern/actions/runs/51062370011)
+at `559aeb05` produced the [35 display checks](../../tests/browser/asset-comparison.json).
+Both browsers loaded the same 147 distinct URLs with no failures. Each decoded
+three roster avatars and one message avatar, switched persona by clicking a
+non-current row and selected the 2 × 2 test background from 24 gallery tiles.
+All 29 thumbnail responses differed in encoded bytes. The status and content
+type matched. All other image bytes matched.
+
+Across four viewport sizes, the browsers agreed on reachability in all
+40 observations. In 17 of these, neither browser could reach the control
+or image. These observations do not prove usability. This test covers one
+unlocked system background. Locked and per-chat backgrounds, pagination and
+pixel-level rendering remain outside the claim.
