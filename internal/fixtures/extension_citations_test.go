@@ -16,7 +16,7 @@ var extensionSource = regexp.MustCompile(`\]\(https://github\.com/([\w.-]+/[\w.-
 
 func readPinDocument(root, rel string) (documentFile, error) {
 	doc, err := readStrictDocument(root, rel)
-	if err != nil || rel != extensionGuide {
+	if err != nil || rel != extensionGuide || !extensionSource.MatchString(doc.text) {
 		return doc, err
 	}
 	lock, err := readStrictDocument(root, "tests/browser/third-party-extensions.lock.json")
