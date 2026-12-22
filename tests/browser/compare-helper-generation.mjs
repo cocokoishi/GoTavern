@@ -17,6 +17,7 @@
 // on peer-reached / ordered-prompts / injection-visible / node-equals-go / discriminating while the render
 // surface was red on both subjects for a driver reason. Two surfaces, two artefacts, two verdicts.
 
+import { selectedChat, helperRequests } from './helper-evidence.mjs';
 import fs from 'node:fs/promises';
 import process from 'node:process';
 
@@ -60,8 +61,10 @@ for (const subject of subjects) {
         legPresent: Boolean(leg),
         driveCompleted: Boolean(leg) && (leg.steps ?? []).every(item => !(item.ok === false && DRIVE_STEPS.has(item.name))),
         // The peer's OWN log, not the page's belief about its settings.
-        peerReached: (leg?.assertions?.completionRequestCount ?? 0) >= 2 && Boolean(raw) && Boolean(preset),
-        connectionFromPeer: raw?.model === 'probe-model' && applied.every(item => item?.found !== false),
+        chatSelected: selectedChat(leg, subject, 'on', false) && selectedChat(offLeg, subject, 'off', false),
+        completeTranscript: helperRequests(leg, true) && helperRequests(offLeg, false),
+        peerReached: (leg?.assertions?.completionRequestCount ?? 0) === 2 && Boolean(raw) && Boolean(preset),
+        connectionFromPeer: leg?.connectionOk === true && raw?.model === 'probe-model' && applied.length === 4 && applied.every(item => item?.found !== false),
         orderedPrompts: leg?.assertions?.markersPresent?.ordered === true
             && leg?.assertions?.markersPresent?.roles?.length === 3
             && leg?.assertions?.markersPresent?.roles[0] === 'system'
@@ -85,6 +88,8 @@ function compareField(name, pick) {
     const pinned = pick(on.pinned);
     if (JSON.stringify(gotavern) !== JSON.stringify(pinned)) mismatches.push({ field: name, gotavern, pinned });
 }
+compareField('peerRequests', leg => leg?.peerRequests ?? null);
+compareField('off.peerRequests', leg => off[leg?.subject]?.peerRequests ?? null);
 compareField('generateRaw.bodySha256', leg => leg?.assertions?.rawRequest?.sha256 ?? null);
 compareField('generateRaw.byteLength', leg => leg?.assertions?.rawRequest?.byteLength ?? null);
 compareField('generateRaw.model', leg => leg?.assertions?.rawRequest?.model ?? null);
@@ -98,6 +103,8 @@ const guards = {};
 const subjectGuards = {
     legsPresent: subjects.map(subject => observed[subject].legPresent),
     driveCompleted: subjects.map(subject => observed[subject].driveCompleted),
+    chatSelected: subjects.map(subject => observed[subject].chatSelected),
+    completeTranscript: subjects.map(subject => observed[subject].completeTranscript),
     peerReached: subjects.map(subject => observed[subject].peerReached),
     connectionFromPeer: subjects.map(subject => observed[subject].connectionFromPeer),
     orderedPrompts: subjects.map(subject => observed[subject].orderedPrompts),

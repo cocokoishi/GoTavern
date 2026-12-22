@@ -16,17 +16,7 @@ const OPTIONAL_GUARDS = {
     asset: new Map([
         ['noFailedImageRequestsRecordedAsFailures', 'the probe records whether a failed image request was miscounted as a failure; the required noImageRequestFailedOnEitherLeg already refuses a real failure, so this second observation is pinned but not required'],
     ]),
-    helper: new Map([
-        // THESE TWO ARE RECORDED BY THE HELPER LANE'S OWN COMPARATOR AND PINNED HERE BY NAME. `compare-helper-legs.mjs`
-        // computes both from the drive's own state and carries a named failure explanation for each, so they are
-        // observations a checker already reads, not gaps this verifier must enforce; the required guards above read
-        // the wire and the persisted variables these two mirror.
-        ['chatFileCreated', 'the helper comparator records whether a chat file appeared after the save attempt; it observes the same save the required variable guards read, so it is pinned but not required'],
-        ['variablePersisted', 'the helper comparator records that a chat variable reached the persisted chat file; the required guards read the wire and the disk state, so this second observation is pinned but not required'],
-    ]),
-    // The generation surface records its own guard set; an entry pinned for helper-comparison.json must not
-    // be required to exist here, and vice versa (the shared map made one lane's pinned guard look stale in the
-    // other the moment it was added).
+    helper: new Map(),
     helperGeneration: new Map(),
     helperVariables: new Map([
         ['presetStaged', 'the narrow vehicle records that a preset exists for the drive; the required guards read the wire and disk, so this staging fact is pinned but not required'],
@@ -287,15 +277,8 @@ export function extensionSurface(ctx, label, extensionComparison) {
 /**
  * helper-comparison.json: the 酒馆助手 RENDER/VARIABLE surface (AGENTS.md 47, GOAL.md Q8 + Q10).
  *
- * THE CLAIM THIS ARTEFACT MAKES IS BOUNDED ON PURPOSE, so the check is too. Two kinds of guard:
- *   - guards true on both subjects, which must be true here: the iframe architecture, the 25 host imports,
- *     the module completion marker, the fixture, the negative control, and the on/off discrimination.
- *   - guards FALSE on both subjects, which are a DRIVER LIMITATION (rule 10) and may only be excused when
- *     the artefact names them in unproven[] with a mechanism. An excusal is not a pass: the guard stays out
- *     of the required set, unproven[] carries it, and a guard that is true on one subject and false on the
- *     other can never be excused (it lands in asymmetries[], which this check refuses).
- * A DECLARATION THAT HAS GONE STALE IS ALSO REFUSED: if a name in declaredUnproven is now true, the
- * excusal is hiding a green guard from the required set, so the artefact no longer says what it claims.
+ * Each leg opens the chosen card and seeded chat. Require evidence of
+ * persistence and the rendered document even if both legs omit it.
  */
 export function helperSurface(ctx, helperComparison) {
     if (!helperComparison) return;
@@ -306,7 +289,8 @@ export function helperSurface(ctx, helperComparison) {
         // Q8: the architecture the extension depends on, measured on both subjects
         'hostModulesServed', 'scriptIframeUnsandboxed', 'moduleCompleted',
         // rule 50: the pair can see the helper at all
-        'helperSeenOnlyWhenOn',
+        'chatSelected', 'selectedChatSaved', 'variablePersisted',
+        'renderPathProduced', 'domUrlsServed', 'helperSeenOnlyWhenOn',
         // the persistence guard's teeth, without which a green variablePersisted means nothing
         'negativeControlBites',
     ];
@@ -315,7 +299,7 @@ export function helperSurface(ctx, helperComparison) {
             ctx.fail(`guards.${guard} is ${JSON.stringify(guards[guard])}, so the artefact does not support the claim that the pinned 酒馆助手 iframe ran identically on both subjects`);
         }
     }
-    for (const problem of guardSetProblems({ guards, required, optional: OPTIONAL_GUARDS.helper, excused: excusedGuardNames(helperComparison.declaredUnproven) })) {
+    for (const problem of guardSetProblems({ guards, required, optional: OPTIONAL_GUARDS.helper })) {
         ctx.fail(problem);
     }
     for (const asymmetry of helperComparison.asymmetries ?? []) {
@@ -324,25 +308,9 @@ export function helperSurface(ctx, helperComparison) {
     if (Array.isArray(helperComparison.failedGuards) && helperComparison.failedGuards.length > 0) {
         ctx.fail(`failedGuards names ${helperComparison.failedGuards.join(', ')}, so a committed artefact records a red run`);
     }
-    const declared = new Set(helperComparison.declaredUnproven ?? []);
-    const unproven = helperComparison.unproven ?? [];
-    for (const [name, value] of Object.entries(guards)) {
-        if (value === true) {
-            if (declared.has(name)) {
-                ctx.fail(`${name} is declared unproven but is TRUE: the declaration is stale and is hiding a green guard from the required set`);
-            }
-            continue;
-        }
-        if (!declared.has(name)) {
-            ctx.fail(`guards.${name} is ${JSON.stringify(value)} on both subjects and is NOT declared in unproven[], so this is an undeclared gap rather than a named driver limitation`);
-            continue;
-        }
-        const entry = unproven.find(item => String(item).startsWith(`${name}:`));
-        if (!entry || String(entry).length < 40) {
-            ctx.fail(`${name} is declared unproven with no mechanism: unproven[] must carry "${name}: <why this cannot be judged on either subject>"`);
-        }
+    if (helperComparison.declaredUnproven?.length !== 0) {
+        ctx.fail('helper render guards cannot be excused');
     }
-    ctx.observations.push(`declared unproven: ${[...declared].sort().join(', ') || '(none)'}`);
 }
 
 /**
@@ -357,7 +325,7 @@ export function helperGenerationSurface(ctx, generationComparison) {
     const guards = generationComparison.guards ?? {};
     const required = [
         'legsPresent', 'driveCompleted',
-        'peerReached', 'connectionFromPeer', 'orderedPrompts', 'injectionVisible',
+        'chatSelected', 'completeTranscript', 'peerReached', 'connectionFromPeer', 'orderedPrompts', 'injectionVisible',
         // the byte claim and the rule-50 claim
         'nodeEqualsGo', 'helperSeenOnlyWhenOn',
     ];

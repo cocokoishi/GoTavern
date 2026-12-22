@@ -1,24 +1,15 @@
 // Judge the 酒馆助手 RENDER/VARIABLE surface: {gotavern,pinned} x {helper on, off}, plus the
 // no-variable-write control.
 //
-// THE VERDICT MECHANIC (copied from tests/browser/compare-asset-legs.mjs, which the lead named):
-//   guards.<name> is TRUE only when it is true on BOTH subjects.
-//   A guard false on BOTH subjects is a DRIVER LIMITATION (rule 10), so it does not fail the run -- but only
-//   if it is listed in `unprovenEntries` with its mechanism named. The list is emitted as `unproven` AND
-//   `declaredUnproven`, so a reader and the verifier both see it.
-//   A guard false on ONE subject and true on the other is an ASYMMETRY: never declarable, always fails, and
-//   recorded in `asymmetries` with both values. That asymmetry is the whole point of the comparison.
-//   A false-on-both guard that is NOT declared fails too: an undeclared gap is a red.
-//
-// WHY THIS SURFACE IS SEPARATE. Run 40217283368 carried two defensible outcomes in one artefact: the
-// generation surface was clean apart from a guard of mine, and this surface was red on BOTH subjects because
-// the drive never produced a saved chat. A gate that can only ever be red is as useless as one that can only
-// ever be green, so the two surfaces now carry two artefacts and two verdicts.
-//
+// A missing or failed observation fails even when absent on both legs.
+// The mutated script must finish and save the same selected history while
+// deliberately omitting the variable write. A missing bridge cannot pass.
+
 // WHAT THIS IS ALLOWED TO CLAIM. It never defines what the correct rendered HTML is: the assertion is that
 // the SAME script produced the SAME observable state through both servers, and that the architecture the
 // extension depends on is present on both. The pinned leg is the oracle.
 
+import { selectedChat, selectedChatSaved } from './helper-evidence.mjs';
 import fs from 'node:fs/promises';
 import process from 'node:process';
 
@@ -50,7 +41,7 @@ const required = ['gotavernOn', 'gotavernOff', 'pinnedOn', 'pinnedOff'];
 // not happen makes everything after it unattributable and is a failure in its own right.
 const DRIVE_STEPS = new Set([
     'page-loaded', 'settings-ready', 'host-modules', 'character-opened', 'chat-has-message',
-    'chat-open', 'script-enabled', 'script-iframe', 'script-ran',
+    'selected-chat-saved', 'script-enabled', 'script-iframe', 'script-ran',
 ]);
 
 const missing = required.filter(key => !legs[key].present);
@@ -74,7 +65,9 @@ for (const subject of subjects) {
     for (const target of leg?.urls ?? []) {
         for (const purpose of ['character', 'thumbnail']) {
             const response = target[`${purpose}Response`];
-            if (!response || response.status !== 200 || !(response.byteLength > 0)) {
+            const image = leg.render?.images?.find(item => item.purpose === purpose);
+            if (!image?.decoded || image.src !== target[purpose] || response?.mainFrame !== false
+                || response.resourceType !== 'image' || response.status !== 200 || !(response.byteLength > 0)) {
                 urlProblems.push(`${purpose}: ${response ? `${response.status}/${response.byteLength}` : 'not requested'}`);
             }
         }
@@ -87,8 +80,11 @@ for (const subject of subjects) {
         scriptIframeUnsandboxed: Boolean(leg?.iframe) && leg.iframe.hasSandboxAttribute === false
             && leg.iframe.sameOriginReadable === true && leg.iframe.parentHelperReachable === true,
         moduleCompleted: leg?.iframe?.done?.marker === 'HELPER_PROBE_SCRIPT_DONE',
-        chatFileCreated: Boolean(leg?.variableState?.chatFile),
-        variablePersisted: counter >= 1 && leg?.variableState?.changed === true,
+        chatSelected: selectedChat(leg, subject, 'on', true) && selectedChat(offLeg, subject, 'off', true),
+        selectedChatSaved: Boolean(selectedChatSaved(leg)),
+        variablePersisted: counter === 1 && leg?.variableState?.before?.helper_probe_counter === undefined
+            && leg?.variableState?.after?.helper_probe_marker === 'HELPER_PROBE_WROTE_VARIABLE'
+            && leg.iframe?.done?.after === counter && leg.variableState.changed === true,
         renderPathProduced: leg?.render?.renderedText === 'HELPER_PROBE_RENDERED',
         domUrlsServed: Boolean(leg) && (leg.urls ?? []).length > 0 && urlProblems.length === 0,
         domUrlProblems: urlProblems,
@@ -141,7 +137,8 @@ const subjectGuards = {
     hostModulesServed: subjects.map(subject => observed[subject].hostModulesServed),
     scriptIframeUnsandboxed: subjects.map(subject => observed[subject].scriptIframeUnsandboxed),
     moduleCompleted: subjects.map(subject => observed[subject].moduleCompleted),
-    chatFileCreated: subjects.map(subject => observed[subject].chatFileCreated),
+    chatSelected: subjects.map(subject => observed[subject].chatSelected),
+    selectedChatSaved: subjects.map(subject => observed[subject].selectedChatSaved),
     variablePersisted: subjects.map(subject => observed[subject].variablePersisted),
     renderPathProduced: subjects.map(subject => observed[subject].renderPathProduced),
     domUrlsServed: subjects.map(subject => observed[subject].domUrlsServed),
@@ -156,7 +153,9 @@ for (const [name, values] of Object.entries(subjectGuards)) {
     guards[name] = trueCount === values.length;
 }
 guards.fixturesMatchEachOther = fixturesMatchEachOther;
-guards.negativeControlBites = mutated.present && controlCounter === 0 && controlBridgeOk;
+guards.negativeControlBites = Boolean(mutated.present && mutated.leg?.mutation === 'no-variable-write'
+    && selectedChat(mutated.leg, 'gotavern', 'on', true) && selectedChatSaved(mutated.leg)
+    && controlCounter === 0 && controlBridgeOk && !mutated.leg.variableState?.after?.helper_probe_marker);
 if (driveStepFailures.length > 0) guards.driveCompleted = false;
 
 const unprovenEntries = [
@@ -167,20 +166,7 @@ const unprovenEntries = [
 // stayed behind after the guard went green would hide a green guard from the required set (helperSurface
 // refuses that as stale), and a declaration written before the measurement would be another guess. The
 // mechanism is read from the legs, so it names what actually happened on this run.
-const guardMechanisms = {
-    chatFileCreated: () => `no chat file appeared after the drive's save attempt; saveFunctionsReachable=${JSON.stringify(subjects.map(subject => on[subject]?.saveFunctionsReachable ?? null))} saveAttempt=${JSON.stringify(subjects.map(subject => on[subject]?.saveAttempt ?? null))}; the scan covers chats/**/*.jsonl (flat and per-character)`,
-    variablePersisted: () => `the chat variable never reached a persisted chat file; counters=${JSON.stringify(subjects.map(subject => observed[subject].counters))}. See chatFileCreated for the save path that was tried.`,
-    renderPathProduced: () => 'the helper renderer produced no div.TH-render on either subject: the message the script wrote is judged only through the DOM, and no rendered message existed',
-    domUrlsServed: () => 'the rendered message is what requests /characters/<avatar>.png; no rendered message existed on either subject, so nothing was requested to judge',
-};
-for (const [name, mechanism] of Object.entries(guardMechanisms)) {
-    if (guards[name] !== true) unprovenEntries.push(`${name}: ${mechanism()}`);
-}
-const declaredUnproven = new Set(unprovenEntries.map(entry => String(entry).split(':')[0].trim()));
-
-const failedGuards = Object.entries(guards)
-    .filter(([name, value]) => value !== true && !declaredUnproven.has(name))
-    .map(([name]) => name);
+const failedGuards = Object.keys(guards).filter(name => guards[name] !== true);
 
 const artefact = {
     schemaVersion: 1,
@@ -195,14 +181,14 @@ const artefact = {
     // A false-on-both guard is only allowed through when it is named here; the pairing is what makes the
     // allowance auditable instead of silent.
     unproven: unprovenEntries,
-    declaredUnproven: [...declaredUnproven].sort(),
+    declaredUnproven: [],
     subjects: observed,
     negativeControl: mutated.present
         ? { leg: 'helper-gotavern-mutated', mutation: mutated.leg?.mutation ?? null, counter: controlCounter, bridgeCompleted: controlBridgeOk, chatFile: mutated.leg?.variableState?.chatFile ?? null }
         : null,
     answers: {
         'Q8 iframe + bridge': 'guards.scriptIframeUnsandboxed + guards.hostModulesServed + guards.moduleCompleted',
-        'Q10 chat variables': 'guards.variablePersisted (declared unproven until the drive produces a saved chat)',
+        'Q10 chat variables': 'guards.variablePersisted + guards.selectedChatSaved',
         'Q19 streaming, Q20 reload/swipe': 'not attempted by this surface',
     },
     legs: Object.fromEntries(Object.entries(legs).map(([key, value]) => [key, {

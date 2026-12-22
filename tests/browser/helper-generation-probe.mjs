@@ -41,6 +41,8 @@ import { fileURLToPath } from 'node:url';
 
 import { describeInstalledExtension, ensurePinnedExtensionInstalled } from './install-pinned-extension.mjs';
 import { pinnedExtension } from './pinned-extensions.mjs';
+import { openHelperChat } from './helper-chat.mjs';
+import { peerFields } from './peer-fields.mjs';
 import { seedLegConfig } from './seed-leg-config.mjs';
 import { allocatePort } from './port-lease.mjs';
 
@@ -106,6 +108,7 @@ function startCapturePeer() {
                 response.end();
                 return;
             }
+            entry.fields = peerFields(request);
             requests.push(entry);
             const headers = {
                 'content-type': 'application/json',
@@ -311,8 +314,7 @@ try {
         const key = document.querySelector('#api_key_custom');
         applied.push(setControl('#api_key_custom', 'probe-synthetic-key', 'input'));
         await new Promise(resolve => setTimeout(resolve, 150));
-        const script = await import('./script.js');
-        const settings = script.chatCompletionSettings ?? script.oai_settings ?? null;
+        const { oai_settings: settings } = await import('./scripts/openai.js');
         return {
             applied,
             apiKeyControlPresent: key !== null,
@@ -325,7 +327,9 @@ try {
     // asset lane paid for that lesson). The peer URL is replaced with a marker; the selector names and the
     // found flags are the observation, and the comparator judges the connection from the peer's capture.
     // The controls existed and accepted the values; the PEER's capture is what the comparator judges.
-    const connectionOk = (report.connection?.applied ?? []).every(item => item?.found === true);
+    const connectionOk = report.connection.applied.length === 4 && report.connection.applied.every(item => item.found)
+        && report.connection.observedSource === 'custom' && report.connection.observedModel === 'probe-model'
+        && report.connection.observedUrl === peerBase;
     const redactLoopback = value => (typeof value === 'string'
         ? value.replace(/^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?/i, '<loopback>')
         : value);
@@ -333,18 +337,16 @@ try {
         ...report.connection,
         peerUrl: '<loopback>/v1',
         observedUrl: redactLoopback(report.connection?.observedUrl),
-        applied: (report.connection?.applied ?? []).map(item => ({ ...item, value: redactLoopback(item?.value) })),
+        applied: (report.connection?.applied ?? []).map(item => ({ ...item, value: item.selector === '#api_key_custom' ? '<synthetic>' : redactLoopback(item?.value) })),
     };
     report.connectionOk = connectionOk;
     // The page's settings object is NOT the oracle: script.js does not export it under the name this
     // harness guessed, which is why 40217283368 read observedSource=null while the peer DID receive the
     // request. The controls and their accepted values are recorded here; the comparator judges the peer.
-    observation('connection-controls-applied', connectionOk, JSON.stringify(report.connection));
+    step('connection-controls-applied', connectionOk, JSON.stringify(report.connection));
 
-    await page.waitForSelector('#rm_print_characters_block .avatar[data-type="character"]', { timeout: 60000 }).catch(() => null);
-    const clicked = await page.click('#rm_print_characters_block .avatar[data-type="character"]', { timeout: 30000 }).then(() => true, () => false);
-    const messageArrived = await page.waitForSelector('#chat .mes', { timeout: 60000 }).then(() => true, () => false);
-    step('chat-open', clicked || messageArrived, `click=${clicked} chatAlreadyOpen=${messageArrived}`);
+    report.chatIdentity = await openHelperChat(page);
+    step('chat-open', true, report.chatIdentity.chatId);
 
     await page.evaluate(config => {
         window.__helperGenConfig = config;
@@ -403,6 +405,7 @@ try {
             path: entry.path,
             contentType: entry.contentType,
             authorization: entry.authorization,
+            fields: entry.fields,
             byteLength: entry.byteLength,
             sha256: entry.sha256,
             model: parsed?.model ?? null,
@@ -410,7 +413,7 @@ try {
             messages: Array.isArray(parsed?.messages)
                 ? parsed.messages.map(message => ({ role: message.role ?? null, content: typeof message.content === 'string' ? message.content : JSON.stringify(message.content ?? null) }))
                 : null,
-            body: entry.body.slice(0, 6000),
+            body: entry.body,
         };
     });
 

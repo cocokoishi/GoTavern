@@ -75,6 +75,8 @@ on:
       # the asset entries above, one surface over -- a lane that adds a gate it cannot run is a gate nobody
       # has seen execute.
       - 'tests/browser/helper-probe.mjs'
+      - 'tests/browser/helper-chat.mjs'
+      - 'tests/browser/helper-evidence*.mjs'
       - 'tests/browser/compare-helper-legs.mjs'
       - 'tests/browser/url-recorder.mjs'
       - 'tests/browser/helper-generation-probe.mjs'
@@ -157,6 +159,8 @@ on:
       - 'tests/browser/preset-kit.mjs'
       - 'tests/browser/capture-preset.mjs'
       - 'tests/browser/helper-probe.mjs'
+      - 'tests/browser/helper-chat.mjs'
+      - 'tests/browser/helper-evidence*.mjs'
       - 'tests/browser/compare-helper-legs.mjs'
       - 'tests/browser/url-recorder.mjs'
       - 'tests/browser/helper-generation-probe.mjs'
@@ -1057,7 +1061,7 @@ jobs:
         id: helper-compare
         if: ${{ env.MODE_HELPER == 'helper' || env.MODE_HELPER == 'all' }}
         run: |
-          set -uo pipefail
+          set -euo pipefail
           work="$RUNNER_TEMP/browser-differential"
           if [ "${{ steps.helper.outputs.failures }}" != "0" ]; then
             echo "::error::a helper leg failed to drive, so there is no comparison to judge"
@@ -1072,6 +1076,7 @@ jobs:
             --out tests/browser/helper-comparison.json \
             > /dev/null
           echo "helper comparison written to tests/browser/helper-comparison.json"
+          node tests/browser/helper-evidence-controls.mjs render "$work/legs"
 
       # THE GENERATION LEG (GOAL.md Q9, Q11, Q12; AGENTS.md 47/48/49/50). A SECOND DRIVE, because a render
       # script that also generated would make one failure impossible to attribute. It enables a script that
@@ -1126,7 +1131,7 @@ jobs:
         id: helper-generation-compare
         if: ${{ !cancelled() && steps.live-ready.outcome == 'success' && (env.MODE_HELPER == 'helper' || env.MODE_HELPER == 'all') }}
         run: |
-          set -uo pipefail
+          set -euo pipefail
           work="$RUNNER_TEMP/browser-differential"
           if [ "${{ steps.helper-generation.outputs.generation_failures }}" != "0" ]; then
             echo "::error::a helper generation leg failed to drive, so there is no comparison to judge"
@@ -1140,6 +1145,7 @@ jobs:
             --out tests/browser/helper-generation-comparison.json \
             > /dev/null
           echo "helper generation comparison written to tests/browser/helper-generation-comparison.json"
+          node tests/browser/helper-evidence-controls.mjs generation "$work/legs"
 
       # THE VARIABLE / INJECTION LEG (GOAL.md Q10, Q11; AGENTS.md 47/48/49/50).
       #

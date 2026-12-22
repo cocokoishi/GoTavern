@@ -49,6 +49,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describeInstalledExtension, ensurePinnedExtensionInstalled } from './install-pinned-extension.mjs';
 import { pinnedExtension } from './pinned-extensions.mjs';
+import { openHelperChat } from './helper-chat.mjs';
 import { seedLegConfig } from './seed-leg-config.mjs';
 import { attachUrlRecorder } from './url-recorder.mjs';
 import { allocatePort } from './port-lease.mjs';
@@ -129,7 +130,7 @@ const PROBE_SCRIPT = [
     "  localHelperType: typeof TavernHelper,",
     "  hasGetVariables: typeof TavernHelper?.getVariables === 'function',",
     "  hasInsertOrAssignVariables: typeof TavernHelper?.insertOrAssignVariables === 'function',",
-    "  hasSetChatMessage: typeof TavernHelper?.setChatMessage === 'function',",
+    "  hasSetChatMessages: typeof TavernHelper?.setChatMessages === 'function',",
     "};",
     "window.__helperProbeBridge = bridge;",
     "try {",
@@ -139,12 +140,12 @@ const PROBE_SCRIPT = [
     writesVariable
         ? "  TavernHelper.insertOrAssignVariables({ helper_probe_counter: counter, helper_probe_marker: 'HELPER_PROBE_WROTE_VARIABLE' }, { type: 'chat' });"
         : "  window.__helperProbeSkippedWrite = true;",
-    "  const urls = window.__helperProbeRenderedUrls || {};",
+    "  const urls = window.parent.__helperProbeRenderedUrls;",
     "  const lines = ['```html', '<body>', '<div id=\"helper-probe-rendered\">HELPER_PROBE_RENDERED</div>'];",
     "  if (urls.character) lines.push('<img id=\"helper-probe-character\" src=\"' + urls.character + '\">');",
     "  if (urls.thumbnail) lines.push('<img id=\"helper-probe-thumbnail\" src=\"' + urls.thumbnail + '\">');",
     "  lines.push('</body>', '```');",
-    "  await TavernHelper.setChatMessage({ message_id: 0, message: lines.join('\\n') });",
+    "  await TavernHelper.setChatMessages([{ message_id: -1, message: lines.join('\\n') }]);",
     "  window.__helperProbeDone = { marker: 'HELPER_PROBE_SCRIPT_DONE', counter, after: TavernHelper.getVariables({ type: 'chat' }).helper_probe_counter };",
     "} catch (error) {",
     "  window.__helperProbeError = String(error && error.message || error);",
@@ -270,52 +271,23 @@ function step(name, ok, detail = null) {
 
 // The chat file's own record of the chat variables, read from disk. This is the persisted-state half
 // of the assertion: a variable that only exists in the page's memory is not saved.
-async function listChatFiles(directory, prefix = '') {
-    const found = [];
-    for (const entry of await fs.readdir(directory, { withFileTypes: true }).catch(() => [])) {
-        const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
-        if (entry.isDirectory()) {
-            found.push(...await listChatFiles(path.join(directory, entry.name), relative));
-        } else if (entry.name.endsWith('.jsonl')) {
-            found.push({ relative, absolute: path.join(directory, entry.name) });
-        }
-    }
-    return found;
-}
-
+// Read the selected file only. A newer welcome or autosave file must
+// never be mistaken for evidence that the Helper modified this chat.
 async function readChatVariables() {
-    // THE FILE IS `chats/<avatar_url without .png>/<file_name>.jsonl` on pinned
-    // (src/endpoints/chats.js:592-614), and a long-lived-tree test on main already planted one FLAT and
-    // passed while no chat could be opened. Scan both shapes and record which one answered.
-    const chatsDirectory = path.join(dataRoot, 'default-user', 'chats');
-    const chatFiles = await listChatFiles(chatsDirectory);
-    if (chatFiles.length === 0) return { chatFile: null, variables: null, scope: 'chats/**/*.jsonl' };
-    const withTimes = await Promise.all(chatFiles.map(async entry => ({
-        ...entry,
-        mtime: (await fs.stat(entry.absolute)).mtimeMs,
-    })));
-    withTimes.sort((left, right) => right.mtime - left.mtime);
-    const chatFile = withTimes[0].relative;
-    const body = await fs.readFile(withTimes[0].absolute, 'utf8');
-    const firstLine = body.split('\n').find(line => line.trim() !== '');
-    let variables = null;
-    try {
-        variables = JSON.parse(firstLine)?.chat_metadata?.variables ?? null;
-    } catch {
-        variables = 'unparsable-first-line';
+    const identity = report.chatIdentity;
+    const chatFile = identity.avatar.replace(/\.png$/, '') + '/' + identity.chatId + '.jsonl';
+    if (!report.seededChat.files.includes('default-user/chats/' + chatFile)) {
+        throw Error('Selected chat is outside the prepared history');
     }
-    return { chatFile, variables, scope: chatFile.includes('/') ? 'per-character subdirectory' : 'flat' };
+    const body = await fs.readFile(path.join(dataRoot, 'default-user', 'chats', chatFile), 'utf8');
+    const [header, ...messages] = body.trimEnd().split('\n').map(line => JSON.parse(line));
+    return {
+        chatFile,
+        variables: header.chat_metadata?.variables ?? null,
+        texts: messages.map(message => message.mes),
+    };
 }
 
-// A REAL USER'S TREE HAS CHATS. A fresh root has none, so clicking a card can only preview the greeting and
-// there is no chat identity to save under -- measured symmetrically in Browser differential 40239156336
-// (chatId, characterChatName and chat_metadata.integrity all null on BOTH subjects, and no /api/chats/save
-// ever issued). GOAL.md is about a long-lived directory, so the leg plants ONE chat per seeded card in the
-// shape pinned reads (chats/<avatar without .png>/<name>.jsonl, src/endpoints/chats.js:592-614).
-// This is a FIXTURE INPUT (rule 51), not a fake of the product's output: nothing about the assertions is
-// relaxed because of it -- the variable still has to reach THIS file, and a missing identity after the click
-// is still a finding. `chat_metadata` is left empty on purpose: script.js:7665 assigns an integrity uuid
-// when absent, so an empty object is a legitimate user file rather than a hand-computed checksum.
 async function seedExistingChats(root) {
     const charactersDirectory = path.join(root, 'default-user', 'characters');
     const cards = (await fs.readdir(charactersDirectory).catch(() => [])).filter(name => name.endsWith('.png')).sort();
@@ -333,7 +305,7 @@ async function seedExistingChats(root) {
             message(avatar, false, 'HELPER_PROBE_SEED_ASSISTANT_1'),
             message('Probe User', true, 'HELPER_PROBE_SEED_USER_2'),
         ];
-        await fs.writeFile(path.join(directory, fileName), `${lines.join('\n')}\n`);
+        await fs.writeFile(path.join(directory, fileName), `${lines.join('\n')}\n`, { flag: 'wx' });
         files.push(`default-user/chats/${avatar}/${fileName}`);
     }
     return { planted: true, cards: cards.length, files, shape: 'header + 3 messages ({name,is_user,mes,send_date,extra})' };
@@ -435,43 +407,16 @@ try {
     step('host-modules', brokenHostModules.length === 0, brokenHostModules.map(entry => `${entry.status} ${entry.path}`).join(', ') || null);
 
     // OPEN A REAL CHAT, as a user does: click the first character card.
-    const characterAvatar = await page.evaluate(async () => {
-        const script = await import('./script.js');
-        const characters = script.characters ?? [];
-        return characters.length > 0 ? characters[0].avatar : null;
-    });
-    await page.waitForSelector('#rm_print_characters_block .avatar[data-type="character"]', { timeout: 60000 }).catch(() => null);
-    const clicked = await page.click('#rm_print_characters_block .avatar[data-type="character"]', { timeout: 30000 }).then(() => true, () => false);
-    const messageArrived = await page.waitForSelector('#chat .mes', { timeout: 60000 }).then(() => true, () => false);
-    // The precondition is that a chat is open, not that this click opened it: the first run (Browser
-    // differential 40212834808) failed `character-opened` and then immediately saw `#chat .mes`, which is
-    // the driver being stricter than the subject's own state (rule 10, inverse error).
-    step('character-opened', clicked || messageArrived, `click=${clicked} chatAlreadyOpen=${messageArrived}`);
-    step('chat-has-message', messageArrived);
-
-    // DID THE CLICK OPEN THE PLANTED CHAT? A user clicking their own character must get their chat; if this
-    // is null with a chat file present, that is a product finding and it outranks the rest of the lane.
-    report.chatIdentity = await page.evaluate(() => {
-        const context = window.SillyTavern.getContext();
-        const index = context.characterId;
-        return {
-            chatLength: context.chat?.length ?? null,
-            chatId: context.chatId ?? null,
-            characterChatName: index === undefined ? null : (context.characters?.[index]?.chat ?? null),
-            chatMetadataIntegrity: context.chatMetadata?.integrity ?? null,
-        };
-    });
-    observation('chat-identity', (report.chatIdentity?.chatLength ?? 0) > 0 && report.chatIdentity?.characterChatName !== null, JSON.stringify(report.chatIdentity));
-
-    // THE PRECONDITION FOR THE PERSISTENCE GUARD is a chat that exists on disk. It is created by the probe
-    // script through the helper's own createChatMessages, so this drive never writes user data itself and
-    // the file it judges is one the product produced.
+    report.chatIdentity = await openHelperChat(page, report.seededChat.files);
+    const characterAvatar = report.chatIdentity.avatar;
+    step('character-opened', true, characterAvatar);
+    step('chat-has-message', report.chatIdentity.chatLength === 3, report.chatIdentity.chatId);
     const beforeVariables = await readChatVariables();
+    if (JSON.stringify(beforeVariables.texts) !== JSON.stringify(report.chatIdentity.texts)) {
+        throw Error('The selected history differs from the planted file');
+    }
     report.variableState = { before: beforeVariables.variables, after: null, changed: false };
 
-    // The URLs the rendered message will carry. Taken from the page's own state (the first card's own
-    // avatar and the frontend's own thumbnail URL builder) so the guard judges real mounts rather than
-    // paths invented here.
     const renderedUrls = await page.evaluate(async avatar => {
         const script = await import('./script.js');
         const thumbnail = typeof script.getThumbnailUrl === 'function'
@@ -565,116 +510,25 @@ try {
     }
 
     if (variant === 'on') {
-        // WHY THE FIRST ATTEMPT COULD RESOLVE AND WRITE NOTHING (measured, pinned source):
-        //   saveMetadata() -> saveChatConditional() -> saveChat()          (public/script.js:9408, :9412)
-        //   saveChat(): const fileName = chatName ?? characters[this_chid]?.chat;   (:7407)
-        //   if (!fileName) { console.warn('saveChat called without chat_name and no chat file found'); return; } (:7414)
-        // A character that has just been clicked has `chat` undefined, so saveChat RETURNS BEFORE ANY REQUEST
-        // while saveMetadata still resolves. That is run 40236617770: reachable=[saveMetadata, ...], attempt
-        // ok:true, no file. A user's first save names the chat, so the drive names it too and lets the
-        // frontend write the bytes from its own state.
-        report.saveDiagnostics = await page.evaluate(() => {
+        // The stock context maps saveMetadata to saveChatConditional. The
+        // latter catches write failures, so verify both the HTTP transaction
+        // and the exact file after it returns (public/script.js:9408-9435).
+        const start = recorder.requests.length;
+        report.saveDiagnostics = await page.evaluate(async () => {
             const context = window.SillyTavern.getContext();
-            const index = context.characterId;
-            return {
-                chatLength: context.chat?.length ?? null,
-                chatId: context.chatId ?? null,
-                characterChatName: index === undefined ? null : (context.characters?.[index]?.chat ?? null),
-                chatMetadataIntegrity: context.chatMetadata?.integrity ?? null,
-            };
+            await context.saveMetadata();
+            return { chatId: context.chatId, chatLength: context.chat.length };
         });
-        const reachable = report.saveFunctionsReachable ?? [];
-        const waitForFile = async (budgetMs) => {
-            const started = Date.now();
-            while (Date.now() - started < budgetMs) {
-                const found = await readChatVariables();
-                if (found.chatFile) return found.chatFile;
-                await new Promise(resolve => setTimeout(resolve, 250));
-            }
-            return null;
-        };
-        const attempts = [];
-        const preferred = ['saveMetadata', 'saveChatConditional'].find(name => reachable.includes(name));
-        if (preferred) {
-            attempts.push(await page.evaluate(async name => {
-                try { await window.SillyTavern.getContext()[name](); return { via: name, ok: true }; }
-                catch (error) { return { via: name, ok: false, error: String(error?.message ?? error) }; }
-            }, preferred));
-        }
-        let file = await waitForFile(8000);
-        if (!file && reachable.includes('saveChat')) {
-            attempts.push(await page.evaluate(async name => {
-                try { await window.SillyTavern.getContext().saveChat({ chatName: name }); return { via: 'saveChat{named}', ok: true }; }
-                catch (error) { return { via: 'saveChat{named}', ok: false, error: String(error?.message ?? error) }; }
-            }, 'gotavern-helper-probe'));
-            file = await waitForFile(15000);
-        }
-        // THE GATE IS THE CHAT'S IDENTITY, NOT FILE EXISTENCE (measured: run 40246350186 -- the seeded
-        // chat made waitForFile() true before any save, so the send route below never ran, no chat identity
-        // was created, and the variable had nothing to attach to). saveChat reads exactly these three fields.
-        const identity = report.chatIdentity ?? {};
-        if (identity.characterChatName == null || identity.chatId == null) {
-            // THE ONLY REMAINING PATH A USER HAS. Run 40239156336 measured why the function calls cannot
-            // work on a fresh tree: saveDiagnostics={chatLength:3, chatId:null, characterChatName:null}
-            // and saveRequests=[POST /api/chats/recent 200] -- no /api/chats/save was issued at all, while
-            // the console repeated "saveChat called without chat_name and no chat file found". A chat's NAME
-            // is what saveChat needs, and only the frontend's own send flow creates one. The pinned frontend
-            // saves before it contacts the provider, so an offline provider does not prevent the save; whether
-            // a provider request was attempted is recorded separately from whether a chat file appeared.
-            attempts.push(await page.evaluate(async () => {
-                const textarea = document.querySelector('#send_textarea');
-                const button = document.querySelector('#send_but');
-                if (!textarea || !button) return { via: 'send', ok: false, error: 'send controls missing' };
-                textarea.value = 'HELPER_PROBE_SEND';
-                textarea.dispatchEvent(new Event('input', { bubbles: true }));
-                button.click();
-                return { via: 'send', ok: true };
-            }));
-            file = await waitForFile(20000);
-        }
-        // ORDERING, measured in run 40242762392 and fixed here. The script writes its variable into the
-        // in-memory chat BEFORE any chat identity exists, so the write has no chat_metadata to attach to
-        // and the file that finally appears carries counter=0 (the send path created the chat AFTER the
-        // write). Running the same script again once the chat exists is not a new capability: it is the
-        // order a user has (open a chat, then let the script work), and the frontend's own save persists it.
-        if (file && variant === 'on') {
-            await page.evaluate(async () => {
-                try {
-                    // A RE-RUN MUST BE A CHANGE. Handing the extension the SAME tree list is a no-op it
-                    // detects, so the script is not re-instantiated and the variable is never written
-                    // after the chat exists (run 40248362034: chat-get/save now issued, variable still
-                    // absent). Clearing first forces the iframe to be rebuilt, then the trees go back.
-                    await window.TavernHelper.replaceScriptTrees([], { type: 'global' });
-                    await new Promise(resolve => setTimeout(resolve, 500));
-                    await window.TavernHelper.replaceScriptTrees(window.__gtProbeTrees, { type: 'global' });
-                    return true;
-                }
-                catch { return false; }
-            });
-            await page.waitForTimeout(6000);
-            attempts.push(await page.evaluate(async () => {
-                try {
-                    const context = window.SillyTavern.getContext();
-                    const save = context.saveMetadata ?? context.saveChatConditional;
-                    if (typeof save !== 'function') return { via: 'rerun-after-chat', ok: false, error: 'no save function' };
-                    await save();
-                    return { via: 'rerun-after-chat', ok: true };
-                } catch (error) { return { via: 'rerun-after-chat', ok: false, error: String(error?.message ?? error) }; }
-            }));
-            const rewrote = await waitForFile(15000);
-            if (rewrote) file = rewrote;
-        }
-        report.saveAttempt = { attempts, fileAfter: file };
-        observation('save-attempted', Boolean(file) || attempts.some(item => item.ok), JSON.stringify(report.saveAttempt));
-        // THE REQUEST LIST, so a save that resolves without writing anything can be attributed: either the
-        // frontend issued POST /api/chats/save and the server answered, or it never asked. That is the
-        // difference between a product finding and a driver that never reached the state.
         await recorder.settled();
-        report.saveRequests = recorder.requests
+        report.saveRequests = recorder.requests.slice(start)
             .filter(entry => /\/api\/chats/.test(entry.pathAndQuery ?? ''))
             .map(entry => ({ method: entry.method, path: entry.pathAndQuery, status: entry.status, contentType: entry.contentType, byteLength: entry.byteLength }));
         const chatPaths = report.saveRequests.map(entry => `${entry.method} ${entry.path} ${entry.status}`);
-        observation('chat-get-issued', report.saveRequests.some(entry => /\/api\/chats\/get$/.test(entry.path ?? '')), JSON.stringify(chatPaths));
+        report.saveAttempt = {
+            selected: report.saveDiagnostics.chatId === report.chatIdentity.chatId,
+            saved: report.saveRequests.some(entry => entry.path === '/api/chats/save' && entry.method === 'POST' && entry.status === 200),
+        };
+        step('selected-chat-saved', report.saveAttempt.selected && report.saveAttempt.saved, chatPaths);
         observation('chat-save-issued', report.saveRequests.some(entry => /\/api\/chats\/save$/.test(entry.path ?? '')), JSON.stringify(chatPaths));
     }
 
@@ -685,7 +539,7 @@ try {
         let render = null;
         while (Date.now() < renderedDeadline) {
             render = await page.evaluate(() => {
-                const host = document.querySelector('div.TH-render');
+                const host = document.querySelector('#chat .mes:last-child div.TH-render');
                 if (!host) return null;
                 const frame = host.querySelector('iframe');
                 if (!frame) return { wrapPresent: true, iframePresent: false };
@@ -695,7 +549,12 @@ try {
                 } catch {
                     inner = null;
                 }
+                const images = ['character', 'thumbnail'].map(purpose => {
+                    const img = frame.contentDocument?.getElementById('helper-probe-' + purpose);
+                    return { purpose, src: img?.getAttribute('src'), decoded: !!img?.complete && img.naturalWidth > 0 };
+                });
                 return {
+                    images,
                     wrapPresent: true,
                     iframePresent: true,
                     hasSandboxAttribute: frame.hasAttribute('sandbox'),
@@ -703,13 +562,13 @@ try {
                     rawPreStillPresent: Boolean(host.querySelector('pre')),
                 };
             });
-            if (render?.renderedText) break;
+            if (render?.renderedText && render.images?.every(img => img.decoded)) break;
             await new Promise(resolve => setTimeout(resolve, 250));
         }
         // WHAT THE MESSAGE DOM ACTUALLY CONTAINS, so a red render guard names its cause instead of
         // leaving the next reader to guess whether the message, the code block or the renderer was missing.
         report.renderDiagnostics = await page.evaluate(() => {
-            const message = document.querySelector('#chat .mes[mesid="0"]');
+            const message = document.querySelector('#chat .mes:last-child');
             const text = message?.querySelector('.mes_text') ?? null;
             return {
                 messagePresent: message !== null,
@@ -725,14 +584,8 @@ try {
 
     // The persisted half: the chat file's variables, after the helper's own write.
     if (variant === 'on') {
-        const saveDeadline = Date.now() + 30000;
-        let after = await readChatVariables();
-        while (Date.now() < saveDeadline) {
-            const counter = Number(after.variables?.helper_probe_counter ?? NaN);
-            if (Number.isFinite(counter) && counter >= 1) break;
-            await new Promise(resolve => setTimeout(resolve, 250));
-            after = await readChatVariables();
-        }
+        const after = await readChatVariables();
+        report.savedTexts = after.texts;
         report.chatFileObserved = after.chatFile ?? null;
         observation('chat-file', Boolean(after.chatFile), `chatFile=${after.chatFile ?? '(none)'} counter=${Number(after.variables?.helper_probe_counter ?? NaN)}`);
         report.variableState.after = after.variables;
@@ -750,7 +603,7 @@ try {
             const wanted = target[purpose];
             if (!wanted) continue;
             const pathAndQuery = wanted.startsWith('http') ? new URL(wanted).pathname + new URL(wanted).search : wanted;
-            const entry = recorder.requests.filter(item => item.pathAndQuery === pathAndQuery).sort((left, right) => (right.status ?? 0) - (left.status ?? 0))[0];
+            const entry = recorder.requests.filter(item => item.mainFrame === false && item.resourceType === 'image' && item.pathAndQuery === pathAndQuery).sort((left, right) => (right.status ?? 0) - (left.status ?? 0))[0];
             target[`${purpose}Response`] = entry ?? null;
         }
     }
