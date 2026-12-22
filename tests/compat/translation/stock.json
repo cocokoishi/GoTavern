@@ -1,0 +1,1281 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "rows": [
+    {
+      "id": "libre-without-key",
+      "route": "libre",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "zh-TW"
+      },
+      "status": 200,
+      "reply": "{\"translatedText\":\"茶 / 你好\"}",
+      "calls": [
+        {
+          "method": "POST",
+          "target": "/translate?lang=server%2Fone",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "content-length",
+              "value": "90"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<translation-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "{\"q\":\"a/b?c&d=e#f%20g + ~ 雪\",\"source\":\"auto\",\"target\":\"zt\",\"format\":\"text\",\"api_key\":\"\"}",
+          "bodyLength": 90,
+          "bodySha256": "34ac91de498934b17d7930d9f2499cd1158c201aee82bafc9696403af078f2b5"
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "12",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"c-C1uTnT018rxjEljMUS8hs0m1yDI\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "茶 / 你好"
+      }
+    },
+    {
+      "id": "libre-key",
+      "route": "libre",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "pt-BR"
+      },
+      "status": 200,
+      "reply": "{\"translatedText\":\"茶 / 你好\"}",
+      "calls": [
+        {
+          "method": "POST",
+          "target": "/translate?lang=server%2Fone",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "content-length",
+              "value": "109"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<translation-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "{\"q\":\"a/b?c&d=e#f%20g + ~ 雪\",\"source\":\"auto\",\"target\":\"pt\",\"format\":\"text\",\"api_key\":\"synthetic-libre-key\"}",
+          "bodyLength": 109,
+          "bodySha256": "13e3bd0aa75e016a8db90eb763b8df8e10882ba6983ad52c891ff0cb70b6a5eb"
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "12",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"c-C1uTnT018rxjEljMUS8hs0m1yDI\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "茶 / 你好"
+      }
+    },
+    {
+      "id": "libre-array-text",
+      "route": "libre",
+      "input": {
+        "text": [
+          "hello",
+          "東京",
+          "a/b?c&d=e#f%20g + ~ 雪"
+        ],
+        "lang": "zh-CN"
+      },
+      "status": 200,
+      "reply": "{\"translatedText\":\"茶 / 你好\"}",
+      "calls": [
+        {
+          "method": "POST",
+          "target": "/translate?lang=server%2Fone",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "content-length",
+              "value": "128"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<translation-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "{\"q\":[\"hello\",\"東京\",\"a/b?c&d=e#f%20g + ~ 雪\"],\"source\":\"auto\",\"target\":\"zh\",\"format\":\"text\",\"api_key\":\"synthetic-libre-key\"}",
+          "bodyLength": 128,
+          "bodySha256": "8ea47e2045d47b1bc0c20486bbf05b4ba995caa5e7b8cf0e5642579d0933e329"
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "12",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"c-C1uTnT018rxjEljMUS8hs0m1yDI\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "茶 / 你好"
+      }
+    },
+    {
+      "id": "libre-typed-target",
+      "route": "libre",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": [
+          "pt-PT"
+        ]
+      },
+      "status": 200,
+      "reply": "{\"translatedText\":\"茶 / 你好\"}",
+      "calls": [
+        {
+          "method": "POST",
+          "target": "/translate?lang=server%2Fone",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "content-length",
+              "value": "114"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<translation-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "{\"q\":\"a/b?c&d=e#f%20g + ~ 雪\",\"source\":\"auto\",\"target\":[\"pt-PT\"],\"format\":\"text\",\"api_key\":\"synthetic-libre-key\"}",
+          "bodyLength": 114,
+          "bodySha256": "991d8823e444410e5c6cc0f5d6d74c5c1e4be0b304ed67a25c5dbf18fa54ad4c"
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "12",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"c-C1uTnT018rxjEljMUS8hs0m1yDI\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "茶 / 你好"
+      }
+    },
+    {
+      "id": "deeplx-traditional",
+      "route": "deeplx",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "zh-TW"
+      },
+      "status": 200,
+      "reply": "{\"data\":\"翻译 / 雪\"}",
+      "calls": [
+        {
+          "method": "POST",
+          "target": "/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "content-length",
+              "value": "74"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<translation-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "{\"text\":\"a/b?c&d=e#f%20g + ~ 雪\",\"source_lang\":\"auto\",\"target_lang\":\"ZH\"}",
+          "bodyLength": 74,
+          "bodySha256": "450996cc437f480a52c2d41b1237fbdd85ba2d7be4eb745f5ee16331d13da04d"
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "12",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"c-xcrfW+XpEVfduq7rLUnBgl9iW+Q\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "翻译 / 雪"
+      }
+    },
+    {
+      "id": "deeplx-array-text",
+      "route": "deeplx",
+      "input": {
+        "text": [
+          "hello",
+          "東京",
+          "a/b?c&d=e#f%20g + ~ 雪"
+        ],
+        "lang": "pt-BR"
+      },
+      "status": 200,
+      "reply": "{\"data\":\"翻译 / 雪\"}",
+      "calls": [
+        {
+          "method": "POST",
+          "target": "/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "content-length",
+              "value": "96"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<translation-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "{\"text\":[\"hello\",\"東京\",\"a/b?c&d=e#f%20g + ~ 雪\"],\"source_lang\":\"auto\",\"target_lang\":\"pt-BR\"}",
+          "bodyLength": 96,
+          "bodySha256": "d0b868ea518d3beeaad7b507bc4a38eb4db8fd4dc38e9e68119637aefbcbc65b"
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "12",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"c-xcrfW+XpEVfduq7rLUnBgl9iW+Q\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "翻译 / 雪"
+      }
+    },
+    {
+      "id": "deeplx-typed-target",
+      "route": "deeplx",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": [
+          "zh-CN"
+        ]
+      },
+      "status": 200,
+      "reply": "{\"data\":\"翻译 / 雪\"}",
+      "calls": [
+        {
+          "method": "POST",
+          "target": "/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "content-length",
+              "value": "79"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<translation-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "{\"text\":\"a/b?c&d=e#f%20g + ~ 雪\",\"source_lang\":\"auto\",\"target_lang\":[\"zh-CN\"]}",
+          "bodyLength": 79,
+          "bodySha256": "bb6a68c9df09ee8bae38f833b8a26c659da612ed5013f77e24efc767dd48b801"
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "12",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"c-xcrfW+XpEVfduq7rLUnBgl9iW+Q\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "翻译 / 雪"
+      }
+    },
+    {
+      "id": "onering-reserved",
+      "route": "onering",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "from_lang": "auto",
+        "to_lang": "zh-TW",
+        "lang": "pt-BR"
+      },
+      "status": 200,
+      "reply": "{\"result\":\"Tea!\"}",
+      "calls": [
+        {
+          "method": "GET",
+          "target": "/translate?text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&from_lang=auto&to_lang=zh-TW",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<translation-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "",
+          "bodyLength": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "4",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"4-JGQ7RvX9tKWOFrP1quWo9zE8zEM\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "Tea!"
+      }
+    },
+    {
+      "id": "onering-replace-query",
+      "route": "onering",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "from_lang": "auto",
+        "to_lang": "pt-PT"
+      },
+      "status": 200,
+      "reply": "{\"result\":\"Tea!\"}",
+      "calls": [
+        {
+          "method": "GET",
+          "target": "/translate?text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&from_lang=auto&to_lang=pt-PT",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<translation-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "",
+          "bodyLength": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "4",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"4-JGQ7RvX9tKWOFrP1quWo9zE8zEM\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "Tea!"
+      }
+    },
+    {
+      "id": "lingva-escaped",
+      "route": "lingva",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "zh-TW"
+      },
+      "status": 200,
+      "reply": "{\"translation\":\"Hallo Welt\"}",
+      "calls": [
+        {
+          "method": "GET",
+          "target": "/api/v1/auto/zh/a%2Fb%3Fc%26d%3De%23f%2520g%20%2B%20~%20%E9%9B%AA",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<translation-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "",
+          "bodyLength": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "10",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"a-KMu8ctalJhenq7//Z1bQS7rQEGo\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "Hallo Welt"
+      }
+    },
+    {
+      "id": "lingva-ok-json",
+      "route": "lingva",
+      "input": {
+        "text": "hello",
+        "lang": "de"
+      },
+      "status": 200,
+      "reply": "{\"translation\":\"Hallo Welt\"}",
+      "calls": [
+        {
+          "method": "GET",
+          "target": "/api/v1/auto/de/hello",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<translation-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "",
+          "bodyLength": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "10",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"a-KMu8ctalJhenq7//Z1bQS7rQEGo\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "Hallo Welt"
+      }
+    },
+    {
+      "id": "lingva-error-json",
+      "route": "lingva",
+      "input": {
+        "text": "hello",
+        "lang": "de"
+      },
+      "status": 500,
+      "reply": "{\"translation\":\"Hallo Welt\"}",
+      "calls": [
+        {
+          "method": "GET",
+          "target": "/api/v1/auto/de/hello",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<translation-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "",
+          "bodyLength": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "Internal Server Error"
+      }
+    },
+    {
+      "id": "lingva-error-text",
+      "route": "lingva",
+      "input": {
+        "text": "hello",
+        "lang": "de"
+      },
+      "status": 500,
+      "reply": "nope",
+      "calls": [
+        {
+          "method": "GET",
+          "target": "/api/v1/auto/de/hello",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<translation-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "",
+          "bodyLength": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "Internal Server Error"
+      }
+    },
+    {
+      "id": "yandex-chunks",
+      "route": "yandex",
+      "input": {
+        "chunks": [
+          "hello",
+          "東京",
+          "a/b?c&d=e#f%20g + ~ 雪"
+        ],
+        "lang": "pt-PT"
+      },
+      "status": 200,
+      "reply": "{\"text\":[\"uno\",\"due\",\"tre\"]}",
+      "calls": [
+        {
+          "method": "POST",
+          "target": "/api/v1/tr.json/translate?ucid=<uuid>&srv=android&format=text",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "content-length",
+              "value": "93"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<translation-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=hello&text=%E6%9D%B1%E4%BA%AC&text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&lang=pt",
+          "bodyLength": 93,
+          "bodySha256": "b31a6df3ab203d91232a2611d1c3f178985bdaba2d434556839f62e7e252d074"
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "11",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"b-pFES+kO2SorHJDozc0rxvNO483M\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "uno,due,tre"
+      }
+    },
+    {
+      "id": "yandex-string",
+      "route": "yandex",
+      "input": {
+        "chunks": "茶/a+🌱",
+        "lang": "zh-CN"
+      },
+      "status": 200,
+      "reply": "{\"text\":[\"uno\",\"due\",\"tre\"]}",
+      "calls": [
+        {
+          "method": "POST",
+          "target": "/api/v1/tr.json/translate?ucid=<uuid>&srv=android&format=text",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "content-length",
+              "value": "65"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<translation-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=%E8%8C%B6&text=%2F&text=a&text=%2B&text=%F0%9F%8C%B1&lang=zh",
+          "bodyLength": 65,
+          "bodySha256": "881c4fbae75b0e8515339bb32b8bc1ae36a81c447d3b0f0f8932fa25f3f4419a"
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "11",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"b-pFES+kO2SorHJDozc0rxvNO483M\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "uno,due,tre"
+      }
+    },
+    {
+      "id": "yandex-noniterable",
+      "route": "yandex",
+      "input": {
+        "chunks": 12,
+        "lang": "de"
+      },
+      "status": 200,
+      "reply": "{\"text\":[\"uno\",\"due\",\"tre\"]}",
+      "calls": [],
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "Internal Server Error"
+      }
+    },
+    {
+      "id": "yandex-empty",
+      "route": "yandex",
+      "input": {
+        "chunks": [],
+        "lang": "en"
+      },
+      "status": 200,
+      "reply": "{\"text\":[\"uno\",\"due\",\"tre\"]}",
+      "calls": [
+        {
+          "method": "POST",
+          "target": "/api/v1/tr.json/translate?ucid=<uuid>&srv=android&format=text",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "content-length",
+              "value": "7"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<translation-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "lang=en",
+          "bodyLength": 7,
+          "bodySha256": "0933497c2075f0b50401352c96987250f4c4b076049f016847c28367d47df45e"
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "11",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"b-pFES+kO2SorHJDozc0rxvNO483M\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "uno,due,tre"
+      }
+    },
+    {
+      "id": "yandex-typed-target",
+      "route": "yandex",
+      "input": {
+        "chunks": [
+          "hello",
+          "東京",
+          "a/b?c&d=e#f%20g + ~ 雪"
+        ],
+        "lang": [
+          "zh-CN"
+        ]
+      },
+      "status": 200,
+      "reply": "{\"text\":[\"uno\",\"due\",\"tre\"]}",
+      "calls": [
+        {
+          "method": "POST",
+          "target": "/api/v1/tr.json/translate?ucid=<uuid>&srv=android&format=text",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "content-length",
+              "value": "96"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<translation-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=hello&text=%E6%9D%B1%E4%BA%AC&text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&lang=zh-CN",
+          "bodyLength": 96,
+          "bodySha256": "456bccdaef7947151714837e5adf1b01ab97eda2f724f1c7b5c9b70f2f88af39"
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "11",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"b-pFES+kO2SorHJDozc0rxvNO483M\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "uno,due,tre"
+      }
+    },
+    {
+      "id": "yandex-null-join",
+      "route": "yandex",
+      "input": {
+        "chunks": [
+          "hello",
+          "東京",
+          "a/b?c&d=e#f%20g + ~ 雪"
+        ],
+        "lang": "it"
+      },
+      "status": 200,
+      "reply": "{\"text\":[\"uno\",null,\"tre\"]}",
+      "calls": [
+        {
+          "method": "POST",
+          "target": "/api/v1/tr.json/translate?ucid=<uuid>&srv=android&format=text",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "*/*"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "content-length",
+              "value": "93"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<translation-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=hello&text=%E6%9D%B1%E4%BA%AC&text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&lang=it",
+          "bodyLength": 93,
+          "bodySha256": "b146789a29f80bffe81ec38622e64ff7351fcad8fefca2b8d8fe23277498af13"
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "8",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"8-wROIGqRZSF8KoUp7bJWH+pf+Cc0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "bodyText": "uno,,tre"
+      }
+    }
+  ]
+}

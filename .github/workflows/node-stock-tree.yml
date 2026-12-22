@@ -137,7 +137,7 @@ jobs:
           path: ${{ runner.temp }}/provider-codings
           if-no-files-found: error
 
-      - name: Compare the actual DeepL form, stock headers and configuration lifetime
+      - name: Compare six translation providers, raw HTTP requests and DeepL configuration lifetime
         if: github.event_name == 'workflow_dispatch'
         run: |
           bash scripts/run-loopback-only.sh node tools/scoped/check-deepl-formality.mjs \
