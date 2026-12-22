@@ -1,26 +1,7 @@
-// THE REAL-PRESET LEG (GOAL.md Q6/Q8): does a USER'S OWN complex preset change the model context, and does
-// the request it produces equal pinned Node's?
-//
-// WHAT MAKES THIS DIFFERENT FROM capture-preset.mjs -- and why it is a second file rather than a mode of that
-// one. `preset-kit.mjs` builds a SYNTHETIC preset in the page: `applyPresetKit` edits three prompts' content
-// (`:409-427`) and then READS the live prompt order to assert ten identifiers are not disabled (`:431-436`).
-// It never installs a prompt list and never sets an order row. A real preset is a FILE the frontend's own
-// preset manager reads, so this leg LOADS it: the fixture is copied into the tree as
-// `OpenAI Settings/<name>.json`, selected through `#settings_preset_openai`, and awaited through the
-// frontend's own `getPresetApplicationPromise` before anything else touches the connection.
-//
-// THE ORDER OF OPERATIONS IS A MEASURED HAZARD, not a preference. `capture-settings.mjs:8-13` records that
-// preset application completes ASYNCHRONOUSLY and, with `bind_preset_to_connection`, the completion path
-// (`openai.js:5063`, from `OAI_PRESET_CHANGED_BEFORE`) OVERWRITES a connection source that was set 225 ms
-// earlier. A leg that set the source first would capture a request from a different provider path than the
-// one it claims to have measured.
-//
-// THE STRUCTURE NUMBERS ARE THE PROOF THE REAL PRESET IS IN PLAY. A cross-leg green on a default preset is
-// worthless, so this leg refuses to send unless the frontend reports the fixture's own counts: 105 prompts /
-// 109 order rows / 66 enabled for preset A, 119 / 115 / 39 for preset B.
-//
-// The peer captures and answers; it defines nothing (rule 49). The expectations live in the comparator.
-
+// Load a preset file through the stock UI. Observe the active order,
+// generate once, append one enabled prompt with the public Helper API,
+// and capture the next generation on the same chat and peer. The two
+// public fixtures contain synthetic markers and disabled script stubs.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import http from 'node:http';
@@ -29,8 +10,11 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 const playwrightModule = await import('@playwright/test');
 const chromium = playwrightModule.chromium ?? playwrightModule.default?.chromium;
+import { connectHelperPeer, openHelperChat, waitForHelperReady } from './helper-chat.mjs';
+import { selectFilePreset } from './file-preset.mjs';
+import { peerFields } from './peer-fields.mjs';
 import { seedLegConfig } from './seed-leg-config.mjs';
-import { describeInstalledExtension, ensurePinnedExtensionInstalled } from './install-pinned-extension.mjs';
+import { ensurePinnedExtensionInstalled } from './install-pinned-extension.mjs';
 import { pinnedExtension } from './pinned-extensions.mjs';
 import { allocatePort } from './port-lease.mjs';
 
@@ -85,6 +69,7 @@ function startCapturePeer() {
             }
             requests.push({
                 method: request.method,
+                fields: peerFields(request),
                 path: request.url,
                 contentType: request.headers['content-type'] ?? null,
                 byteLength: body.length,
@@ -127,10 +112,10 @@ const presetArgument = argumentValue('--preset');
 // `tests/browser/fixtures/real/preset-b.json`, which then resolved to
 // `<repo>/tests/browser/tests/browser/fixtures/real/preset-b.json` (run 40271670697). Anchoring on the probe's
 // own directory removes the CWD from the question entirely.
+if (!presetArgument) throw Error('--preset <fixture.json> is required');
 const presetPath = path.isAbsolute(presetArgument)
     ? presetArgument
     : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', presetArgument);
-if (!presetPath) throw new Error('--preset <fixture.json> is required');
 const presetName = argumentValue('--preset-name', path.basename(presetPath, '.json'));
 const expected = {
     prompts: Number(argumentValue('--expect-prompts', '0')),
@@ -148,7 +133,7 @@ const fixtureBytes = await fs.readFile(presetPath);
 // peer on both subjects, so the real-preset capture uses the same entry rather than repairing a click.
 const extension = pinnedExtension('tavern-helper');
 const installed = await ensurePinnedExtensionInstalled(dataRoot, extension);
-const extensionDescription = await describeInstalledExtension(installed.extensionDirectory);
+const fixture = JSON.parse(fixtureBytes);
 
 // THE PRESET ENTERS THE TREE THE WAY A USER'S PRESET DOES: as a file the preset manager lists.
 const presetDirectory = path.join(dataRoot, 'default-user', 'OpenAI Settings');
@@ -158,13 +143,13 @@ await fs.writeFile(presetTarget, fixtureBytes);
 
 const port = await freePort();
 let server = null;
-let legConfig = null;
 if (!external) {
     const binarySetting = process.env.GOTAVERN_BINARY ?? '';
     if (!binarySetting) throw new Error('GOTAVERN_BINARY is required for the GoTavern leg');
-    const binary = path.resolve(binarySetting);
-    await fs.cp(path.join(repoRoot, 'upstream', 'tokenizers'), path.join(dataRoot, 'tokenizers'), { recursive: true });
-    legConfig = await seedLegConfig(dataRoot);
+    const binary = path.join(dataRoot, process.platform === 'win32' ? 'gotavern.exe' : 'gotavern');
+    if (binary !== path.resolve(binarySetting)) await fs.copyFile(binarySetting, binary);
+    await fs.cp(path.join(repoRoot, 'upstream', 'tokenizers'), path.join(dataRoot, 'src', 'tokenizers'), { recursive: true });
+    await seedLegConfig(dataRoot);
     server = spawn(binary, ['start', '--port', String(port), '--dataRoot', dataRoot, '--configPath', path.join(dataRoot, 'config.yaml'), '--browserLaunchEnabled', 'false'], { cwd: repoRoot, stdio: ['ignore', 'pipe', 'pipe'] });
     server.stdout.on('data', () => {});
     server.stderr.on('data', () => {});
@@ -173,8 +158,11 @@ if (!external) {
 const baseURL = process.env.PROBE_BASE_URL ?? `http://127.0.0.1:${port}`;
 
 const report = {
-    schemaVersion: 1,
-    question: 'Does a real user preset change the model context, and is the provider request it produces equal on GoTavern and pinned Node?',
+    schemaVersion: 2,
+    variant: presetName,
+    extensionRevision: installed.revision,
+    answers: [],
+    question: 'Does each loaded preset and its in-use edit produce the same request as pinned Node?',
     subject: external ? 'pinned' : 'gotavern',
     preset: {
         name: presetName,
@@ -234,120 +222,21 @@ try {
     step('settings-ready', ready === true, 'script.js settingsReady');
 
     // 1. LOAD THE REAL PRESET through the frontend's own control, and await its own completion promise.
-    const loaded = await page.evaluate(async name => {
-        const openai = await import('./scripts/openai.js');
-        const select = document.querySelector('#settings_preset_openai');
-        if (!select) return { ok: false, reason: 'no #settings_preset_openai control' };
-        const option = [...select.options].find(entry => entry.textContent?.trim() === name || entry.value === name);
-        if (!option) return { ok: false, reason: `the preset manager does not list ${name}`, options: [...select.options].map(entry => entry.textContent?.trim()).slice(0, 40) };
-        select.value = option.value;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-        // THE HAZARD: application completes asynchronously and can overwrite the connection source, so the
-        // source is set AFTER this await and never before it (capture-settings.mjs:8-13, openai.js:5063).
-        if (typeof openai.getPresetApplicationPromise === 'function') {
-            await openai.getPresetApplicationPromise(openai.oai_settings.preset_settings_openai);
-        }
-        await new Promise(resolve => setTimeout(resolve, 500));
-        const settings = openai.oai_settings;
-        const manager = openai.promptManager;
-        const order = manager?.getPromptOrderForCharacter?.(manager.activeCharacter) ?? [];
-        return {
-            ok: true,
-            selected: settings.preset_settings_openai,
-            prompts: Array.isArray(settings.prompts) ? settings.prompts.length : null,
-            rows: order.length,
-            enabled: order.filter(entry => entry.enabled).length,
-        };
-    }, presetName);
+    await waitForHelperReady(page);
+    const loaded = await selectFilePreset(page, presetName, fixture, report.answers);
     report.structure = loaded;
-    // THE DISCRIMINATOR IS "IS THIS THE USER'S PRESET AT ALL", NOT "DOES IT MATCH A NUMBER I DERIVED".
-    // Measured in run 40257173478: the frontend reported 105 prompts for preset A -- the fixture's exact count --
-    // while reporting 98 order rows and 56 enabled, against the 109/66 read off the raw `enabledBitmap` string.
-    // The prompt count proves the preset is in play; the row count proves the frontend is describing the preset
-    // it loaded rather than the default one. The exact row/enabled numbers become an OBSERVATION for the
-    // comparator, because their oracle is pinned's own report, not a number this file wrote down (rule 4).
-    const structureOk = loaded?.ok === true
-        && loaded.prompts === expected.prompts
-        && Number.isFinite(loaded.rows) && loaded.rows > 0
-        && Number.isFinite(loaded.enabled) && loaded.enabled > 0
-        && loaded.selected === presetName;
-    step('real-preset-loaded', loaded?.ok === true, JSON.stringify(loaded));
-    step('real-preset-structure', structureOk, `client reports ${loaded?.prompts}/${loaded?.rows}/${loaded?.enabled} prompts/rows/enabled; the fixture has ${expected.prompts} prompts, and ${expected.rows}/${expected.enabled} is the raw-order figure whose oracle is pinned's own report`);
+    const structureOk = loaded.ok && loaded.prompts === expected.prompts
+        && loaded.rows === expected.rows && loaded.enabled === expected.enabled
+        && !loaded.regexAllowed && !loaded.helperAllowed;
+    step('real-preset-structure', structureOk, JSON.stringify(loaded));
 
-    // 2. THE CONNECTION, after the preset has been applied, held stable for a moment.
-    const peerBase = `http://127.0.0.1:${peer.port}/v1`;
-    const connection = await page.evaluate(async ({ url, model }) => {
-        const set = (selector, value) => {
-            const control = document.querySelector(selector);
-            if (!control) return false;
-            control.value = value;
-            control.dispatchEvent(new Event('input', { bubbles: true }));
-            control.dispatchEvent(new Event('change', { bubbles: true }));
-            return true;
-        };
-        const applied = {
-            source: set('#chat_completion_source', 'custom'),
-            url: set('#custom_api_url_text', url),
-            model: set('#custom_model_id', model),
-            key: set('#api_key_custom', 'probe-key'),
-        };
-        const openai = await import('./scripts/openai.js');
-        const settings = openai.oai_settings;
-        return {
-            applied,
-            observed: {
-                source: settings.chat_completion_source ?? null,
-                url: settings.custom_url ?? null,
-                model: settings.custom_model ?? null,
-                preset: settings.preset_settings_openai ?? null,
-            },
-        };
-    }, { url: peerBase, model: 'probe-model' });
-    report.connection = connection;
-    const connected = connection?.observed?.source === 'custom'
-        && String(connection?.observed?.url ?? '').includes(`127.0.0.1:${peer.port}`)
-        && connection?.observed?.preset === presetName;
-    step('connection-configured', connected, JSON.stringify(connection));
+    Object.assign(report, await connectHelperPeer(page, baseURL, peer.port));
+    step('connection-configured', report.connectionOk, JSON.stringify(report.connection));
+    report.chatIdentity = await openHelperChat(page);
+    step('chat-open', true, report.chatIdentity.chatId);
 
-    // 3. OPEN A CHARACTER, then send. MEASURED in run 40259110733: every guard passed and the peer received
-    // ZERO requests, because a bare page has no character selected and the send controls are inert. The synthetic
-    // preset drive in the same run reached its peer because its kit selects a character and builds a chat first.
-    // Recorded before and after so the difference between "no chat" and "chat exists but the click did nothing"
-    // is visible in the artefact rather than inferred from a zero.
-    const beforeOpen = await page.evaluate(() => ({ messages: document.querySelectorAll('#chat .mes').length }));
-    const opened = await page.evaluate(async () => {
-        const selector = '#rm_print_characters_block .avatar[data-type="character"]';
-        const deadline = Date.now() + 30000;
-        while (Date.now() < deadline && !document.querySelector(selector)) {
-            await new Promise(resolve => setTimeout(resolve, 200));
-        }
-        const card = document.querySelector(selector);
-        if (!card) return { clicked: false, reason: 'no character card in the list' };
-        card.click();
-        return { clicked: true };
-    });
-    await page.waitForTimeout(2500);
-    const afterOpen = await page.evaluate(async () => {
-        const openai = await import('./scripts/openai.js');
-        return {
-            messages: document.querySelectorAll('#chat .mes').length,
-            chatLength: (window.SillyTavern?.getContext?.().chat ?? []).length,
-            characterChat: openai.characters?.[openai.this_chid]?.chat ?? null,
-        };
-    });
-    report.characterOpen = { before: beforeOpen, opened, after: afterOpen };
-    // THE GATE IS THE SUBJECT'S OWN STATE, NOT MY CLICK. Run 40266486102 measured it: clicked=false ('no character card in the list') while after.messages=2 and chatLength=2 -- the page had already opened a chat, so requiring MY click to produce the increment was a precondition STRICTER than the product's own gate (AGENTS.md 10, inverse form). A chat that is available is what a send needs; whether it came from my click or from the page's own selection is recorded, not asserted on.
-    const chatAvailable = (afterOpen.messages > 0 || afterOpen.chatLength > 0) && !report.failure;
-    step('character-open', chatAvailable, JSON.stringify(report.characterOpen));
-
-    // 4. ONE GENERATION THROUGH THE EXTENSION, which is the entry that has been proven to reach a peer.
-    //
-    // MEASURED (run 40269030050): clicking #send_but on this page left #send_textarea holding the text and took
-    // #chat .mes from 2 to 0 -- the frontend switched session instead of sending. A synthetic click is not a
-    // user-reachable path in this harness, so it is recorded as such and the capture goes through
-    // TavernHelper.generateRaw, the same call the 酒馆助手 lane drives to the peer on both subjects.
     report.generation = null;
-    if (connected && structureOk) {
+    if (report.connectionOk && structureOk) {
         await page.evaluate(() => {
             window.__realPresetProbe = { marker: 'REAL_PRESET_PROBE_USER', mutation: 'Q12_PRESET_MUTATION_MARKER', done: null };
         });
@@ -371,8 +260,14 @@ try {
             "  out.first = String(await TavernHelper.generate({ preset_name: 'in_use', user_input: cfg.marker, should_stream: false, should_silence: true })).slice(0, 80);",
             "} catch (error) { out.errors.first = String(error && error.message || error); }",
             "try {",
-            "  await TavernHelper.setPreset('in_use', { prompts: [{ identifier: 'gotavern-q12-marker', name: 'Q12', role: 'system', content: cfg.mutation, system_prompt: false, marker: false }] }, { render: 'immediate' });",
-            "  out.mutation = 'setPreset ok';",
+            // PresetPrompt takes id and position, while the on-disk shape
+            // takes identifier and injection_position (preset.ts:56-88).
+            "  const active = await TavernHelper.getPreset('in_use');",
+            "  const before = active.prompts.map(prompt => prompt.id);",
+            "  const extra = { id: 'gotavern-q12-marker', name: 'Q12', enabled: true, position: { type: 'relative' }, role: 'system', content: cfg.mutation };",
+            "  await TavernHelper.setPreset('in_use', { prompts: [...active.prompts, extra] }, { render: 'immediate' });",
+            "  const after = (await TavernHelper.getPreset('in_use')).prompts.map(prompt => prompt.id);",
+            "  out.mutation = { before, after };",
             "} catch (error) { out.errors.mutation = String(error && error.message || error); }",
             "try {",
             "  out.second = String(await TavernHelper.generate({ preset_name: 'in_use', user_input: cfg.marker, should_stream: false, should_silence: true })).slice(0, 80);",
@@ -397,24 +292,16 @@ try {
             await new Promise(resolve => setTimeout(resolve, 250));
         }
         report.generation = { outcome, peerRequests: peer.requests.length };
-        step('generation-completed', outcome !== null, JSON.stringify(report.generation));
+        step('generation-completed', outcome !== null && Object.keys(outcome.errors).length === 0, JSON.stringify(report.generation));
     }
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    report.peerRequests = peer.requests.map(entry => ({
-        method: entry.method,
-        path: entry.path,
-        contentType: entry.contentType,
-        byteLength: entry.byteLength,
-        sha256: entry.sha256,
-        body: entry.body,
-    }));
-    step('peer-reached', report.peerRequests.length > 0, `${report.peerRequests.length} request(s)`);
+    step('peer-reached', peer.requests.length > 0, peer.requests.length + ' requests');
 } catch (error) {
     report.failure = report.failure ?? String(error?.stack ?? error);
 } finally {
     if (browser) await browser.close();
     await peer.close();
     if (server) server.kill();
+    report.peerRequests = peer.requests;
     await fs.writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`);
     console.log(`${report.subject} leg: ${report.steps.map(entry => `${entry.ok ? 'ok' : 'FAIL'} ${entry.name}`).join(', ')}`);
     console.log(`report: ${reportPath}`);

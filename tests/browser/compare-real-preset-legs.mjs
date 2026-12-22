@@ -1,55 +1,18 @@
-// THE REAL-PRESET COMPARATOR (GOAL.md Q6/Q8). Reads four leg reports -- preset A and preset B on GoTavern and
-// on pinned Node -- and decides whether a USER'S OWN preset changes the model context identically on both.
-//
-// The four legs are produced by real-preset-probe.mjs. Each report carries the whole provider body the peer
-// received, so every assertion here is on bytes, never on a re-serialisation (differential doctrine rule 2).
-//
-// THE ASSERTIONS, and why each exists:
-//   legsDrove            all four legs reached the peer and reported the fixture's own structure counts;
-//   presetAEqualsAcrossLegs / presetBEqualsAcrossLegs   Node(X) == Go(X) on body sha256, length and the
-//                        message array -- the first half of rule 48;
-//   goATavernDiffersFromGoB   Go(A) != Go(B) from the SAME implementation -- the second half, which a product
-//                        that ignored preset selection would pass the first two and fail here;
-//   bUnreferencedPromptsAbsentOnBothLegs   preset B enables main/nsfw/jailbreak/enhanceDefinitions in its
-//                        prompt list while NO order row references them, so their bodies must not reach the
-//                        request on either leg;
-//   aEnabledRowPointingAtDisabledPromptContributes   A has 46 rows that are enabled while their prompt says
-//                        enabled:false; at least one of their bodies must arrive on both legs;
-//
-//                        MARKER-DEPENDENT, AND THEREFORE UNSATISFIABLE ON A REAL PRESET. It identifies a
-//                        prompt's body by the `MARK_NNNNNN` marker the committed derivation substitutes for
-//                        prose. A user's real preset carries prose instead, so this guard cannot pass when
-//                        the legs are driven against one -- it fails with "no preset-A request carried a
-//                        fixture marker at all" no matter how the two subjects compare. Measured: a Layer A
-//                        run against two real private presets passed every other guard (both equality halves
-//                        of rule 48, both discriminations, rule 50) and failed only this one, for exactly
-//                        that reason.
-//
-//                        CONSEQUENCE FOR ANYONE RUNNING AGAINST REAL CONTENT: the verdict cannot reach
-//                        `match` even when the parity is exact. Either give this property a
-//                        marker-independent guard -- identify the 46 bodies by their own text rather than by
-//                        a substituted marker -- or give the comparator a real-preset mode that declares
-//                        this guard out of scope and says so in the verdict. Do NOT delete the guard: on the
-//                        committed derivation it is a real assertion, and it is the only check that an
-//                        enabled order row pointing at a disabled prompt still contributes.
-//   harnessDiscriminates   rule 50: if A and B capture identically, this gate fails ITSELF rather than
-//                        reporting a pass.
-//
-// Usage: node tests/browser/compare-real-preset-legs.mjs <gotavern-a> <pinned-a> <gotavern-b> <pinned-b>
-//          [--preset-a <preset-a.json>]   optional; enables the TEXT-based form of the enabled-row guard
-// Prints the verdict as JSON on stdout and exits non-zero when the verdict is not a match.
+// Compare both complete peer transcripts, the actual chat and the
+// live order after loading each of the two public file presets. Where
+// --preset-a is supplied the enabled-row check uses original text
+// locally. Never upload private reports or the original files.
+import { chatReady, fileMatches, observedMarkers, ranBothCalls, readPreset, transcriptsEqual } from './file-preset-evidence.mjs';
 
 import fs from 'node:fs';
 import path from 'node:path';
 
-// OPTIONAL --preset-a <path>. When supplied, the enabled-row guard identifies prompt bodies by their own
-// TEXT instead of by the `MARK_` marker the committed derivation substitutes for prose -- which is what makes
-// the guard satisfiable against a REAL preset. When absent, every path below is exactly as it was, so the
-// derivation call site is unaffected by construction rather than by argument.
 const argv = process.argv.slice(2);
 const presetAFlag = argv.indexOf('--preset-a');
 const presetAPath = presetAFlag >= 0 ? argv[presetAFlag + 1] : null;
-const positionals = argv.filter((arg, index) => !arg.startsWith('--') && !(presetAFlag >= 0 && index === presetAFlag + 1));
+const presetBFlag = argv.indexOf('--preset-b');
+const presetBPath = presetBFlag >= 0 ? argv[presetBFlag + 1] : null;
+const positionals = argv.filter((arg, index) => !arg.startsWith('--') && !(presetAFlag >= 0 && index === presetAFlag + 1) && !(presetBFlag >= 0 && index === presetBFlag + 1));
 const [gotavernA, pinnedA, gotavernB, pinnedB] = positionals;
 if (!gotavernA || !pinnedA || !gotavernB || !pinnedB) {
     console.error('usage: node compare-real-preset-legs.mjs <gotavern-a.json> <pinned-a.json> <gotavern-b.json> <pinned-b.json>');
@@ -106,12 +69,6 @@ const sameRequest = (left, right) => {
     return { equal: messagesEqual, reason: messagesEqual ? null : 'message arrays differ although the bodies hash the same' };
 };
 
-const MARKER_PREFIX = 'MARK_';
-const unreferencedB = ['enhanceDefinitions', 'jailbreak', 'main', 'nsfw'];
-
-// A marker is the substitution the fixture carries for prose: MARK_000123. A prompt body is therefore
-// identifiable by the marker it starts with, which is how "did this prompt's text reach the request" is asked
-// without guessing at wording.
 const markersIn = body => new Set([...String(body ?? '').matchAll(/MARK_\d{6}/g)].map(match => match[0]));
 
 
@@ -123,6 +80,22 @@ const reports = Object.fromEntries(cases.map(([name, go, node]) => [name, { go: 
 
 const guards = {};
 const details = {};
+const originals = { A: readPreset('A', presetAPath), B: readPreset('B', presetBPath) };
+
+for (const [name, pair] of Object.entries(reports)) {
+    for (const [leg, subject] of [['go', 'gotavern'], ['node', 'pinned']]) {
+        const report = pair[leg];
+        guard(name + '-' + subject + '-loaded-order', () => fileMatches(report, originals[name])
+            ? [] : ['file, order or permissions differ from the selected preset']);
+        guard(name + '-' + subject + '-selected-chat', () => chatReady(report, subject)
+            ? [] : ['no completed drive over the selected stock chat']);
+        guard(name + '-' + subject + '-appended-prompt', () => ranBothCalls(report)
+            ? [] : ['the two generations must straddle exactly one in-use prompt insertion']);
+    }
+    guard('transcript' + name, () => transcriptsEqual(pair)
+        ? [] : ['expected equal model lookup and two complete POST requests with verified headers and bodies']);
+}
+
 
 guard('legsPresent', () => (missingLegs.length === 0 ? [] : [`${missingLegs.length} leg report(s) missing or unreadable: ${missingLegs.join(', ')}`]));
 
@@ -167,8 +140,8 @@ guard('presetAEqualsAcrossLegs', () => equalityProblems('A'));
 guard('presetBEqualsAcrossLegs', () => equalityProblems('B'));
 
 guard('goATavernDiffersFromGoB', () => {
-    const left = contextRequest(reports.A?.go);
-    const right = contextRequest(reports.B?.go);
+    const left = contextRequest(reports.A?.go, 0);
+    const right = contextRequest(reports.B?.go, 0);
     if (!left || !right) return ['the GoTavern legs did not both produce a request'];
     if (left.sha256 === right.sha256) {
         return ['GoTavern produced the SAME request for preset A and preset B: the implementation is ignoring the preset, or the harness is not changing it'];
@@ -177,48 +150,34 @@ guard('goATavernDiffersFromGoB', () => {
 });
 
 guard('bUnreferencedPromptsAbsentOnBothLegs', () => {
+    if (presetBPath) {
+        const placed = new Set(originals.B.order.map(row => row.identifier));
+        const excluded = originals.B.prompts.filter(prompt => !placed.has(prompt.identifier)
+            && prompt.enabled === true && prompt.content?.trim());
+        if (!excluded.length) return ['file B has no unreferenced text to check'];
+        for (const leg of Object.values(reports.B)) {
+            const messages = messagesOf(contextRequest(leg, 0)?.body);
+            if (!messages?.length) return ['missing B requests'];
+            if (excluded.some(prompt => messages.some(message => message.content?.includes(prompt.content))))
+                return ['an unused B prompt reached a message verbatim'];
+        }
+        return [];
+    }
+    const excluded = observedMarkers(originals.B, 'unreferenced');
+    if (!excluded.length) return ['no unused enabled prompt is distinguishable in file B'];
+    details.bUnreferenced = excluded;
     const problems = [];
-    const markers = {
-        B: [markersIn(contextRequest(reports.B?.go)?.body), markersIn(contextRequest(reports.B?.node)?.body)],
-    };
-    // The four identifiers are named because the fixture's own profiler says their prompts are enabled while
-    // no order row references them. Their BODIES are not required to be absent by name here; what is required
-    // is that the two legs agree on the marker set, and that the fixture's own unreferencedPrompts list is
-    // carried so a reader can see what was excluded.
-    const left = [...markers.B[0]].sort().join(',');
-    const right = [...markers.B[1]].sort().join(',');
-    if (left !== right) problems.push(`the marker sets differ between legs: gotavern [${left}] vs pinned [${right}]`);
+    for (const report of Object.values(reports.B)) {
+        const markers = markersIn(contextRequest(report, 0)?.body);
+        if (!markers.size) problems.push('file B lacks live preset markers');
+        if (excluded.some(marker => markers.has(marker))) problems.push('a marked unused B prompt was sent');
+    }
     return problems;
 });
 
-// A's enabled-rows-that-point-at-a-disabled-prompt must CONTRIBUTE. The check is over the leg's requests as a
-// SET, not per request: since the Q12 change each leg sends two, and the first is a minimal single-turn assembly
-// that carries no marker (measured in run 40276309696, which failed this guard for that reason while
-// presetMutationChangeRequest passed). What the guard is about is whether the preset's own text reaches the
-// context at all, on both subjects.
 guard('aEnabledRowPointingAtDisabledPromptContributes', () => {
-    const markersOf = report => new Set(
-        Array.from({ length: contextRequestCount(report) }, (unused, index) => markersIn(contextRequest(report, index)?.body))
-            .flatMap(set => [...set]),
-    );
-    const left = markersOf(reports.A?.go);
-    const right = markersOf(reports.A?.node);
-    // A VERDICT MUST EXPLAIN ITSELF. This branch is reached when neither leg's request carries a
-    // `MARK_` marker, and it is reached for exactly one reason: the legs were driven against a REAL
-    // preset, which carries prose where the committed derivation carries markers. The guard identifies
-    // a prompt's body by its marker, so without markers it cannot ask its question at all -- it is not
-    // reporting a parity failure, and a reader who sees only the verdict must be told that.
-    //
-    // Measured: a Layer A run against two real private presets passed every other guard (both
-    // equality halves of rule 48, both discriminations, rule 50) and failed only this one, for this
-    // reason. The derivation case is unaffected -- verified against its saved leg reports, still match.
-    // TEXT-BASED IDENTIFICATION, when the caller supplied --preset-a. This is the additive half: it asks
-    // the SAME question the marker branch asks -- does an enabled order row pointing at a prompt whose own
-    // `enabled` is false still contribute its body? -- but it names the bodies from the preset itself instead
-    // of from a substituted marker, so a real preset can answer it.
-    //
-    // It sits BEFORE the marker branch and does not modify it: with no --preset-a the control flow below is
-    // byte-for-byte what it was, which is why the derivation call site cannot be affected by this change.
+    const left = markersIn(contextRequest(reports.A.go, 0)?.body);
+    const right = markersIn(contextRequest(reports.A.node, 0)?.body);
     if (presetAPath) {
         let preset = null;
         try { preset = JSON.parse(fs.readFileSync(presetAPath, 'utf8')); }
@@ -237,10 +196,7 @@ guard('aEnabledRowPointingAtDisabledPromptContributes', () => {
         if (qualifying.length === 0) {
             return ['no enabled order row points at a disabled prompt in this preset, so this fixture does not exercise the property'];
         }
-        const bodiesOf = report => Array.from(
-            { length: contextRequestCount(report) },
-            (unused, index) => String(contextRequest(report, index)?.body ?? ''),
-        ).join('\n');
+        const bodiesOf = report => String(contextRequest(report, 0)?.body ?? '');
         const leftBodies = bodiesOf(reports.A?.go);
         const rightBodies = bodiesOf(reports.A?.node);
         const arrivedLeft = qualifying.filter(text => leftBodies.includes(text));
@@ -260,14 +216,9 @@ guard('aEnabledRowPointingAtDisabledPromptContributes', () => {
         return [];
     }
 
-    if (left.size === 0 || right.size === 0) return [
-        'no preset-A request on either leg carried a fixture marker, so this guard cannot ask its '
-        + 'question for this input class: it identifies a prompt body by the MARK_NNNNNN marker the '
-        + 'committed derivation substitutes for prose, and a real preset carries prose instead. '
-        + 'FIXTURE-CLASS LIMITATION, NOT A PARITY FAILURE -- see the header note on this guard.',
-    ];
-    const shared = [...left].filter(marker => right.has(marker));
-    if (shared.length === 0) return ['the two legs share no fixture marker, so nothing can be said about what contributed'];
+    const targets = observedMarkers(originals.A, 'enabled');
+    const shared = targets.filter(marker => left.has(marker) && right.has(marker));
+    if (shared.length === 0) return ['no marked disabled prompt with an enabled order row reached both peers'];
     details.aSharedMarkers = shared.length;
     details.aMarkerRequests = { gotavern: contextRequestCount(reports.A?.go), pinned: contextRequestCount(reports.A?.node) };
     return [];
@@ -299,10 +250,10 @@ guard('presetMutationChangeRequest', () => {
     return problems;
 });
 guard('harnessDiscriminates', () => {
-    const a = contextRequest(reports.A?.go)?.sha256;
-    const b = contextRequest(reports.B?.go)?.sha256;
-    const na = contextRequest(reports.A?.node)?.sha256;
-    const nb = contextRequest(reports.B?.node)?.sha256;
+    const a = contextRequest(reports.A?.go, 0)?.sha256;
+    const b = contextRequest(reports.B?.go, 0)?.sha256;
+    const na = contextRequest(reports.A?.node, 0)?.sha256;
+    const nb = contextRequest(reports.B?.node, 0)?.sha256;
     if (a && b && a === b) return ['HARNESS NON-DISCRIMINATING: preset A and preset B produced identical GoTavern captures'];
     if (na && nb && na === nb) return ['HARNESS NON-DISCRIMINATING: preset A and preset B produced identical pinned captures'];
     return [];
@@ -311,8 +262,7 @@ guard('harnessDiscriminates', () => {
 function equalityProblems(name) {
     const pair = reports[name] ?? {};
     if (!pair.go || !pair.node) return [`preset ${name}: a leg report is missing, so there is nothing to compare (legsPresent names which)`];
-    // The AFTER request is the one the mutation produced; both are compared only where a guard asks for it.
-    const verdict = sameRequest(contextRequest(pair.go, 1) ?? contextRequest(pair.go), contextRequest(pair.node, 1) ?? contextRequest(pair.node));
+    const verdict = sameRequest(contextRequest(pair.go, 0), contextRequest(pair.node, 0));
     return verdict.equal ? [] : [verdict.reason];
 }
 
@@ -324,11 +274,11 @@ function guard(guardName, run) {
 
 const failedGuards = Object.entries(guards).filter(([, ok]) => !ok).map(([guardName]) => guardName);
 const artefact = {
-    schemaVersion: 1,
-    question: 'Does a real user preset change the model context, and is the request it produces equal on GoTavern and pinned Node?',
+    schemaVersion: 2,
+    question: 'Do both file presets and their in-use modifications produce the same requests on both servers?',
     fixtures: Object.fromEntries(Object.entries(reports).map(([name, pair]) => [name, {
-        gotavern: pair.go ? { preset: pair.go.preset, structure: pair.go.structure, request: summarize(contextRequest(pair.go)) } : null,
-        pinned: pair.node ? { preset: pair.node.preset, structure: pair.node.structure, request: summarize(contextRequest(pair.node)) } : null,
+        gotavern: pair.go ? { preset: pair.go.preset, structure: pair.go.structure, requests: pair.go.peerRequests.map(summarize) } : null,
+        pinned: pair.node ? { preset: pair.node.preset, structure: pair.node.structure, requests: pair.node.peerRequests.map(summarize) } : null,
     }])),
     missingLegs,
     guards,
@@ -336,10 +286,9 @@ const artefact = {
     failedGuards,
     verdict: failedGuards.length === 0 ? 'match' : 'mismatch',
     notCompared: [
-        'the helper scripts inside preset B are stubs and are not executed in this leg, so nothing here says a user script ran',
-        'a helper MUTATION changing the next request (Q12) is out of scope for this leg',
+        'the two unused prompts with empty bodies have no distinct marker',
+        'embedded preset regex and scripts are declined in these drives',
         'streaming (Q19), reload/swipe/regenerate/continue (Q20) and a real provider (rule 22) are not exercised',
-        'the four unreferenced prompts are compared as a MARKER SET across legs, not by asserting each body absent: their bodies carry no marker the fixture assigns by name',
     ],
 };
 

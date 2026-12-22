@@ -76,6 +76,9 @@ on:
       # has seen execute.
       - 'tests/browser/helper-probe.mjs'
       - 'tests/browser/helper-chat.mjs'
+      - 'tests/browser/file-preset*.mjs'
+      - 'tests/browser/real-preset-probe.mjs'
+      - 'tests/browser/compare-real-preset-legs.mjs'
       - 'tests/browser/helper-evidence*.mjs'
       - 'tests/browser/compare-helper-legs.mjs'
       - 'tests/browser/url-recorder.mjs'
@@ -160,6 +163,9 @@ on:
       - 'tests/browser/capture-preset.mjs'
       - 'tests/browser/helper-probe.mjs'
       - 'tests/browser/helper-chat.mjs'
+      - 'tests/browser/file-preset*.mjs'
+      - 'tests/browser/real-preset-probe.mjs'
+      - 'tests/browser/compare-real-preset-legs.mjs'
       - 'tests/browser/helper-evidence*.mjs'
       - 'tests/browser/compare-helper-legs.mjs'
       - 'tests/browser/url-recorder.mjs'
@@ -201,11 +207,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Which surface to re-record: generation | stream | cancel | preset | regex | assets | helper | editing | all'
+        description: 'Which surface to re-record: generation | stream | cancel | preset | preset-files | regex | assets | helper | editing | all'
         required: true
         default: 'all'
         type: choice
-        options: [generation, stream, cancel, preset, regex, assets, helper, editing, all]
+        options: [generation, stream, cancel, preset, preset-files, regex, assets, helper, editing, all]
       sources:
         description: 'Comma-separated source ids (custom, groq, mistralai, ...), or empty for every source with a committed artefact'
         required: false
@@ -448,7 +454,7 @@ jobs:
       # Each leg copies this fixed revision into its own tree and freezes its
       # origin. Installation and auto-update during the drive stay offline.
       - name: Prepare the locked Tavern Helper before isolating browsers
-        if: ${{ contains(fromJSON('["helper","preset","all"]'), env.MODE_HELPER) }}
+        if: ${{ contains(fromJSON('["helper","preset","preset-files","all"]'), env.MODE_HELPER) }}
         run: |
           set -euo pipefail
           root="$RUNNER_TEMP/browser-helper-seed"
@@ -1555,9 +1561,10 @@ jobs:
 
       - name: Record the REAL-preset legs (preset A and preset B, on both subjects)
         id: real-preset
-        # Q6/Q8. The synthetic preset this workflow already captures proves the MECHANISM; this proves the
-        # user's OWN preset file changes the model context and that the request is equal on both subjects.
-        if: ${{ (github.event_name == 'push' && 'assets' || (inputs.mode || 'all')) == 'preset' || (github.event_name == 'push' && 'assets' || (inputs.mode || 'all')) == 'all' }}
+        # The two public files use synthetic markers. Compare the active
+        # global order, selected character, and both sides of a Helper edit.
+        timeout-minutes: 15
+        if: ${{ contains(fromJSON('["preset-files","preset","all"]'), env.MODE_HELPER) }}
         run: |
           set -uo pipefail
           work="$RUNNER_TEMP/browser-differential"
@@ -1565,7 +1572,7 @@ jobs:
           failures=0
           for preset in a b; do
             case "$preset" in
-              a) fixture=tests/browser/fixtures/real/preset-a.json; prompts=105; rows=109; enabled=66 ;;
+              a) fixture=tests/browser/fixtures/real/preset-a.json; prompts=105; rows=98; enabled=56 ;;
               b) fixture=tests/browser/fixtures/real/preset-b.json; prompts=119; rows=115; enabled=39 ;;
             esac
             for subject in gotavern pinned; do
@@ -1600,7 +1607,7 @@ jobs:
           exit 0
 
       - name: Compare the REAL-preset legs
-        if: ${{ (github.event_name == 'push' && 'assets' || (inputs.mode || 'all')) == 'preset' || (github.event_name == 'push' && 'assets' || (inputs.mode || 'all')) == 'all' }}
+        if: ${{ contains(fromJSON('["preset-files","preset","all"]'), env.MODE_HELPER) }}
         run: |
           set -uo pipefail
           work="$RUNNER_TEMP/browser-differential"
@@ -1609,7 +1616,8 @@ jobs:
             "$work/legs/real-preset-gotavern-b.json" "$work/legs/real-preset-pinned-b.json" \
             > tests/browser/real-preset-comparison.json && status=0 || status=$?
           cat tests/browser/real-preset-comparison.json
-          exit "$status"
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          node tests/browser/file-preset-controls.mjs "$work/legs"
 
       - name: Record the Q20 legs (save -> reload -> swipe, on both subjects)
         id: q20
