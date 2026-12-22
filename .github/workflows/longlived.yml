@@ -258,7 +258,7 @@ jobs:
           PINNED_READY_MS: '180000'
         run: |
           set -euo pipefail
-          node tests/browser/longlived-qualify.mjs --size small --corpus "$GOTAVERN_LONGLIVED_CORPUS" \
+          bash scripts/run-loopback-only.sh node tests/browser/longlived-qualify.mjs --size small --corpus "$GOTAVERN_LONGLIVED_CORPUS" \
             --out-dir "$RUNNER_TEMP/longlived-small"
 
       - name: Publish the verdict on the job summary
@@ -412,7 +412,7 @@ jobs:
           PINNED_READY_MS: '240000'
         run: |
           set -euo pipefail
-          node tests/browser/longlived-qualify.mjs --size medium --corpus "$GOTAVERN_LONGLIVED_CORPUS" \
+          bash scripts/run-loopback-only.sh node tests/browser/longlived-qualify.mjs --size medium --corpus "$GOTAVERN_LONGLIVED_CORPUS" \
             --out-dir "$RUNNER_TEMP/longlived-medium"
       - name: Publish the verdict on the job summary
         if: always()

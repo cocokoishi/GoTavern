@@ -185,6 +185,7 @@ jobs:
             for subject in gotavern pinned; do
               tree="$work/tree-$journey-$subject"
               rm -rf "$tree"; mkdir -p "$tree"
+              node tests/browser/seed-generation-settings.mjs "$tree" || exit 1
               # THE PER-SUBJECT DISCRIMINATOR (AGENTS rule 50). Each subject's first reply carries a different prefix,
               # so the comparator can require the two artefacts to DIFFER where the fixture put a difference instead of
               # proving parity between two runs the harness made identical.
@@ -198,13 +199,13 @@ jobs:
                 # read 0 because the shell died before reaching `record_failure`. A loop that reports legs must attempt
                 # every leg.
                 if [ "$subject" = "gotavern" ]; then
-                  if node tests/browser/whole-session-probe.mjs --phase "$phase" --data-root "$tree" \
+                  if bash scripts/run-loopback-only.sh node tests/browser/whole-session-probe.mjs --phase "$phase" --data-root "$tree" \
                       --reply-prefix "$prefix" --report "$report" "$@"; then status=0; else status=$?; fi
                 else
                   # `run-against-pinned.mjs` boots pinned Node over the SAME tree and owns its process; it supplies
                   # PROBE_BASE_URL and PROBE_SERVER_PID, which is how the restart leg's pid can differ from the drive
                   # leg's without this workflow ever touching a process it did not spawn.
-                  if node tests/browser/run-against-pinned.mjs whole-session-probe.mjs -- --phase "$phase" \
+                  if bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs whole-session-probe.mjs -- --phase "$phase" \
                       --data-root "$tree" --reply-prefix "$prefix" --report "$report" "$@"; then status=0; else status=$?; fi
                 fi
                 if [ "$status" -eq 0 ]; then

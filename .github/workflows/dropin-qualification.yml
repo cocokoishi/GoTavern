@@ -514,7 +514,7 @@ jobs:
           # a partial as a pass.
           export GOTAVERN_BINARY="$work/binary/gotavern"
           started=$(date +%s)
-          if node tests/browser/q21-data-handback.mjs \
+          if bash scripts/run-loopback-only.sh node tests/browser/q21-data-handback.mjs \
               --data-root "$tree" --report "$work/legs/q21-gotavern.json"; then
             echo "the GoTavern half wrote its tree with the packaged binary in $(( $(date +%s) - started ))s"
           else
@@ -528,7 +528,7 @@ jobs:
           # spends its readiness budget compiling the frontend, and the 90 s default expires while the process is
           # healthy (the Browser differential records the same measurement on the same code path).
           if PINNED_READY_MS="${PINNED_READY_MS:-300000}" Q21_CHARACTER_NAME="$Q21_NAME" Q21_EXPECTED_TREE="$work/legs/q21-tree.json" \
-              node tests/browser/run-against-pinned.mjs q21-data-handback.mjs -- --data-root "$tree" --report "$work/legs/q21-pinned.json"; then
+              bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs q21-data-handback.mjs -- --data-root "$tree" --report "$work/legs/q21-pinned.json"; then
             echo "pinned Node opened and continued the tree the packaged binary wrote ($Q21_NAME) in $(( $(date +%s) - started ))s"
           else
             echo "::error::pinned Node could not continue the tree the packaged binary wrote"

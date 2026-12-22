@@ -158,9 +158,9 @@ jobs:
         run: |
           set -euo pipefail
           work="$GROUP_CHAT_WORK"
-          node tests/browser/group-chat-probe.mjs --data-root "$work/go-tree" \
+          bash scripts/run-loopback-only.sh node tests/browser/group-chat-probe.mjs --data-root "$work/go-tree" \
             --report "$work/gotavern-full.json"
-          node tests/browser/group-chat-probe.mjs --data-root "$work/go-tree" --phase restart \
+          bash scripts/run-loopback-only.sh node tests/browser/group-chat-probe.mjs --data-root "$work/go-tree" --phase restart \
             --report "$work/gotavern-restart.json"
 
       - name: Record the pinned Node leg (the oracle)
@@ -169,9 +169,9 @@ jobs:
         run: |
           set -euo pipefail
           work="$GROUP_CHAT_WORK"
-          node tests/browser/run-against-pinned.mjs group-chat-probe.mjs -- \
+          bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs group-chat-probe.mjs -- \
             --data-root "$work/pinned-tree" --report "$work/pinned-full.json"
-          node tests/browser/run-against-pinned.mjs group-chat-probe.mjs -- \
+          bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs group-chat-probe.mjs -- \
             --data-root "$work/pinned-tree" --phase restart --report "$work/pinned-restart.json"
 
       # THE NORMALISATION ITSELF IS GATED, not assumed. `--selftest` proves (no browser, no pinned boot)

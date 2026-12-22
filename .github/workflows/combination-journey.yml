@@ -247,6 +247,14 @@ jobs:
             | tee "$work/extension-seed.json"
           echo "GOTAVERN_EXTENSION_SEED_ROOT=$work/extension-seed/default-user/extensions" >> "$GITHUB_ENV"
 
+      - name: Prepare the pinned Helper for the ordinary journey
+        if: ${{ (inputs.profile || 'none') == 'none' }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/combination-journey/extension-seed"
+          node tests/browser/install-pinned-extension.mjs --extension tavern-helper --data-root "$root"
+          echo "GOTAVERN_EXTENSION_SEED_ROOT=$root/default-user/extensions" >> "$GITHUB_ENV"
+
       - name: Record the five legs
         id: legs
         run: |
@@ -271,7 +279,7 @@ jobs:
           run_leg() {
             label="$1"; shift
             log="$work/legs/$label.leg.log"
-            if "$@" > "$log" 2>&1; then
+            if bash scripts/run-loopback-only.sh "$@" > "$log" 2>&1; then
               echo "recorded the $label leg (log: $label.leg.log)"
             else
               status=$?
@@ -287,6 +295,7 @@ jobs:
           pinned_tree="$work/tree-pinned"
           rm -rf "$go_tree" "$pinned_tree"
           mkdir -p "$go_tree" "$pinned_tree"
+          node tests/browser/seed-generation-settings.mjs "$go_tree" "$pinned_tree" || exit 1
           probe_args=($PROBE_PROFILE_ARGS)
 
           run_leg gotavern-drive node tests/browser/combination-journey-probe.mjs \

@@ -46,7 +46,6 @@ jobs:
     timeout-minutes: 45
     env:
       GOTAVERN_BINARY: ${{ github.workspace }}/.browser-bin/gotavern
-      GOTAVERN_EXTENSION_SEED_ROOT: ''
       # ONE NONCE FOR BOTH LEGS: the marker text is inside every captured body, so two different nonces make the
       # subjects' bodies differ for a HARNESS reason and nodeEqualsGo would be red without a product finding.
       HSE_NONCE: hse-${{ github.run_id }}
@@ -113,12 +112,19 @@ jobs:
           go build -trimpath -o "$GOTAVERN_BINARY" ./cmd/gotavern
           "$GOTAVERN_BINARY" version
 
+      - name: Prepare the pinned Helper and first-run profiles
+        run: |
+          set -euo pipefail
+          mkdir -p .tmp-artifacts
+          root="$RUNNER_TEMP/helper-state-seed"
+          node tests/browser/install-pinned-extension.mjs --extension tavern-helper --data-root "$root"
+          echo "GOTAVERN_EXTENSION_SEED_ROOT=$root/default-user/extensions" >> "$GITHUB_ENV"
+          node tests/browser/seed-generation-settings.mjs "$RUNNER_TEMP/helper-state-go-on" "$RUNNER_TEMP/helper-state-pinned-on"
+
       - name: Run GoTavern leg (on)
         run: |
-          rm -rf .tmp-artifacts/helper-state-go-on
-          mkdir -p .tmp-artifacts/helper-state-go-on
-          node tests/browser/helper-state-probe.mjs \
-            --data-root .tmp-artifacts/helper-state-go-on \
+          bash scripts/run-loopback-only.sh node tests/browser/helper-state-probe.mjs \
+            --data-root "$RUNNER_TEMP/helper-state-go-on" \
             --report .tmp-artifacts/helper-state-go-on.json --variant on --nonce "$HSE_NONCE"
 
       - name: Run pinned leg (on)
@@ -129,21 +135,19 @@ jobs:
         # "no roster card" after the Go leg was already green (runs 41283416152, 41293935148). Pass the root to
         # run-against-pinned as well, so the server, the probe, and the restart leg all see one tree. The CHILD runs with cwd=tests/browser, so both args the child receives (--data-root and --report) must be ABSOLUTE, or the probe stages into tests/browser/.tmp-artifacts while the server serves $PWD/.tmp-artifacts (measured locally: report path printed C:/.../gotavern-beta-lead/tests/browser/.tmp-artifacts/...).
         run: |
-          rm -rf .tmp-artifacts/helper-state-pinned-on
-          mkdir -p .tmp-artifacts/helper-state-pinned-on
           # THE SCRIPT MUST BE THE FIRST POSITIONAL ARGUMENT: run-against-pinned picks the child as the first
           # argument that does not start with '-', and on Linux an absolute path like /home/runner/... does not, so
           # putting --data-root <abs> first made it treat the DATA ROOT as the child module (measured: run
           # 41312324214, "Cannot find module '/home/runner/work/GoTavern/GoTavern/.tmp-artifacts/...").
-          node tests/browser/run-against-pinned.mjs helper-state-probe.mjs \
-            --data-root "$PWD/.tmp-artifacts/helper-state-pinned-on" -- \
-            --data-root "$PWD/.tmp-artifacts/helper-state-pinned-on" \
+          bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs helper-state-probe.mjs \
+            --data-root "$RUNNER_TEMP/helper-state-pinned-on" -- \
+            --data-root "$RUNNER_TEMP/helper-state-pinned-on" \
             --report "$PWD/.tmp-artifacts/helper-state-pinned-on.json" --variant on --nonce "$HSE_NONCE"
 
       - name: Run GoTavern leg (restart, same tree)
         run: |
-          node tests/browser/helper-state-probe.mjs \
-            --data-root .tmp-artifacts/helper-state-go-on \
+          bash scripts/run-loopback-only.sh node tests/browser/helper-state-probe.mjs \
+            --data-root "$RUNNER_TEMP/helper-state-go-on" \
             --report .tmp-artifacts/helper-state-go-on-restart.json --variant on --after-restart --nonce "$HSE_NONCE"
 
       - name: Run pinned leg (restart, same tree)
@@ -152,9 +156,9 @@ jobs:
           # argument that does not start with '-', and on Linux an absolute path like /home/runner/... does not, so
           # putting --data-root <abs> first made it treat the DATA ROOT as the child module (measured: run
           # 41312324214, "Cannot find module '/home/runner/work/GoTavern/GoTavern/.tmp-artifacts/...").
-          node tests/browser/run-against-pinned.mjs helper-state-probe.mjs \
-            --data-root "$PWD/.tmp-artifacts/helper-state-pinned-on" -- \
-            --data-root "$PWD/.tmp-artifacts/helper-state-pinned-on" \
+          bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs helper-state-probe.mjs \
+            --data-root "$RUNNER_TEMP/helper-state-pinned-on" -- \
+            --data-root "$RUNNER_TEMP/helper-state-pinned-on" \
             --report "$PWD/.tmp-artifacts/helper-state-pinned-on-restart.json" --variant on --after-restart --nonce "$HSE_NONCE"
 
       - name: Compare the subjects
