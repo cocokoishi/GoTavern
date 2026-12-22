@@ -65,6 +65,7 @@ import { readUpstreamPin } from '../../tools/lib/upstream-pin.mjs';
 import { loadLock } from './third-party-extensions.mjs';
 import { ensurePinnedExtensionInstalled, installedRevision, userExtensionsDirectory } from './install-pinned-extension.mjs';
 import { seedLegConfig } from './seed-leg-config.mjs';
+import { seedGenerationSettings } from './seed-generation-settings.mjs';
 import { allocatePort, releasePort, waitForIdentity } from './port-lease.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -667,6 +668,9 @@ async function driveBrowser({ browser, baseURL, expectedExtensionNames }) {
     } finally {
         await withTimeout(context.close().catch(() => {}), CONTEXT_CLOSE_TIMEOUT_MS, 'browser context close').catch(() => {});
     }
+    if (liveEgressObservations.some(row => row.path.startsWith('/api/horde/'))) {
+        result.failure = 'The page tried to start Horde in the isolated overhead measurement';
+    }
     return result;
 }
 
@@ -698,6 +702,7 @@ async function runCondition(spec, seed) {
     try {
         await fs.mkdir(conditionRoot, { recursive: true });
         condition.dataRoot = path.relative(workRoot, conditionRoot).replace(/\\/g, '/');
+        await seedGenerationSettings(conditionRoot);
         const config = await seedLegConfig(conditionRoot);
         condition.configSha256 = config.sha256;
         if (spec.withExtensions) {
@@ -898,7 +903,7 @@ try {
     notes.push('browser RSS is not recorded: the browser process memory is not reliably attributable to the page/extension corpus, and the task forbids inventing it.');
     notes.push('RSS is the process working set at the sampling point, not a peak; the platform method is recorded per condition and the 10 s idle delta is recorded beside the boot reading.');
     notes.push(`HTTP latency is ${samples} sample(s) per route with no discarded warm-up; /version latency includes the body read.`);
-    notes.push('no provider is configured in any condition; a page request under /api/horde/ or another live-egress prefix is recorded as an observation only and no response body is asserted.');
+    notes.push('The four fresh profiles start on Chat Completion. Startup Horde requests invalidate the measurement. External browser targets are attempts only in the Linux loopback namespace.');
     notes.push('a -20 condition is valid when EACH of the 20 extensions produced at least one successful request under its /scripts/extensions/third-party/<name>/ prefix; failing sub-resources are listed in extensionAssets.failed but do not by themselves invalidate the corpus (the same load criterion the extension lifecycle gate uses).');
     notes.push('the four conditions ran sequentially on one runner in the listed order; nothing was reused between them except the pinned config bytes, the pinned corpus seed and the runner itself.');
     notes.push('page readiness is a wall-clock measurement from the navigation start, so it includes the network and browser scheduling on this runner; it is comparable across the four conditions but is not a browser-internal performance number.');

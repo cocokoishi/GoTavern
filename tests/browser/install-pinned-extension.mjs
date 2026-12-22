@@ -129,20 +129,21 @@ export async function ensurePinnedExtensionInstalled(dataRoot, extension) {
     if (seedRoot) {
         const seedDirectory = path.join(path.resolve(seedRoot), extension.name);
         const seedRevision = await installedRevision(seedDirectory);
-        if (seedRevision !== null && seedRevision !== extension.commit) {
+        if (seedRevision === null) {
+            throw new Error('prepared extension missing from the seed: ' + extension.name);
+        }
+        if (seedRevision !== extension.commit) {
             throw new Error('seed ' + seedDirectory + ' is at ' + seedRevision + ', not the pinned ' + extension.commit);
         }
-        if (seedRevision === extension.commit) {
-            await fs.mkdir(extensionsRoot, { recursive: true });
-            await fs.cp(seedDirectory, extensionDirectory, { recursive: true });
-            const copied = await installedRevision(extensionDirectory);
-            if (copied !== extension.commit) {
-                throw new Error('copied seed ' + seedDirectory + ' to ' + extensionDirectory + ' but it is at ' + copied);
-            }
-            // THE SEED AND THE FRESH CLONE GET THE SAME TREATMENT: the origin is frozen to a local mirror, so a
-            // page-triggered update cannot advance either one (see ensureFrozenOrigin).
-            return { extensionDirectory, revision: copied, installed: true, source: 'seed', remote: 'local-mirror', frozen: await ensureFrozenOrigin(dataRoot, extensionDirectory, extension.commit) };
+        await fs.mkdir(extensionsRoot, { recursive: true });
+        await fs.cp(seedDirectory, extensionDirectory, { recursive: true });
+        const copied = await installedRevision(extensionDirectory);
+        if (copied !== extension.commit) {
+            throw new Error('copied seed ' + seedDirectory + ' to ' + extensionDirectory + ' but it is at ' + copied);
         }
+        // THE SEED AND THE FRESH CLONE GET THE SAME TREATMENT: the origin is frozen to a local mirror, so a
+        // page-triggered update cannot advance either one (see ensureFrozenOrigin).
+        return { extensionDirectory, revision: copied, installed: true, source: 'seed', remote: 'local-mirror', frozen: await ensureFrozenOrigin(dataRoot, extensionDirectory, extension.commit) };
     }
     await fs.mkdir(extensionDirectory, { recursive: true });
     await run('git', ['init', '--quiet'], extensionDirectory);

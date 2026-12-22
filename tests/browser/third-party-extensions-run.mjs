@@ -36,6 +36,7 @@ import { loadLock, shard } from './third-party-extensions.mjs';
 import { allocatePort, releasePort, waitForIdentity } from './port-lease.mjs';
 import { ensurePinnedExtensionInstalled, installedRevision, userExtensionsDirectory } from './install-pinned-extension.mjs';
 import { seedLegConfig } from './seed-leg-config.mjs';
+import { seedGenerationSettings } from './seed-generation-settings.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..', '..');
@@ -217,6 +218,7 @@ async function runGenerationLeg({ extension, extensionWork, seedExtensionsRoot, 
         for (const root of Object.values(roots)) {
             await fs.rm(root, { recursive: true, force: true });
             await fs.mkdir(root, { recursive: true });
+            await seedGenerationSettings(root);
             await installIntoRoot(root, extension, seedExtensionsRoot);
         }
         const goConfig = await seedLegConfig(roots.gotavern);
@@ -472,6 +474,7 @@ for (const extension of extensions) {
         for (const root of Object.values(roots)) {
             await fs.rm(root, { recursive: true, force: true });
             await fs.mkdir(root, { recursive: true });
+            await seedGenerationSettings(root);
             await installIntoRoot(root, extension, seedExtensionsRoot);
         }
 

@@ -134,19 +134,26 @@ jobs:
           esac
           echo "PUBLISHED_BINARY=${binary}" >> "$GITHUB_ENV"
           echo "PUBLISHED_WORK=${work}" >> "$GITHUB_ENV"
+      - name: Prepare locked extension checkouts before the measurement
+        run: node tests/browser/prepare-locked-extensions.mjs --all
       - name: All-20 extension differential against the PUBLISHED binary
         run: |
           set -euo pipefail
           GOTAVERN_BINARY="${PUBLISHED_BINARY}" \
           GOTAVERN_REFERENCE="${PWD}/.reference/SillyTavern" \
-            node tests/browser/extension-corpus-run.mjs --mode all20 \
+            bash scripts/run-loopback-only.sh node tests/browser/extension-corpus-run.mjs --mode all20 \
               --work-root "$RUNNER_TEMP/ext-compat-published"
       - name: Upload the published-artifact evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: published-extension-smoke-linux
-          path: ${{ runner.temp }}/ext-compat-published
+          path: |
+            ${{ runner.temp }}/ext-compat-published/*.json
+            ${{ runner.temp }}/ext-compat-published/legs/*.json
+            ${{ runner.temp }}/ext-compat-published/comparisons/*.json
+            ${{ runner.temp }}/ext-compat-published/failure-bundles/*/*.json
+            ${{ runner.temp }}/ext-compat-published/failure-bundles/*/*.log
           if-no-files-found: warn
           retention-days: 90
 

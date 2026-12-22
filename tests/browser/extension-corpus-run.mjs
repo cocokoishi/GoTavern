@@ -35,6 +35,7 @@ import { clusterPlan, namesForMode } from './extension-corpus-clusters.mjs';
 import { allocatePort, releasePort, waitForIdentity } from './port-lease.mjs';
 import { ensurePinnedExtensionInstalled, userExtensionsDirectory } from './install-pinned-extension.mjs';
 import { seedLegConfig } from './seed-leg-config.mjs';
+import { seedGenerationSettings } from './seed-generation-settings.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..', '..');
@@ -212,7 +213,8 @@ async function prepareSeed(extension, seedRootFor) {
     if (seedRootFor.has(extension.name)) return seedRootFor.get(extension.name);
     const seedDataRoot = path.join(workRoot, 'seed', extension.name.replace(/[^A-Za-z0-9._-]/g, '_'));
     await fs.mkdir(seedDataRoot, { recursive: true });
-    const installed = await installIntoRoot(seedDataRoot, extension, null);
+    // In CI, dependency setup is complete before the network namespace is created.
+    const installed = await installIntoRoot(seedDataRoot, extension, process.env.GOTAVERN_EXTENSION_SEED_ROOT);
     const seedRoot = userExtensionsDirectory(seedDataRoot);
     const record = { seedRoot, installed };
     seedRootFor.set(extension.name, record);
@@ -227,6 +229,7 @@ async function stageRoot(root, names, seedRootFor) {
         const installed = await installIntoRoot(root, extension, seed.seedRoot);
         if (installed.revision !== extension.commit) throw new Error(`installed ${extension.name} at ${installed.revision}, not the pinned ${extension.commit}`);
     }
+    await seedGenerationSettings(root);
     const config = await seedLegConfig(root);
     const characters = path.join(root, 'default-user', 'characters');
     await fs.mkdir(characters, { recursive: true });

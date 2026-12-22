@@ -673,6 +673,8 @@ try {
     // REQUEST COUNT IS A FACT OF THE LEG, not a guess: the comparator can see whether both drives reached
     // the same surface, and a leg that recorded no extension asset at all is visible here.
     record('requests-recorded', requests.length > 0, { requests: requests.length });
+    const horde = requests.filter(r => r.liveEgress);
+    record('no-startup-horde', horde.length === 0, { requests: horde.length });
 } catch (error) {
     report.failure = String(error.message ?? error).slice(0, 2000);
     // Record what the leg had observed when the drive failed: rows + unresolved requests + a best-effort final

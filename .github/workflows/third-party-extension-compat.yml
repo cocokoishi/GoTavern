@@ -31,6 +31,10 @@ on:
       - 'scripts/release-governance/desktop-evidence.mjs'
       - 'tests/browser/third-party-extensions.mjs'
       - 'tests/browser/third-party-extensions-run.mjs'
+      - 'tests/browser/prepare-locked-extensions.mjs'
+      - 'tests/browser/extension-corpus-run.mjs'
+      - 'tests/browser/extension-corpus-probe.mjs'
+      - 'tests/browser/extension-overhead.mjs'
       - 'tests/browser/third-party-extensions-aggregate.mjs'
       - 'tests/browser/third-party-extensions-selftest.mjs'
       - 'tests/browser/extension-lifecycle-probe.mjs'
@@ -46,6 +50,10 @@ on:
       - 'scripts/release-governance/desktop-evidence.mjs'
       - 'tests/browser/third-party-extensions.mjs'
       - 'tests/browser/third-party-extensions-run.mjs'
+      - 'tests/browser/prepare-locked-extensions.mjs'
+      - 'tests/browser/extension-corpus-run.mjs'
+      - 'tests/browser/extension-corpus-probe.mjs'
+      - 'tests/browser/extension-overhead.mjs'
       - 'tests/browser/third-party-extensions-aggregate.mjs'
       - 'tests/browser/third-party-extensions-selftest.mjs'
       - 'tests/browser/extension-lifecycle-probe.mjs'
@@ -199,13 +207,15 @@ jobs:
           echo "GOTAVERN_BINARY=${PWD}/.browser-bin/gotavern" >> "$GITHUB_ENV"
           echo "GOTAVERN_MOCK_PROVIDER_BINARY=${PWD}/.browser-bin/mock-provider" >> "$GITHUB_ENV"
           echo "GOTAVERN_REFERENCE=${PWD}/.reference/SillyTavern" >> "$GITHUB_ENV"
+      - name: Prepare locked extension checkouts before the measurement
+        run: node tests/browser/prepare-locked-extensions.mjs --pair
       - name: Sentinel lifecycle differential (two pinned extensions)
         run: |
           set -euo pipefail
           first="$(node -e "const l=require('./tests/browser/third-party-extensions.lock.json'); console.log(l.selected[0].name)")"
           second="$(node -e "const l=require('./tests/browser/third-party-extensions.lock.json'); console.log(l.selected[1].name)")"
           echo "sentinel extensions: $first, $second"
-          node tests/browser/third-party-extensions-run.mjs \
+          bash scripts/run-loopback-only.sh node tests/browser/third-party-extensions-run.mjs \
             --shard-index 1 --shard-count 1 --names "$first,$second" \
             --work-root "$RUNNER_TEMP/ext-compat-sentinel"
       - name: Upload the sentinel evidence
@@ -298,10 +308,12 @@ jobs:
           echo "GOTAVERN_BINARY=${PWD}/.browser-bin/gotavern" >> "$GITHUB_ENV"
           echo "GOTAVERN_MOCK_PROVIDER_BINARY=${PWD}/.browser-bin/mock-provider" >> "$GITHUB_ENV"
           echo "GOTAVERN_REFERENCE=${PWD}/.reference/SillyTavern" >> "$GITHUB_ENV"
+      - name: Prepare locked extension checkouts before the measurement
+        run: node tests/browser/prepare-locked-extensions.mjs --shard ${{ matrix.shard }} ${{ env.SHARD_COUNT }}
       - name: Run shard ${{ matrix.shard }} of ${{ env.SHARD_COUNT }}
         run: |
           set -euo pipefail
-          node tests/browser/third-party-extensions-run.mjs \
+          bash scripts/run-loopback-only.sh node tests/browser/third-party-extensions-run.mjs \
             --shard-index ${{ matrix.shard }} --shard-count ${{ env.SHARD_COUNT }} \
             --work-root "$RUNNER_TEMP/ext-compat"
       - name: Upload the shard evidence
@@ -493,6 +505,8 @@ jobs:
           echo "GOTAVERN_BINARY=${PWD}/.browser-bin/${{ matrix.binary }}" >> "$GITHUB_ENV"
           echo "GOTAVERN_MOCK_PROVIDER_BINARY=${PWD}/.browser-bin/mock-provider${{ matrix.binary == 'gotavern.exe' && '.exe' || '' }}" >> "$GITHUB_ENV"
           echo "GOTAVERN_REFERENCE=${PWD}/.reference/SillyTavern" >> "$GITHUB_ENV"
+      - name: Prepare locked extension checkouts before the measurement
+        run: node tests/browser/prepare-locked-extensions.mjs --pair
       - name: Representative lifecycle differential on ${{ matrix.platform }}
         shell: bash
         run: |
@@ -594,14 +608,16 @@ jobs:
           echo "GOTAVERN_BINARY=${PWD}/.browser-bin/gotavern" >> "$GITHUB_ENV"
           echo "GOTAVERN_MOCK_PROVIDER_BINARY=${PWD}/.browser-bin/mock-provider" >> "$GITHUB_ENV"
           echo "GOTAVERN_REFERENCE=${PWD}/.reference/SillyTavern" >> "$GITHUB_ENV"
+      - name: Prepare locked extension checkouts before the measurement
+        run: node tests/browser/prepare-locked-extensions.mjs --all
       - name: All 20 extensions simultaneously (both subjects, restart)
         run: |
           set -euo pipefail
-          node tests/browser/extension-corpus-run.mjs --mode all20 --work-root "$RUNNER_TEMP/ext-corpus-all20"
+          bash scripts/run-loopback-only.sh node tests/browser/extension-corpus-run.mjs --mode all20 --work-root "$RUNNER_TEMP/ext-corpus-all20"
       - name: Capability-cluster pairs (both subjects)
         run: |
           set -euo pipefail
-          node tests/browser/extension-corpus-run.mjs --mode clusters --work-root "$RUNNER_TEMP/ext-corpus-clusters"
+          bash scripts/run-loopback-only.sh node tests/browser/extension-corpus-run.mjs --mode clusters --work-root "$RUNNER_TEMP/ext-corpus-clusters"
       - name: Upload the all-20 and cluster evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -701,10 +717,12 @@ jobs:
           echo "GOTAVERN_BINARY=${PWD}/.browser-bin/gotavern" >> "$GITHUB_ENV"
           echo "GOTAVERN_MOCK_PROVIDER_BINARY=${PWD}/.browser-bin/mock-provider" >> "$GITHUB_ENV"
           echo "GOTAVERN_REFERENCE=${PWD}/.reference/SillyTavern" >> "$GITHUB_ENV"
+      - name: Prepare locked extension checkouts before the measurement
+        run: node tests/browser/prepare-locked-extensions.mjs --all
       - name: Thirty-minute all-20 soak (both subjects)
         run: |
           set -euo pipefail
-          node tests/browser/extension-corpus-run.mjs --mode soak --soak-minutes 30 --work-root "$RUNNER_TEMP/ext-corpus-soak"
+          bash scripts/run-loopback-only.sh node tests/browser/extension-corpus-run.mjs --mode soak --soak-minutes 30 --work-root "$RUNNER_TEMP/ext-corpus-soak"
       - name: Upload the soak evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -798,10 +816,12 @@ jobs:
           go build -trimpath -o .browser-bin/mock-provider ./tools/mock-provider
           echo "GOTAVERN_BINARY=${PWD}/.browser-bin/gotavern" >> "$GITHUB_ENV"
           echo "GOTAVERN_REFERENCE=${PWD}/.reference/SillyTavern" >> "$GITHUB_ENV"
+      - name: Prepare locked extension checkouts before the measurement
+        run: node tests/browser/prepare-locked-extensions.mjs --all
       - name: Clean vs 20 extensions, both subjects
         run: |
           set -euo pipefail
-          node tests/browser/extension-overhead.mjs --work-root "$RUNNER_TEMP/ext-overhead" --samples 20
+          bash scripts/run-loopback-only.sh node tests/browser/extension-overhead.mjs --work-root "$RUNNER_TEMP/ext-overhead" --samples 20
       - name: Upload the overhead evidence
         if: always()
         uses: actions/upload-artifact@v4
