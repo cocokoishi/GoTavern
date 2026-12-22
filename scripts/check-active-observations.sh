@@ -80,3 +80,32 @@ avif_uploads | tee "$work/green.log"
 for name in New Existing Profile Rejected; do
     grep -F -- "--- PASS: TestStockAVIFUploads/$name (" "$work/green.log"
 done
+
+# A complete rejection keeps the staged bytes. Supplying a reserved name
+# cannot have the same effect as omitting the name. Exercise each separately.
+persona=internal/server/avatars_upload.go
+persona_staging() {
+    go test -count=1 -v -run '^TestStockPersonaUploadStaging$' ./internal/server
+}
+sed -i '/if !imageOK {/a\        _ = os.Remove(stagedPath)' "$persona"
+if persona_staging >"$work/red.log" 2>&1; then
+    echo 'The upload check missed premature cleanup.'
+    exit 1
+fi
+grep -F -- '--- FAIL: TestStockPersonaUploadStaging/Truncated' "$work/red.log"
+grep -F -- 'staged upload count = 0, stock = 1' "$work/red.log"
+cp "$root/$persona" "$persona"
+git diff --exit-code -- "$persona"
+sed -i '/filename = startup.SanitizeUserFilename(filename)/a\        if filename == "" { filename = "unexpected.png" }' "$persona"
+if persona_staging >"$work/red.log" 2>&1; then
+    echo 'The upload check missed a generated name for an invalid overwrite.'
+    exit 1
+fi
+grep -F -- '--- FAIL: TestStockPersonaUploadStaging/CON.png' "$work/red.log"
+grep -F -- 'a rejected upload changed the installed avatars' "$work/red.log"
+cp "$root/$persona" "$persona"
+git diff --exit-code -- "$persona"
+persona_staging | tee "$work/green.log"
+for name in Truncated folder/avatar.png CON.png; do
+    grep -F -- "--- PASS: TestStockPersonaUploadStaging/$name (" "$work/green.log"
+done

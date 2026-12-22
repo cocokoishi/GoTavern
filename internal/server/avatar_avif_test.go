@@ -2,14 +2,18 @@ package server
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"image/color"
 	"image/png"
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
+	"github.com/cocokoishi/gotavern/internal/startup"
 	"github.com/cocokoishi/gotavern/upstream"
 )
 
@@ -97,4 +101,114 @@ func TestStockAVIFUploads(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Replay the ordered multipart calls against a single tree. Duplicate staged
+// files are distinct observations even when the image bytes are identical.
+func TestStockPersonaUploadStaging(t *testing.T) {
+	type stagedFile struct {
+		Length int
+		SHA256 string
+	}
+	type response struct {
+		Status     int
+		Type, Body string
+	}
+	var stock struct {
+		Input []byte
+		Calls []response
+	}
+	var media struct {
+		Baseline     struct{ Version, Commit string }
+		InputSHA256  string
+		AfterSuccess []stagedFile
+		AfterInvalid []stagedFile
+		Refused      []struct {
+			Name     string
+			Response response
+			Uploads  []stagedFile
+		}
+		AvatarsChanged bool
+		AfterRestart   []stagedFile
+	}
+	for name, dest := range map[string]any{"stock.json": &stock, "stock-media.json": &media} {
+		data, err := os.ReadFile(filepath.Join("..", "..", "tests", "compat", "avif", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(data, dest); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if media.Baseline.Version != upstream.SillyTavernVersion || media.Baseline.Commit != upstream.SillyTavernCommit ||
+		len(stock.Input) <= 16 || media.InputSHA256 != fmt.Sprintf("%x", sha256.Sum256(stock.Input)) ||
+		len(stock.Calls) != 4 || media.AvatarsChanged || len(media.AfterInvalid) != 1 ||
+		media.AfterSuccess == nil || len(media.AfterSuccess) != 0 || media.AfterRestart == nil || len(media.AfterRestart) != 0 ||
+		len(media.Refused) != 2 || media.Refused[0].Name != "folder/avatar.png" || media.Refused[1].Name != "CON.png" {
+		t.Fatal("incomplete or foreign persona staging observations")
+	}
+	env := newCharactersOracleEnv(t, "stock-persona-staging")
+	checkStaged := func(t *testing.T, want []stagedFile) {
+		t.Helper()
+		got := deferredUploads(t, env.DataRoot)
+		if len(got) != len(want) {
+			t.Fatalf("staged upload count = %d, stock = %d", len(got), len(want))
+		}
+		for i, file := range got {
+			if file.Bytes != want[i].Length || file.SHA256 != want[i].SHA256 {
+				t.Fatalf("staged upload %d = %+v, stock = %+v", i, file, want[i])
+			}
+		}
+	}
+	upload := func(t *testing.T, name string, input []byte, want response) {
+		t.Helper()
+		ct, body := a20MultipartRequest(t, map[string]string{"overwrite_name": name}, "avatar", "client.png", input)
+		res := env.serve(t, "POST", "/api/avatars/upload", ct, body)
+		got := response{res.Code, res.Header().Get("Content-Type"), res.Body.String()}
+		if got != want {
+			t.Fatalf("persona upload %q = %+v, stock = %+v", name, got, want)
+		}
+	}
+	upload(t, "Profile.png", stock.Input, stock.Calls[2])
+	checkStaged(t, media.AfterSuccess)
+	profile := filepath.Join(env.Directories["avatars"], "Profile.png")
+	before, err := os.ReadFile(profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Run("Truncated", func(t *testing.T) {
+		upload(t, "Rejected.png", stock.Input[:16], stock.Calls[3])
+		checkStaged(t, media.AfterInvalid)
+	})
+	for i, step := range media.Refused {
+		t.Run(step.Name, func(t *testing.T) {
+			if len(step.Uploads) != i+2 || step.Response.Status != 400 {
+				t.Fatal("missing ordered refusal observation")
+			}
+			upload(t, step.Name, stock.Input, step.Response)
+			checkStaged(t, step.Uploads)
+		})
+	}
+	files, err := os.ReadDir(env.Directories["avatars"])
+	if err != nil || len(files) != 1 || files[0].Name() != "Profile.png" {
+		t.Fatalf("a rejected upload changed the installed avatars: %v (%v)", files, err)
+	}
+	if after, err := os.ReadFile(profile); err != nil || !bytes.Equal(before, after) {
+		t.Fatalf("a rejected upload changed the saved portrait: %v", err)
+	}
+	entries, err := os.ReadDir(filepath.Join(env.DataRoot, "_uploads"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		info, err := entry.Info()
+		if err != nil || !info.Mode().IsRegular() || (runtime.GOOS != "windows" && info.Mode().Perm()&0o077 != 0) {
+			t.Fatalf("expected a private staging file, got %v (%v)", info, err)
+		}
+	}
+	cleanup := startup.CleanUploads(env.DataRoot)
+	if cleanup.Count != len(entries) || len(cleanup.Errors) != 0 {
+		t.Fatalf("startup cleanup = %+v", cleanup)
+	}
+	checkStaged(t, media.AfterRestart)
 }

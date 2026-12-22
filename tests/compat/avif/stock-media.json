@@ -1,0 +1,74 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "inputSha256": "0d6695698457b5a1d7cd96d316fd671dcdb5fe465b4fb1a54bb6b680fcecad85",
+  "afterSuccess": [],
+  "afterInvalid": [
+    {
+      "length": 16,
+      "sha256": "4a59b48438e10f098323f29beff1903c19be6ec3bdd9df3d6f061784be8c3db4"
+    }
+  ],
+  "refused": [
+    {
+      "name": "folder/avatar.png",
+      "response": {
+        "status": 400,
+        "type": "text/plain; charset=utf-8",
+        "body": "Bad Request"
+      },
+      "uploads": [
+        {
+          "length": 523,
+          "sha256": "0d6695698457b5a1d7cd96d316fd671dcdb5fe465b4fb1a54bb6b680fcecad85"
+        },
+        {
+          "length": 16,
+          "sha256": "4a59b48438e10f098323f29beff1903c19be6ec3bdd9df3d6f061784be8c3db4"
+        }
+      ]
+    },
+    {
+      "name": "CON.png",
+      "response": {
+        "status": 400,
+        "type": "text/html; charset=utf-8",
+        "body": "Is not a valid image"
+      },
+      "uploads": [
+        {
+          "length": 523,
+          "sha256": "0d6695698457b5a1d7cd96d316fd671dcdb5fe465b4fb1a54bb6b680fcecad85"
+        },
+        {
+          "length": 523,
+          "sha256": "0d6695698457b5a1d7cd96d316fd671dcdb5fe465b4fb1a54bb6b680fcecad85"
+        },
+        {
+          "length": 16,
+          "sha256": "4a59b48438e10f098323f29beff1903c19be6ec3bdd9df3d6f061784be8c3db4"
+        }
+      ]
+    }
+  ],
+  "avatarsChanged": false,
+  "background": {
+    "metadata": {
+      "status": 200,
+      "type": "application/json; charset=utf-8",
+      "body": "{\"hash\":\"0d6695698457b5a1d7cd96d316fd671dcdb5fe465b4fb1a54bb6b680fcecad85\",\"aspectRatio\":1.3333,\"isAnimated\":false,\"dominantColor\":\"#826964\",\"folderIds\":[],\"addedTimestamp\":null,\"thumbnailResolution\":14400,\"mtime\":1710000000000}"
+    },
+    "thumb": {
+      "status": 200,
+      "type": "application/octet-stream",
+      "cached": true,
+      "original": false,
+      "encoding": "jpeg",
+      "width": 139,
+      "height": 104
+    }
+  },
+  "afterRestart": []
+}

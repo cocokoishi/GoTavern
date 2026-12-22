@@ -23,7 +23,6 @@ package server
 import (
 	"errors"
 	"fmt"
-	"github.com/cocokoishi/gotavern/internal/httpx"
 	"io"
 	"net/http"
 	"os"
@@ -32,6 +31,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/cocokoishi/gotavern/internal/httpx"
 	"github.com/cocokoishi/gotavern/internal/startup"
 )
 
@@ -45,75 +45,78 @@ func (runtime *accountRuntime) serveAvatarsUpload(w http.ResponseWriter, request
 		return
 	}
 
-	// The staging file is removed on SUCCESS only (avatars.js:59). On a refusal pinned leaves multer's temp
-	// file behind and so do we; that inherited leave-behind is recorded in the compat row rather than
-	// papered over with a cleanup pinned does not perform.
+	// Multer finishes the upload before name validation. An incomplete parse
+	// discards its file. A complete but refused upload survives until the next
+	// cleanUploads() at startup (users.js:198, endpoints/avatars.js:41-64).
 	stagedPath, fields, parseErr := parseAvatarMultipartUpload(request, runtime.options.DataRoot)
 	if parseErr != nil {
-		if stagedPath != "" {
-			_ = os.Remove(stagedPath)
-		}
 		httpx.WriteStatusText(w, http.StatusBadRequest)
 		return
 	}
-
-	// validateFileName.js:28-35 — the FORBIDDEN-CHARACTER branch, before anything is written. A name like
-	// ../x.png contains a slash and is refused here; `..` alone is NOT refused and falls through to the
-	// sanitizer below, which is why these two checks are separate.
 	overwriteName := fields["overwrite_name"]
 	if filenameFieldHasForbiddenPathCharacters(overwriteName) {
-		_ = os.Remove(stagedPath)
 		httpx.WriteStatusText(w, http.StatusBadRequest)
 		return
 	}
 
-	raw, readErr := os.ReadFile(stagedPath)
-	if readErr != nil {
-		_ = os.Remove(stagedPath)
-		httpx.WriteStatusText(w, http.StatusInternalServerError)
+	invalid := func() {
+		respondText(w, http.StatusBadRequest, "text/html; charset=utf-8", "Is not a valid image")
+	}
+	raw, err := os.ReadFile(stagedPath)
+	if err != nil {
+		invalid()
 		return
 	}
-
-	// applyAvatarCropResize, via the ONE existing implementation: crop only when x/y/width/height are all
-	// numbers; want_resize -> 512x768, otherwise exactly the crop dimensions; then cover.
 	encoded, imageOK := reencodeImage(raw, parseAvatarCrop(request.URL.Query().Get("crop")))
 	if !imageOK {
-		// avatars.js:61-63 — the catch branch and its pinned literal body.
-		_ = os.Remove(stagedPath)
-		respondText(w, http.StatusBadRequest, "text/html; charset=utf-8", "Is not a valid image")
+		invalid()
 		return
 	}
 
-	// avatars.js:56 — sanitize(overwrite_name || Date.now()+".png"). The `..`-style names that survived the
-	// forbidden-character check are collapsed HERE.
-	filename := startup.SanitizeUserFilename(overwriteName)
+	// Stock defaults a missing name BEFORE sanitization. A supplied reserved
+	// name such as CON.png becomes empty and hits the handler's catch. Never
+	// turn it into an unexpected new portrait or try to unlink the directory.
+	filename := overwriteName
 	if filename == "" {
 		filename = strconv.FormatInt(time.Now().UnixMilli(), 10) + ".png"
 	}
+	filename = startup.SanitizeUserFilename(filename)
+	if filename == "" {
+		invalid()
+		return
+	}
 
-	// avatars.js:51-54 — invalidate the persona thumbnail and bust the browser cache BEFORE the write.
-	// This is the disk-observable half plus the header half: `cacheBuster.bust` (src/middleware/
-	// cacheBuster.js:101-105) sets `Clear-Site-Data: "cache"` when `cacheBuster.enabled` is true and the
-	// request's user agent matches `cacheBuster.userAgentPattern`. That config defaults to FALSE
-	// (:28), so a shipped-default install correctly emits no such header and this call is a no-op.
-	if overwriteName != "" {
-		invalidatePersonaThumbnail(runtime.options.DataRoot, account.string("handle"), filename)
+	dataRoot, handle := runtime.options.DataRoot, account.string("handle")
+	directories, err := startup.DirectoriesForUser(dataRoot, handle)
+	if err != nil {
+		invalid()
+		return
+	}
+	target, err := filepath.Rel(directories["root"], filepath.Join(directories["avatars"], filename))
+	if err != nil {
+		invalid()
+		return
+	}
+	// Decode outside the lock. Invalidate and atomically replace under the
+	// same content lock as avatar deletion, preserving stock's operation order.
+	err = startup.ReplaceUserContentFile(dataRoot, handle, target, encoded, func(string) error {
+		if overwriteName == "" {
+			return nil
+		}
+		if err := invalidatePersonaThumbnail(directories, filename); err != nil {
+			return err
+		}
 		runtime.cacheBuster.bust(w, request)
-	}
-
-	directories, dirErr := startup.DirectoriesForUser(runtime.options.DataRoot, account.string("handle"))
-	if dirErr != nil {
-		_ = os.Remove(stagedPath)
-		httpx.WriteStatusText(w, http.StatusInternalServerError)
+		return nil
+	})
+	if err != nil {
+		invalid()
 		return
 	}
-	target := filepath.Join(directories["avatars"], filename)
-	if writeErr := startup.WriteFileAtomic(target, encoded); writeErr != nil {
-		_ = os.Remove(stagedPath)
-		httpx.WriteStatusText(w, http.StatusInternalServerError)
+	if err = os.Remove(stagedPath); err != nil {
+		invalid()
 		return
 	}
-	_ = os.Remove(stagedPath)
 	respondJSON(w, http.StatusOK, map[string]string{"path": filename})
 }
 
@@ -155,6 +158,14 @@ func parseAvatarMultipartUpload(request *http.Request, dataRoot string) (string,
 				return "", nil, fmt.Errorf("avatar upload: staging file in <dataRoot>/_uploads (created at startup): %w", createErr)
 			}
 			stagedPath = staged.Name()
+			// A fully received rejection can stay on disk until restart.
+			// Restrict the empty file before writing any uploaded bytes.
+			if err := staged.Chmod(0o600); err != nil {
+				_ = staged.Close()
+				_ = part.Close()
+				discard()
+				return "", nil, err
+			}
 			_, copyErr := io.Copy(staged, part)
 			partCloseErr := part.Close()
 			stagedCloseErr := staged.Close()
@@ -194,15 +205,27 @@ func filenameFieldHasForbiddenPathCharacters(value string) bool {
 	return strings.ContainsAny(value, forbidden)
 }
 
-// invalidatePersonaThumbnail deletes <user>/thumbnails/persona/<name> (avatars.js:52). Absence is not an
-// error: pinned's invalidateThumbnail unlinks only if present.
-func invalidatePersonaThumbnail(dataRoot, handle, filename string) {
-	if filename == "" {
-		return
-	}
-	directories, err := startup.DirectoriesForUser(dataRoot, handle)
+// Only unlink a file. Stock's unlinkSync fails on a directory, while
+// os.Remove can delete an empty directory.
+func invalidatePersonaThumbnail(directories startup.UserDirectories, filename string) error {
+	relative, err := filepath.Rel(directories["root"], filepath.Join(directories["thumbnailsPersona"], filename))
 	if err != nil {
-		return
+		return err
 	}
-	_ = os.Remove(filepath.Join(directories["thumbnailsPersona"], filename))
+	root, err := os.OpenRoot(directories["root"])
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	info, err := root.Lstat(relative)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if info.IsDir() {
+		return errors.New("persona thumbnail is a directory")
+	}
+	return root.Remove(relative)
 }
