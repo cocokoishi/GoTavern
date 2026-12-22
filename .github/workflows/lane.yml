@@ -254,5 +254,90 @@ jobs:
             echo "no real fixtures are committed, so there is nothing to scan"
           fi
 
-
-
+  preset-rehearsal:
+    if: github.ref == 'refs/heads/lane/preset-export'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - name: Verify the Linux amd64 rehearsal archive and executable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17600790457/zip" > package.zip
+          echo '273d749bc919655e4f67bc747795b1644a016752fe8ba9792bc7118811942432  package.zip' | sha256sum -c -
+          unzip -q package.zip
+          echo '1e9c5948d9f2bd4408b63e99ab9290efeed362e58d3463f8b20b0c70e6ac2732  gotavern-linux-amd64.tar.gz' | sha256sum -c -
+          mkdir -p "GoTavern browser preview"
+          tar -xzf gotavern-linux-amd64.tar.gz -C "GoTavern browser preview"
+          echo '31e265fb49a1f1c069e267ae1e38e25ca7ea127057591563b662605985b3bbb8  GoTavern browser preview/gotavern' | sha256sum -c -
+      - name: Prepare exact stock, Chromium and packaged Go
+        run: |
+          set -euo pipefail
+          stock="$RUNNER_TEMP/browser-stock"
+          upstream=82b64a45c34facbc98ff4b9f33c067d3ccab6a17
+          git init -q "$stock"
+          git -C "$stock" fetch --no-tags --depth=1 https://github.com/SillyTavern/SillyTavern.git "$upstream"
+          git -C "$stock" checkout -B release FETCH_HEAD
+          git -C "$stock" config core.abbrev 9
+          test "$(git -C "$stock" rev-parse HEAD)" = "$upstream"
+          (cd "$stock" && npm ci --no-audit --no-fund)
+          npm ci --prefix tests/browser --no-audit --no-fund
+          (cd tests/browser && ./node_modules/.bin/playwright install --with-deps chromium)
+      - name: Observe the last OpenAI rename write on stock and Go before exporting
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/rename-window"
+          for actor in stock go; do
+            bash scripts/run-loopback-only.sh node tools/scoped/check-browser-chat-handoff.mjs \
+              "$RUNNER_TEMP/browser-stock" "$RUNNER_TEMP/GoTavern browser preview" "75506bc7cf3cfee6e8c72f1be5e5e68ca89336ee" \
+              "$RUNNER_TEMP/rename-window/$actor.json" "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" \
+              "openai-rename-$actor-control"
+          done
+          node --input-type=module - "$RUNNER_TEMP/rename-window" <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const read = actor => JSON.parse(readFileSync(process.argv[2] + '/' + actor + '.json')).phases[0];
+          const stock = read('stock'), go = read('go');
+          assert.equal(stock.renameActor, 'stock');
+          assert.equal(go.renameActor, 'go');
+          for (const result of [stock, go]) {
+              assert.equal(result.finalSaveStatus, 200);
+              assert.equal(result.updateVisible, true);
+              assert.notEqual(result.early.sha256, result.firstSHA256);
+          }
+          for (const key of ['early', 'firstSHA256', 'secondSHA256', 'siblingSHA256']) {
+              assert.deepEqual(go[key], stock[key], key);
+          }
+          console.log('Matched the early export, completed export, restart and sibling on both servers');
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preset-rename-controls
+          path: ${{ runner.temp }}/rename-window/*.json
+          if-no-files-found: error
+      - name: Rename and download an OpenAI preset across Go and stock
+        run: |
+          set -euo pipefail
+          bash scripts/run-loopback-only.sh node tools/scoped/check-browser-chat-handoff.mjs "$RUNNER_TEMP/browser-stock" \
+            "$RUNNER_TEMP/GoTavern browser preview" "75506bc7cf3cfee6e8c72f1be5e5e68ca89336ee" \
+            "$RUNNER_TEMP/chromium-openai-preset-export.json" \
+            "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" openai-preset-export
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-openai-preset-export-preview
+          path: ${{ runner.temp }}/chromium-openai-preset-export.json
+          if-no-files-found: error

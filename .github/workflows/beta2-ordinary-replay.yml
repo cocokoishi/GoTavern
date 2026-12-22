@@ -374,6 +374,39 @@ jobs:
           path: ${{ runner.temp }}/chromium-openai-preset-export.json
           if-no-files-found: error
 
+      - name: Observe the last OpenAI rename write on stock and Go before exporting
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/rename-window"
+          for actor in stock go; do
+            bash scripts/run-loopback-only.sh node tools/scoped/check-browser-chat-handoff.mjs \
+              "$RUNNER_TEMP/browser-stock" "$RUNNER_TEMP/GoTavern browser preview" "$GITHUB_SHA" \
+              "$RUNNER_TEMP/rename-window/$actor.json" "$GITHUB_WORKSPACE/tests/browser/node_modules/playwright-core" \
+              "openai-rename-$actor-control"
+          done
+          node --input-type=module - "$RUNNER_TEMP/rename-window" <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const read = actor => JSON.parse(readFileSync(process.argv[2] + '/' + actor + '.json')).phases[0];
+          const stock = read('stock'), go = read('go');
+          assert.equal(stock.renameActor, 'stock');
+          assert.equal(go.renameActor, 'go');
+          for (const result of [stock, go]) {
+              assert.equal(result.finalSaveStatus, 200);
+              assert.equal(result.updateVisible, true);
+              assert.notEqual(result.early.sha256, result.firstSHA256);
+          }
+          for (const key of ['early', 'firstSHA256', 'secondSHA256', 'siblingSHA256']) {
+              assert.deepEqual(go[key], stock[key], key);
+          }
+          console.log('Matched the early export, completed export, restart and sibling on both servers');
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preset-rename-controls
+          path: ${{ runner.temp }}/rename-window/*.json
+          if-no-files-found: error
+
       - name: Download the live theme after edits and after each backend switch
         run: |
           set -euo pipefail
