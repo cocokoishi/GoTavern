@@ -57,9 +57,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'full runs the 20-extension corpus; sentinel runs the two-extension PR smoke'
+        description: 'full runs the 20-extension corpus; sentinel runs the two-extension PR smoke. arm64-pilot measures native lifecycle only.'
         type: choice
-        options: [full, sentinel]
+        options: [full, sentinel, arm64-pilot]
         default: full
 
 permissions:
@@ -404,8 +404,10 @@ jobs:
             binary: gotavern
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
-    steps:
+    steps: &desktop-lifecycle
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Read the candidate's active SillyTavern commit
         id: oracle
         shell: bash
@@ -424,6 +426,15 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - name: Require native Apple silicon before the lifecycle check
+        if: matrix.platform == 'macos-arm64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ARCH" = ARM64
+          test "$(uname -m)" = arm64
+          test "$(node -p 'process.platform + "/" + process.arch')" = darwin/arm64
+          test "$(go env GOHOSTOS)/$(go env GOHOSTARCH)" = darwin/arm64
       - name: Cache the pinned server's node_modules
         id: cache-pinned-modules
         uses: actions/cache@v4
@@ -474,9 +485,13 @@ jobs:
           CGO_ENABLED: '0'
         run: |
           set -euo pipefail
-          mkdir -p .browser-bin
+          mkdir -p .browser-bin/src
+          cp -R upstream/tokenizers .browser-bin/src/tokenizers
           go build -trimpath -o ".browser-bin/${{ matrix.binary }}" ./cmd/gotavern
           go build -trimpath -o ".browser-bin/mock-provider${{ matrix.binary == 'gotavern.exe' && '.exe' || '' }}" ./tools/mock-provider
+          if [ "${{ matrix.platform }}" = macos-arm64 ]; then
+            go version -m .browser-bin/gotavern | grep -Fx $'\tbuild\tGOARCH=arm64'
+          fi
           echo "GOTAVERN_BINARY=${PWD}/.browser-bin/${{ matrix.binary }}" >> "$GITHUB_ENV"
           echo "GOTAVERN_MOCK_PROVIDER_BINARY=${PWD}/.browser-bin/mock-provider${{ matrix.binary == 'gotavern.exe' && '.exe' || '' }}" >> "$GITHUB_ENV"
           echo "GOTAVERN_REFERENCE=${PWD}/.reference/SillyTavern" >> "$GITHUB_ENV"
@@ -496,10 +511,24 @@ jobs:
         with:
           name: extension-compat-${{ matrix.platform }}
           path: ${{ runner.temp }}/ext-compat-${{ matrix.platform }}
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30
 
   # ===================================================================================================
+  # Isolated trial. It cannot supply the full workflow or an aggregate.
+  arm64-pilot:
+    needs: selftest
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'arm64-pilot'
+    strategy:
+      matrix:
+        include:
+          - os: macos-26
+            platform: macos-arm64
+            binary: gotavern
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps: *desktop-lifecycle
+
   # macos/arm64: A RECORDED PLATFORM LIMITATION, NOT A WAIVED LEG (2026-11-06).
   #
   # The arm64 cross-platform leg is the same platform-side failure diagnosed for GoTavern Release

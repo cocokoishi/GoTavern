@@ -133,7 +133,31 @@ const marker = `alpha13-${subject}-${phase}-${Date.now()}`;
 // it". A new context has an empty cache, so a disabled extension produces NO request, which is the
 // observable this probe asserts.
 async function drive(browser, { label, expectExtensionLoaded, extraWaitMs = 0 }) {
-    const context = await browser.newContext();
+    const subjectURL = new URL(baseURL);
+    if (subjectURL.protocol !== 'http:' || subjectURL.hostname !== '127.0.0.1') {
+        throw new Error('the extension lifecycle requires the local subject');
+    }
+    const context = await browser.newContext({ serviceWorkers: 'block' });
+    // Both subjects use a local bare extension mirror. A page may also try a
+    // CDN or a service configured by the extension. Block those requests in
+    // every fresh context, including after restart, disable and uninstall.
+    const blocked = { requests: 0, sockets: 0 };
+    await context.route('**/*', route => {
+        if (new URL(route.request().url()).origin === subjectURL.origin) return route.continue();
+        blocked.requests++;
+        return route.abort('internetdisconnected');
+    });
+    await context.routeWebSocket('**/*', socket => {
+        const target = new URL(socket.url());
+        if (target.protocol === 'ws:' && target.host === subjectURL.host) {
+            socket.connectToServer();
+            return;
+        }
+        blocked.sockets++;
+        return socket.close();
+    });
+    report.externalBlocks ??= {};
+    report.externalBlocks[label] = blocked;
     const page = await context.newPage();
     const requests = [];
     const consoleEntries = [];
@@ -281,7 +305,10 @@ if (report.failure === null) {
 let browser = null;
 try {
     if (report.failure !== null) throw new Error(report.failure);
-    browser = await chromium.launch({ headless: true });
+    browser = await chromium.launch({
+        headless: true,
+        args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--disable-background-networking'],
+    });
 
     if (phase === 'before') {
         const activation = await drive(browser, { label: 'activation', expectExtensionLoaded: true });
