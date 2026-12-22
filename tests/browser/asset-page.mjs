@@ -93,7 +93,11 @@ export async function chooseBackground(page, file) {
     await page.waitForFunction(name => {
         const selected = document.querySelector('#bg_menu_content .bg_example.selected-background');
         const css = getComputedStyle(document.querySelector('#bg1')).backgroundImage;
-        return selected?.getAttribute('bgfile') === name && css.includes('/backgrounds/' + name);
+        // css/backgrounds.css:9 animates background-image. The intermediate
+        // cross-fade already mentions the requested URL while still rendering
+        // the previous image. Wait for the final single image before decoding.
+        const target = new URL('/backgrounds/' + name, location.origin);
+        return selected?.getAttribute('bgfile') === name && css === 'url("' + target.href + '")';
     }, file);
     const after = await page.evaluate(async () => {
         const { background_settings } = await import('./scripts/backgrounds.js');
