@@ -14,7 +14,8 @@ cleanup() {
 }
 trap cleanup EXIT
 cd "$scratch/arm"
-control=internal/server/gzip_arm_test.go
+# A suffix such as _arm_test.go silently excludes the control on amd64.
+control=internal/server/gzip_variant_override_test.go
 test ! -e "$control"
 test ! -e "$out"
 exec > >(tee "$out") 2>&1
@@ -33,8 +34,10 @@ check() {
 # An incorrect cache key must lose byte identity even when size/status/encoding
 # are plausible. Require the exact failed test and exact diagnostic.
 printf '%s\n' 'package server' 'func init() { embeddedGzip["public/script.js"] = embeddedGzip["public/style.css"] }' > "$control"
+go list -f '{{range .TestGoFiles}}{{println .}}{{end}}' ./internal/server | grep -Fx "$(basename "$control")"
 if check > "$scratch/mutation.log" 2>&1; then
     echo 'unexpected pass with the style.css slot substituted for script.js'
+    cat "$scratch/mutation.log"
     exit 1
 fi
 grep -F -- '--- FAIL: TestEmbeddedGzipRepresentations/script.js' "$scratch/mutation.log"
