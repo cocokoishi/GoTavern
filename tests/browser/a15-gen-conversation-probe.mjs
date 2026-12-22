@@ -250,9 +250,9 @@ async function waitForCardLoad(page, id, file = null) {
     }, { id, name: CARD.name, avatar: CARD.fileName, file }), 'chat-loaded', 30000);
 }
 
-// Diagnostic timeline. The UI can still display all seven rows after a save
-// replaced the file. Record the target and the submitted message count as well
-// as the HTTP result, without intercepting requests or sending another save.
+// In 51075693539 the page showed seven rows but the disk scan found no
+// matching transcript. Preserve the HTTP targets and save sizes so a later
+// failure can distinguish a missing file from a write to the wrong chat.
 function traceReload(page) {
     const log = [];
     const pending = new WeakMap();
@@ -572,9 +572,10 @@ async function main() {
         await observeCardLoad(page);
         const picked = await page.evaluate(name => {
             const blocks = [...document.querySelectorAll('#select_chat_div .select_chat_block')];
+            const files = blocks.map(block => block.getAttribute('file_name'));
             const matches = blocks.filter(block => block.getAttribute('file_name') === name);
             if (matches.length === 1) matches[0].click();
-            return { clicked: matches.length === 1, matches: matches.length, candidateCount: blocks.length, wanted: name };
+            return { clicked: matches.length === 1, matches: matches.length, candidateCount: blocks.length, files, wanted: name };
         }, savedChatName);
         const chatPicker = { picked, savedChatName };
         if (!picked.clicked) throw Error('No unique history entry for the saved chat');

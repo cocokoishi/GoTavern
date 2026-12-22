@@ -12,7 +12,7 @@
 //                          the JSONL the server wrote.
 //   * `finalDisk`       -- the chat projection after a SAVE + RELOAD, i.e. "the data survived".
 //
-// WHAT IS NOT COMPARED, with the reason recorded: clocks (`send_date`), per-run ids (`chat_metadata.chat_id`,
+// EXCLUSIONS BETWEEN THE TWO SUBJECTS ONLY: clocks (`send_date`), per-run ids (`chat_metadata.chat_id`,
 // `integrity`), per-generation `extra` values, and the file's byte length (line-ending/ordering noise the projection
 // already linearises). The chat projection comes from `extensions/combination-journey-kit.mjs`, the same curator the
 // combination-journey comparator uses, so the exclusions are declared in ONE place rather than invented here.
@@ -130,7 +130,7 @@ function checkHistory(label, report) {
         return;
     }
     const saved = path.basename(file, '.jsonl');
-    const detail = report.steps.find(s => s.name === 'reload-reads-the-edited-history')?.detail;
+    const detail = report.steps?.find(s => s.name === 'reload-reads-the-edited-history')?.detail;
     const picker = detail?.chatPicker;
     const fresh = report.reopened?.value;
     const loaded = detail?.reloadSettled?.value;
@@ -143,6 +143,11 @@ function checkHistory(label, report) {
         || loaded.chatLength !== report.reloadedPage?.chatLength) {
         fail(label + ': history selection did not load the exact saved chat');
         return;
+    }
+    const choices = picker.picked.files;
+    if (picker.picked.candidateCount !== 2 || !Array.isArray(choices) || choices.length !== 2
+        || !choices.includes(fresh.current) || !choices.includes(saved)) {
+        fail(label + ': history inventory must show the fresh and saved chats');
     }
     const inventory = report.beforePicker;
     const greeting = 'chats/comb-journey-card/' + fresh.current + '.jsonl';
@@ -167,7 +172,7 @@ function checkHistory(label, report) {
         ['/api/characters/edit', undefined, undefined],
     ];
     const events = wire.slice(nav + 1);
-    if (reload?.value?.navigation !== 'reload' || nav < 1
+    if (reload?.value?.navigation !== 'reload' || nav < 1 || wire.some(row => row.error)
         || !wire.slice(0, nav).some(row => row.route === '/api/chats/save' && row.status === 200
             && row.file === saved && row.avatar === 'comb-journey-card.png' && row.messages === loaded.chatLength)
         || events.length !== expected.length || expected.some(([route, target, count], index) => {

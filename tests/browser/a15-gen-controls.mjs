@@ -52,6 +52,10 @@ const cases = [
         const picker = leg.steps.find(s => s.name === 'reload-reads-the-edited-history').detail.chatPicker;
         picker.picked.candidateCount = 1;
     })],
+    ['history inventory', ([, pin]) => {
+        const picker = pin.steps.find(s => s.name === 'reload-reads-the-edited-history').detail.chatPicker;
+        picker.picked.files = [picker.savedChatName, picker.savedChatName];
+    }],
     ['reload transaction', ([go]) => { go.reloadTrace.at(-1).error = 'net::ERR_ABORTED'; }],
     ['chat inventory changed', ([go]) => { go.beforePicker = go.beforePicker.filter(item => item.messageCount !== 1); }],
     ['chat inventory changed', copyBoth(leg => { leg.afterPicker[0].sha256 = '0'.repeat(64); })],
