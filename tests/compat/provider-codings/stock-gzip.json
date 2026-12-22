@@ -1,0 +1,484 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "rows": [
+    {
+      "id": "json-no-trailer",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "204"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 204,
+          "bodySha256": "04f1ded58c11a0bebce837784a495a73646a61fdaaa07ca8e7c22827e3c15999"
+        }
+      ],
+      "fields": [
+        "gzip"
+      ],
+      "encoded": "H4sIAAAAAAAAAxXLsQmAMBAF0FXCrwNa3ypicSanBjQBL4UQMokT6BpO4xaS/r2C4EHgycHCrSk4UdBQEKKXE9Rb7KLKi4AKjrRJ06pBM8fcTopZYgbhux7TGcfze6PWsf4=",
+      "browser": {
+        "status": 200,
+        "type": "application/json; charset=utf-8",
+        "encoding": null,
+        "bodyBase64": "eyJpZCI6ImFiYyIsImNob2ljZXMiOlt7ImluZGV4IjowLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJjb250ZW50Ijoi6ZuqIC8gY2Fmw6kifX1dfQ==",
+        "bodyLength": 91,
+        "bodySha256": "bc884c6ca0498a03bf6e4f9b9d1eb6c798bb3d320649216e8f3569f342adaafa"
+      }
+    },
+    {
+      "id": "json-short-size",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "204"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 204,
+          "bodySha256": "04f1ded58c11a0bebce837784a495a73646a61fdaaa07ca8e7c22827e3c15999"
+        }
+      ],
+      "fields": [
+        "x-gzip"
+      ],
+      "encoded": "H4sIAAAAAAAAAxXLsQmAMBAF0FXCrwNa3ypicSanBjQBL4UQMokT6BpO4xaS/r2C4EHgycHCrSk4UdBQEKKXE9Rb7KLKi4AKjrRJ06pBM8fcTopZYgbhux7TGcfze6PWsf5jHHHjWwAA",
+      "browser": {
+        "status": 200,
+        "type": "application/json; charset=utf-8",
+        "encoding": null,
+        "bodyBase64": "eyJpZCI6ImFiYyIsImNob2ljZXMiOlt7ImluZGV4IjowLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJjb250ZW50Ijoi6ZuqIC8gY2Fmw6kifX1dfQ==",
+        "bodyLength": 91,
+        "bodySha256": "bc884c6ca0498a03bf6e4f9b9d1eb6c798bb3d320649216e8f3569f342adaafa"
+      }
+    },
+    {
+      "id": "json-sync",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "204"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 204,
+          "bodySha256": "04f1ded58c11a0bebce837784a495a73646a61fdaaa07ca8e7c22827e3c15999"
+        }
+      ],
+      "fields": [
+        "gzip"
+      ],
+      "encoded": "H4sIAAAAAAAAAxTLsQmAMBAF0FXCrwNa3ypicSanBjQBL4UQMokT6BpO4xaS/r2C4EHgycHCrSk4UdBQEKKXE9Rb7KLKi4AKjrRJ06pBM8fcTopZYgbhux7TGcfze6PWsf4AAAD//w==",
+      "browser": {
+        "status": 200,
+        "type": "application/json; charset=utf-8",
+        "encoding": null,
+        "bodyBase64": "eyJpZCI6ImFiYyIsImNob2ljZXMiOlt7ImluZGV4IjowLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJjb250ZW50Ijoi6ZuqIC8gY2Fmw6kifX1dfQ==",
+        "bodyLength": 91,
+        "bodySha256": "bc884c6ca0498a03bf6e4f9b9d1eb6c798bb3d320649216e8f3569f342adaafa"
+      }
+    },
+    {
+      "id": "json-multi",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "204"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 204,
+          "bodySha256": "04f1ded58c11a0bebce837784a495a73646a61fdaaa07ca8e7c22827e3c15999"
+        }
+      ],
+      "fields": [
+        "gzip"
+      ],
+      "encoded": "H4sIAAAAAAAAA6tWykxRslJKTEpWAgC6qPZMCwAAAB+LCAAAAAAAAAPTUUrOyM9MTi1WsoquVsrMS0mtULIy0FHKTS0uTkxPVbKqVirKz0lVslJKLC7OLC5JzCtR0lFKzs8rSc0rUbJSejl7lYK+QnJi2uGVSrW1sbUAA+XwHlAAAAA=",
+      "browser": {
+        "status": 200,
+        "type": "application/json; charset=utf-8",
+        "encoding": null,
+        "bodyBase64": "eyJpZCI6ImFiYyIsImNob2ljZXMiOlt7ImluZGV4IjowLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJjb250ZW50Ijoi6ZuqIC8gY2Fmw6kifX1dfQ==",
+        "bodyLength": 91,
+        "bodySha256": "bc884c6ca0498a03bf6e4f9b9d1eb6c798bb3d320649216e8f3569f342adaafa"
+      }
+    },
+    {
+      "id": "json-multi-short",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "204"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 204,
+          "bodySha256": "04f1ded58c11a0bebce837784a495a73646a61fdaaa07ca8e7c22827e3c15999"
+        }
+      ],
+      "fields": [
+        "gzip"
+      ],
+      "encoded": "H4sIAAAAAAAAA6tWykxRslJKTEpWAgC6qPZMCwAAAB+LCAAAAAAAAAPTUUrOyM9MTi1WsoquVsrMS0mtULIy0FHKTS0uTkxPVbKqVirKz0lVslJKLC7OLC5JzCtR0lFKzs8rSc0rUbJSejl7lYK+QnJi2uGVSrW1sbUA",
+      "browser": {
+        "status": 200,
+        "type": "application/json; charset=utf-8",
+        "encoding": null,
+        "bodyBase64": "eyJpZCI6ImFiYyIsImNob2ljZXMiOlt7ImluZGV4IjowLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJjb250ZW50Ijoi6ZuqIC8gY2Fmw6kifX1dfQ==",
+        "bodyLength": 91,
+        "bodySha256": "bc884c6ca0498a03bf6e4f9b9d1eb6c798bb3d320649216e8f3569f342adaafa"
+      }
+    },
+    {
+      "id": "json-padded",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "204"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 204,
+          "bodySha256": "04f1ded58c11a0bebce837784a495a73646a61fdaaa07ca8e7c22827e3c15999"
+        }
+      ],
+      "fields": [
+        "gzip"
+      ],
+      "encoded": "H4sIAAAAAAAAAxXLsQmAMBAF0FXCrwNa3ypicSanBjQBL4UQMokT6BpO4xaS/r2C4EHgycHCrSk4UdBQEKKXE9Rb7KLKi4AKjrRJ06pBM8fcTopZYgbhux7TGcfze6PWsf5jHHHjWwAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "browser": {
+        "status": 200,
+        "type": "application/json; charset=utf-8",
+        "encoding": null,
+        "bodyBase64": "eyJpZCI6ImFiYyIsImNob2ljZXMiOlt7ImluZGV4IjowLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJjb250ZW50Ijoi6ZuqIC8gY2Fmw6kifX1dfQ==",
+        "bodyLength": 91,
+        "bodySha256": "bc884c6ca0498a03bf6e4f9b9d1eb6c798bb3d320649216e8f3569f342adaafa"
+      }
+    },
+    {
+      "id": "proxy-no-trailer",
+      "requests": [
+        {
+          "method": "GET",
+          "rawTarget": "/v1/proxy?q=a%2Fb%3Fc%23d",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "accept-language",
+              "*"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "compression-fixture"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ]
+          ],
+          "bodyLength": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "fields": [
+        "gzip"
+      ],
+      "encoded": "H4sIAAAAAAAAA2P436CmzculwAAA",
+      "browser": {
+        "status": 200,
+        "type": null,
+        "encoding": null,
+        "bodyBase64": "AP+AJisNCiAA",
+        "bodyLength": 9,
+        "bodySha256": "46ea581243d41b2f24bbd4cdea79b87b6630b4cc56efded17dde81287412581d"
+      }
+    },
+    {
+      "id": "stream-sync",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "203"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 203,
+          "bodySha256": "f8b9c5a604f421216494154ab3474b103aa025bfd2c779a8c21a782dfb37727d"
+        }
+      ],
+      "fields": [
+        "x-gzip"
+      ],
+      "encoded": "H4sIAAAAAAAAA0pJLEm0UqhWSs7Iz0xOLVayiq5WSknNKUlUsqpWSs7PK0nNK1GyUnqyo0FBXyE5Me3wSqXa2thaLq4UIjXu6kHREO3i7+cay8UFAAAA//8=",
+      "browser": {
+        "status": 200,
+        "type": null,
+        "encoding": null,
+        "bodyBase64": "ZGF0YTogeyJjaG9pY2VzIjpbeyJkZWx0YSI6eyJjb250ZW50Ijoi5LiAIC8gY2Fmw6kifX1dfQoKZGF0YTogeyJjaG9pY2VzIjpbeyJkZWx0YSI6eyJjb250ZW50Ijoi5LqMIn19XX0KCmRhdGE6IFtET05FXQoK",
+        "bodyLength": 120,
+        "bodySha256": "f76cae20afb34cba61222cd131afbbe952e845afad407cf94f8a792f81a35f16"
+      }
+    }
+  ]
+}

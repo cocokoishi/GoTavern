@@ -2,8 +2,10 @@ package outbound
 
 import (
 	"bytes"
+	"compress/gzip"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -14,6 +16,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"github.com/cocokoishi/gotavern/upstream"
@@ -199,32 +202,43 @@ func TestCompressedBodyErrorsAndBodylessReplies(t *testing.T) {
 	}
 }
 
-// TestStockProviderCodingFields checks the raw browser bytes from the pinned
-// custom and proxy paths. An unknown coding and a corrupt known stream take
-// different paths in node-fetch. Only the latter asks a decoder to run.
-func TestStockProviderCodingFields(t *testing.T) {
+type codingObservation struct {
+	ID       string
+	Fields   []string
+	Encoded  []byte
+	Requests []struct{ Method string }
+	Browser  struct {
+		Status     int
+		BodyLength int
+		BodyBase64 []byte
+		BodySHA256 string
+	}
+}
+
+func codingObservations(t *testing.T, file string) []codingObservation {
+	t.Helper()
 	var stock struct {
 		Baseline struct{ Version, Commit string }
-		Rows     []struct {
-			ID       string
-			Fields   []string
-			Encoded  []byte
-			Requests []struct{ Method string }
-			Browser  struct {
-				Status     int
-				BodyLength int
-				BodyBase64 []byte
-				BodySHA256 string
-			}
-		}
+		Rows     []codingObservation
 	}
-	raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "compat", "provider-codings", "stock-fields.json"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "compat", "provider-codings", file))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := json.Unmarshal(raw, &stock); err != nil {
 		t.Fatal(err)
 	}
+	if stock.Baseline.Version != upstream.SillyTavernVersion || stock.Baseline.Commit != upstream.SillyTavernCommit {
+		t.Fatalf("wrong stock coding pin %+v", stock.Baseline)
+	}
+	return stock.Rows
+}
+
+// TestStockProviderCodingFields checks the raw browser bytes from the pinned
+// custom and proxy paths. An unknown coding and a corrupt known stream take
+// different paths in node-fetch. Only the latter asks a decoder to run.
+func TestStockProviderCodingFields(t *testing.T) {
+	rows := codingObservations(t, "stock-fields.json")
 	// Require both a comma-separated field and separate header lines.
 	fields := map[string][]string{
 		"json-private":     {"x-private"},
@@ -236,10 +250,10 @@ func TestStockProviderCodingFields(t *testing.T) {
 		"proxy-mixed-case": {"GZiP"},
 		"json-repeated":    {"gzip", "identity"},
 	}
-	if stock.Baseline.Version != upstream.SillyTavernVersion || stock.Baseline.Commit != upstream.SillyTavernCommit || len(stock.Rows) != len(fields) {
+	if len(rows) != len(fields) {
 		t.Fatal("incomplete stock content coding observations")
 	}
-	for _, row := range stock.Rows {
+	for _, row := range rows {
 		if len(row.Fields) == 0 || !slices.Equal(row.Fields, fields[row.ID]) || len(row.Requests) != 1 || row.Browser.Status != http.StatusOK {
 			t.Fatalf("wrong stock inputs for %s", row.ID)
 		}
@@ -267,4 +281,88 @@ func TestStockProviderCodingFields(t *testing.T) {
 			}
 		})
 	}
+}
+
+// In 51042604583 stock returned the complete payload in all eight cases.
+// A byte-at-a-time source also forces boundaries inside headers and trailers.
+func TestStockProviderGzipResponses(t *testing.T) {
+	rows := codingObservations(t, "stock-gzip.json")
+	wantCoding := map[string]string{
+		"json-no-trailer": "gzip", "json-short-size": "x-gzip", "json-sync": "gzip",
+		"json-multi": "gzip", "json-multi-short": "gzip", "json-padded": "gzip",
+		"proxy-no-trailer": "gzip", "stream-sync": "x-gzip",
+	}
+	for _, row := range rows {
+		coding, found := wantCoding[row.ID]
+		if !found || !slices.Equal(row.Fields, []string{coding}) || len(row.Requests) != 1 {
+			t.Fatalf("unexpected gzip case %q", row.ID)
+		}
+		delete(wantCoding, row.ID)
+		t.Run(row.ID, func(t *testing.T) {
+			want := row.Browser.BodyBase64
+			if len(row.Encoded) == 0 || row.Browser.Status != http.StatusOK || len(want) == 0 ||
+				row.Browser.BodyLength != len(want) || fmt.Sprintf("%x", sha256.Sum256(want)) != row.Browser.BodySHA256 {
+				t.Fatalf("invalid stock %s capture", row.ID)
+			}
+			for _, input := range []io.Reader{bytes.NewReader(row.Encoded), iotest.OneByteReader(bytes.NewReader(row.Encoded))} {
+				reply, source := codingReply(io.NopCloser(input), coding)
+				body, err := DecodeResponseBody(reply, row.Requests[0].Method)
+				if err != nil {
+					t.Fatal(err)
+				}
+				got, readErr := io.ReadAll(body)
+				closeErr := body.Close()
+				if readErr != nil || closeErr != nil || !bytes.Equal(got, want) || source.closes.Load() != 1 {
+					t.Fatalf("input %T: decoded %d bytes, stock %d, read %v, close %v, closes %d", input, len(got), len(want), readErr, closeErr, source.closes.Load())
+				}
+			}
+		})
+	}
+	if len(wantCoding) != 0 {
+		t.Fatalf("missing stock cases %v", wantCoding)
+	}
+}
+
+// Defensive controls derived from the HTTP and gzip formats. A failed
+// transport must remain visible even if it has delivered a whole JSON value.
+func TestGzipPreservesTransportAndIntegrityFailures(t *testing.T) {
+	var compressed bytes.Buffer
+	writer := gzip.NewWriter(&compressed)
+	if _, err := writer.Write([]byte(`{"ok":true}`)); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	raw := compressed.Bytes()
+	for _, tc := range []struct {
+		name  string
+		input io.Reader
+		want  error
+	}{
+		{"http-short", io.MultiReader(bytes.NewReader(raw[:len(raw)-8]), iotest.ErrReader(io.ErrUnexpectedEOF)), io.ErrUnexpectedEOF},
+		{"interrupted", io.MultiReader(bytes.NewReader(raw[:len(raw)-4]), iotest.ErrReader(io.ErrClosedPipe)), io.ErrClosedPipe},
+		{"bad-crc", bytes.NewReader(corruptGzipByte(raw, len(raw)-8)), gzip.ErrChecksum},
+		{"bad-size", bytes.NewReader(corruptGzipByte(raw, len(raw)-1)), gzip.ErrChecksum},
+		{"bad-magic", bytes.NewReader(corruptGzipByte(raw, 0)), gzip.ErrHeader},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reply, source := codingReply(io.NopCloser(tc.input), "gzip")
+			body, err := DecodeResponseBody(reply, http.MethodGet)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, readErr := io.Copy(io.Discard, body)
+			_ = body.Close()
+			if !errors.Is(readErr, tc.want) || source.closes.Load() != 1 {
+				t.Fatalf("lost transport or integrity failure: %v, want %v, closes %d", readErr, tc.want, source.closes.Load())
+			}
+		})
+	}
+}
+
+func corruptGzipByte(src []byte, at int) []byte {
+	out := bytes.Clone(src)
+	out[at] ^= 1
+	return out
 }
