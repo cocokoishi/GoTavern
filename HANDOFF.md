@@ -13,6 +13,9 @@ Beta 2 targets [SillyTavern 1.19.1](https://github.com/SillyTavern/SillyTavern/t
 
 ## Checkpoint history - 2026-11-16 · `v0.1.0-beta.1`
 
+Baseline: SillyTavern `1.19.0` @ `06bde939fb1e9c4c8d8641d810f0a916b5bce127`. Oracle checkout lives beside
+this repository at `../SillyTavern` and is READ-ONLY.
+
 `v0.1.0-beta.1` is **PUBLISHED** on the prerelease channel: the annotated tag `v0.1.0-beta.1` (object
 `3fefdf33`) peels to the gated candidate `d97c4d3`, and `GoTavern Release` run **43847782239** created
 https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.1 at 2026-11-16T10:21:45Z with `draft=false`,

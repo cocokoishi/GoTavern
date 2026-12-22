@@ -35,7 +35,11 @@ The project is successful only when these user journeys work from released artif
 
 Beta 2 targets [SillyTavern 1.19.1](https://github.com/SillyTavern/SillyTavern/tree/82b64a45c34facbc98ff4b9f33c067d3ccab6a17) under AGPL-3.0. Read the [version](upstream/SILLYTAVERN_VERSION) and [commit](upstream/SILLYTAVERN_COMMIT) together. Builds use the exact commit `82b64a45c34facbc98ff4b9f33c067d3ccab6a17`.
 
-The [baseline change](https://github.com/cocokoishi/GoTavern/commit/95be01e36ee0e3befdd1a8683a3623d40dac9a4c) replaced 1.19.0 at `06bde939fb1e9c4c8d8641d810f0a916b5bce127`. Earlier captures retain that identity. For current work, start with the [HTTP declarations](docs/upstream-inventories/1.19.1/api-inventory.md), [configuration inventory](docs/upstream-inventories/1.19.1/config-inventory.md) and [differences between the two recordings](docs/beta2/oracle.md). A declaration alone cannot establish runtime compatibility.
+The [baseline change](https://github.com/cocokoishi/GoTavern/commit/95be01e3) replaced 1.19.0. Earlier captures retain that identity. For current work, start with the [HTTP declarations](docs/upstream-inventories/1.19.1/api-inventory.md), [configuration inventory](docs/upstream-inventories/1.19.1/config-inventory.md) and [differences between the two recordings](docs/beta2/oracle.md). A declaration alone cannot establish runtime compatibility.
+
+The original 1.19.0 reference remains archived for reproducibility.
+
+- exact commit: **`06bde939fb1e9c4c8d8641d810f0a916b5bce127`**;
 
 Primary source-of-truth areas include:
 

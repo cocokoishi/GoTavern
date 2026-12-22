@@ -6,7 +6,11 @@ This document answers one question:
 
 Use the [version](../upstream/SILLYTAVERN_VERSION) and [commit](../upstream/SILLYTAVERN_COMMIT) from the same checkout. The active reference for Beta 2 is [SillyTavern 1.19.1](https://github.com/SillyTavern/SillyTavern/tree/82b64a45c34facbc98ff4b9f33c067d3ccab6a17) at `82b64a45c34facbc98ff4b9f33c067d3ccab6a17`.
 
-Keep the 1.19.0 observations below tied to `06bde939fb1e9c4c8d8641d810f0a916b5bce127`. Use the [paired recordings](beta2/oracle.md) to inspect drift and the [1.19.1 ledger](compatibility-matrix-1.19.1.md) to identify the exact scope of each replay.
+Use the [paired recordings](beta2/oracle.md) to inspect drift and the [1.19.1 ledger](compatibility-matrix-1.19.1.md) to identify the exact scope of each replay.
+
+**Archived 1.19.0 reference.** The following statement applies only to the earlier captures.
+
+The pinned oracle is SillyTavern `1.19.0` at `06bde939fb1e9c4c8d8641d810f0a916b5bce127`.
 
 ## 1. Core principle
 
