@@ -6,10 +6,8 @@ package server
 //   - status, content-encoding, content-length presence/value, vary, content-type, content-range;
 //   - the DECODED body (sha256 + length), because pinned zlib and Go compress/gzip emit different deflate
 //     streams: the raw compressed bytes are recorded as evidence but are NOT a byte-equality target;
-//   - the one RECORDED DEVIATION, asserted on BOTH halves: pinned prefers `br` when the client offers it
-//     (Node 24 has brotli), GoTavern answers `gzip` because it has no brotli encoder. A br-only client gets
-//     identity from GoTavern; the probe records pinned's br and this test asserts the pinned half from the
-//     fixture and the Go half from the live response.
+//   - Brotli preference when the client offers both br and gzip, plus
+//     the same decoded script for a client offering only br.
 //
 // WHY THE CLIENT DISABLES COMPRESSION. Go's http.Client adds `Accept-Encoding: gzip` and transparently
 // decompresses unless DisableCompression is set, which would hide the very headers this contract is about.
@@ -31,6 +29,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/andybalholm/brotli"
 	"github.com/cocokoishi/gotavern/internal/startup"
 	"github.com/cocokoishi/gotavern/tests/mockprovider"
 )
@@ -242,6 +241,12 @@ func decodeCompressedBody(t *testing.T, encoding string, raw []byte) []byte {
 	switch strings.ToLower(strings.TrimSpace(encoding)) {
 	case "", "identity":
 		return raw
+	case "br":
+		decoded, err := io.ReadAll(brotli.NewReader(bytes.NewReader(raw)))
+		if err != nil {
+			t.Fatalf("decode br: %v", err)
+		}
+		return decoded
 	case "gzip":
 		reader, err := gzip.NewReader(bytes.NewReader(raw))
 		if err != nil {
@@ -317,27 +322,8 @@ func TestPinnedCompressionContract(t *testing.T) {
 				pinnedEncoding = *scenario.Response.ContentEncoding
 			}
 			gotEncoding := got.header.Get("Content-Encoding")
-			switch pinnedEncoding {
-			case "br":
-				// THE RECORDED DEVIATION, asserted on both halves: pinned answered br (from the fixture) and
-				// GoTavern answers gzip because it has no brotli encoder. A br-only request is covered below.
-				if gotEncoding != "gzip" {
-					t.Fatalf("pinned recorded content-encoding br, GoTavern answered %q; the recorded deviation is that GoTavern answers gzip", gotEncoding)
-				}
-			case "gzip":
-				if gotEncoding != "gzip" {
-					decoded := decodeCompressedBody(t, "", got.raw)
-					preview := string(decoded)
-					if len(preview) > 500 {
-						preview = preview[:500]
-					}
-					t.Fatalf("content-encoding = %q, pinned recorded gzip (content-type %q, content-length %q, raw %d bytes, decoded %d bytes: %s)",
-						gotEncoding, got.header.Get("Content-Type"), got.header.Get("Content-Length"), len(got.raw), len(decoded), preview)
-				}
-			default:
-				if gotEncoding != "" {
-					t.Fatalf("content-encoding = %q, pinned recorded identity", gotEncoding)
-				}
+			if gotEncoding != pinnedEncoding {
+				t.Fatalf("content-encoding = %q, pinned recorded %q", gotEncoding, pinnedEncoding)
 			}
 			if scenario.Response.Vary != nil {
 				if gotVary := got.header.Get("Vary"); gotVary != *scenario.Response.Vary {
@@ -418,14 +404,12 @@ func TestPinnedCompressionContract(t *testing.T) {
 		})
 	}
 
-	// The br-only half of the deviation: pinned compresses br, GoTavern answers identity because it cannot
-	// produce br. Both halves are asserted so neither side can silently change.
 	brOnly := doCompressionRequest(t, client, origin, http.MethodGet, "/script.js", map[string]string{"Accept-Encoding": "br"}, "")
-	if brOnly.header.Get("Content-Encoding") != "" {
-		t.Fatalf("a br-only client received content-encoding %q; GoTavern has no brotli encoder and must answer identity", brOnly.header.Get("Content-Encoding"))
+	if brOnly.status != 200 || brOnly.header.Get("Content-Encoding") != "br" || brOnly.header.Get("Content-Length") != "" {
+		t.Fatalf("br-only response: %d %v", brOnly.status, brOnly.header)
 	}
-	if brOnly.header.Get("Content-Length") != probe.header.Get("Content-Length") && brOnly.header.Get("Content-Length") == "" {
-		t.Fatal("the identity response for a br-only client lost its Content-Length")
+	if !bytes.Equal(decodeCompressedBody(t, "br", brOnly.raw), decodeCompressedBody(t, "gzip", probe.raw)) {
+		t.Fatal("br and gzip encoded different script bytes")
 	}
 }
 

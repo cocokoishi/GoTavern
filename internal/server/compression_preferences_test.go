@@ -15,12 +15,14 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/andybalholm/brotli"
 )
 
 func TestStockCompressionQualityAtThreshold(t *testing.T) {
 	for v, p := range map[string]string{"1.19.0": "06bde939fb1e9c4c8d8641d810f0a916b5bce127", "1.19.1": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"} {
 		t.Run(v, func(t *testing.T) {
-			var f struct {
+			type capture struct {
 				Baseline struct{ Version, Commit string }
 				Cases    []struct {
 					Size                           int
@@ -28,15 +30,24 @@ func TestStockCompressionQualityAtThreshold(t *testing.T) {
 					Length                         *string
 				}
 			}
-			raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", v, "compression-preferences.json"))
-			if err != nil {
-				t.Fatal(err)
+			read := func(name string, count int) capture {
+				t.Helper()
+				raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", v, name))
+				if err != nil {
+					t.Fatal(err)
+				}
+				var f capture
+				if err := json.Unmarshal(raw, &f); err != nil {
+					t.Fatal(err)
+				}
+				if f.Baseline.Version != v || f.Baseline.Commit != p || len(f.Cases) != count {
+					t.Fatalf("unexpected identity or row count in %s", name)
+				}
+				return f
 			}
-			if err = json.Unmarshal(raw, &f); err != nil {
-				t.Fatal(err)
-			}
-			if f.Baseline.Version != v || f.Baseline.Commit != p || len(f.Cases) != 36 {
-				t.Fatal("unexpected fixture")
+			f := read("compression-preferences.json", 36)
+			if v == "1.19.1" {
+				f.Cases = append(f.Cases, read("compression-brotli.json", 72).Cases...)
 			}
 			for _, s := range f.Cases {
 				t.Run(strconv.Itoa(s.Size)+"/"+s.Accept, func(t *testing.T) {
@@ -63,6 +74,8 @@ func TestStockCompressionQualityAtThreshold(t *testing.T) {
 					var rc io.ReadCloser
 					var err error
 					switch enc {
+					case "br":
+						reader = brotli.NewReader(reader)
 					case "gzip":
 						rc, err = gzip.NewReader(reader)
 					case "deflate":

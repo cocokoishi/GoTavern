@@ -20,10 +20,8 @@ package server
 //     length is compressed (the pinned condition `length < threshold` is false when length is undefined).
 //   - HEAD: never compressed (but Vary is still added for a compressible type).
 //   - negotiation: `negotiator.encoding(['br','gzip','deflate','identity'], ['br','gzip'])` on Node 24, so
-//     brotli wins when offered. GoTavern supports gzip and deflate from the standard library and therefore
-//     answers gzip where pinned answers br. THIS IS THE ONE RECORDED DEVIATION: a client that offers br+gzip
-//     receives gzip (decodable, smaller than identity); a client that offers ONLY br receives identity
-//     because GoTavern cannot produce br. The probe records both halves and the replay asserts them.
+//     br wins a quality tie, followed by gzip. Node uses Brotli quality 4. The captured 1.19.1
+//     threshold cases include wildcard and br-only requests, plus explicit higher-quality identity.
 //   - when compressing: `Content-Encoding: <method>` is set and `Content-Length` is REMOVED; Node then uses
 //     chunked transfer framing. ETag/Last-Modified are NOT touched (pinned does not make them
 //     representation-specific), and 304 revalidation is untouched because a 304 has no Content-Type.
@@ -45,9 +43,12 @@ import (
 	"compress/zlib"
 	"io"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/andybalholm/brotli"
 )
 
 const pinnedCompressionThresholdBytes = 1024
@@ -68,9 +69,6 @@ type pinnedCompressionWriter struct {
 	compress bool
 	wrote    bool
 	stream   io.WriteCloser
-	// pooledGzip is the pooled gzip writer behind stream when gzip is in use; it is returned to the pool after
-	// Close so a 229-asset page load does not pay a flate-table allocation per response.
-	pooledGzip *gzip.Writer
 }
 
 // pinnedGzipWriterPool reuses gzip.Writer state (the flate compressor's hash tables are the expensive part).
@@ -78,6 +76,41 @@ type pinnedCompressionWriter struct {
 // removes the per-response setup without changing a single output byte, because Reset starts a fresh stream.
 var pinnedGzipWriterPool = sync.Pool{
 	New: func() any { return gzip.NewWriter(io.Discard) },
+}
+
+// compression@1.8.1 sets BROTLI_PARAM_QUALITY to 4. A pool bounds the
+// cost of rebuilding the encoder's tables across short browser requests.
+var pinnedBrotliWriterPool = sync.Pool{
+	New: func() any { return brotli.NewWriterLevel(io.Discard, 4) },
+}
+
+func startPinnedCompression(dst io.Writer, encoding string) io.WriteCloser {
+	switch encoding {
+	case "br":
+		w := pinnedBrotliWriterPool.Get().(*brotli.Writer)
+		w.Reset(dst)
+		return w
+	case "gzip":
+		w := pinnedGzipWriterPool.Get().(*gzip.Writer)
+		w.Reset(dst)
+		return w
+	default:
+		return zlib.NewWriter(dst)
+	}
+}
+
+func finishPinnedCompression(stream io.WriteCloser) error {
+	err := stream.Close()
+	// Drop the destination before pooling, including on client disconnect.
+	switch w := stream.(type) {
+	case *brotli.Writer:
+		w.Reset(io.Discard)
+		pinnedBrotliWriterPool.Put(w)
+	case *gzip.Writer:
+		w.Reset(io.Discard)
+		pinnedGzipWriterPool.Put(w)
+	}
+	return err
 }
 
 func (writer *pinnedCompressionWriter) Header() http.Header { return writer.inner.Header() }
@@ -125,13 +158,8 @@ func (writer *pinnedCompressionWriter) Flush() {
 func (writer *pinnedCompressionWriter) Unwrap() http.ResponseWriter { return writer.inner }
 
 func (writer *pinnedCompressionWriter) close() {
-	if writer.compress && writer.stream != nil {
-		_ = writer.stream.Close()
-	}
-	if writer.pooledGzip != nil {
-		writer.pooledGzip.Reset(io.Discard)
-		pinnedGzipWriterPool.Put(writer.pooledGzip)
-		writer.pooledGzip = nil
+	if writer.stream != nil {
+		_ = finishPinnedCompression(writer.stream)
 		writer.stream = nil
 	}
 }
@@ -149,16 +177,7 @@ func (writer *pinnedCompressionWriter) decide(status int) {
 	}
 	header.Del("Content-Length")
 	header.Set("Content-Encoding", encoding)
-	if encoding == "gzip" {
-		pooled := pinnedGzipWriterPool.Get().(*gzip.Writer)
-		pooled.Reset(writer.inner)
-		writer.stream = pooled
-		writer.pooledGzip = pooled
-	} else {
-		// pinnedNegotiateEncoding only returns gzip or deflate; deflate is zlib-wrapped, which is what
-		// zlib.createDeflate produces.
-		writer.stream = zlib.NewWriter(writer.inner)
-	}
+	writer.stream = startPinnedCompression(writer.inner, encoding)
 	writer.compress = true
 }
 
@@ -225,12 +244,12 @@ func pinnedAppendVaryAcceptEncoding(header http.Header) {
 	header.Set("Vary", existing+", Accept-Encoding")
 }
 
-// pinnedNegotiateEncoding returns the encoding GoTavern will serve for this Accept-Encoding header, or "" for
-// identity. It follows the pinned negotiator's q-value rules over the encodings GoTavern can produce:
-//   - no Accept-Encoding header: pinned's enforceEncoding is identity, so no compression;
-//   - higher quality wins; at equal quality gzip is preferred, then deflate/identity follow specificity and request order;
-//   - brotli is deliberately not produced (no standard-library encoder); a br-only client receives identity.
-//     tools/probe-compression.mjs records pinned's br answer and the replay test asserts BOTH halves.
+// The lockfile's negotiator@0.6.4 calls JS parseFloat on the first
+// lowercase q parameter. A trailing suffix does not invalidate its prefix.
+var encodingQualityPrefix = regexp.MustCompile(`^[+-]?(?:Infinity|(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)`)
+
+// pinnedNegotiateEncoding returns "" for identity. The preferred encodings
+// win quality ties even when a wildcard supplied their quality.
 func pinnedNegotiateEncoding(acceptEncoding string) string {
 	if strings.TrimSpace(acceptEncoding) == "" {
 		return ""
@@ -253,24 +272,23 @@ func pinnedNegotiateEncoding(acceptEncoding string) string {
 		q := 1.0
 		for _, parameter := range parts[1:] {
 			parameter = strings.TrimSpace(parameter)
-			if !strings.HasPrefix(strings.ToLower(parameter), "q=") {
+			if !strings.HasPrefix(parameter, "q=") {
 				continue
 			}
-			if parsed, err := strconv.ParseFloat(strings.TrimSpace(parameter[2:]), 64); err == nil {
-				q = parsed
-			}
+			prefix := encodingQualityPrefix.FindString(strings.TrimSpace(parameter[2:]))
+			q, _ = strconv.ParseFloat(prefix, 64) // no numeric prefix has zero priority
 			break
 		}
 		// Stock negotiator gives omitted identity the lowest positive quality.
 		if q > 0 && q < minQ {
 			minQ = q
 		}
-		if old, ok := accepted[name]; !ok || q > old.q {
+		if old, ok := accepted[name]; !ok || q >= old.q {
 			accepted[name] = choice{name, q, i, true}
 		}
 	}
 	var best choice
-	for _, name := range []string{"gzip", "deflate", "identity"} {
+	for _, name := range []string{"br", "gzip", "deflate", "identity"} {
 		c, ok := accepted[name]
 		if !ok {
 			if wildcard, exists := accepted["*"]; exists {
@@ -284,11 +302,10 @@ func pinnedNegotiateEncoding(acceptEncoding string) string {
 		if c.q <= 0 {
 			continue
 		}
-		// Of the encodings Go serves, only gzip is in stock's preferred list.
-		// Between deflate and identity, prefer an explicit match then the
-		// earlier entry (the provided order above breaks an exact tie).
-		if c.q > best.q || c.q == best.q && best.name != "gzip" &&
-			(c.name == "gzip" || c.exact && !best.exact || c.exact == best.exact && c.order < best.order) {
+		// The iteration order already resolves br/gzip ties. For the two
+		// remaining choices compare specificity, then client order.
+		if c.q > best.q || c.q == best.q && best.name != "br" && best.name != "gzip" &&
+			(c.exact && !best.exact || c.exact == best.exact && c.order < best.order) {
 			best = c
 		}
 	}

@@ -40,6 +40,20 @@ boot() {
     : > "$work/session"
     get -D "$work/headers" "$base/version" -o "$work/version"
     node tools/scoped/check-docker-runtime-pin.mjs image-version.json "$work/headers" "$work/version"
+    # An independent decoder checks the actual image, with the same client
+    # offer as Chrome. A self-consistent Go encoder/decoder pair cannot pass
+    # if the browser bytes would be wrong.
+    get -H 'Accept-Encoding: gzip, deflate, br' -D "$work/script-head" "$base/script.js" -o "$work/script-br"
+    node - "$work" <<'JS'
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const dir = process.argv[2];
+const headers = fs.readFileSync(dir + '/script-head', 'ascii');
+assert.match(headers, /^HTTP\/\S+ 200 /);
+assert.match(headers, /^Content-Encoding: br\r?$/im);
+const decoded = require('node:zlib').brotliDecompressSync(fs.readFileSync(dir + '/script-br'));
+assert.deepEqual(decoded, fs.readFileSync('upstream/public/script.js'));
+JS
     token=$(get "$base/csrf-token" | jq -er '.token | strings | select(length > 0)')
     post get "$work/empty" | jq -ej '.settings | strings | select(length > 0)' > "$work/settings"
 }

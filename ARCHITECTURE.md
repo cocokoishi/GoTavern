@@ -593,22 +593,20 @@ Effective middleware ordering is contract. Reproduce the pinned order for securi
 the body is not compressed (identity client, HEAD, below threshold, Range), `Content-Length` removed and chunked
 framing when compressed, ETag/Last-Modified untouched (pinned does not make them representation-specific), 304
 revalidation untouched (a 304 has no Content-Type), HEAD never compressed, and SSE never compressed because pinned
-forwards the provider stream with no Content-Type. Compression is streamed through `compress/gzip` /
-`compress/zlib` with a pooled writer: bounded memory, no buffer of the response, no new dependency.
+forwards the provider stream with no Content-Type. Compression uses streaming gzip, zlib or Brotli.
+The pinned Express middleware requests Brotli quality 4. To match common browser offers and
+br-only clients, Beta 2 uses [andybalholm/brotli](https://pkg.go.dev/github.com/andybalholm/brotli)
+v1.3.0. It adds an MIT-licensed Go codec to the binary and keeps the CGO-free build. The
+[threshold captures](tests/oracle/1.19.1/compression-brotli.json) cover ties, wildcards and
+explicit refusals. The Docker check decodes the actual script using Node's zlib.
 
-For Beta 2, the public manifest bounds the gzip cache to embedded JavaScript, CSS, HTML and the
-generated library. Each exact embedded name selects one process-lifetime slot.
-The first qualifying GET compresses that file once. Concurrent requests share the result through
-`sync.OnceValue`. The first response pays that work before its body starts, and the process retains
-the compressed bytes. The executable owns the input, so replacing the executable also replaces all
-slots. Resolution, validators, ranges and encoding negotiation still run for every request. A file on disk
-never populates a slot. A failed fill falls back to streaming, and the next process can rebuild the slot.
-See `scripts/measure-embedded-gzip.sh` for the paired control and wrong-asset check.
-
-**The one recorded deviation:** pinned's negotiator prefers `br` when the client offers it (Node 24 has brotli);
-GoTavern has no standard-library brotli encoder, so it answers `gzip` for a br+gzip client and identity for a
-br-only client. The probe records both halves and the replay asserts them. A follow-up may add a brotli encoder
-if a user requirement justifies the dependency; until then this is a declared deviation, not a silent one.
+The embedded manifest bounds the cache to JavaScript, CSS, HTML and the generated library.
+Each eligible file has separate lazy gzip and Brotli representations. The first qualifying GET
+pays for compression before its body starts, concurrent requests share that work and the process
+retains the compressed bytes. Replacing the executable replaces all slots. Each request still
+resolves disk overrides, validators, ranges and client preferences. Disk files never populate a
+slot. A failed fill falls back to streaming. See `scripts/measure-embedded-gzip.sh` for paired
+measurements and the wrong-asset and wrong-preference controls.
 
 The comparators that historically normalized `Content-Encoding`/`Transfer-Encoding` away
 (`characters_oracle_test.go`, `settings_get_test.go`, `account_admin_test.go`) were not weakened further; now that

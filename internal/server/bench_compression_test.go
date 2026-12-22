@@ -302,6 +302,14 @@ func BenchmarkPageLoadIdentity(b *testing.B) {
 }
 
 func BenchmarkPageLoadGzip(b *testing.B) {
+	benchmarkCompressedPage(b, "gzip, deflate")
+}
+
+func BenchmarkPageLoadBrotli(b *testing.B) {
+	benchmarkCompressedPage(b, "gzip, deflate, br")
+}
+
+func benchmarkCompressedPage(b *testing.B, offer string) {
 	handler := newCompressionBenchHandler(b)
 	pageRequests := pinnedPageLoadRequests(b)
 	b.ReportAllocs()
@@ -310,7 +318,7 @@ func BenchmarkPageLoadGzip(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		for _, entry := range pageRequests {
 			request := httptest.NewRequest(entry.method, entry.path, nil)
-			request.Header.Set("Accept-Encoding", "gzip, deflate")
+			request.Header.Set("Accept-Encoding", offer)
 			recorder := httptest.NewRecorder()
 			handler.ServeHTTP(recorder, request)
 			total += recorder.Body.Len()
