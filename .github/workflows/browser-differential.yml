@@ -2238,7 +2238,16 @@ jobs:
       # or in the harness, not a stale document.
       - name: Verify the FRESH artefacts support their claims
         if: ${{ !cancelled() && steps.live-ready.outcome == 'success' && (steps.record.outputs.failures == '0' || steps.record.outputs.failures == '') && (steps.preset.outputs.failures == '0' || steps.preset.outputs.failures == '') && (steps.asset.outputs.failures == '0' || steps.asset.outputs.failures == '') && (steps.helper.outputs.failures == '0' || steps.helper.outputs.failures == '') && (steps.helper-vars.outputs.variable_failures == '0' || steps.helper-vars.outputs.variable_failures == '') && (steps.framing.outputs.framing_failures == '0' || steps.framing.outputs.framing_failures == '') }}
-        run: node tools/verify-browser-comparisons.mjs
+        env:
+          BROWSER_MODE: ${{ github.event_name == 'push' && 'assets' || (inputs.mode || 'all') }}
+        run: |
+          set -euo pipefail
+          node --test tests/oracle/browser-comparison-pin.test.mjs
+          args=()
+          if [[ "$BROWSER_MODE" == "preset" || "$BROWSER_MODE" == "all" ]]; then
+            args+=(--fresh-authors-note "$RUNNER_TEMP/browser-differential/legs/authors-note-comparison.json")
+          fi
+          node tools/verify-browser-comparisons.mjs "${args[@]}"
 
       # DOES THE Q17 VERIFIER HAVE TEETH? The verifier is the gate that re-reads the COMMITTED artefact, so a
       # verifier that accepts any well-formed JSON would let a stale PASS stand. This mutates the artefact one

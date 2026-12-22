@@ -18,7 +18,7 @@
 // that declares nothing is reported as an observation (the gap is stated, not silently passed), because
 // inventing a declaration is a re-record decision, not a gate decision.
 
-/** The one pinned baseline this tree's evidence may describe (AGENTS.md hard rule 1). */
+/** Historical browser captures only. New measurements must use the current pin. */
 export const PINNED_BASELINE_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
 
 /** Minimum committed comparison artefacts. A floor, not a count: it fails a tree whose evidence vanished. */

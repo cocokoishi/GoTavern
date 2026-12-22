@@ -35,13 +35,20 @@ import {
     noDryInvocationInSendWindow, providerRequestsEqual, sendWindowFaithful, streamingSurfacesProven,
 } from './browser-evidence/invariants.mjs';
 import { assetSurface, authorsNoteSurface, dataDomainSurface, extensionSurface, helperGenerationSurface, helperSurface, helperVariablesSurface, startupSurface } from './browser-evidence/other-surfaces.mjs';
-import { claimProblems, evidenceFloorProblems, exemptionProblems, externalClaimProblems, pinnedBaselineProblems } from './browser-evidence/coverage.mjs';
+import { claimProblems, evidenceFloorProblems, exemptionProblems, externalClaimProblems } from './browser-evidence/coverage.mjs';
+import { comparisonPin } from './browser-evidence/comparison-pin.mjs';
 import { streamingFramingSurface } from './browser-evidence/streaming-framing.mjs';
 import { historicalWorldInfoFile,historicalWorldInfoProblems } from './browser-evidence/historical-worldinfo.mjs';
 import { SOURCE_HOOKS } from './browser-evidence/source-hooks.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const browserDir = path.resolve(here, '..', 'tests', 'browser');
+const args = process.argv.slice(2);
+if (args.length && (args.length !== 2 || args[0] !== '--fresh-authors-note')) {
+    throw Error('usage: verify-browser-comparisons.mjs [--fresh-authors-note JUDGE_OUTPUT]');
+}
+const freshNote = args.length ? readFileSync(args[1]) : undefined;
+
 
 /**
  * THE COVERAGE RULE IS ABOUT COMMITTED CLAIMS, so its file set comes from git, not from the directory.
@@ -207,8 +214,9 @@ const EXTERNAL_CLAIM_GATES = new Map([
 ]);
 
 /** A declared pinned baseline that does not name this tree's pinned commit is a finding, wherever it appears. */
-function checkPinnedBaseline(ctx, artifact) {
-    const result = pinnedBaselineProblems(artifact);
+function checkPinnedBaseline(ctx) {
+    const result = comparisonPin(ctx.scope, readFileSync(path.join(browserDir, ctx.scope)), freshNote);
+    if (result.historical) ctx.observe('sealed historical comparison, excluded from current stock evidence');
     for (const problem of result.problems) ctx.fail(problem);
     if (!result.declared) {
         ctx.observe('records no pinned-baseline declaration, so this gate cannot say which oracle it was measured against (a stated gap, not a pass)');
@@ -246,10 +254,10 @@ const main = () => {
             if (artifact.__readError) {
                 ctx.fail(`cannot be read as JSON (${artifact.__readError})`);
             } else if (surface === 'generation') {
-                checkPinnedBaseline(ctx, artifact);
+                checkPinnedBaseline(ctx);
                 checkGeneration(ctx, source, artifact);
             } else {
-                checkPinnedBaseline(ctx, artifact);
+                checkPinnedBaseline(ctx);
                 checkStreaming(ctx, source, artifact);
             }
             findings.push(...ctx.findings);
@@ -280,7 +288,7 @@ const main = () => {
         if (payload.__readError) {
             ctx.fail(`cannot be read as JSON (${payload.__readError})`);
         } else {
-            checkPinnedBaseline(ctx, payload);
+            checkPinnedBaseline(ctx);
             run({ ctx, artifact: payload });
         }
         findings.push(...ctx.findings);
@@ -324,7 +332,7 @@ const main = () => {
             }
             continue;
         }
-        checkPinnedBaseline(ctx, payload);
+        checkPinnedBaseline(ctx);
         run({ ctx, artifact: payload });
         findings.push(...ctx.findings);
         lines.push(`${ctx.findings.length === 0 ? 'ok  ' : 'FAIL'} ${file}`);
