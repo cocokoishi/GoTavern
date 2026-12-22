@@ -1100,8 +1100,13 @@ export function checkSurfaceCoverage(root = repoRoot) {
     problems.push(...findings);
     if (exists(root, 'docs/generated/surface-coverage.json')) {
         const committed = read(root, 'docs/generated/surface-coverage.json');
-        if (committed !== renderReport(report)) {
-            problems.push('docs/generated/surface-coverage.json is stale (run: node tools/compat-matrix/surface-coverage.mjs --emit)');
+        const generated = renderReport(report);
+        if (committed !== generated) {
+            const before = committed.split('\n'), after = generated.split('\n');
+            let line = 0;
+            while (before[line] === after[line]) line++;
+            problems.push('docs/generated/surface-coverage.json is stale (run: node tools/compat-matrix/surface-coverage.mjs --emit)' +
+                ' at line ' + (line + 1) + ', committed ' + JSON.stringify(before[line]) + ', generated ' + JSON.stringify(after[line]));
         }
     } else {
         problems.push('docs/generated/surface-coverage.json is missing (run: node tools/compat-matrix/surface-coverage.mjs --emit)');

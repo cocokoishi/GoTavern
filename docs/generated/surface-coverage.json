@@ -9801,7 +9801,7 @@
       "path": "/proxy",
       "classification": "implemented",
       "reason": "express's `/proxy/:url(*)` mount does NOT match the bare /proxy path: a probe of the pinned middleware stack answered the pinned 404 page there, so GoTavern registers the bare path explicitly and answers it through the same static/404 chain every other unmatched path uses. Without that registration Go's ServeMux would answer a 301 redirect to /proxy/, which pinned never sends.",
-      "evidence": "internal/server/cors_proxy.go:95"
+      "evidence": "internal/server/cors_proxy.go:93"
     },
     {
       "pattern": "/proxy/",
@@ -9809,7 +9809,7 @@
       "path": "/proxy/",
       "classification": "implemented",
       "reason": "The pinned /proxy/:url(*) mount (src/server-main.js:257-265) proxies arbitrary URLs when enableCorsProxy is set. alpha.18 implements it: the disabled branch keeps pinned's exact 404 message byte-for-byte, and the enabled branch performs a real proxy through the product's bounded transport (pinned's header-removal list, forced accept-encoding, JSON.stringify(req.body) for POST/PUT/PATCH, no upstream response headers copied, 401->400, node-fetch's redirect contract, gzip/deflate decoding). Deliberate divergences are recorded: bounded timeouts where node-fetch has none; a br reply to GET/HEAD is retried once without br (no brotli decoder, no dependency) while a side-effecting method is refused with the pinned-shaped 500; cloud metadata endpoints are always refused; loopback/RFC1918 stay allowed and the operator's requestProxy.* / privateAddressWhitelist.* apply via outbound.UserURLDialContext. Evidence: internal/server/cors_proxy.go, cors_proxy_transport.go, cors_proxy_test.go; docs/SEMANTIC-COMPATIBILITY.md section 18; docs/alpha18/README.md.",
-      "evidence": "internal/server/cors_proxy.go:98"
+      "evidence": "internal/server/cors_proxy.go:96"
     },
     {
       "pattern": "/recreatestats",
