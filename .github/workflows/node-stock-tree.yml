@@ -126,6 +126,18 @@ jobs:
           cd .reference/SillyTavern
           npm ci --no-audit --no-fund
 
+      - name: Compare provider negotiation, compressed stream delivery and disconnects with stock
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          bash scripts/run-loopback-only.sh node tools/scoped/check-provider-codings.mjs \
+            .reference/SillyTavern "$RUNNER_TEMP/node-stock-tree/subject/gotavern" "$RUNNER_TEMP/provider-codings"
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'workflow_dispatch'
+        with:
+          name: provider-codings
+          path: ${{ runner.temp }}/provider-codings
+          if-no-files-found: error
+
       - name: Reproduce the original global Basic Auth capture on both stock settings
         if: github.event_name == 'workflow_dispatch'
         run: |
