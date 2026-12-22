@@ -388,6 +388,16 @@ async function main() {
         await page.waitForFunction(async () => (await import('./script.js')).settingsReady === true,
             null, { timeout: 30000 });
         report.settingsReady = true;
+        // APP_READY follows the roster and persona render. events.js marks
+        // it for replay to late subscribers, so this also works if the last
+        // initialization step completed while the popup was closing.
+        await page.evaluate(async () => {
+            const { eventSource, event_types } = await import('./scripts/events.js');
+            window.__layoutAppReady = false;
+            eventSource.once(event_types.APP_READY, () => { window.__layoutAppReady = true; });
+        });
+        await page.waitForFunction(() => window.__layoutAppReady === true, null, { timeout: 30000 });
+        report.appReady = true;
         const ready = () => {
             const cards = window.SillyTavern?.getContext?.().characters;
             return Array.isArray(cards) && cards.some(card => card.avatar === 'UI Layout Card.png')
@@ -412,6 +422,14 @@ async function main() {
             // and measuring mid-transition would record a tween instead of a layout.
             await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
             await page.waitForTimeout(250);
+
+            // A pending thumbnail has complete=false and 0x0 dimensions.
+            // Wait for load OR error. A broken image also becomes complete,
+            // then the existing size/decodability comparison must judge it.
+            await page.waitForFunction(selectors => selectors.every(selector => {
+                const image = document.querySelector(selector);
+                return !image || image.complete;
+            }), IMAGES.map(image => image.selector), { timeout: 15000 });
 
             const observation = {
                 viewport: viewport.name,

@@ -136,7 +136,7 @@ function main() {
         for (const [label, leg] of [['gotavern', gotavern], ['pinned', pinned]]) {
             if (leg.__missing) { problems.push(`${label}: no leg report (${leg.__missing}); nothing is compared`); continue; }
             if (leg.drove !== true) problems.push(`${label}: the leg did not drive (drove=${leg.drove}, failure=${leg.failure ?? 'none'})`);
-            if (leg.settingsReady !== true || leg.dialogsAfterDismiss !== 0 || leg.rosterAfterWait?.layoutCards !== 1 ||
+            if (leg.settingsReady !== true || leg.appReady !== true || leg.dialogsAfterDismiss !== 0 || leg.rosterAfterWait?.layoutCards !== 1 ||
                 !leg.startupResponses?.some(row => row.path === '/api/characters/all' && row.status === 200)) {
                 problems.push(label + ': missing a ready page and its rendered UI Layout Card');
             }
@@ -240,6 +240,9 @@ function main() {
                     const b = right.images?.[name] ?? null;
                     const aPresent = a?.present === true;
                     const bPresent = b?.present === true;
+                    if ((aPresent && !a.complete) || (bPresent && !b.complete)) {
+                        problems.push(left.viewport + ': pending image at measurement: ' + name);
+                    }
                     const reasonsA = imageReasons(a);
                     const reasonsB = imageReasons(b);
                     size.images[name] = {

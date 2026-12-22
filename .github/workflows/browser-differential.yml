@@ -939,6 +939,15 @@ jobs:
           fi
           jq -e '.problems | index("pinned: missing a ready page and its rendered UI Layout Card") != null' \
             "$RUNNER_TEMP/layout-control.json" || exit 1
+          jq '.observations[0].images["character-avatar"].complete = false' "$work/legs/ui-layout-pinned-leg.json" > "$RUNNER_TEMP/pending-avatar.json" || exit 1
+          if node tests/browser/compare-ui-layout-legs.mjs \
+            "$work/legs/ui-layout-gotavern-leg.json" "$RUNNER_TEMP/pending-avatar.json" \
+            > "$RUNNER_TEMP/avatar-control.json"; then
+            echo "::error::layout comparison accepted an unfinished thumbnail"
+            exit 1
+          fi
+          jq -e '.problems | index("desktop: pending image at measurement: character-avatar") != null' \
+            "$RUNNER_TEMP/avatar-control.json" || exit 1
           node tests/browser/compare-ui-layout-legs.mjs \
             "$work/legs/ui-layout-gotavern-leg.json" "$work/legs/ui-layout-pinned-leg.json" \
             > "$work/legs/ui-layout-comparison.json" && status=0 || status=$?
