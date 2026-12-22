@@ -6,6 +6,7 @@
 // grew to 1200 lines.
 
 import { guardSetProblems } from './coverage.mjs';
+import { thumbnailProblems } from './thumbnail-display.mjs';
 
 /**
  * Optional guards that are PINNED rather than required: they must be present and (because they are not in
@@ -149,6 +150,7 @@ export function assetSurface(ctx, assetComparison) {
             ctx.fail(`legs.${leg}.background.served does not match a recorded image response for the chosen tile`);
         }
     }
+    for (const problem of thumbnailProblems(assetComparison)) ctx.fail(problem);
     // A DIVERGENCE MAY DESCRIBE BYTES ONLY, AND MUST NAME ITS MECHANISM.
     for (const divergence of assetComparison.divergences ?? []) {
         const reason = String(divergence.reason ?? '');
@@ -163,18 +165,6 @@ export function assetSurface(ctx, assetComparison) {
         for (const field of ['status', 'contentType']) {
             if (divergence.gotavern?.[field] !== undefined || divergence.pinned?.[field] !== undefined) {
                 ctx.fail(`divergence ${divergence.url} carries ${field}, which may never be excused by a declared divergence`);
-            }
-        }
-    }
-    // AND THE THING THAT SHIPPED MUST NOT BE EXCUSED: if a thumbnail answered non-200 on either leg, the
-    // committed artefact is a bug report, not evidence (AGENTS.md 46).
-    for (const leg of ['gotavern', 'pinned']) {
-        for (const request of (assetComparison.legs?.[leg]?.imageRequests ?? []).filter(entry => entry.kind === 'thumbnail')) {
-            if (Number(request.status) !== 200) {
-                ctx.fail(`legs.${leg} thumbnail ${request.url} answered ${request.status}; a thumbnail the frontend requests must be 200 on both legs`);
-            }
-            if (!/^image\//i.test(String(request.contentType ?? ''))) {
-                ctx.fail(`legs.${leg} thumbnail ${request.url} answered content-type ${JSON.stringify(request.contentType)}, which is not an image`);
             }
         }
     }

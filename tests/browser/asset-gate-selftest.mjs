@@ -49,6 +49,7 @@ function thumbnail(type, file, byteLength, char, width, height) {
 function faithfulLeg(subject) {
     return {
         subject,
+        countLoaded: { imagesRequested: 8, characterListAvatars: 2, personaPickerRows: 2, backgroundTiles: 2 },
         settingsReady: true,
         appReady: true,
         onboardingCompleted: true,

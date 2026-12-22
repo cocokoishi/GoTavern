@@ -255,6 +255,15 @@ const mutations = [
             leg.imageRequests = leg.imageRequests.filter(r => !r.url.includes('file=probe-asset-background.png'));
         }
     }),
+    changeDisplay('the two legs disagree on a decoded gallery height', 'thumbnail dimensions', a => {
+        a.legs.gotavern.imageRequests.find(r => r.url.includes('file=probe-asset-background.png')).decoded.height++;
+    }),
+    changeDisplay('the decoder digest belongs to another response', 'thumbnail decode', a => {
+        a.legs.pinned.imageRequests.find(r => r.kind === 'thumbnail').decoded.sha256 = '0'.repeat(64);
+    }),
+    changeDisplay('an unknown thumbnail query parameter is excused', 'thumbnail digest', a => {
+        a.divergences[0].url += '&unexpected=1';
+    }),
     changeDisplay('an old schema cannot excuse the gallery click', 'guards.stagedBackgroundDrivenOnBothLegs', a => {
         a.schemaVersion = 1;
         delete a.guards.stagedBackgroundDrivenOnBothLegs;

@@ -18,6 +18,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { imageKey, thumbnailProblems } from '../../tools/browser-evidence/thumbnail-display.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -289,14 +290,9 @@ export function compare({ gotavern, pinned }) {
     // QUERY NORMALISATION, WITH ITS REASON: `getThumbnailUrl(type, file, t)` appends a `t=<Date.now()>`
     // cache-buster, so the same thumbnail appears with a different query on every call. Only that
     // parameter is dropped, only in the COMPARISON KEY, and the full URL stays recorded.
-    const normalise = entry => {
-        const url = new URL(entry.pathAndQuery, 'http://leg.invalid');
-        url.searchParams.delete('t');
-        return `${url.pathname}${url.search}`;
-    };
     const mapByKey = report => {
         const map = new Map();
-        for (const entry of images(report)) map.set(normalise(entry), entry);
+        for (const entry of images(report)) map.set(imageKey(entry.pathAndQuery), entry);
         return map;
     };
     const left = mapByKey(gotavern);
@@ -347,9 +343,6 @@ export function compare({ gotavern, pinned }) {
             pinned: difference.pinned,
         });
     }
-    // A THUMBNAIL THAT MISMATCHES IN STATUS IS NEVER A DIVERGENCE. Stated as its own guard because this
-    // is exactly the sentence that was missing when the 404 was folded into "codec boundary".
-    guards.thumbnailDivergenceIsBytesOnly = divergences.every(divergence => divergence.kind === 'codec' && !('status' in divergence));
     guards.thumbnailResponsesAreImages = images(gotavern).filter(entry => entry.kind === 'thumbnail').every(entry => entry.status === 200 && /^image\//i.test(entry.contentType ?? '') && (entry.byteLength ?? 0) > 0)
         && images(pinned).filter(entry => entry.kind === 'thumbnail').every(entry => entry.status === 200 && /^image\//i.test(entry.contentType ?? '') && (entry.byteLength ?? 0) > 0);
 
@@ -470,11 +463,7 @@ export function compare({ gotavern, pinned }) {
         'per-chat and locked backgrounds: this drive selects an unlocked system background',
     ];
     const declaredUnproven = new Set(unprovenEntries.map(entry => String(entry).split(':')[0].trim()));
-    const failedGuards = Object.entries(guards)
-        .filter(([, value]) => value !== true)
-        .map(([name]) => name);
-
-    return {
+    const comparison = {
         schemaVersion: 2,
         question: 'Does a browser loading the unmodified pinned frontend display the character-list avatars, the chat-message avatars, the persona thumbnail and the background, on BOTH legs, and does every image the page asks for answer with bytes?',
         // The mapping to the user's own words, so a reader can see which complaint this answers.
@@ -530,7 +519,7 @@ export function compare({ gotavern, pinned }) {
             },
         },
         guards,
-        failedGuards,
+        failedGuards: [],
         divergences,
         normalisations: [{
             field: 'legs.*.{resolvedSrc,background.url,appliedBackgroundImage,tileThumbnailBeforeLoad,tileThumbnailAfterLoad}',
@@ -550,6 +539,12 @@ export function compare({ gotavern, pinned }) {
         unproven: unprovenEntries,
         declaredUnproven: [...declaredUnproven].sort(),
     };
+    // Test the exact observation that a reader can verify from the file.
+    const problems = thumbnailProblems(comparison);
+    guards.thumbnailDivergenceIsBytesOnly = problems.length === 0;
+    findings.push(...problems);
+    comparison.failedGuards = Object.keys(guards).filter(name => guards[name] !== true);
+    return comparison;
 }
 
 if (process.argv[1] && process.argv[1] === fileURLToPath(import.meta.url)) {
