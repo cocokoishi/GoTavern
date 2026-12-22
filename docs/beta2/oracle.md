@@ -442,6 +442,155 @@ A missing prepared checkout stops the run.
   default prompt and the Copilot session file. Both recorded a blocked GitHub
   request. No external response is used as a reference.
 
+### Counting extension traffic
+
+The [earlier extension soak](https://github.com/cocokoishi/GoTavern/actions/runs/51092270365/job/157782632000)
+added cumulative snapshots. That counted the first response once for every later
+iteration. It also omitted the counters on seven retried iterations per server
+before restart. The raw rows give the following correction to that run.
+
+| Phase | Go reported | Go observed | Stock reported | Stock observed |
+|---|---:|---:|---:|---:|
+| Before restart | 117,093 | 2,956 | 91,246 | 2,509 |
+| After restart | 7,255 | 675 | 4,629 | 523 |
+
+The [recorder](../../tests/browser/extension-corpus-probe.mjs) now counts each
+same-origin `/api/` response once when its headers arrive. Requests without
+response headers stay in the raw rows. Iteration zero covers setup and final
+reads. Each retry stays in the interval of its first attempt. The
+[comparison](../../tests/browser/compare-extension-corpus.mjs) recomputes response
+counts, error rates and latency distributions from the rows. The
+[old check](https://github.com/cocokoishi/GoTavern/actions/runs/51113983537/job/157841504363)
+accepted eight corrupted pairs. The
+[revised check](https://github.com/cocokoishi/GoTavern/actions/runs/51114463229/job/157843213323)
+rejected all eight and accepted the original two-phase pair.
+
+The [extension workflow](../../.github/workflows/third-party-extension-compat.yml)
+offers two focused checks. Select `corpus` for a single turn before and after
+restart with all 20 extensions and with six pairs. Select `soak-preview` for
+one minute per phase on each server. That job and its artifact use separate
+names. Only the full workflow runs the required 30-minute session and the
+two-minute restart check on each server.
+
+### Stopping a turn from the page
+
+The [first preview](https://github.com/cocokoishi/GoTavern/actions/runs/51114979974)
+matched 617 Go and 622 stock API responses to their respective raw rows. It also
+found that four of five Stop clicks on each server happened before generation
+started. The [button](../../upstream/public/index.html#L8117) is present even while hidden.
+Stock [marks the page busy](../../upstream/public/script.js#L4399-L4404) before
+it [shows the button](../../upstream/public/script.js#L4428-L4432).
+
+The driver now waits for the visible control and an active generation before
+clicking. It observes [`GENERATION_STOPPED`](../../upstream/public/script.js#L5607-L5619)
+and the return to idle. The [previous comparison](https://github.com/cocokoishi/GoTavern/actions/runs/51119092454/job/157859612808)
+accepted hidden clicks, an idle page at click time, a missing event, a busy page
+after the click and a missing attempt. The [new controls](https://github.com/cocokoishi/GoTavern/actions/runs/51119473487/job/157860968829)
+rejected all five. These observations cover the browser action. The separate
+[streaming checks](../../tests/browser/compare-streaming-legs.mjs) measure cancellation at the provider.
+
+### Reopening the same conversation
+
+In the [diagnostic run](https://github.com/cocokoishi/GoTavern/actions/runs/51122638752)
+both browsers showed replies while three dialogs still covered the chat.
+Recovery then opened the default Assistant. A nonempty conversation on each
+server could therefore satisfy the old restart check even if the messages
+from before the restart had disappeared.
+
+The first visit now closes the [CharMemory wizard](https://github.com/bal-spec/sillytavern-character-memory/blob/35fcf22bf0a5b4273fd19e06a2ff82d0ed520ab3/index.js#L10211-L10214)
+and the [ST-Copilot changelog](https://github.com/Supker/ST-Copilot/blob/14809604817b632810903afcf44d0db07608fb12/index.js#L15698-L15733)
+when those extensions are present. The changelog blocked clicks on the
+character list in [both browsers](https://github.com/cocokoishi/GoTavern/actions/runs/51125127655).
+[A second run](https://github.com/cocokoishi/GoTavern/actions/runs/51126601197)
+exposed another layer. [RPG Companion](https://github.com/SpicyMarinara/rpg-companion-sillytavern/blob/9c4800957e694e4f3b81dd3427f97ff1a3b75934/src/systems/ui/modals.js#L599-L731)
+tracks notices in browser storage. [Doom’s Enhancement Suite](https://github.com/DangerDaza/Dooms-Enhancement-Suite/blob/893b1e17f00f63f08de913777063b61e8d424882/src/systems/ui/whatsNew.js#L36-L49)
+saves its version in the user settings. The two extensions can appear in
+[either order](https://github.com/cocokoishi/GoTavern/actions/runs/51129176401/job/157900845914).
+The driver checks which close button would receive a click, clicks that
+button and waits for the layer to disappear before checking again.
+
+The driver opens the card and declines its [regex and lorebook prompts](../../tests/browser/asset-page.mjs).
+After a restart or reload the browser uses the stock
+[character](../../upstream/public/script.js#L875-L911) and
+[history](../../upstream/public/script.js#L7744-L7753) actions.
+Each installation has its own timestamped chat ID. The browser must find its
+own saved user message under the original avatar and ID before sending again.
+The restart comparison checks the saved length before the next turn and
+requires the conversation to grow.
+
+[The old comparator](https://github.com/cocokoishi/GoTavern/actions/runs/51123526565/job/157877287132)
+accepted 12 changes including a different character, a new chat, a missing
+saved message and a send with no completion. The
+[updated self-test](https://github.com/cocokoishi/GoTavern/actions/runs/51124655669/job/157879102437)
+rejected all 12 and accepted the unchanged pair.
+
+### Matching a reply to the local provider
+
+[Narrative Agent](https://github.com/Lol1p0p/narrative-agent/blob/29a86d7323eb409131fdb28d926e3ea451eccb5c/bridge.js#L63-L121)
+replaces the message list with a relay request. For the locked set of 20
+extensions the browser keeps that feature enabled. The request must contain
+both relay strings. For pairs without Narrative Agent the request must contain
+the new user marker. In both cases the marker must appear in the open chat,
+and the assistant message must match a unique, completed response to a
+`POST /v1/chat/completions` received during that send. The peer uses a new
+reply number for every completion.
+
+The [short run](https://github.com/cocokoishi/GoTavern/actions/runs/51127921867/job/157891006163)
+matched all 24 sends to replies and recovered the saved turn six times.
+All eight stops recorded a visible control, active generation, a stop event
+and a return to idle. The Go and stock profiles recorded 585 and 569 API
+responses respectively. None had status 400 or higher. Both logged extension
+errors, including unavailable Tavern Helper functions, missing tracker data
+and a missing OpenRouter key for CharMemory. Both recorded aborted requests.
+The 20-extension profile runs without the extra two extensions in the
+combined session.
+
+A [separate load test](https://github.com/cocokoishi/GoTavern/actions/runs/51131935407/job/157905129189)
+recorded 13,982 browser requests. In 24 sends across six pairs, the provider
+received the user marker. In four sends with all extensions installed it
+received the relay instead. Both servers reopened the saved turn on all
+seven profiles, giving 14 verified restarts.
+
+The local peer returns synthetic replies. They expose which request supplied the
+visible answer. They do not exercise Narrative Agent’s subsequent writing pipeline,
+which requires the model to echo a specific placeholder. The combined session
+below tests normal prompt delivery after turning off the relay in settings.
+
+### Why the relay request can change size
+
+Stock [runs prompt handlers in order](../../upstream/public/lib/eventemitter.js#L135-L149).
+[Horae](https://github.com/SenriYuki/SillyTavern-Horae/blob/7a8859897bbfc6f0781ac5eb2451bc607e2bab95/index.js#L21465-L21524)
+waits for localization, prompts and the drawer before registering.
+[Narrative Agent](https://github.com/Lol1p0p/narrative-agent/blob/29a86d7323eb409131fdb28d926e3ea451eccb5c/index.js#L16-L36)
+also loads asynchronously. If Horae runs first, the relay replaces its
+addition. In the opposite order, Horae adds a system message after the relay.
+
+The [unmodified page](https://github.com/cocokoishi/GoTavern/actions/runs/51130823469/job/157904220065)
+showed both orders within the Go drive. The stock drive in that run showed
+only Horae first. The sizes below are the exact request body lengths at
+the peer. Both profiles shared the same digests for the two smaller bodies.
+
+| First handler | Go sends | Stock sends | Streaming bytes | JSON bytes | Roles seen by the provider |
+|---|---:|---:|---:|---:|---|
+| Horae | 5 | 14 | 329 | 330 | system, user |
+| Narrative Agent | 10 | 0 | 12,223 | 12,224 | system, user, system |
+
+The 20-extension profile at default settings has a **timing-dependent prompt difference**.
+A successful restart test establishes which saved chat got the answer.
+It cannot establish that all extension combinations send identical prompts.
+
+The [separate order check](https://github.com/cocokoishi/GoTavern/actions/runs/51134119747/job/157914214320)
+uses new profiles and delays only Horae’s request for
+`prompts/en/customSystemPrompt.txt` until Narrative Agent registers. The
+browser then releases the request to the actual server. In the four captures
+the file matched the locked extension’s 11,559 bytes and SHA-256. Go and
+stock both delivered the longer request before and after a restart. All four
+bodies had SHA-256 `22d4fc220bcccd6a99ac222dd084fde0e4bd3516be4744534833d204bd057016`.
+All eight headers agreed under the [peer comparison](../../tests/browser/peer-fields.mjs),
+which verifies the temporary loopback authority and hashes the synthetic
+authorization value. This test reproduces the order on stock. It does not
+measure how often either order occurs.
+
 ### Combined session with 22 extensions
 
 [The full profile](https://github.com/cocokoishi/GoTavern/actions/runs/51066140847)
