@@ -1,12 +1,12 @@
 # Trying GoTavern in an existing SillyTavern folder
 
-This is a **preview**, not a release receipt. The reference is [SillyTavern 1.19.1 at `82b64a45`](https://github.com/SillyTavern/SillyTavern/tree/82b64a45c34facbc98ff4b9f33c067d3ccab6a17). A moving branch with the same version string is not necessarily the same code. Check the [version and commit](INSTALLATION.md#verify-the-upstream-pin) of your own download.
+This guide covers the [Beta 2 prerelease](https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.2). The reference is [SillyTavern 1.19.1 at `82b64a45`](https://github.com/SillyTavern/SillyTavern/tree/82b64a45c34facbc98ff4b9f33c067d3ccab6a17). A moving branch with the same version string is not necessarily the same code. Check the [version and commit](INSTALLATION.md#verify-the-upstream-pin) of your own download.
 
 ## Pick the right install
 
 | What you have | What to do |
 |---|---|
-| A working Node installation | For a **local preview**, stop Node, follow the backup steps below and try the bare executable on a disposable copy. Put it next to `server.js` and run `./gotavern` or `.\gotavern.exe` without arguments. Keep the original launchers, dependencies and tokenizers. |
+| A working Node installation | For a **local trial**, stop Node, follow the backup steps below and try the bare executable on a disposable copy. Put it next to `server.js` and run `./gotavern` or `.\gotavern.exe` without arguments. Keep the original launchers, dependencies and tokenizers. |
 | A fresh folder or a reproducible deployment | Use the **native archive for your OS and CPU**, not GitHub's source ZIP. [Verify the checksum](INSTALLATION.md#verify-a-manual-download), extract separately and follow the [two-part installation](INSTALLATION.md#71-replace-the-server-in-an-existing-folder). The binary and its matching `src/tokenizers/` go together. Run `./gotavern assets verify` (Windows: `.\gotavern.exe assets verify`) from the installation before use. |
 | Custom UI, tokenizers, plugins or an external data root | Keep the originals. Check paths and plugin requirements below before switching. The installers treat `src/tokenizers/` as replaceable release data, not a directory for user files. |
 
@@ -23,7 +23,7 @@ On Linux x64, the [zero-argument handoff](../tools/scoped/check-native-chat-hand
 
 ## What the checks cover
 
-The observations below identify the development builds they measured. Use the [compatibility ledger](compatibility-matrix-1.19.1.md) to check scope and the release evidence to identify the exact packages tested.
+The observations below identify the development builds they measured. The [release notes](release-notes-v0.1.0-beta.2.md) describe the changes in the packaged version. Use the [compatibility ledger](compatibility-matrix-1.19.1.md) to check scope and the release evidence to identify the exact packages tested.
 
 - **AVIF stills.** [The original failure](https://github.com/cocokoishi/GoTavern/actions/runs/51015028931) returned a character name without saving the PNG. [Linux rerun on ec0768d2](https://github.com/cocokoishi/GoTavern/actions/runs/51015738761) matched all decoded color and alpha bytes for a 32×24 still, its 20×16 crop, and a persona upload. It rejected truncated input, preserved an unknown extension field and reopened both characters under Go and Node. The [stock sample](../tests/compat/avif/stock.json) covers neither animation nor HDR.
 - **WebP colors:** On `c0c09f35`, character avatar replacement and persona upload each matched stock for 21 synthetic stills without cropping and 21 with an ordinary crop. These comparisons used decoded RGBA, including alpha, with zero tolerance. They do not establish identical PNG file bytes, arbitrary resizing or EXIF orientation.

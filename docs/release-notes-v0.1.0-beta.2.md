@@ -1,58 +1,36 @@
-# GoTavern v0.1.0-beta.2: move between Node and Go without moving your data
+# GoTavern v0.1.0-beta.2
 
-Beta 2 targets **SillyTavern 1.19.1**, pinned to commit `82b64a45c34facbc98ff4b9f33c067d3ccab6a17`.
-This is a **prerelease**. Pin the version to install it. The upgrade is designed to let
-you switch the server while keeping the original browser UI, configuration and data formats, and then
-switch back without a data export. Beta 1 was pinned to 1.19.0; its results do not qualify this pairing.
+[中文安装与回退指南](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/README.zh-CN.md) · [Install](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/INSTALLATION.md) · [Compatibility](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/compatibility-matrix-1.19.1.md)
+
+**Beta 2 is a prerelease for [SillyTavern 1.19.1](https://github.com/SillyTavern/SillyTavern/tree/82b64a45c34facbc98ff4b9f33c067d3ccab6a17).** It runs the original browser UI with a Go backend. Your characters, chats, worlds and presets stay in SillyTavern's file formats. The native packages include the runtime and tokenizers. No Go, Node or npm installation is required.
+
+Select `v0.1.0-beta.2` explicitly. Unpinned installers and the Docker `latest` tag follow the stable channel. Beta 1 used a different upstream version, 1.19.0.
 
 ## What changed
 
-- **Existing conversations and settings read more like the original.** GoTavern now matches the pinned
-  Node implementation on Unicode chat previews and queries, several legacy JSON and JSONL decoding
-  paths, typed group identifiers, international backup names, and preset and world-book listing order.
-  These changes affect how existing data is interpreted, not the required on-disk formats.
-- **Concurrent saves and imports preserve more data.** Parallel group creation and chat imports no longer
-  let distinct items claim the same destination and overwrite one another. Chat replacement avoids
-  rescanning old history while keeping the atomic-write and integrity checks. Search also avoids
-  rescanning older messages when their files have not changed.
-- **GoTavern spends less work on repeated reads.** Card reads copy less data, settings-only saves can
-  reuse verified preset responses, and simultaneous requests for the same uncached gallery can share
-  decoding work. Cached image metadata is discarded when its source has changed. JPEG thumbnail
-  generation preserves the intended RGB values for transparent source pixels more closely.
-- **The compatibility checks now exercise a real handoff.** The packaged build is checked against a
-  representative installation created by the original Node server. The route is Node to Go, back to
-  Node, and then to Go again. The checks include authenticated reads of existing data, writes by both
-  runtimes, and restart behavior. The concurrent and crash gates are separate from the frontend and
-  provider checks.
+- **Conversations and imports.** Concurrent group creation and chat imports reserve distinct names. Chat replacement avoids rereading the old history while keeping integrity checks and atomic writes. Unicode chat previews, searches, typed group identifiers and international backup names follow the pinned server more closely.
+- **Images.** AVIF stills now work when creating a character, replacing a cropped avatar or uploading a persona. The handoff test opens the saved PNGs again in stock SillyTavern and checks the unknown extension data. An invalid reserved overwrite name no longer creates a new portrait.
+- **Provider responses.** The Go transport preserves the stock compression offer and custom overrides. It decodes Brotli, gzip and both forms of DEFLATE as data arrives. The [paired checks](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/tools/scoped/check-provider-codings.mjs) cover 15 cases, including a first stream event delivered before the provider finishes and a disconnect observed at the provider.
+- **Repeated page requests.** The server caches compressed copies of embedded frontend files on demand. Local edits still take precedence. In a [229-request Linux benchmark](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/beta2/performance.md), median warm Go handler time fell from 179.70 to 6.93 ms with Brotli and from 95.08 to 7.12 ms with gzip. This measures server work only. The first request still pays for compression. Caching both encodings of all eligible files retains about 6.6 MiB of payloads plus overhead.
+- **Docker.** The Linux amd64 check reaches the server from the host, saves a setting, replaces the container and reads it back from the same volume. Use the [loopback and persistent-volume example](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/INSTALLATION.md#10-docker) with `ghcr.io/cocokoishi/gotavern:v0.1.0-beta.2`.
 
 ## Install or upgrade
 
-Stop your running SillyTavern process and back up `data/` and `config.yaml` before replacing the backend.
-Extract the matching archive into a separate directory, then copy the GoTavern binary and the archive's
-`src/tokenizers/` into the existing installation. Run `gotavern version --json` to check the upstream
-version and commit, then `gotavern assets verify` to check the installed tokenizers. There is no need to
-overwrite the existing launch scripts, `public/`, configuration, or chats. For rollback, stop
-GoTavern and start the original Node server on the same installation; use the backup if you want to undo
-changes made since the switch. Do not run the two backends concurrently against the same data directory.
+**Fresh install.** Download the archive below for your OS and CPU, verify it and extract it into an empty directory. Keep `src/tokenizers/` beside the executable. Run `Start.cmd` on Windows or `./start.sh` on Linux and macOS, then open [the local UI](http://127.0.0.1:8000/). The installers also accept `-Version v0.1.0-beta.2` on Windows or `--version v0.1.0-beta.2` on Unix.
 
-For a separate installation or a version-pinned upgrade, use `install.sh --version v0.1.0-beta.2` on Unix
-or `install.ps1 -Version v0.1.0-beta.2` on Windows. See the [installation contract](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/INSTALLATION.md) for
-supported entry points and paths.
+**Existing installation.** Stop the server and back up `config.yaml`, all data roots and custom files. Try a separate copy first. Check that any absolute paths point to the copy. Extract the package elsewhere, then copy the executable and its matching `src/tokenizers/` into the stopped installation. Keep the original launchers, configuration and browser files.
+
+1. From that directory, check `gotavern version --json` and `gotavern assets verify`. The browser's `/version` endpoint still reports SillyTavern.
+2. Start the executable. Save a message, restart and check both the edited chat and an unrelated one.
+3. To roll back, stop GoTavern and take a fresh snapshot. Start the matching Node server with its original paths and reopen the edited chat. Restoring an older backup discards later changes. Never run both servers on the same writable directory.
 
 ## Known limitations
 
-- Compatibility is measured on synthetic data, representative installations produced by the pinned
-  Node server, and specific captured behavior. The real, long-used private user directory required by
-  [GOAL.md §14](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/GOAL.md) has not been qualified. The [compatibility matrix](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/compatibility-matrix-1.19.1.md)
-  names the remaining partial behaviors and does not promise that every extension or provider works.
-- Native archive boot tests cover the packaged runtime, not the full third-party extension lifecycle.
-  In particular, the macOS ARM64 third-party extension lifecycle has not been verified.
-- A first start may add fresh-install scaffold files to `data/`. An application crash test verifies
-  writes that the application had acknowledged; it is not a guarantee against a host power loss or
-  concurrent writers from two different server processes.
+- The [private installation check in GOAL.md §14](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/GOAL.md) remains **not met** (`PRIVATE_NOT_RUN`). The tests use synthetic data, installations created by stock Node and browser-created content. Scope varies by provider and extension.
+- Arbitrary Node server plugins and in-process ML inference require the original runtime. The macOS ARM64 third-party extension lifecycle has not been verified.
+- First start can update configuration and seed missing files. As in stock, a fully received but rejected persona upload can occupy space in `data/_uploads/` until the next start. Image checks describe tested formats, dimensions, colors and metadata. Encoded bytes can differ from Jimp.
+- Crash tests cover application-level saves. Keep independent backups for power loss, storage failures and operator mistakes.
 
 ## Checksums
 
-Verify the downloaded archive against the release's `checksums.txt`. The release set contains Linux
-amd64/arm64 and macOS amd64/arm64 tarballs, and Windows amd64/arm64 ZIPs. The installers verify the
-archive digest before installation and do not build from source as a fallback.
+Use `checksums.txt` to verify the native archive before extraction. Linux and macOS use `.tar.gz` and Windows uses `.zip`, each available for amd64 and arm64. Choose a native package from **Assets**. GitHub's source archives omit the prebuilt executable. The [manual download guide](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/INSTALLATION.md#verify-a-manual-download) includes checksum commands for all three systems.
