@@ -187,7 +187,31 @@ if (boundaryFile) {
         'no boundary file was supplied to this self-test, so the mutation could not be applied');
 }
 
+// Hold the provider request and token anchor fixed. Corrupt an actual
+// shared response on the Go leg, then make the observation unreadable.
+// These two failures have different causes and need different verdicts.
+const counts = clone(legs.gotavernKeep);
+const shared = counts.tokenizerCalls.find(row => row.method === 'POST' && row.path.startsWith('/api/tokenizers/openai/count')
+    && row.status === 200 && Number.isSafeInteger(JSON.parse(row.responseBody).token_count)
+    && legs.pinnedKeep.tokenizerCalls.some(other => other.method === row.method && other.path === row.path
+        && other.postData === row.postData && other.status === 200));
+if (!shared) throw Error('No shared OpenAI count response to mutate');
+const saved = shared.responseBody;
+shared.responseBody = JSON.stringify({ token_count: JSON.parse(saved).token_count + 1 });
+const changed = run({ gotavernKeep: counts });
+record('one token changed on a shared request is a mismatch with unchanged provider bytes',
+    changed.providerRequestEqual && changed.verdict === 'mismatch'
+    && changed.tokenizer.keep.sharedCountsAgree === false && changed.tokenizer.keep.perMessageDifferences.length > 0);
+shared.responseBody = '{}';
+const unreadable = run({ gotavernKeep: counts });
+record('a missing token_count invalidates the measurement',
+    unreadable.guards?.keepTokenizerCallsMeasurable === false && unreadable.verdict === 'harness-error');
+shared.responseBody = saved;
+const restored = run({ gotavernKeep: counts });
+record('the original count response restores the original verdict',
+    restored.verdict === 'match' && restored.tokenizer.keep.sharedCountsAgree === true);
+
 console.log(failures.length === 0
-    ? `preset gate self-test: ${5} mutations caught, baseline green`
+    ? `preset gate self-test: 7 mutations caught, baseline green`
     : `preset gate self-test: ${failures.length} mutation(s) NOT caught: ${failures.join(', ')}`);
 process.exit(failures.length === 0 ? 0 : 1);

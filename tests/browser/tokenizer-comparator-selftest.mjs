@@ -28,7 +28,10 @@ const check = (name, ok, detail) => {
 };
 
 /** One recorded tokenizer call, in the shape `tokenizerCounts` produces. */
-const call = (text, count, path = '/api/tokenizers/llama/encode') => ({ path, status: 200, count, requestText: text });
+const call = (text, count, path = '/api/tokenizers/openai/count?model=probe-model') => ({
+    method: 'POST', path, status: 200, count,
+    postData: JSON.stringify([{ content: text }]), requestText: text.slice(0, 120),
+});
 
 // -----------------------------------------------------------------------------------------------------------
 // CASE 1 -- THE REAL DEFECT'S SHAPE: six extra calls on the GoTavern side, every common call agreeing.
@@ -145,6 +148,43 @@ check('case 6: identical multisets are equal regardless of order', identical.equ
     JSON.stringify(identical).slice(0, 200));
 
 // -----------------------------------------------------------------------------------------------------------
+// The display preview loses role, name, later messages and everything
+// after character 120. A reordering must preserve the two measurements,
+// and swapping their answers without moving the requests must be visible.
+const prefix = '测'.repeat(120);
+const plain = call(prefix, 243);
+const variants = [
+    ['role', JSON.stringify([{ content: prefix, role: 'user' }])],
+    ['name', JSON.stringify([{ content: prefix, name: 'Probe_User' }])],
+    ['later messages', JSON.stringify([{ content: prefix }, { content: 'next' }])],
+    ['suffix', JSON.stringify([{ content: prefix + '甲' }])],
+    ['original bytes', '[ { "content": ' + JSON.stringify(prefix) + ' } ]'],
+];
+for (const [label, postData] of variants) {
+    const other = { ...plain, postData, count: 246 };
+    const reordered = compareTokenizers([other, plain], [plain, other]);
+    check('a shared preview keeps separate requests by ' + label,
+        reordered.equal && reordered.commonKeys === 2, JSON.stringify(reordered).slice(0, 260));
+    const swapped = compareTokenizers([{ ...other, count: 243 }, { ...plain, count: 246 }], [plain, other]);
+    check('a swap hidden by a shared preview is caught by ' + label,
+        swapped.sharedCountsAgree === false && swapped.perMessageDifferences.length === 2
+        && new Set(swapped.perMessageDifferences.map(row => row.bodySha256)).size === 2,
+        JSON.stringify(swapped).slice(0, 260));
+}
+const moreCalls = compareTokenizers([plain, plain], [plain]);
+check('one repeated request changes frequency but retains its token count',
+    moreCalls.equal === false && moreCalls.sharedCountsAgree === true
+    && moreCalls.callFrequencyDifferences?.length === 1 && moreCalls.perMessageDifferences.length === 0,
+    JSON.stringify(moreCalls).slice(0, 260));
+check('conflicting answers to a repeated request cannot pass as a frequency change',
+    repeated.sharedCountsAgree === false, JSON.stringify(repeated).slice(0, 260));
+for (const [field, value] of [['status', 500], ['count', null], ['count', -1], ['postData', null]]) {
+    const invalid = { ...plain, [field]: value };
+    const result = compareTokenizers([invalid], [invalid]);
+    check('a pair of unusable ' + field + ' values cannot agree',
+        !result.equal && result.unmeasurable && !result.sharedCountsAgree, JSON.stringify(result).slice(0, 260));
+}
+
 // NEGATIVE CONTROL: the selftest itself can fail. A comparison that reported "equal" for case 1's input must be
 // caught, or every assertion above is decoration.
 const brokenVerdict = { ...real, equal: true };
