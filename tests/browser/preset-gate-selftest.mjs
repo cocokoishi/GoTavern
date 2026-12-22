@@ -202,7 +202,7 @@ const changed = run({ gotavernKeep: counts });
 record('one token changed on a shared request is a mismatch with unchanged provider bytes',
     changed.providerRequestEqual && changed.verdict === 'mismatch'
     && changed.tokenizer.keep.sharedCountsAgree === false && changed.tokenizer.keep.perMessageDifferences.length > 0);
-shared.responseBody = '{}';
+shared.responseBody = JSON.stringify({ ids: Array(JSON.parse(saved).token_count).fill(0) });
 const unreadable = run({ gotavernKeep: counts });
 record('a missing token_count invalidates the measurement',
     unreadable.guards?.keepTokenizerCallsMeasurable === false && unreadable.verdict === 'harness-error');

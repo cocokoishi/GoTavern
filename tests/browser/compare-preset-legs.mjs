@@ -16,12 +16,13 @@
 //
 // THE TOKENIZER COUNTS ARE COMPARED DIRECTLY TOO. Every message count the frontend needs comes from
 // POST /api/tokenizers/openai/count (public/scripts/tokenizers.js:846-897), so each leg records the
-// pinned frontend asking ITS OWN server. The pinned leg's sequence is the oracle; a difference names the
-// first message whose count disagrees. That is the anchor: never a number derived from GoTavern.
+// pinned frontend asking ITS OWN server. Use the pinned answer for each complete POST.
+// Browser request order and repeated work are separate observations.
 //
 // Usage: node compare-preset-legs.mjs <keep-gotavern.json> <keep-pinned.json> <drop-gotavern.json> <drop-pinned.json> [--fixture <path>]
 // Exit:  0 faithful and equal; 1 unfaithful (a guard failed) or unequal (the differential's finding).
 
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -136,12 +137,16 @@ function messageDiff(govern, pinned) {
 function tokenizerCounts(report) {
     const calls = Array.isArray(report.tokenizerCalls) ? report.tokenizerCalls : [];
     return calls
-        .filter(call => String(call.path ?? '').includes('/api/tokenizers/openai/count') || String(call.path ?? '').includes('/api/tokenizers/'))
+        .filter(call => typeof call.path === 'string' && call.path.includes('/api/tokenizers/'))
         .map(call => {
             let count = null;
             try {
                 const payload = JSON.parse(call.responseBody ?? 'null');
-                count = payload?.token_count ?? (Array.isArray(payload?.ids) ? payload.ids.length : null);
+                // 1.19.1 src/endpoints/tokenizers.js:916-1034 returns token_count
+                // for /openai/count. An ids array there cannot stand in for it.
+                count = call.path.split('?')[0] === '/api/tokenizers/openai/count'
+                    ? payload?.token_count
+                    : payload?.token_count ?? (Array.isArray(payload?.ids) ? payload.ids.length : null);
             } catch {
                 count = null;
             }
@@ -153,129 +158,90 @@ function tokenizerCounts(report) {
             } catch {
                 requestText = null;
             }
-            return { path: call.path ?? null, status: call.status ?? null, count, requestText };
+            return { method: call.method, path: call.path, postData: call.postData, status: call.status, count, requestText };
         });
 }
 
-/**
- * PAIR THE TWO LEGS' TOKENIZER CALLS BY WHAT EACH CALL WAS ABOUT, NEVER BY POSITION.
- *
- * THE DEFECT THIS REPLACES, MEASURED. The previous implementation walked both arrays with one index:
- *
- *     for (let index = 0; index < Math.max(go.length, pin.length); index++) { if (go[index].count !== pin[index].count) ... }
- *
- * That is a derivation about the two legs having made the SAME NUMBER of calls in the SAME ORDER, and nothing
- * asserts it. The committed artefact proves the assumption false: `preset-complex-comparison.json` records
- * `gotavernCalls: 73` against `pinnedCalls: 67`, and the recorded `firstDifference` says
- * `index 18: pinnedCount 275, gotavernCount 225` with the note "the same message counted differently by the two
- * servers" and pinned's `requestText` attached to it. Aligning the two arrays by their VALUES shows what actually
- * happened: pinned's entire 67-count sequence is a SUBSEQUENCE of GoTavern's 73, matched in order, with SIX calls
- * on the GoTavern side that pinned never made (225, 380, 589, 749, 57 and 13, at indices 18, 20, 21, 22, 31 and
- * 34). Every common call agreed. So the recorded diagnosis was wrong twice over: it described six EXTRA calls as
- * a per-message disagreement, and it attached a `requestText` from pinned's call #18 to GoTavern's call #18, which
- * by then was a different call. A reader of that artefact would go looking for a counting bug in a message both
- * servers counted identically, and would not find the six calls that are the actual difference.
- *
- * THE FIX IS A KEYED COMPARISON, and it keeps the verdict an OBSERVATION rather than a guard (see the artefact's
- * `tokenizerCountsAgree`, which is deliberately not in `guards`: a count difference is the product finding this
- * lane exists to surface, so it must not be reported as harness unfaithfulness). A call is identified by WHAT IT
- * WAS ABOUT -- its path plus the first message's content, which is what `tokenizerCounts` already records -- and
- * the counts for one key are compared IN THE ORDER THAT KEY RECURRED, because the same text can legitimately be
- * counted more than once. Three outcomes are named separately, because they are three different findings:
- *
- *   perMessageDifferences  the SAME key, counted differently, in order  -> a real counting disagreement
- *   extraOnGotavern        a key GoTavern counted and pinned never did  -> extra work on our side
- *   missingOnPinned        a key pinned counted and GoTavern never did  -> work we skipped
- *
- * AND AN EMPTY COMPARISON IS NOT AGREEMENT (AGENTS.md rule 19): when the two legs share no key at all, nothing was
- * compared, so `equal` is false with `unmeasurable` set, rather than true because no difference was found.
- */
+// The same content can cost a different number of tokens with a role or
+// name. Run 51055778435 paired 43 distinct previews for 67 common POSTs.
+// Keep the 120-character preview for diagnosis only. Compare the complete
+// request body, including its original member order and any later messages.
+// A repeated browser call is additional work. A different answer to the
+// same POST is a count mismatch even when the final prompt still fits.
 export function compareTokenizers(gotavernCounts, pinnedCounts) {
-    const keyOf = entry => `${entry?.path ?? ''}\u0000${entry?.requestText ?? ''}`;
-    const textOf = key => key.slice(key.indexOf('\u0000') + 1);
-    const groupByKey = entries => {
-        const grouped = new Map();
-        for (const entry of entries) {
-            const key = keyOf(entry);
-            if (!grouped.has(key)) grouped.set(key, []);
-            grouped.get(key).push(entry.count);
+    const invalid = [];
+    function group(entries, leg) {
+        const groups = new Map();
+        for (const [i, entry] of entries.entries()) {
+            const { method, path, postData, status, count, requestText } = entry;
+            if (method !== 'POST' || !path || typeof postData !== 'string' || !postData.length
+                || status !== 200 || !Number.isSafeInteger(count) || count < 0) {
+                invalid.push(`${leg} tokenizer call ${i} lacks a POST body or a valid count (status ${status})`);
+                continue;
+            }
+            const bodySha256 = createHash('sha256').update(postData, 'utf8').digest('hex');
+            const bodyLength = Buffer.byteLength(postData, 'utf8');
+            const key = JSON.stringify([method, path, bodyLength, bodySha256]);
+            if (!groups.has(key)) {
+                groups.set(key, { request: { method, path, bodyLength, bodySha256, requestText }, counts: [] });
+            }
+            groups.get(key).counts.push(count);
         }
-        return grouped;
-    };
+        return groups;
+    }
 
-    const mine = groupByKey(gotavernCounts);
-    const theirs = groupByKey(pinnedCounts);
+    const mine = group(gotavernCounts, 'gotavern');
+    const theirs = group(pinnedCounts, 'pinned');
     const perMessageDifferences = [];
+    const callFrequencyDifferences = [];
     const extraOnGotavern = [];
+    // Historical field name. These requests were seen only on pinned.
     const missingOnPinned = [];
-
-    for (const [key, pinnedSequence] of theirs) {
-        const gotavernSequence = mine.get(key);
-        if (!gotavernSequence) {
-            missingOnPinned.push({ requestText: textOf(key), pinnedCounts: pinnedSequence });
+    let commonKeys = 0;
+    for (const [key, { request, counts: pinnedSequence }] of theirs) {
+        const pinnedCount = pinnedSequence[0];
+        if (pinnedSequence.some(count => count !== pinnedCount)) {
+            invalid.push(`pinned returned inconsistent counts for ${request.bodySha256}`);
+        }
+        const actual = mine.get(key);
+        if (!actual) {
+            missingOnPinned.push({ ...request, pinnedCounts: pinnedSequence });
             continue;
         }
-        const shared = Math.min(pinnedSequence.length, gotavernSequence.length);
-        for (let occurrence = 0; occurrence < shared; occurrence++) {
-            if (gotavernSequence[occurrence] !== pinnedSequence[occurrence]) {
-                perMessageDifferences.push({
-                    requestText: textOf(key),
-                    occurrence,
-                    pinnedCount: pinnedSequence[occurrence],
-                    gotavernCount: gotavernSequence[occurrence],
-                });
+        commonKeys++;
+        for (const [occurrence, gotavernCount] of actual.counts.entries()) {
+            if (gotavernCount !== pinnedCount) {
+                perMessageDifferences.push({ ...request, occurrence, pinnedCount, gotavernCount });
             }
         }
-        if (gotavernSequence.length !== pinnedSequence.length) {
-            perMessageDifferences.push({
-                requestText: textOf(key),
-                occurrence: shared,
-                note: `this request was counted ${gotavernSequence.length} time(s) on GoTavern and ${pinnedSequence.length} time(s) on pinned`,
-            });
+        if (actual.counts.length !== pinnedSequence.length) {
+            callFrequencyDifferences.push({ ...request, gotavernCalls: actual.counts.length, pinnedCalls: pinnedSequence.length });
         }
     }
-    for (const [key, gotavernSequence] of mine) {
-        if (!theirs.has(key)) extraOnGotavern.push({ requestText: textOf(key), gotavernCounts: gotavernSequence });
+    for (const [key, { request, counts }] of mine) {
+        if (!theirs.has(key)) extraOnGotavern.push({ ...request, gotavernCounts: counts });
     }
 
-    const commonKeys = [...theirs.keys()].filter(key => mine.has(key)).length;
-    const unmeasurable = commonKeys === 0
-        ? `the two legs made ${gotavernCounts.length} and ${pinnedCounts.length} count call(s) and share NO request in common, so no count was compared`
-        : null;
-    const equal = unmeasurable === null
-        && perMessageDifferences.length === 0
-        && extraOnGotavern.length === 0
-        && missingOnPinned.length === 0;
-
-    // THE FIRST DIFFERENCE KEEPS ITS SHAPE (a reader and the artefact's own report both read it), but its
-    // diagnosis is now the measured one. `index` is deliberately ABSENT: a positional index is exactly the
-    // derivation this function exists to stop reporting.
+    if (commonKeys === 0) invalid.push('the two legs share NO request in common');
+    const unmeasurable = invalid.length ? invalid.join(', ') : null;
+    const sharedCountsAgree = !unmeasurable && perMessageDifferences.length === 0;
+    const equal = sharedCountsAgree && callFrequencyDifferences.length === 0 && extraOnGotavern.length === 0 && missingOnPinned.length === 0;
     let firstDifference = null;
     if (unmeasurable) {
         firstDifference = { note: unmeasurable, unmeasurable: true };
-    } else if (perMessageDifferences.length > 0) {
-        const first = perMessageDifferences[0];
-        firstDifference = {
-            pinnedCount: first.pinnedCount ?? null,
-            gotavernCount: first.gotavernCount ?? null,
-            requestText: first.requestText ?? null,
-            note: first.note ?? 'the same request was counted differently by the two servers; the pinned count is the oracle',
-        };
-    } else if (extraOnGotavern.length > 0) {
-        firstDifference = {
-            requestText: extraOnGotavern[0].requestText ?? null,
-            gotavernCounts: extraOnGotavern[0].gotavernCounts,
-            note: `GoTavern made ${extraOnGotavern.length} count call(s) pinned did not make; every request they BOTH counted agreed`,
-        };
-    } else if (missingOnPinned.length > 0) {
-        firstDifference = {
-            requestText: missingOnPinned[0].requestText ?? null,
-            pinnedCounts: missingOnPinned[0].pinnedCounts,
-            note: `pinned made ${missingOnPinned.length} count call(s) GoTavern did not make`,
-        };
+    } else if (perMessageDifferences.length) {
+        firstDifference = { ...perMessageDifferences[0], note: 'the same request was counted differently by the two servers. The pinned count is the oracle' };
+    } else if (callFrequencyDifferences.length) {
+        firstDifference = { ...callFrequencyDifferences[0], note: 'the same request was made a different number of times' };
+    } else if (extraOnGotavern.length) {
+        firstDifference = { ...extraOnGotavern[0], note: 'GoTavern made a request pinned did not make' };
+    } else if (missingOnPinned.length) {
+        firstDifference = { ...missingOnPinned[0], note: 'pinned made a request GoTavern did not make' };
     }
-
-    return { equal, firstDifference, perMessageDifferences, extraOnGotavern, missingOnPinned, commonKeys, unmeasurable };
+    return {
+        equal, sharedCountsAgree, firstDifference, perMessageDifferences, callFrequencyDifferences,
+        extraOnGotavern, missingOnPinned, commonKeys, unmeasurable,
+    };
 }
 
 function legPreset(report) {
@@ -381,6 +347,7 @@ export function compare({ gotavernKeep, pinnedKeep, gotavernDrop, pinnedDrop, fi
             pinned: pinnedCounts.map(entry => entry.count),
             ...compareTokenizers(governCounts, pinnedCounts),
         };
+        guards[`${variant}TokenizerCallsMeasurable`] = tokenizer[variant].unmeasurable === null;
     }
 
     // ---- guards: is this differential FAITHFUL? ---------------------------------------------------
@@ -554,6 +521,8 @@ export function compare({ gotavernKeep, pinnedKeep, gotavernDrop, pinnedDrop, fi
             && pair.gotavern.bodyLength === pair.pinned.bodyLength;
     });
 
+    const pairedTokenCountsAgree = tokenizer.keep.sharedCountsAgree && tokenizer.drop.sharedCountsAgree;
+    const countsMeasurable = guards.keepTokenizerCallsMeasurable && guards.dropTokenizerCallsMeasurable;
     const artifact = {
         schemaVersion: 1,
         surface: 'preset',
@@ -600,12 +569,14 @@ export function compare({ gotavernKeep, pinnedKeep, gotavernDrop, pinnedDrop, fi
         // AN OBSERVATION, NOT A GUARD. A count difference is the product finding this lane exists to
         // surface, so it must not be reported as harness unfaithfulness (doctrine 5). The body comparison
         // is the verdict; this says where to look first when the verdict is a mismatch.
+        // Keep the original all-calls observation, including extra work.
         tokenizerCountsAgree: tokenizer.keep.equal && tokenizer.drop.equal,
+        pairedTokenCountsAgree,
         bodyDifferences,
         firstDifferences,
         providerRequestEqual,
         guards,
-        verdict: providerRequestEqual ? 'match' : 'mismatch',
+        verdict: !countsMeasurable ? 'harness-error' : (providerRequestEqual && pairedTokenCountsAgree ? 'match' : 'mismatch'),
     };
 
     // RULE 18: a committed artefact must not carry a host-derived value. The sweep above is the same
@@ -665,8 +636,17 @@ const main = () => {
                 }
             }
         }
+        for (const [variant, calls] of Object.entries(artifact.tokenizer)) {
+            if (calls.unmeasurable) console.error(variant, calls.unmeasurable);
+        }
         console.error(JSON.stringify({ guards: artifact.guards, firstDifferences: artifact.firstDifferences, keepDrop: artifact.keepDrop }, null, 2));
         process.exit(1);
+    }
+    if (!artifact.pairedTokenCountsAgree) {
+        console.error('the two servers returned different token counts for identical requests');
+        console.error(JSON.stringify({ keep: artifact.tokenizer.keep.firstDifference, drop: artifact.tokenizer.drop.firstDifference }));
+        process.exitCode = 1;
+        return;
     }
     if (!artifact.providerRequestEqual) {
         console.error('the complex preset did NOT produce equal provider requests: this is the differential\'s finding');

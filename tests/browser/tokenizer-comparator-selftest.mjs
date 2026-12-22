@@ -1,20 +1,12 @@
-// DOES THE TOKENIZER COMPARISON PAIR THE TWO LEGS CORRECTLY?
+// An earlier preset capture had 73 calls on Go and 67 on Node. The
+// original comparator paired by array index. Its replacement used a
+// shortened message preview and merged distinct requests. Both can
+// misattribute a count or miss a changed answer. Exercise the actual
+// comparator with cases that distinguish these failure modes.
 //
-// WHY THIS FILE EXISTS. `compareTokenizers` in `compare-preset-legs.mjs` used to walk both legs' count arrays
-// with ONE index, which is a derivation about the two legs having made the same number of calls in the same
-// order -- and nothing asserted it. The committed artefact proved the assumption false and the diagnosis wrong:
-// `preset-complex-comparison.json` records `gotavernCalls: 73` against `pinnedCalls: 67`, and its
-// `firstDifference` said `index 18: pinnedCount 275, gotavernCount 225` with the note "the same message counted
-// differently by the two servers". Aligning the arrays by VALUE shows that pinned's whole 67-count sequence is a
-// SUBSEQUENCE of GoTavern's 73 with six calls GoTavern made that pinned never did; every common call agreed. So
-// the artefact sent a reader after a counting bug in a message both servers counted identically, and hid the six
-// calls that are the actual difference. A wrong diagnosis in committed evidence is a false finding, which is the
-// class this repository's doctrine exists to catch.
-//
-// WHAT THIS PROVES. Each case builds the two legs' call lists, runs the REAL exported comparison, and requires
-// the NAMED outcome. The first case is the real defect's shape, and it also runs the OLD positional logic on the
-// same input to show the two disagree -- a control, because a fix that changed nothing observable would pass a
-// test that only looked at the new output.
+// The historical count arrays alone cannot prove request identity.
+// Case 1 uses their values with synthetic requests. The preset gate
+// also mutates a real response from the current browser run.
 //
 // Usage: node tests/browser/tokenizer-comparator-selftest.mjs
 // Exit:  0 when every case behaved as required; 1 naming what was missed.
@@ -61,7 +53,7 @@ check('case 1 fixture: GoTavern made 73 calls and pinned 67', gotavernSequence.l
     `${gotavernSequence.length} vs ${pinnedSequence.length}`);
 
 // Every call is identified by its own text, so the extras are keys pinned never produced and every common key
-// agrees. This is the state the committed artefact's data actually describes.
+// agrees by construction. The labels are specific to this control.
 const pinnedCalls = pinnedSequence.map((count, i) => call(`pinned-message-${i}`, count));
 const gotavernCalls = [];
 {
@@ -128,10 +120,10 @@ check('case 3: a pinned-only call is named as missing, not as a count disagreeme
 // -----------------------------------------------------------------------------------------------------------
 // CASE 4 -- THE SAME REQUEST COUNTED TWICE ON ONE SIDE IS A PER-KEY COUNT DIFFERENCE, not an extra key.
 const repeated = compareTokenizers([call('dup', 5), call('dup', 6)], [call('dup', 5)]);
-check('case 4: a key counted more often on GoTavern is a per-message difference naming the multiplicity',
-    repeated.perMessageDifferences.length === 1
-    && /counted 2 time\(s\) on GoTavern and 1 time\(s\) on pinned/.test(repeated.perMessageDifferences[0].note ?? ''),
-    JSON.stringify(repeated.perMessageDifferences));
+check('case 4: record both the conflicting second answer and the invocation counts',
+    repeated.perMessageDifferences.length === 1 && repeated.perMessageDifferences[0].occurrence === 1
+    && repeated.callFrequencyDifferences.length === 1 && repeated.callFrequencyDifferences[0].gotavernCalls === 2
+    && repeated.callFrequencyDifferences[0].pinnedCalls === 1, JSON.stringify(repeated).slice(0, 260));
 check('case 4: it is NOT reported as an extra key', repeated.extraOnGotavern.length === 0, JSON.stringify(repeated.extraOnGotavern));
 
 // -----------------------------------------------------------------------------------------------------------
@@ -171,6 +163,12 @@ for (const [label, postData] of variants) {
         && new Set(swapped.perMessageDifferences.map(row => row.bodySha256)).size === 2,
         JSON.stringify(swapped).slice(0, 260));
 }
+const conflicts = compareTokenizers([plain], [plain, { ...plain, count: 246 }]);
+check('the oracle must return one count per unique request',
+    !conflicts.equal && conflicts.unmeasurable && !conflicts.sharedCountsAgree, JSON.stringify(conflicts).slice(0, 260));
+const differentTarget = compareTokenizers([plain], [{ ...plain, path: plain.path + '2' }]);
+check('two different model queries over one body have no common request',
+    !differentTarget.equal && differentTarget.commonKeys === 0, JSON.stringify(differentTarget).slice(0, 260));
 const moreCalls = compareTokenizers([plain, plain], [plain]);
 check('one repeated request changes frequency but retains its token count',
     moreCalls.equal === false && moreCalls.sharedCountsAgree === true
