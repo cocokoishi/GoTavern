@@ -138,6 +138,7 @@ type frontendStaticFile struct {
 	modTime     time.Time
 	hasModTime  bool
 	etag        string
+	gzip        func() []byte
 	isDirectory bool
 }
 
@@ -320,6 +321,7 @@ func readPinnedFrontendStaticFile(options HTTPHandlerOptions, method, clean stri
 			return frontendStaticFile{
 				size: info.Size(),
 				etag: generatedLibETag(),
+				gzip: embeddedGzip["generated/lib.js"],
 				open: func() (io.ReadSeekCloser, error) { return openEmbeddedAsset("generated/lib.js") },
 				read: func() ([]byte, error) { return upstream.Assets.ReadFile("generated/lib.js") },
 			}, true
@@ -357,6 +359,7 @@ func readPinnedFrontendStaticFile(options HTTPHandlerOptions, method, clean stri
 	return frontendStaticFile{
 		size: info.Size(),
 		etag: etag,
+		gzip: embeddedGzip[embedded],
 		open: func() (io.ReadSeekCloser, error) { return openEmbeddedAsset(embedded) },
 		read: func() ([]byte, error) { return upstream.Assets.ReadFile(embedded) },
 	}, true
@@ -440,6 +443,9 @@ func sendPinnedFrontendStaticBytes(w http.ResponseWriter, r *http.Request, name 
 
 	header.Set("Content-Length", strconv.FormatInt(length, 10))
 	pinnedExtensionApplyVary(header)
+	if status == http.StatusOK && file.gzip != nil && sendEmbeddedGzip(w, r, file.gzip) {
+		return
+	}
 	w.WriteHeader(status)
 	if r.Method == http.MethodHead {
 		return

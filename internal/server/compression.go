@@ -143,32 +143,7 @@ func (writer *pinnedCompressionWriter) decide(status int) {
 	}
 	writer.decided = true
 	header := writer.inner.Header()
-	// A 1xx/204/304 response has no representation to transform; pinned never compresses the first two and its
-	// static 304 path removes Content-Type, so the filter cannot match it either.
-	if status < 200 || status == http.StatusNoContent || status == http.StatusNotModified {
-		return
-	}
-	contentType := header.Get("Content-Type")
-	if !pinnedCompressibleContentType(contentType) {
-		return
-	}
-	if pinnedCacheControlForbidsTransform(header.Get("Cache-Control")) {
-		return
-	}
-	if header.Get("Content-Encoding") != "" {
-		return
-	}
-	// The pinned Vary step runs here, before every reason not to compress.
-	pinnedAppendVaryAcceptEncoding(header)
-	if writer.request.Method == http.MethodHead {
-		return
-	}
-	if declared := header.Get("Content-Length"); declared != "" {
-		if length, err := strconv.ParseInt(declared, 10, 64); err == nil && length < pinnedCompressionThresholdBytes {
-			return
-		}
-	}
-	encoding := pinnedNegotiateEncoding(writer.request.Header.Get("Accept-Encoding"))
+	encoding := pinnedResponseEncoding(writer.request, header, status)
 	if encoding == "" {
 		return
 	}
@@ -185,6 +160,37 @@ func (writer *pinnedCompressionWriter) decide(status int) {
 		writer.stream = zlib.NewWriter(writer.inner)
 	}
 	writer.compress = true
+}
+
+// pinnedResponseEncoding applies the common representation filter and Vary
+// semantics before choosing an encoding for either cached or streamed bytes.
+func pinnedResponseEncoding(request *http.Request, header http.Header, status int) string {
+	// A 1xx/204/304 response has no representation to transform; pinned never compresses the first two and its
+	// static 304 path removes Content-Type, so the filter cannot match it either.
+	if status < 200 || status == http.StatusNoContent || status == http.StatusNotModified {
+		return ""
+	}
+	contentType := header.Get("Content-Type")
+	if !pinnedCompressibleContentType(contentType) {
+		return ""
+	}
+	if pinnedCacheControlForbidsTransform(header.Get("Cache-Control")) {
+		return ""
+	}
+	if header.Get("Content-Encoding") != "" {
+		return ""
+	}
+	// The pinned Vary step runs here, before every reason not to compress.
+	pinnedAppendVaryAcceptEncoding(header)
+	if request.Method == http.MethodHead {
+		return ""
+	}
+	if declared := header.Get("Content-Length"); declared != "" {
+		if length, err := strconv.ParseInt(declared, 10, 64); err == nil && length < pinnedCompressionThresholdBytes {
+			return ""
+		}
+	}
+	return pinnedNegotiateEncoding(request.Header.Get("Accept-Encoding"))
 }
 
 // pinnedCacheControlForbidsTransform mirrors the pinned `no-transform` check.

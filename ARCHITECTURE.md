@@ -591,6 +591,15 @@ revalidation untouched (a 304 has no Content-Type), HEAD never compressed, and S
 forwards the provider stream with no Content-Type. Compression is streamed through `compress/gzip` /
 `compress/zlib` with a pooled writer: bounded memory, no buffer of the response, no new dependency.
 
+For Beta 2, four embedded files have a lazy gzip representation. An exact embedded name selects a
+process-lifetime slot for `public/index.html`, `public/script.js`, `public/style.css` or `generated/lib.js`.
+The first qualifying GET compresses that file once. Concurrent requests share the result through
+`sync.OnceValue`. The first response pays that work before its body starts, and the process retains
+the compressed bytes. The executable owns the input, so replacing the executable also replaces all four
+slots. Resolution, validators, ranges and encoding negotiation still run for every request. A file on disk
+never populates a slot. A failed fill falls back to streaming, and the next process can rebuild the slot.
+See `scripts/measure-embedded-gzip.sh` for the paired control and wrong-asset check.
+
 **The one recorded deviation:** pinned's negotiator prefers `br` when the client offers it (Node 24 has brotli);
 GoTavern has no standard-library brotli encoder, so it answers `gzip` for a br+gzip client and identity for a
 br-only client. The probe records both halves and the replay asserts them. A follow-up may add a brotli encoder

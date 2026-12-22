@@ -35,6 +35,10 @@ name: GoTavern bench profiles
 on:
   workflow_dispatch:
     inputs:
+      check_embedded_gzip:
+        description: 'Also measure both gzip paths and verify a wrong-asset mutation on this runner'
+        type: boolean
+        default: false
       rounds:
         description: 'Benchmark rounds per benchmark for the comparison (median is taken)'
         required: false
@@ -86,6 +90,18 @@ jobs:
           cat /proc/cpuinfo | grep -m1 'model name' || true
           free -m || true
           node --version
+
+      - name: Compare full and uncached representations in alternating order
+        if: inputs.check_embedded_gzip
+        run: bash scripts/measure-embedded-gzip.sh "$RUNNER_TEMP/embedded-gzip.txt"
+      - name: Preserve the paired observations
+        if: always() && inputs.check_embedded_gzip
+        uses: actions/upload-artifact@v4
+        with:
+          name: embedded-gzip
+          path: ${{ runner.temp }}/embedded-gzip.txt
+          if-no-files-found: error
+          retention-days: 30
 
       # The script builds the test binary once, then uses it for the comparison, the profile capture and the
       # trace, so every artifact in this run describes the same binary. Exits 0/1/2/3 as documented in the
