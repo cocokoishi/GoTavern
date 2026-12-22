@@ -1,0 +1,25 @@
+arm	benchmark	iterations	ns/op	wire-B/op	B/op	allocs/op
+control	PageLoadIdentity	87	13849740	8304250	24913772	21573
+control	PageLoadGzip	14	77443401	2855401	16567132	23575
+control	ScriptJSCompressed	266	4440646		307703	110
+candidate	PageLoadIdentity	86	14150547	8304250	24913017	21568
+candidate	PageLoadGzip	21	50302794	2855401	14203898	23510
+candidate	ScriptJSCompressed	30814	44057		143862	97
+candidate	PageLoadIdentity	90	13509481	8304250	24913923	21574
+candidate	PageLoadGzip	24	49509076	2855401	14421779	23514
+candidate	ScriptJSCompressed	29127	40285		143861	97
+control	PageLoadIdentity	91	13384822	8304250	24913003	21572
+control	PageLoadGzip	15	76665494	2855401	16330116	23569
+control	ScriptJSCompressed	268	4419741		311716	110
+candidate	PageLoadIdentity	88	13406211	8304250	24913385	21574
+candidate	PageLoadGzip	24	47497771	2855401	14152237	23505
+candidate	ScriptJSCompressed	29697	50384		143852	97
+control	PageLoadIdentity	78	12896232	8304250	24914097	21574
+control	PageLoadGzip	14	76102622	2855401	16181817	23568
+control	ScriptJSCompressed	265	4464850		311822	110
+control	PageLoadIdentity	91	13604041	8304250	24913881	21574
+control	PageLoadGzip	14	77075054	2855401	16719860	23577
+control	ScriptJSCompressed	267	4449718		307764	110
+candidate	PageLoadIdentity	91	14348728	8304250	24912910	21571
+candidate	PageLoadGzip	24	48875999	2855401	14017320	23506
+candidate	ScriptJSCompressed	29451	38590		143860	97
