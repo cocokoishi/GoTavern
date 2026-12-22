@@ -1,5 +1,21 @@
 import assert from 'node:assert/strict';
 
+// Both ordinary wire drives use the stock Custom form. Keep the live
+// exports across polls. An async predicate stops at its first Promise
+// in the pinned Playwright, even if that Promise resolves to false.
+export async function waitForCustomConnection(page, endpoint, model) {
+    const modules = await page.evaluateHandle(() => Promise.all([import('/script.js'), import('/scripts/openai.js')]));
+    try {
+        await page.waitForFunction(({ modules: [script, openai], endpoint, model }) => {
+            const settings = openai.oai_settings;
+            return script.main_api === 'openai' && settings.chat_completion_source === 'custom'
+                && settings.custom_url === endpoint && settings.custom_model === model && !settings.reverse_proxy;
+        }, { modules, endpoint, model });
+    } finally {
+        await modules.dispose();
+    }
+}
+
 export async function waitForBrowserReady(page,persona,context){
     // In stock 1.19.1 getSettings awaits doOnboarding before APP_READY.
     // APP_READY is sticky in the stock emitter, even when subscribed after initialization.

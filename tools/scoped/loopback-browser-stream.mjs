@@ -5,6 +5,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
+import {waitForCustomConnection} from './browser-wait-ready.mjs';
 
 export async function checkStreamHandoff({page, openList, boot, stop, data, origin, partial=false, restart=false, setEndpoint, questions, observe}) {
     const name='Stream Tea QA', greeting='Welcome to the tea tasting.', model='local-qa-stream';
@@ -76,10 +77,7 @@ export async function checkStreamHandoff({page, openList, boot, stop, data, orig
         if(await source.inputValue()!=='custom')await source.selectOption('custom');
         if(await url.inputValue()!==endpoint)await url.fill(endpoint);
         if(await modelId.inputValue()!==model)await modelId.fill(model);
-        await page.waitForFunction(async({endpoint,model})=>{
-            const [{main_api},{oai_settings:o}]=await Promise.all([import('/script.js'),import('/scripts/openai.js')]);
-            return main_api==='openai'&&o.chat_completion_source==='custom'&&o.custom_url===endpoint&&o.custom_model===model&&!o.reverse_proxy;
-        },{endpoint,model});
+        await waitForCustomConnection(page,endpoint,model);
         const button=page.locator('#api_button_openai:not(.disabled)');
         // Keep any preceding drawer transition/loading time outside the status-response wait.
         await button.click({trial:true});

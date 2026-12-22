@@ -20,6 +20,7 @@ on:
       - 'tests/browser/seed-leg-config.mjs'
       - 'tools/scoped/check-browser-chat-handoff.mjs'
       - 'tools/scoped/browser-preset-history-wire.mjs'
+      - 'tools/scoped/browser-wait-ready.mjs'
       - 'tools/scoped/compare-worldinfo-same-history*.mjs'
       - 'tools/scoped/verify-active-worldinfo-wire*.mjs'
       - 'tools/browser-evidence/historical-worldinfo*.mjs'

@@ -8,6 +8,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {compareWorldInfoOnSameHistory} from './compare-worldinfo-same-history.mjs';
+import {waitForCustomConnection} from './browser-wait-ready.mjs';
 
 const historyMark = 'Chronicle: bergamot is packed.';
 const descriptionMark = 'PAIRING_PROTOCOL_57b6';
@@ -134,11 +135,7 @@ export async function checkPresetHistoryWire({page, origin, data, openList, boot
         if (await source.inputValue() !== 'custom') await source.selectOption('custom');
         if (await url.inputValue() !== endpoint) await url.fill(endpoint);
         if (await modelField.inputValue() !== model) await modelField.fill(model);
-        await page.waitForFunction(async ({endpoint, model}) => {
-            const [{main_api}, {oai_settings}] = await Promise.all([import('/script.js'), import('/scripts/openai.js')]);
-            return main_api === 'openai' && oai_settings.chat_completion_source === 'custom'
-                && oai_settings.custom_url === endpoint && oai_settings.custom_model === model && !oai_settings.reverse_proxy;
-        }, {endpoint, model});
+        await waitForCustomConnection(page, endpoint, model);
         const button = page.locator('#api_button_openai:not(.disabled)');
         // The API panel transitions its height and temporarily hides scrolling.
         // A visible button needn't yet be in its final pointer position.
