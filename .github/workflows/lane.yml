@@ -71,6 +71,8 @@ jobs:
         run: node --test tests/docs/check-perf-docs.test.mjs
       - name: Recheck paired metrics, archive binding and rendered figure sizes offline
         run: bash scripts/run-loopback-only.sh bash scripts/check-paired-docs.sh
+      - name: Prove recorder isolation and count direct pinned launches
+        run: node --test tests/oracle/network-isolation.test.mjs tests/oracle/launch-count.test.mjs
       - name: Verify Go formatting
         run: |
           unformatted="$(gofmt -l .)"

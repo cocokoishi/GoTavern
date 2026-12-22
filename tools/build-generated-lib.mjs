@@ -16,6 +16,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { observeLaunches } from './oracle/launch-receipt.mjs';
 import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
@@ -196,9 +197,19 @@ function prepareProbeScript(script, root) {
 // every phase (it used to be printed before the late serial runs, so their time was missing altogether), and
 // it is rendered from the executions that happened rather than from a hardcoded "x2 runs" label.
 const probeTimings = [];
+const launchReceipts = [];
 
 function reportProbeTimings() {
     const report = formatTimingReport(probeTimings);
+    if (launchReceipts.length) {
+        const executions = probeTimings.reduce((sum, row) => sum + row.executions, 0);
+        const launches = launchReceipts.reduce((sum, row) => sum + row.launches, 0);
+        const scope = launchReceipts.length === executions ? 'complete' : 'partial';
+        console.log(`pinned server.js launches: ${launches} (direct spawn receipts ${launchReceipts.length}/${executions}, ${scope})`);
+        // Never infer this from the number of scripts. Some probes boot no
+        // server, others several. Include the individual counts for review.
+        for (const row of launchReceipts) console.log('pinned-launch-receipt ' + JSON.stringify(row));
+    }
     if (report) console.log(`\n${report}`);
 }
 
@@ -230,14 +241,18 @@ async function recordProbe(probe, run, doubleRun) {
     if (isolated) {
         let captureRoot;
         options.readFixture = () => readSelectedCapture(captureRoot, probe.fixture, pin);
-        options.run = invocation => {
+        options.run = async invocation => {
             captureRoot = mkdtempSync(path.join(tempRoot, 'probe-capture-'));
             const [script, stockSource, , ...args] = invocation.argv;
-            return run({
+            const isolatedRun = {
                 ...invocation,
                 argv: [script, stockSource, captureRoot, ...args],
                 env: { ...process.env, GOTAVERN_RECORDING_VERSION: pin.version, GOTAVERN_RECORDING_SOURCE: repositoryRoot },
-            });
+            };
+            if (process.env.GITHUB_ACTIONS !== 'true' || process.platform !== 'linux') return run(isolatedRun);
+            const { result, launches } = await observeLaunches(run, isolatedRun, captureRoot + '.launches');
+            launchReceipts.push({ fixture: probe.fixture, attempt: invocation.attempt, launches });
+            return result;
         };
     } else {
         options.run = run;
