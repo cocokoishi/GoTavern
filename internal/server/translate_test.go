@@ -13,12 +13,15 @@ package server
 // the peer sees the path and query the pinned code constructed, which is what is compared.
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/cocokoishi/gotavern/upstream"
 )
 
 type translateFixture struct {
@@ -106,6 +109,60 @@ func rewriteSecretOrigin(value string, peerURL string) string {
 	return peerURL + trimmed[index:]
 }
 
+// The historical module stub can return the same body twice. Only its
+// lingvaNonOkValidJSON response disagrees with the real HTTP peer. Require
+// matching inputs on both sides before selecting the one-shot observation.
+func lingvaHTTPScenario(t *testing.T, stub openRouterScenario) openRouterScenario {
+	t.Helper()
+	var stock struct {
+		Baseline struct{ Commit, Version string }
+		Rows     []struct {
+			ID, Route, Reply string
+			Input, Response  json.RawMessage
+			Status           int
+			Calls            []struct{ Method, Target string }
+		}
+	}
+	raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "compat", "translation", "stock.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &stock); err != nil {
+		t.Fatal(err)
+	}
+	if stock.Baseline.Commit != upstream.SillyTavernCommit || stock.Baseline.Version != upstream.SillyTavernVersion ||
+		stub.Route != "/api/translate/lingva" || stub.Response.Status != 200 || stub.Response.BodyText != "Hallo Welt" ||
+		len(stub.Outbound) != 1 || stub.Outbound[0].Method != "GET" || stub.Outbound[0].URL != "https://lingva.example.test/api/v1/auto/de/hello" {
+		t.Fatal("mismatched stock pin or historical Lingva stub")
+	}
+	for _, row := range stock.Rows {
+		if row.ID != "lingva-error-json" {
+			continue
+		}
+		var input bytes.Buffer
+		if err := json.Compact(&input, row.Input); err != nil {
+			t.Fatal(err)
+		}
+		if row.Route != "lingva" || input.String() != stub.RequestBody || row.Status != 500 ||
+			row.Status != stub.Mocks[0].Status || row.Reply != stub.Mocks[0].Body || len(row.Calls) != 1 ||
+			row.Calls[0].Method != "GET" || row.Calls[0].Target != "/api/v1/auto/de/hello" {
+			t.Fatal("the one-shot Lingva capture no longer exercises the historical peer")
+		}
+		// Decode into an empty response so no fields can leak in from the stub.
+		var observed openRouterScenario
+		if err := json.Unmarshal(row.Response, &observed.Response); err != nil {
+			t.Fatal(err)
+		}
+		if observed.Response.Status != 500 || observed.Response.BodyText != "Internal Server Error" {
+			t.Fatal("missing node-fetch second-read error")
+		}
+		stub.Response = observed.Response
+		return stub
+	}
+	t.Fatal("no real HTTP observation for the Lingva error branch")
+	return openRouterScenario{}
+}
+
 func TestTranslateRoutesMatchPinnedOracle(t *testing.T) {
 	fixture := loadTranslateOracle(t)
 	if len(fixture.Scenarios) < 40 {
@@ -124,6 +181,9 @@ func TestTranslateRoutesMatchPinnedOracle(t *testing.T) {
 			}
 			if len(scenario.Mocks) != 1 {
 				t.Fatalf("%s: expected exactly one controlled peer rule, found %d", label, len(scenario.Mocks))
+			}
+			if label == "lingvaNonOkValidJSON" {
+				scenario = lingvaHTTPScenario(t, scenario)
 			}
 			mock := scenario.Mocks[0]
 			dataRoot := t.TempDir()
@@ -193,7 +253,7 @@ func TestTranslateRoutesMatchPinnedOracle(t *testing.T) {
 			if scenario.Response.BodyText == "" && scenario.Response.Status == 200 {
 				sawEmptyBody++
 			}
-			if scenario.Route == "/api/translate/lingva" && mock.Status >= 400 && scenario.Response.Status == 200 {
+			if label == "lingvaNonOkValidJSON" && mock.Status == 500 && scenario.Response.Status == 500 {
 				sawLingvaNonOk++
 			}
 			if mock.Throws {
@@ -250,7 +310,7 @@ func TestTranslateRoutesMatchPinnedOracle(t *testing.T) {
 		t.Fatal("no scenario exercises the send(undefined) empty-body branch")
 	}
 	if sawLingvaNonOk == 0 {
-		t.Fatal("no scenario exercises Lingva's 'log a non-ok answer and parse it anyway' branch")
+		t.Fatal("no scenario exercises Lingva consuming a valid error body twice")
 	}
 	if sawJSONBody == 0 || sawFormBody == 0 {
 		t.Fatalf("outbound bodies are not covered on both sides: json=%d form=%d", sawJSONBody, sawFormBody)

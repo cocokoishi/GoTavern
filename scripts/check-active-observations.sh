@@ -134,3 +134,36 @@ CGO_ENABLED=0 go build -trimpath -o "$work/deepl" ./cmd/gotavern
 deepl_replay | tee "$work/green.log"
 grep -F -- '--- PASS: TestStockDeepLFormality (' "$work/green.log"
 test "$(grep -cF -- '--- PASS: TestStockDeepLFormality/' "$work/green.log")" = 24
+
+# The five routes have independent observers. Introduce one error per route
+# in the scratch build, retaining positive controls for each changed path.
+translation_replay() {
+    GOTAVERN_BINARY="$work/deepl" go test -count=1 -v -run '^TestStockTranslationPeers$' ./tests/e2e
+}
+sed -i \
+    -e '/func .* serveTranslateLingva(/,/^}/s/if !outboundOK(response) {/if false {/' \
+    -e 's/target.RawQuery = urlSearchParamsEncode/target.RawQuery += urlSearchParamsEncode/' \
+    -e 's/range decodedChunks.scalar.(string)/range ""/' \
+    -e '/payload.setMember("q", text)/i\    if text.array != nil { text = nodeString("coerced") }' \
+    -e '/payload.setMember("target_lang", lang)/i\    if lang.array != nil { lang = nodeString("ZH") }' \
+    "$translate"
+CGO_ENABLED=0 go build -trimpath -o "$work/deepl" ./cmd/gotavern
+if translation_replay >"$work/red.log" 2>&1; then
+    echo 'The stock translation comparison missed the provider defects.'
+    exit 1
+fi
+for name in lingva-error-json onering-replace-query yandex-string libre-array-text deeplx-typed-target; do
+    grep -F -- "--- FAIL: TestStockTranslationPeers/$name (" "$work/red.log"
+done
+for name in lingva-ok-json onering-reserved yandex-chunks libre-key deeplx-traditional; do
+    grep -F -- "--- PASS: TestStockTranslationPeers/$name (" "$work/red.log"
+done
+grep -F -- 'translation response = 200 "Hallo Welt", stock = 500' "$work/red.log"
+grep -F -- 'provider target = GET /translate?text=old' "$work/red.log"
+grep -F -- 'translation body = "lang=zh"' "$work/red.log"
+cp "$root/$translate" "$translate"
+git diff --exit-code -- "$translate"
+CGO_ENABLED=0 go build -trimpath -o "$work/deepl" ./cmd/gotavern
+translation_replay | tee "$work/green.log"
+grep -F -- '--- PASS: TestStockTranslationPeers (' "$work/green.log"
+test "$(grep -cF -- '--- PASS: TestStockTranslationPeers/' "$work/green.log")" = 19

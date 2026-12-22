@@ -9337,7 +9337,7 @@
       "path": "/api/translate/deepl",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/translate.go:90"
+      "evidence": "internal/server/translate.go:91"
     },
     {
       "pattern": "/api/translate/deeplx",
@@ -9345,7 +9345,7 @@
       "path": "/api/translate/deeplx",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/translate.go:94"
+      "evidence": "internal/server/translate.go:95"
     },
     {
       "pattern": "/api/translate/libre",
@@ -9353,7 +9353,7 @@
       "path": "/api/translate/libre",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/translate.go:89"
+      "evidence": "internal/server/translate.go:90"
     },
     {
       "pattern": "/api/translate/lingva",
@@ -9361,7 +9361,7 @@
       "path": "/api/translate/lingva",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/translate.go:92"
+      "evidence": "internal/server/translate.go:93"
     },
     {
       "pattern": "/api/translate/onering",
@@ -9369,7 +9369,7 @@
       "path": "/api/translate/onering",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/translate.go:93"
+      "evidence": "internal/server/translate.go:94"
     },
     {
       "pattern": "/api/translate/yandex",
@@ -9377,7 +9377,7 @@
       "path": "/api/translate/yandex",
       "classification": "implemented",
       "reason": null,
-      "evidence": "internal/server/translate.go:91"
+      "evidence": "internal/server/translate.go:92"
     },
     {
       "pattern": "/api/vector/delete",

@@ -95,7 +95,8 @@ const SCENARIOS = [
     { label: 'lingvaSecretUrl', route: '/api/translate/lingva', body: '{"text":"hello","lang":"de"}', secrets: urlSecret('lingva_url', TEST_URLS.lingva), match: 'lingva.example.test', payload: LINGVA_OK },
     { label: 'lingvaTrailingSlash', route: '/api/translate/lingva', body: '{"text":"hello world","lang":"de"}', secrets: urlSecret('lingva_url', `${TEST_URLS.lingva}/`), match: 'lingva.example.test', payload: LINGVA_OK },
     { label: 'lingvaZhCN', route: '/api/translate/lingva', body: '{"text":"hello","lang":"zh-CN"}', secrets: urlSecret('lingva_url', TEST_URLS.lingva), match: 'lingva.example.test', payload: LINGVA_OK },
-    // A non-ok answer with valid JSON does NOT return early: the pinned handler only logs, then parses.
+    // This stub has reusable body readers. The real node-fetch error and its
+    // HTTP 500 response are recorded separately in tests/compat/translation/stock.json.
     { label: 'lingvaNonOkValidJSON', route: '/api/translate/lingva', body: '{"text":"hello","lang":"de"}', secrets: urlSecret('lingva_url', TEST_URLS.lingva), match: 'lingva.example.test', status: 500, statusText: 'Internal Server Error', payload: LINGVA_OK },
     { label: 'lingvaNonOkInvalidJSON', route: '/api/translate/lingva', body: '{"text":"hello","lang":"de"}', secrets: urlSecret('lingva_url', TEST_URLS.lingva), match: 'lingva.example.test', status: 500, statusText: 'Internal Server Error', raw: 'nope' },
     { label: 'lingvaThrows', route: '/api/translate/lingva', body: '{"text":"hello","lang":"de"}', secrets: urlSecret('lingva_url', TEST_URLS.lingva), match: 'lingva.example.test', throws: true },
@@ -202,8 +203,8 @@ assert.equal(requireOutbound('lingvaTrailingSlash', 0).url, `${TEST_URLS.lingva}
     'url-join collapses the trailing slash and the text is encodeURIComponent-encoded');
 assert.equal(requireOutbound('lingvaZhCN', 0).url, `${TEST_URLS.lingva}/auto/zh/hello`, 'lingva maps zh-CN to zh');
 assert.equal(scenarios.lingvaNonOkValidJSON.response.status, 200,
-    'a non-ok lingva answer with valid JSON is still parsed and returned');
-assert.equal(scenarios.lingvaNonOkValidJSON.response.bodyText, 'Hallo Welt', 'the lingva translation is returned despite the peer status');
+    'the historical stub permits a second read of valid JSON');
+assert.equal(scenarios.lingvaNonOkValidJSON.response.bodyText, 'Hallo Welt', 'the historical stub returns the body twice');
 assert.equal(scenarios.lingvaNonOkInvalidJSON.response.status, 500, 'a non-ok lingva answer that is not JSON answers 500');
 assert.equal(scenarios.lingvaThrows.response.status, 500, 'a rejected lingva fetch answers 500');
 

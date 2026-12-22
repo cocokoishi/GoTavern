@@ -19,16 +19,16 @@ package server
 // cannot be pinned from the SillyTavern source and cannot be verified against a controlled peer.
 // AGENTS.md rule 18: they stay `not implemented` rather than being approximated.
 //
-// The other six are pinned by tools/probe-translate.mjs (tests/oracle/sillytavern-1.19.0-translate.json).
-// Four of them take their URL from a SECRET, which is a genuine user-controlled seam; DeepL and Yandex
-// hardcode theirs, so those two are seams here whose defaults are asserted.
+// tools/probe-translate.mjs covers the six routes with an in-process stub. Real HTTP observations
+// from the pinned node-fetch in tests/compat/{deepl,translation}/stock.json also cover the transport
+// defaults, typed inputs, configuration lifetime and one-shot response bodies.
 //
 // Pinned details that a careful implementation would get wrong, each recorded:
 //
 //   - a route whose `response.send` receives `undefined` (an absent translatedText) answers 200 with NO
 //     body, NO content-type and NO content-length;
-//   - Lingva logs a non-ok answer and then PARSES it anyway, returning the translation, while the other
-//     routes answer sendStatus(500);
+//   - Lingva consumes the non-ok body before trying to parse it again. node-fetch throws and
+//     the handler responds with sendStatus(500), even when the body contained valid JSON;
 //   - Libre always sends `api_key`, empty string included, and mutates the language BEFORE the text
 //     check, so `target` is remapped even when the request is rejected;
 //   - DeepL adds `formality` only for its nine supported languages, and maps zh-CN/zh-TW to uppercase ZH;
@@ -41,6 +41,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -116,6 +117,22 @@ func sendTranslationValue(w http.ResponseWriter, value orderedNodeJSON) {
 	}
 }
 
+// Libre and DeepLX send JSON.stringify on the original values. Language
+// remapping uses strict string comparisons before any conversion to bytes.
+func translationJSONInputs(input map[string]json.RawMessage, remap map[string]string) (orderedNodeJSON, orderedNodeJSON, bool) {
+	text, textErr := decodeOrderedNodeJSON(input["text"])
+	lang, langErr := decodeOrderedNodeJSON(input["lang"])
+	if textErr != nil || langErr != nil || !jsTruthyNode(text) || !jsTruthyNode(lang) {
+		return text, lang, false
+	}
+	if name, ok := lang.stringValue(); ok {
+		if mapped, present := remap[name]; present {
+			lang = nodeString(mapped)
+		}
+	}
+	return text, lang, true
+}
+
 // serveTranslateLibre proxies LibreTranslate.
 func (runtime *accountRuntime) serveTranslateLibre(w http.ResponseWriter, request *http.Request) {
 	directories, ok := runtime.secretsDirectories(w, request)
@@ -141,22 +158,15 @@ func (runtime *accountRuntime) serveTranslateLibre(w http.ResponseWriter, reques
 		httpx.WriteStatusText(w, http.StatusBadRequest)
 		return
 	}
-	// The pinned handler rewrites request.body.lang BEFORE the text/lang guard, so the remapping is
-	// observable even on a request it then rejects.
-	lang, ok := translateLanguage(input["lang"], map[string]string{"zh-CN": "zh", "zh-TW": "zt", "pt-BR": "pt", "pt-PT": "pt"})
+	text, lang, ok := translationJSONInputs(input, map[string]string{"zh-CN": "zh", "zh-TW": "zt", "pt-BR": "pt", "pt-PT": "pt"})
 	if !ok {
 		httpx.WriteStatusText(w, http.StatusBadRequest)
 		return
 	}
-	text, hasText := translateTextValue(input["text"])
-	if !hasText || lang == "" {
-		httpx.WriteStatusText(w, http.StatusBadRequest)
-		return
-	}
 	payload := nodeObject()
-	payload.setMember("q", nodeString(text))
+	payload.setMember("q", text)
 	payload.setMember("source", nodeString("auto"))
-	payload.setMember("target", nodeString(lang))
+	payload.setMember("target", lang)
 	payload.setMember("format", nodeString("text"))
 	payload.setMember("api_key", nodeString(key))
 	body, err := marshalCharacterJSON(payload)
@@ -164,7 +174,7 @@ func (runtime *accountRuntime) serveTranslateLibre(w http.ResponseWriter, reques
 		httpx.WriteStatusText(w, http.StatusInternalServerError)
 		return
 	}
-	response, err := outboundRequest(request, http.MethodPost, url, []outbound.Header{
+	response, err := translationRequest(request, http.MethodPost, url, []outbound.Header{
 		{Name: "Content-Type", Value: "application/json"},
 	}, body)
 	if err != nil {
@@ -203,26 +213,21 @@ func (runtime *accountRuntime) serveTranslateDeepLX(w http.ResponseWriter, reque
 	if url == "" {
 		url = deeplxDefaultTranslateURL()
 	}
-	lang, ok := translateLanguage(input["lang"], map[string]string{"zh-CN": "ZH", "zh-TW": "ZH"})
+	text, lang, ok := translationJSONInputs(input, map[string]string{"zh-CN": "ZH", "zh-TW": "ZH"})
 	if !ok {
 		httpx.WriteStatusText(w, http.StatusBadRequest)
 		return
 	}
-	text, hasText := translateTextValue(input["text"])
-	if !hasText || lang == "" {
-		httpx.WriteStatusText(w, http.StatusBadRequest)
-		return
-	}
 	payload := nodeObject()
-	payload.setMember("text", nodeString(text))
+	payload.setMember("text", text)
 	payload.setMember("source_lang", nodeString("auto"))
-	payload.setMember("target_lang", nodeString(lang))
+	payload.setMember("target_lang", lang)
 	body, err := marshalCharacterJSON(payload)
 	if err != nil {
 		httpx.WriteStatusText(w, http.StatusInternalServerError)
 		return
 	}
-	response, err := outboundRequest(request, http.MethodPost, url, []outbound.Header{
+	response, err := translationRequest(request, http.MethodPost, url, []outbound.Header{
 		{Name: "Accept", Value: "application/json"},
 		{Name: "Content-Type", Value: "application/json"},
 	}, body)
@@ -294,10 +299,8 @@ func (runtime *accountRuntime) serveTranslateDeepL(w http.ResponseWriter, reques
 	if endpointValue := stringMemberOrEmpty(input["endpoint"]); endpointValue == "pro" {
 		endpoint = deeplProURL()
 	}
-	response, err := outboundRequest(request, http.MethodPost, endpoint, []outbound.Header{
+	response, err := translationRequest(request, http.MethodPost, endpoint, []outbound.Header{
 		{Name: "Accept", Value: "application/json"},
-		{Name: "Accept-Encoding", Value: "gzip, deflate, br"},
-		{Name: "User-Agent", Value: "node-fetch"},
 		{Name: "Authorization", Value: "DeepL-Auth-Key " + key},
 		{Name: "Content-Type", Value: "application/x-www-form-urlencoded"},
 	}, []byte(urlSearchParamsEncode(pairs)))
@@ -339,7 +342,7 @@ func (runtime *accountRuntime) serveTranslateYandex(w http.ResponseWriter, reque
 	}
 	chunks := input["chunks"]
 	// `if (!chunks || !lang)`: an EMPTY array is truthy, so it passes this guard.
-	if len(chunks) == 0 || !nodeTruthyJSON(chunks) || lang == "" {
+	if !nodeTruthyJSON(chunks) || !nodeTruthyJSON(input["lang"]) {
 		httpx.WriteStatusText(w, http.StatusBadRequest)
 		return
 	}
@@ -349,7 +352,8 @@ func (runtime *accountRuntime) serveTranslateYandex(w http.ResponseWriter, reque
 		return
 	}
 	pairs := make([][2]string, 0)
-	if decodedChunks.kind == 'a' {
+	switch decodedChunks.kind {
+	case 'a':
 		for _, chunk := range decodedChunks.array {
 			text, err := chunk.javascriptString()
 			if err != nil {
@@ -358,6 +362,15 @@ func (runtime *accountRuntime) serveTranslateYandex(w http.ResponseWriter, reque
 			}
 			pairs = append(pairs, [2]string{"text", text})
 		}
+	case 's':
+		// for...of iterates a string by Unicode code point.
+		for _, char := range decodedChunks.scalar.(string) {
+			pairs = append(pairs, [2]string{"text", string(char)})
+		}
+	default:
+		// Truthy non-iterables throw before the fetch.
+		httpx.WriteStatusText(w, http.StatusInternalServerError)
+		return
 	}
 	pairs = append(pairs, [2]string{"lang", lang})
 	ucid, err := randomUCID()
@@ -366,7 +379,7 @@ func (runtime *accountRuntime) serveTranslateYandex(w http.ResponseWriter, reque
 		return
 	}
 	target := yandexTranslateURL() + "?ucid=" + ucid + "&srv=android&format=text"
-	response, err := outboundRequest(request, http.MethodPost, target, []outbound.Header{
+	response, err := translationRequest(request, http.MethodPost, target, []outbound.Header{
 		{Name: "Content-Type", Value: "application/x-www-form-urlencoded"},
 	}, []byte(urlSearchParamsEncode(pairs)))
 	if err != nil {
@@ -388,16 +401,13 @@ func (runtime *accountRuntime) serveTranslateYandex(w http.ResponseWriter, reque
 		httpx.WriteStatusText(w, http.StatusInternalServerError)
 		return
 	}
-	parts := make([]string, 0, len(texts.array))
-	for _, entry := range texts.array {
-		part, err := entry.javascriptString()
-		if err != nil {
-			httpx.WriteStatusText(w, http.StatusInternalServerError)
-			return
-		}
-		parts = append(parts, part)
+	// Array.toString uses join(), including empty positions for null.
+	joined, err := texts.javascriptString()
+	if err != nil {
+		httpx.WriteStatusText(w, http.StatusInternalServerError)
+		return
 	}
-	respondText(w, http.StatusOK, "text/html; charset=utf-8", strings.Join(parts, ","))
+	respondText(w, http.StatusOK, "text/html; charset=utf-8", joined)
 }
 
 // serveTranslateOneRing proxies OneRingTranslator.
@@ -416,15 +426,10 @@ func (runtime *accountRuntime) serveTranslateOneRing(w http.ResponseWriter, requ
 		httpx.WriteStatusText(w, http.StatusInternalServerError)
 		return
 	}
-	url := secretURL
-	if url == "" {
-		url = oneringDefaultTranslateURL()
+	if secretURL == "" {
+		secretURL = oneringDefaultTranslateURL()
 	}
-	// The pinned handler remaps `lang` here and then never uses it; only from_lang/to_lang are sent.
-	if _, ok := translateLanguage(input["lang"], map[string]string{"pt-BR": "pt", "pt-PT": "pt"}); !ok {
-		httpx.WriteStatusText(w, http.StatusBadRequest)
-		return
-	}
+	// The pinned handler remaps lang but only from_lang and to_lang reach the URL.
 	text, hasText := translateTextValue(input["text"])
 	fromLang, hasFrom := translateTextValue(input["from_lang"])
 	toLang, hasTo := translateTextValue(input["to_lang"])
@@ -432,8 +437,16 @@ func (runtime *accountRuntime) serveTranslateOneRing(w http.ResponseWriter, requ
 		httpx.WriteStatusText(w, http.StatusBadRequest)
 		return
 	}
-	query := urlSearchParamsEncode([][2]string{{"text", text}, {"from_lang", fromLang}, {"to_lang", toLang}})
-	response, err := outboundRequest(request, http.MethodGet, url+"?"+query, nil, nil)
+	// Assigning URL.search replaces an existing query. A fragment never
+	// reaches the peer, even if the configured endpoint contains one.
+	target, err := url.Parse(secretURL)
+	if err != nil {
+		httpx.WriteStatusText(w, http.StatusInternalServerError)
+		return
+	}
+	target.RawQuery = urlSearchParamsEncode([][2]string{{"text", text}, {"from_lang", fromLang}, {"to_lang", toLang}})
+	target.Fragment, target.RawFragment = "", ""
+	response, err := translationRequest(request, http.MethodGet, target.String(), nil, nil)
 	if err != nil {
 		httpx.WriteStatusText(w, http.StatusInternalServerError)
 		return
@@ -481,12 +494,17 @@ func (runtime *accountRuntime) serveTranslateLingva(w http.ResponseWriter, reque
 		return
 	}
 	target := urlJoin(base, "auto", lang, encodeURIComponentJS(text))
-	response, err := outboundRequest(request, http.MethodGet, target, nil, nil)
+	response, err := translationRequest(request, http.MethodGet, target, nil, nil)
 	if err != nil {
 		httpx.WriteStatusText(w, http.StatusInternalServerError)
 		return
 	}
-	// NO ok check: the pinned handler logs a non-ok answer and then parses the body anyway.
+	// translate.js:186-200 calls text() for the warning, then json() on the
+	// same response. Real node-fetch rejects the second read (body.js:194).
+	if !outboundOK(response) {
+		httpx.WriteStatusText(w, http.StatusInternalServerError)
+		return
+	}
 	decoded, err := orderedNodeJSONOf(response)
 	if err != nil {
 		httpx.WriteStatusText(w, http.StatusInternalServerError)
@@ -501,14 +519,14 @@ func translateLanguage(raw json.RawMessage, remap map[string]string) (string, bo
 	if len(raw) == 0 || !nodeTruthyJSON(raw) {
 		return "", true
 	}
+	if value, ok := secretsStringValue(raw); ok {
+		if remapped, present := remap[value]; present {
+			return remapped, true
+		}
+		return value, true
+	}
 	value, err := javascriptStringOfBody(raw)
-	if err != nil {
-		return "", false
-	}
-	if remapped, present := remap[value]; present {
-		return remapped, true
-	}
-	return value, true
+	return value, err == nil
 }
 
 // translateTextValue reads a text-ish body member the way the pinned code does: truthiness decides
@@ -531,6 +549,21 @@ func stringMemberOrEmpty(raw json.RawMessage) string {
 		return ""
 	}
 	return value
+}
+
+// node-fetch/src/request.js getNodeRequestOptions supplies defaults after
+// the route's own headers. Keep these scoped to the six measured endpoints.
+func translationRequest(request *http.Request, method, target string, headers []outbound.Header, body []byte) (*outbound.Response, error) {
+	for _, header := range []outbound.Header{
+		{Name: "Accept", Value: "*/*"},
+		{Name: "User-Agent", Value: "node-fetch"},
+		{Name: "Accept-Encoding", Value: "gzip, deflate, br"},
+	} {
+		if !slices.ContainsFunc(headers, func(h outbound.Header) bool { return strings.EqualFold(h.Name, header.Name) }) {
+			headers = append(headers, header)
+		}
+	}
+	return outboundRequest(request, method, target, headers, body)
 }
 
 // outboundRequest performs one outbound call with the declared headers and an optional body.
