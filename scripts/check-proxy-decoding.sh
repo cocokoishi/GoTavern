@@ -17,13 +17,14 @@ target=internal/outbound/decoding.go
 cp "$target" "$scratch/original.go"
 sed -i 's/return brotli.NewReader(b.source), nil/return b.source, nil/; /"github.com\/andybalholm\/brotli"/d' "$target"
 check() {
-    go test -count=1 -v -run '^TestCorsProxy(StockBrotliResponses|CorruptBrotliClosesSource)$' ./internal/server
+    go test -count=1 -v -run '^Test(CorsProxy(StockBrotliResponses|CorruptBrotliClosesSource)|StockProviderResponseCodings|CompressedBodyErrorsAndBodylessReplies|CloseInterruptsFirstCompressedRead)$' ./internal/server ./internal/outbound
 }
 if check >"$scratch/red" 2>&1; then
     echo 'Forwarding encoded bytes without decoding must fail.'
     exit 1
 fi
-if ! grep -F -- '--- FAIL: TestCorsProxyStockBrotliResponses/GET-200' "$scratch/red" ||
+if ! grep -F -- '--- FAIL: TestStockProviderResponseCodings/json-br' "$scratch/red" ||
+   ! grep -F -- '--- FAIL: TestCorsProxyStockBrotliResponses/GET-200' "$scratch/red" ||
    ! grep -F 'client got 200 (' "$scratch/red" ||
    ! grep -F -- '--- FAIL: TestCorsProxyStockBrotliResponses/POST-201' "$scratch/red"; then
     cat "$scratch/red"
@@ -31,7 +32,22 @@ if ! grep -F -- '--- FAIL: TestCorsProxyStockBrotliResponses/GET-200' "$scratch/
 fi
 cp "$scratch/original.go" "$target"
 git diff --exit-code -- "$target"
+# Independently drop the first byte of the raw stream. The same input
+# reached the real custom endpoint and CORS proxy on stock.
+sed -i 's/return flate.NewReader(input), nil/_, _ = input.Discard(1); return flate.NewReader(input), nil/' "$target"
+if go test -count=1 -v -run '^TestStockProviderResponseCodings$' ./internal/outbound >"$scratch/red" 2>&1; then
+    echo 'Discarding raw DEFLATE input must fail.'
+    exit 1
+fi
+grep -F -- '--- FAIL: TestStockProviderResponseCodings/json-raw' "$scratch/red"
+grep -F -- '--- FAIL: TestStockProviderResponseCodings/proxy-raw' "$scratch/red"
+grep -F -- '--- PASS: TestStockProviderResponseCodings/json-deflate' "$scratch/red"
+cp "$scratch/original.go" "$target"
+git diff --exit-code -- "$target"
 check | tee "$scratch/green"
+for test in StockProviderResponseCodings CloseInterruptsFirstCompressedRead CompressedBodyErrorsAndBodylessReplies; do
+    grep -F -- "--- PASS: Test$test (" "$scratch/green"
+done
 grep -F -- '--- PASS: TestCorsProxyStockBrotliResponses/GET-200' "$scratch/green"
 grep -F -- '--- PASS: TestCorsProxyStockBrotliResponses/POST-201' "$scratch/green"
 grep -F -- '--- PASS: TestCorsProxyCorruptBrotliClosesSource' "$scratch/green"
