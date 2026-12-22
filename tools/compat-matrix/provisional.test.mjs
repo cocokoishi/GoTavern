@@ -14,10 +14,10 @@ test('current observations do not inherit historical capability verdicts', () =>
     assert.equal(rows.find(r => r.id === 'whole-session-e2e').status, 'UNVERIFIED');
     const stream = rows.find(r => r.id === 'streaming-and-cancel');
     assert.equal(stream.status, 'SCOPED_CAPTURE', 'loopback stream capture is not the full old provider PASS');
-    assert.deepEqual(stream.captures, ['loopback-sse.json']);
+    assert.deepEqual(stream.captures, ['loopback-sse.json', 'stream-termination.json']);
     const world = rows.find(r => r.id === 'world-info');
     assert.equal(world.status, 'SCOPED_CAPTURE', 'ordinary API lifecycle is not the full old browser PASS');
-    assert.deepEqual(world.captures, ['worldinfo-ordinary.json', 'world-import-edit.json']);
+    assert.deepEqual(world.captures, ['worldinfo-ordinary.json', 'world-import-edit.json', 'worldinfo-routes.json']);
     const cmd = fileURLToPath(new URL('./provisional.mjs', import.meta.url));
     assert.equal(spawnSync(process.execPath, [cmd]).status, 0);
     const release = spawnSync(process.execPath, [cmd, '--require-release'], { encoding: 'utf8' });

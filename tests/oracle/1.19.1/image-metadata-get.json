@@ -1,0 +1,950 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "probe": "pinned metadata reads preserve cached values by mtime and generate metadata for PNG/JPEG/GIF/24-bit BMP, apply configured thumbnail dimensions and JavaScript Number coercion, and read Go-generated metadata back through the pinned Node endpoint",
+  "inputs": {
+    "cookieSecret": "gotavern-pinned-image-metadata-get-cookie-secret",
+    "indexes": {
+      "populated": "{\n    \"version\": 4,\n    \"images\": {\n        \"backgrounds/cached.png\": {\n            \"hash\": \"cached-sha256\",\n            \"mtime\": 981173106000,\n            \"aspectRatio\": 1.5,\n            \"isAnimated\": false,\n            \"dominantColor\": \"#123456\",\n            \"folderIds\": [\n                \"forest\"\n            ],\n            \"addedTimestamp\": 980000000000,\n            \"thumbnailResolution\": 14400,\n            \"unknownCacheField\": {\n                \"preserve\": true\n            }\n        },\n        \"backgrounds/uncached.png\": {\n            \"hash\": \"old\",\n            \"mtime\": 981173105000,\n            \"folderIds\": [\n                \"beta\"\n            ],\n            \"oldField\": true\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"forest\",\n            \"name\": \"Forest\",\n            \"thumbnailFile\": \"cached.png\"\n        }\n    ],\n    \"unknownRoot\": {\n        \"preserve\": true\n    }\n}",
+      "generationBase": "{\n    \"version\": 7,\n    \"images\": {\n        \"backgrounds/pixels.png\": {\n            \"hash\": \"stale\",\n            \"mtime\": 981173105000,\n            \"folderIds\": [\n                \"preserve-this-folder\"\n            ],\n            \"unknownCacheField\": {\n                \"dropWhenRegenerated\": true\n            }\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"retain\",\n            \"name\": \"Keep this folder\",\n            \"thumbnailFile\": \"\"\n        }\n    ],\n    \"unknownRoot\": {\n        \"preserve\": true\n    }\n}",
+      "nullImages": "{\"version\":5,\"images\":null,\"folders\":[]}",
+      "missingImages": "{\"version\":6,\"folders\":[]}"
+    },
+    "cases": {
+      "singleCached": {
+        "index": "populated",
+        "body": {
+          "path": "backgrounds/cached.png",
+          "type": "bg"
+        }
+      },
+      "singleGeneratedPng": {
+        "index": "generationBase",
+        "body": {
+          "path": "backgrounds/pixels.png",
+          "type": "bg"
+        },
+        "generatedPaths": [
+          "backgrounds/pixels.png"
+        ]
+      },
+      "singleGeneratedJpeg": {
+        "index": "generationBase",
+        "body": {
+          "path": "backgrounds/photo.jpg",
+          "type": "avatar"
+        },
+        "generatedPaths": [
+          "backgrounds/photo.jpg"
+        ]
+      },
+      "batchGeneratedPngAndGif": {
+        "index": "generationBase",
+        "body": {
+          "paths": [
+            "backgrounds/pixels.png",
+            "backgrounds/flat.gif",
+            "backgrounds/missing.png"
+          ],
+          "type": "persona"
+        },
+        "generatedPaths": [
+          "backgrounds/pixels.png",
+          "backgrounds/flat.gif"
+        ]
+      },
+      "singleGeneratedBmp": {
+        "index": "generationBase",
+        "body": {
+          "path": "backgrounds/bitmap.bmp",
+          "type": "bg"
+        },
+        "generatedPaths": [
+          "backgrounds/bitmap.bmp"
+        ]
+      },
+      "batchCachedMissingAndOutside": {
+        "index": "populated",
+        "body": {
+          "paths": [
+            "backgrounds/cached.png",
+            "backgrounds/missing.png",
+            "../escape.png"
+          ],
+          "type": "persona"
+        }
+      },
+      "bothPathAndEmptyPaths": {
+        "index": "populated",
+        "body": {
+          "path": "backgrounds/cached.png",
+          "paths": [],
+          "type": "avatar"
+        }
+      },
+      "singleMissing": {
+        "index": "populated",
+        "body": {
+          "path": "backgrounds/missing.png"
+        }
+      },
+      "singleOutside": {
+        "index": "populated",
+        "body": {
+          "path": "../escape.png"
+        }
+      },
+      "singleUncachedInvalid": {
+        "index": "populated",
+        "body": {
+          "path": "backgrounds/uncached.png"
+        }
+      },
+      "batchUncachedInvalid": {
+        "index": "populated",
+        "body": {
+          "paths": [
+            "backgrounds/uncached.png"
+          ]
+        }
+      },
+      "noPath": {
+        "index": "populated",
+        "body": {}
+      },
+      "emptyBatch": {
+        "index": "populated",
+        "body": {
+          "paths": []
+        }
+      },
+      "invalidPathsType": {
+        "index": "populated",
+        "body": {
+          "paths": "backgrounds/cached.png"
+        }
+      },
+      "nullImages": {
+        "index": "nullImages",
+        "body": {
+          "path": "backgrounds/cached.png"
+        }
+      },
+      "missingImages": {
+        "index": "missingImages",
+        "body": {
+          "path": "backgrounds/cached.png"
+        }
+      }
+    },
+    "cachedMtime": 981173106000,
+    "uncachedMtime": 981173106000,
+    "generatedFiles": {
+      "backgrounds/pixels.png": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAGUlEQVR4AQXBAQEAAAjDIG7/zhNEEnVKjHmOrAj8shvh6QAAAABJRU5ErkJggg==",
+      "backgrounds/roundtrip.png": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAGUlEQVR4AQXBAQEAAAjDIG7/zhNEEnVKjHmOrAj8shvh6QAAAABJRU5ErkJggg==",
+      "backgrounds/photo.jpg": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAf/AABEIAAIAAwMBEQACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+gEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoLEQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/APeK/wBMD/O8/wD/2Q==",
+      "backgrounds/flat.gif": "R0lGODlhAgABAIAAAAUE+/8AACH/C05FVFNDQVBFMi4wAwEAAAAh+QQICAAAACwAAAAAAgABAAACAgwKADs=",
+      "backgrounds/bitmap.bmp": "Qk1IAAAAAAAAADYAAAAoAAAAAgAAAAIAAAABABgAAAAAABIAAAAAAAAAAAAAAAAAAAAAAAAAAP8A////AQEAAP//AAABAQEB"
+    },
+    "thumbnailDimensions": {
+      "bg": [
+        80,
+        45
+      ],
+      "avatar": [
+        "0x100000000000000000000",
+        1
+      ],
+      "persona": [
+        "not-a-number",
+        2
+      ]
+    },
+    "thumbnailDimensionShapeCases": [
+      {
+        "type": "bg",
+        "dimensions": "not-an-array",
+        "thumbnailResolution": 0
+      },
+      {
+        "type": "avatar",
+        "dimensions": [
+          48
+        ],
+        "thumbnailResolution": 0
+      },
+      {
+        "type": "persona",
+        "dimensions": {
+          "width": 80,
+          "height": 45
+        },
+        "thumbnailResolution": 0
+      },
+      {
+        "type": "bg",
+        "dimensions": [
+          "﻿80﻿",
+          45
+        ],
+        "thumbnailResolution": 3600
+      },
+      {
+        "type": "bg",
+        "dimensions": [
+          "0x1p2",
+          1
+        ],
+        "thumbnailResolution": null
+      },
+      {
+        "type": "avatar",
+        "dimensions": [
+          "1e-999",
+          1e+308
+        ],
+        "thumbnailResolution": 0
+      },
+      {
+        "type": "persona",
+        "dimensions": [
+          "80",
+          45
+        ],
+        "thumbnailResolution": null
+      }
+    ],
+    "goRoundTrip": {
+      "index": "{\n    \"version\": 8,\n    \"images\": {},\n    \"folders\": [\n        {\n            \"id\": \"keep\",\n            \"name\": \"Round trip\",\n            \"thumbnailFile\": \"\"\n        }\n    ],\n    \"unknownRoot\": {\n        \"retain\": true\n    }\n}",
+      "body": {
+        "path": "backgrounds/roundtrip.png",
+        "type": "avatar"
+      },
+      "generatedPaths": [
+        "backgrounds/roundtrip.png"
+      ]
+    }
+  },
+  "responses": {
+    "unauthorized": {
+      "status": 403,
+      "headers": {
+        "content-length": "9",
+        "content-type": "text/plain; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"9-PatfYBLj4Um1qTm5zrukoLhNyPU\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": "Forbidden"
+    },
+    "invalidCSRF": {
+      "status": 403,
+      "headers": {
+        "content-length": "201",
+        "content-security-policy": "default-src 'none'",
+        "content-type": "text/html; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>ForbiddenError: Invalid CSRF token. Please refresh the page and try again.</pre>\n</body>\n</html>\n"
+    },
+    "wrongMethod": {
+      "status": 404,
+      "headers": {
+        "content-length": "0",
+        "content-type": "text/html; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"0-2jmj7l5rSw0yVb/vlWAYkK/YBwk\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": null
+    },
+    "wrongMethodHead": {
+      "status": 404,
+      "headers": {
+        "content-length": "0",
+        "content-type": "text/html; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"0-2jmj7l5rSw0yVb/vlWAYkK/YBwk\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": null
+    },
+    "wrongMethodOptions": {
+      "status": 204,
+      "headers": {
+        "access-control-allow-methods": "OPTIONS",
+        "content-length": "0",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Access-Control-Request-Headers",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": null
+    },
+    "wrongMethodOptionsWithRequestHeaders": {
+      "status": 204,
+      "headers": {
+        "access-control-allow-headers": "content-type,x-csrf-token",
+        "access-control-allow-methods": "OPTIONS",
+        "access-control-allow-origin": "null",
+        "content-length": "0",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Access-Control-Request-Headers",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": null
+    },
+    "trailingSlashPost": {
+      "status": 400,
+      "headers": {
+        "content-length": "53",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"35-QOCOkTLpWSBdVToCyWdpOV62+a0\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "error": "Either \"path\" or \"paths\" is required."
+      }
+    },
+    "unknownSubpathPost": {
+      "status": 404,
+      "headers": {
+        "content-length": "0",
+        "content-type": "text/html; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"0-2jmj7l5rSw0yVb/vlWAYkK/YBwk\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": null
+    },
+    "singleCached": {
+      "status": 200,
+      "headers": {
+        "content-length": "227",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"e3-+i4uNAypEbXN7al57I2F7xQILiU\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "hash": "cached-sha256",
+        "mtime": 981173106000,
+        "aspectRatio": 1.5,
+        "isAnimated": false,
+        "dominantColor": "#123456",
+        "folderIds": [
+          "forest"
+        ],
+        "addedTimestamp": 980000000000,
+        "thumbnailResolution": 14400,
+        "unknownCacheField": {
+          "preserve": true
+        }
+      }
+    },
+    "singleGeneratedPng": {
+      "status": 200,
+      "headers": {
+        "content-length": "254",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "__ADDED_TIMESTAMP_ETAG__",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "hash": "3af160cf125db314e95eb0280443bf564d152b49e0a7630369e73156d6f9fe4b",
+        "aspectRatio": 1.5,
+        "isAnimated": false,
+        "dominantColor": "#6a6a6a",
+        "folderIds": [
+          "preserve-this-folder"
+        ],
+        "addedTimestamp": "__ADDED_TIMESTAMP__",
+        "thumbnailResolution": 3600,
+        "mtime": 981173106000
+      }
+    },
+    "singleGeneratedJpeg": {
+      "status": 200,
+      "headers": {
+        "content-length": "250",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "__ADDED_TIMESTAMP_ETAG__",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "hash": "0cd982aa47bdb3ac6a52c24fcaaa4dba5bcbc16c3968bc6c7f9f44530aea1468",
+        "aspectRatio": 1.5,
+        "isAnimated": false,
+        "dominantColor": "#5f9ad2",
+        "folderIds": [],
+        "addedTimestamp": "__ADDED_TIMESTAMP__",
+        "thumbnailResolution": 1.2089258196146292e+24,
+        "mtime": 981173106000
+      }
+    },
+    "batchGeneratedPngAndGif": {
+      "status": 200,
+      "headers": {
+        "content-length": "609",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "__ADDED_TIMESTAMP_ETAG__",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "backgrounds/pixels.png": {
+          "hash": "3af160cf125db314e95eb0280443bf564d152b49e0a7630369e73156d6f9fe4b",
+          "aspectRatio": 1.5,
+          "isAnimated": false,
+          "dominantColor": "#6a6a6a",
+          "folderIds": [
+            "preserve-this-folder"
+          ],
+          "addedTimestamp": "__ADDED_TIMESTAMP__",
+          "thumbnailResolution": null,
+          "mtime": 981173106000
+        },
+        "backgrounds/flat.gif": {
+          "hash": "30b82ef9ee940aa9c2cad54c10fd123d26be1a0f253086468499a950aa7e77d2",
+          "aspectRatio": 2,
+          "isAnimated": true,
+          "dominantColor": "#808080",
+          "folderIds": [],
+          "addedTimestamp": "__ADDED_TIMESTAMP__",
+          "thumbnailResolution": null,
+          "mtime": 981173106000
+        },
+        "backgrounds/missing.png": {
+          "error": "File not found or could not process."
+        }
+      }
+    },
+    "singleGeneratedBmp": {
+      "status": 200,
+      "headers": {
+        "content-length": "230",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "__ADDED_TIMESTAMP_ETAG__",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "hash": "578b5fdf3f8fa44bdb39c0127e3e3bf9057f48b66c59651db2de8fe4af00a967",
+        "aspectRatio": 1,
+        "isAnimated": false,
+        "dominantColor": "#808080",
+        "folderIds": [],
+        "addedTimestamp": "__ADDED_TIMESTAMP__",
+        "thumbnailResolution": 3600,
+        "mtime": 981173106000
+      }
+    },
+    "batchCachedMissingAndOutside": {
+      "status": 200,
+      "headers": {
+        "content-length": "416",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"1a0-lRKWTtySlL+vYaW7n46eJoyfruk\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "../escape.png": {
+          "error": "Path \"../escape.png\" is outside the user data directory."
+        },
+        "backgrounds/cached.png": {
+          "hash": "cached-sha256",
+          "mtime": 981173106000,
+          "aspectRatio": 1.5,
+          "isAnimated": false,
+          "dominantColor": "#123456",
+          "folderIds": [
+            "forest"
+          ],
+          "addedTimestamp": 980000000000,
+          "thumbnailResolution": 14400,
+          "unknownCacheField": {
+            "preserve": true
+          }
+        },
+        "backgrounds/missing.png": {
+          "error": "File not found or could not process."
+        }
+      }
+    },
+    "bothPathAndEmptyPaths": {
+      "status": 200,
+      "headers": {
+        "content-length": "2",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"2-vyGp6PvFo4RvsFtPoIWeCReyIC8\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {}
+    },
+    "singleMissing": {
+      "status": 404,
+      "headers": {
+        "content-length": "27",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"1b-l58EU0Mm8mZdZyri1WSTE5hPB+4\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "error": "File not found."
+      }
+    },
+    "singleOutside": {
+      "status": 500,
+      "headers": {
+        "content-length": "34",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"22-0CBIDfHXpycpAijV1RvIp9/LC/A\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "error": "Internal server error."
+      }
+    },
+    "singleUncachedInvalid": {
+      "status": 404,
+      "headers": {
+        "content-length": "49",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"31-8KxJhPfTf+TzJwFP6owBgBscZvs\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "error": "Could not generate metadata for file."
+      }
+    },
+    "batchUncachedInvalid": {
+      "status": 200,
+      "headers": {
+        "content-length": "77",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"4d-rnPbyk/GX1SexF2wnmMzA2UsY4k\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "backgrounds/uncached.png": {
+          "error": "File not found or could not process."
+        }
+      }
+    },
+    "noPath": {
+      "status": 400,
+      "headers": {
+        "content-length": "53",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"35-QOCOkTLpWSBdVToCyWdpOV62+a0\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "error": "Either \"path\" or \"paths\" is required."
+      }
+    },
+    "emptyBatch": {
+      "status": 200,
+      "headers": {
+        "content-length": "2",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"2-vyGp6PvFo4RvsFtPoIWeCReyIC8\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {}
+    },
+    "invalidPathsType": {
+      "status": 400,
+      "headers": {
+        "content-length": "35",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"23-HyAJ3B5U5cFsVnohLUP4DuSAruE\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "error": "Invalid request format."
+      }
+    },
+    "nullImages": {
+      "status": 500,
+      "headers": {
+        "content-length": "34",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"22-0CBIDfHXpycpAijV1RvIp9/LC/A\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "error": "Internal server error."
+      }
+    },
+    "missingImages": {
+      "status": 500,
+      "headers": {
+        "content-length": "34",
+        "content-type": "application/json; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "etag": "W/\"22-0CBIDfHXpycpAijV1RvIp9/LC/A\"",
+        "origin-agent-cluster": "?1",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "vary": "Origin, Accept-Encoding",
+        "x-content-type-options": "nosniff",
+        "x-dns-prefetch-control": "off",
+        "x-download-options": "noopen",
+        "x-frame-options": "SAMEORIGIN",
+        "x-permitted-cross-domain-policies": "none",
+        "x-xss-protection": "0"
+      },
+      "body": {
+        "error": "Internal server error."
+      }
+    }
+  },
+  "state": {
+    "fileContentsAfter": {
+      "singleCached": "{\n    \"version\": 4,\n    \"images\": {\n        \"backgrounds/cached.png\": {\n            \"hash\": \"cached-sha256\",\n            \"mtime\": 981173106000,\n            \"aspectRatio\": 1.5,\n            \"isAnimated\": false,\n            \"dominantColor\": \"#123456\",\n            \"folderIds\": [\n                \"forest\"\n            ],\n            \"addedTimestamp\": 980000000000,\n            \"thumbnailResolution\": 14400,\n            \"unknownCacheField\": {\n                \"preserve\": true\n            }\n        },\n        \"backgrounds/uncached.png\": {\n            \"hash\": \"old\",\n            \"mtime\": 981173105000,\n            \"folderIds\": [\n                \"beta\"\n            ],\n            \"oldField\": true\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"forest\",\n            \"name\": \"Forest\",\n            \"thumbnailFile\": \"cached.png\"\n        }\n    ],\n    \"unknownRoot\": {\n        \"preserve\": true\n    }\n}",
+      "singleGeneratedPng": "{\n    \"version\": 7,\n    \"images\": {\n        \"backgrounds/pixels.png\": {\n            \"hash\": \"3af160cf125db314e95eb0280443bf564d152b49e0a7630369e73156d6f9fe4b\",\n            \"aspectRatio\": 1.5,\n            \"isAnimated\": false,\n            \"dominantColor\": \"#6a6a6a\",\n            \"folderIds\": [\n                \"preserve-this-folder\"\n            ],\n            \"addedTimestamp\": \"__ADDED_TIMESTAMP__\",\n            \"thumbnailResolution\": 3600,\n            \"mtime\": 981173106000\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"retain\",\n            \"name\": \"Keep this folder\",\n            \"thumbnailFile\": \"\"\n        }\n    ],\n    \"unknownRoot\": {\n        \"preserve\": true\n    }\n}",
+      "singleGeneratedJpeg": "{\n    \"version\": 7,\n    \"images\": {\n        \"backgrounds/pixels.png\": {\n            \"hash\": \"stale\",\n            \"mtime\": 981173105000,\n            \"folderIds\": [\n                \"preserve-this-folder\"\n            ],\n            \"unknownCacheField\": {\n                \"dropWhenRegenerated\": true\n            }\n        },\n        \"backgrounds/photo.jpg\": {\n            \"hash\": \"0cd982aa47bdb3ac6a52c24fcaaa4dba5bcbc16c3968bc6c7f9f44530aea1468\",\n            \"aspectRatio\": 1.5,\n            \"isAnimated\": false,\n            \"dominantColor\": \"#5f9ad2\",\n            \"folderIds\": [],\n            \"addedTimestamp\": \"__ADDED_TIMESTAMP__\",\n            \"thumbnailResolution\": 1.2089258196146292e+24,\n            \"mtime\": 981173106000\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"retain\",\n            \"name\": \"Keep this folder\",\n            \"thumbnailFile\": \"\"\n        }\n    ],\n    \"unknownRoot\": {\n        \"preserve\": true\n    }\n}",
+      "batchGeneratedPngAndGif": "{\n    \"version\": 7,\n    \"images\": {\n        \"backgrounds/pixels.png\": {\n            \"hash\": \"3af160cf125db314e95eb0280443bf564d152b49e0a7630369e73156d6f9fe4b\",\n            \"aspectRatio\": 1.5,\n            \"isAnimated\": false,\n            \"dominantColor\": \"#6a6a6a\",\n            \"folderIds\": [\n                \"preserve-this-folder\"\n            ],\n            \"addedTimestamp\": \"__ADDED_TIMESTAMP__\",\n            \"thumbnailResolution\": null,\n            \"mtime\": 981173106000\n        },\n        \"backgrounds/flat.gif\": {\n            \"hash\": \"30b82ef9ee940aa9c2cad54c10fd123d26be1a0f253086468499a950aa7e77d2\",\n            \"aspectRatio\": 2,\n            \"isAnimated\": true,\n            \"dominantColor\": \"#808080\",\n            \"folderIds\": [],\n            \"addedTimestamp\": \"__ADDED_TIMESTAMP__\",\n            \"thumbnailResolution\": null,\n            \"mtime\": 981173106000\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"retain\",\n            \"name\": \"Keep this folder\",\n            \"thumbnailFile\": \"\"\n        }\n    ],\n    \"unknownRoot\": {\n        \"preserve\": true\n    }\n}",
+      "singleGeneratedBmp": "{\n    \"version\": 7,\n    \"images\": {\n        \"backgrounds/pixels.png\": {\n            \"hash\": \"stale\",\n            \"mtime\": 981173105000,\n            \"folderIds\": [\n                \"preserve-this-folder\"\n            ],\n            \"unknownCacheField\": {\n                \"dropWhenRegenerated\": true\n            }\n        },\n        \"backgrounds/bitmap.bmp\": {\n            \"hash\": \"578b5fdf3f8fa44bdb39c0127e3e3bf9057f48b66c59651db2de8fe4af00a967\",\n            \"aspectRatio\": 1,\n            \"isAnimated\": false,\n            \"dominantColor\": \"#808080\",\n            \"folderIds\": [],\n            \"addedTimestamp\": \"__ADDED_TIMESTAMP__\",\n            \"thumbnailResolution\": 3600,\n            \"mtime\": 981173106000\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"retain\",\n            \"name\": \"Keep this folder\",\n            \"thumbnailFile\": \"\"\n        }\n    ],\n    \"unknownRoot\": {\n        \"preserve\": true\n    }\n}",
+      "batchCachedMissingAndOutside": "{\n    \"version\": 4,\n    \"images\": {\n        \"backgrounds/cached.png\": {\n            \"hash\": \"cached-sha256\",\n            \"mtime\": 981173106000,\n            \"aspectRatio\": 1.5,\n            \"isAnimated\": false,\n            \"dominantColor\": \"#123456\",\n            \"folderIds\": [\n                \"forest\"\n            ],\n            \"addedTimestamp\": 980000000000,\n            \"thumbnailResolution\": 14400,\n            \"unknownCacheField\": {\n                \"preserve\": true\n            }\n        },\n        \"backgrounds/uncached.png\": {\n            \"hash\": \"old\",\n            \"mtime\": 981173105000,\n            \"folderIds\": [\n                \"beta\"\n            ],\n            \"oldField\": true\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"forest\",\n            \"name\": \"Forest\",\n            \"thumbnailFile\": \"cached.png\"\n        }\n    ],\n    \"unknownRoot\": {\n        \"preserve\": true\n    }\n}",
+      "bothPathAndEmptyPaths": "{\n    \"version\": 4,\n    \"images\": {\n        \"backgrounds/cached.png\": {\n            \"hash\": \"cached-sha256\",\n            \"mtime\": 981173106000,\n            \"aspectRatio\": 1.5,\n            \"isAnimated\": false,\n            \"dominantColor\": \"#123456\",\n            \"folderIds\": [\n                \"forest\"\n            ],\n            \"addedTimestamp\": 980000000000,\n            \"thumbnailResolution\": 14400,\n            \"unknownCacheField\": {\n                \"preserve\": true\n            }\n        },\n        \"backgrounds/uncached.png\": {\n            \"hash\": \"old\",\n            \"mtime\": 981173105000,\n            \"folderIds\": [\n                \"beta\"\n            ],\n            \"oldField\": true\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"forest\",\n            \"name\": \"Forest\",\n            \"thumbnailFile\": \"cached.png\"\n        }\n    ],\n    \"unknownRoot\": {\n        \"preserve\": true\n    }\n}",
+      "singleMissing": "{\n    \"version\": 4,\n    \"images\": {\n        \"backgrounds/cached.png\": {\n            \"hash\": \"cached-sha256\",\n            \"mtime\": 981173106000,\n            \"aspectRatio\": 1.5,\n            \"isAnimated\": false,\n            \"dominantColor\": \"#123456\",\n            \"folderIds\": [\n                \"forest\"\n            ],\n            \"addedTimestamp\": 980000000000,\n            \"thumbnailResolution\": 14400,\n            \"unknownCacheField\": {\n                \"preserve\": true\n            }\n        },\n        \"backgrounds/uncached.png\": {\n            \"hash\": \"old\",\n            \"mtime\": 981173105000,\n            \"folderIds\": [\n                \"beta\"\n            ],\n            \"oldField\": true\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"forest\",\n            \"name\": \"Forest\",\n            \"thumbnailFile\": \"cached.png\"\n        }\n    ],\n    \"unknownRoot\": {\n        \"preserve\": true\n    }\n}",
+      "singleOutside": "{\n    \"version\": 4,\n    \"images\": {\n        \"backgrounds/cached.png\": {\n            \"hash\": \"cached-sha256\",\n            \"mtime\": 981173106000,\n            \"aspectRatio\": 1.5,\n            \"isAnimated\": false,\n            \"dominantColor\": \"#123456\",\n            \"folderIds\": [\n                \"forest\"\n            ],\n            \"addedTimestamp\": 980000000000,\n            \"thumbnailResolution\": 14400,\n            \"unknownCacheField\": {\n                \"preserve\": true\n            }\n        },\n        \"backgrounds/uncached.png\": {\n            \"hash\": \"old\",\n            \"mtime\": 981173105000,\n            \"folderIds\": [\n                \"beta\"\n            ],\n            \"oldField\": true\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"forest\",\n            \"name\": \"Forest\",\n            \"thumbnailFile\": \"cached.png\"\n        }\n    ],\n    \"unknownRoot\": {\n        \"preserve\": true\n    }\n}",
+      "singleUncachedInvalid": "{\n    \"version\": 4,\n    \"images\": {\n        \"backgrounds/cached.png\": {\n            \"hash\": \"cached-sha256\",\n            \"mtime\": 981173106000,\n            \"aspectRatio\": 1.5,\n            \"isAnimated\": false,\n            \"dominantColor\": \"#123456\",\n            \"folderIds\": [\n                \"forest\"\n            ],\n            \"addedTimestamp\": 980000000000,\n            \"thumbnailResolution\": 14400,\n            \"unknownCacheField\": {\n                \"preserve\": true\n            }\n        },\n        \"backgrounds/uncached.png\": {\n            \"hash\": \"old\",\n            \"mtime\": 981173105000,\n            \"folderIds\": [\n                \"beta\"\n            ],\n            \"oldField\": true\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"forest\",\n            \"name\": \"Forest\",\n            \"thumbnailFile\": \"cached.png\"\n        }\n    ],\n    \"unknownRoot\": {\n        \"preserve\": true\n    }\n}",
+      "batchUncachedInvalid": "{\n    \"version\": 4,\n    \"images\": {\n        \"backgrounds/cached.png\": {\n            \"hash\": \"cached-sha256\",\n            \"mtime\": 981173106000,\n            \"aspectRatio\": 1.5,\n            \"isAnimated\": false,\n            \"dominantColor\": \"#123456\",\n            \"folderIds\": [\n                \"forest\"\n            ],\n            \"addedTimestamp\": 980000000000,\n            \"thumbnailResolution\": 14400,\n            \"unknownCacheField\": {\n                \"preserve\": true\n            }\n        },\n        \"backgrounds/uncached.png\": {\n            \"hash\": \"old\",\n            \"mtime\": 981173105000,\n            \"folderIds\": [\n                \"beta\"\n            ],\n            \"oldField\": true\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"forest\",\n            \"name\": \"Forest\",\n            \"thumbnailFile\": \"cached.png\"\n        }\n    ],\n    \"unknownRoot\": {\n        \"preserve\": true\n    }\n}",
+      "noPath": "{\n    \"version\": 4,\n    \"images\": {\n        \"backgrounds/cached.png\": {\n            \"hash\": \"cached-sha256\",\n            \"mtime\": 981173106000,\n            \"aspectRatio\": 1.5,\n            \"isAnimated\": false,\n            \"dominantColor\": \"#123456\",\n            \"folderIds\": [\n                \"forest\"\n            ],\n            \"addedTimestamp\": 980000000000,\n            \"thumbnailResolution\": 14400,\n            \"unknownCacheField\": {\n                \"preserve\": true\n            }\n        },\n        \"backgrounds/uncached.png\": {\n            \"hash\": \"old\",\n            \"mtime\": 981173105000,\n            \"folderIds\": [\n                \"beta\"\n            ],\n            \"oldField\": true\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"forest\",\n            \"name\": \"Forest\",\n            \"thumbnailFile\": \"cached.png\"\n        }\n    ],\n    \"unknownRoot\": {\n        \"preserve\": true\n    }\n}",
+      "emptyBatch": "{\n    \"version\": 4,\n    \"images\": {\n        \"backgrounds/cached.png\": {\n            \"hash\": \"cached-sha256\",\n            \"mtime\": 981173106000,\n            \"aspectRatio\": 1.5,\n            \"isAnimated\": false,\n            \"dominantColor\": \"#123456\",\n            \"folderIds\": [\n                \"forest\"\n            ],\n            \"addedTimestamp\": 980000000000,\n            \"thumbnailResolution\": 14400,\n            \"unknownCacheField\": {\n                \"preserve\": true\n            }\n        },\n        \"backgrounds/uncached.png\": {\n            \"hash\": \"old\",\n            \"mtime\": 981173105000,\n            \"folderIds\": [\n                \"beta\"\n            ],\n            \"oldField\": true\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"forest\",\n            \"name\": \"Forest\",\n            \"thumbnailFile\": \"cached.png\"\n        }\n    ],\n    \"unknownRoot\": {\n        \"preserve\": true\n    }\n}",
+      "invalidPathsType": "{\n    \"version\": 4,\n    \"images\": {\n        \"backgrounds/cached.png\": {\n            \"hash\": \"cached-sha256\",\n            \"mtime\": 981173106000,\n            \"aspectRatio\": 1.5,\n            \"isAnimated\": false,\n            \"dominantColor\": \"#123456\",\n            \"folderIds\": [\n                \"forest\"\n            ],\n            \"addedTimestamp\": 980000000000,\n            \"thumbnailResolution\": 14400,\n            \"unknownCacheField\": {\n                \"preserve\": true\n            }\n        },\n        \"backgrounds/uncached.png\": {\n            \"hash\": \"old\",\n            \"mtime\": 981173105000,\n            \"folderIds\": [\n                \"beta\"\n            ],\n            \"oldField\": true\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"forest\",\n            \"name\": \"Forest\",\n            \"thumbnailFile\": \"cached.png\"\n        }\n    ],\n    \"unknownRoot\": {\n        \"preserve\": true\n    }\n}",
+      "nullImages": "{\"version\":5,\"images\":null,\"folders\":[]}",
+      "missingImages": "{\"version\":6,\"folders\":[]}"
+    },
+    "mtimeUnchanged": {
+      "singleCached": true,
+      "singleGeneratedPng": false,
+      "singleGeneratedJpeg": false,
+      "batchGeneratedPngAndGif": false,
+      "singleGeneratedBmp": false,
+      "batchCachedMissingAndOutside": true,
+      "bothPathAndEmptyPaths": true,
+      "singleMissing": true,
+      "singleOutside": true,
+      "singleUncachedInvalid": true,
+      "batchUncachedInvalid": true,
+      "noPath": true,
+      "emptyBatch": true,
+      "invalidPathsType": true,
+      "nullImages": true,
+      "missingImages": true
+    },
+    "accountRecordUnchanged": true,
+    "goRoundTrip": {
+      "goResponse": {
+        "status": 200,
+        "headers": {
+          "content-length": "250",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "__ADDED_TIMESTAMP_ETAG__",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "hash": "3af160cf125db314e95eb0280443bf564d152b49e0a7630369e73156d6f9fe4b",
+          "aspectRatio": 1.5,
+          "isAnimated": false,
+          "dominantColor": "#6a6a6a",
+          "folderIds": [],
+          "addedTimestamp": "__ADDED_TIMESTAMP__",
+          "thumbnailResolution": 1.2089258196146292e+24,
+          "mtime": 981173106000
+        }
+      },
+      "nodeReadback": {
+        "status": 200,
+        "headers": {
+          "content-length": "250",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "__ADDED_TIMESTAMP_ETAG__",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "hash": "3af160cf125db314e95eb0280443bf564d152b49e0a7630369e73156d6f9fe4b",
+          "aspectRatio": 1.5,
+          "isAnimated": false,
+          "dominantColor": "#6a6a6a",
+          "folderIds": [],
+          "addedTimestamp": "__ADDED_TIMESTAMP__",
+          "thumbnailResolution": 1.2089258196146292e+24,
+          "mtime": 981173106000
+        }
+      },
+      "fileContent": "{\n    \"version\": 8,\n    \"images\": {\n        \"backgrounds/roundtrip.png\": {\n            \"hash\": \"3af160cf125db314e95eb0280443bf564d152b49e0a7630369e73156d6f9fe4b\",\n            \"aspectRatio\": 1.5,\n            \"isAnimated\": false,\n            \"dominantColor\": \"#6a6a6a\",\n            \"folderIds\": [],\n            \"addedTimestamp\": \"__ADDED_TIMESTAMP__\",\n            \"thumbnailResolution\": 1.2089258196146292e+24,\n            \"mtime\": 981173106000\n        }\n    },\n    \"folders\": [\n        {\n            \"id\": \"keep\",\n            \"name\": \"Round trip\",\n            \"thumbnailFile\": \"\"\n        }\n    ],\n    \"unknownRoot\": {\n        \"retain\": true\n    }\n}"
+    }
+  }
+}

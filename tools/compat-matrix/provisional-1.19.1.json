@@ -21,7 +21,11 @@
         "chats-static-validators.json",
         "icon-cache.json",
         "css-overlay.json",
-        "redirect-aliases.json"
+        "redirect-aliases.json",
+        "compression.json",
+        "cors-middleware.json",
+        "frontend-static.json",
+        "host-whitelist.json"
       ]
     },
     {
@@ -31,7 +35,11 @@
         "account-session.json",
         "app-basic-auth.json",
         "basic-auth-scope.json",
-        "cookie-secret.json"
+        "cookie-secret.json",
+        "basic-auth.json",
+        "csrf-disabled.json",
+        "csrf-session.json",
+        "per-user-basic-auth.json"
       ]
     },
     {
@@ -46,7 +54,8 @@
         "localized-settings-en_US.json",
         "localized-settings-sv_SE.json",
         "localized-settings-zh_CN.json",
-        "localized-settings-zh_CN-mixed.json"
+        "localized-settings-zh_CN-mixed.json",
+        "settings-snapshots.json"
       ]
     },
     {
@@ -54,7 +63,9 @@
       "status": "SCOPED_CAPTURE",
       "captures": [
         "secret-lifecycle.json",
-        "flat-secret-restart.json"
+        "flat-secret-restart.json",
+        "flat-secrets.json",
+        "secrets.json"
       ]
     },
     {
@@ -66,7 +77,10 @@
         "character-cache-reopen.json",
         "character-disk-cache.json",
         "character-duplicate-ordinary.json",
-        "character-tag-rename.json"
+        "character-tag-rename.json",
+        "characters-import.json",
+        "characters-read.json",
+        "characters-write.json"
       ]
     },
     {
@@ -81,7 +95,11 @@
         "chat-rename-reopen.json",
         "chat-filename-clock.json",
         "stats-disabled-extensions.json",
-        "repeat-chat-upload.json"
+        "repeat-chat-upload.json",
+        "chats-import.json",
+        "chats-mutations.json",
+        "chats-save-get.json",
+        "chats-search-recent.json"
       ]
     },
     {
@@ -90,7 +108,8 @@
       "captures": [
         "group-lifecycle.json",
         "group-membership.json",
-        "group-metadata-migration.json"
+        "group-metadata-migration.json",
+        "groups.json"
       ]
     },
     {
@@ -98,7 +117,8 @@
       "status": "SCOPED_CAPTURE",
       "captures": [
         "worldinfo-ordinary.json",
-        "world-import-edit.json"
+        "world-import-edit.json",
+        "worldinfo-routes.json"
       ]
     },
     {
@@ -117,28 +137,62 @@
         "moving-ui-ordinary.json",
         "context-restore.json",
         "reasoning-recreate.json",
-        "theme-selection.json"
+        "theme-selection.json",
+        "moving-ui.json",
+        "presets-routes.json",
+        "quick-replies.json",
+        "themes.json"
       ]
     },
     {
       "id": "providers-transport",
       "status": "SCOPED_CAPTURE",
       "captures": [
-        "loopback-json-completion.json"
+        "loopback-json-completion.json",
+        "backends-deferred.json",
+        "backends.json"
       ]
     },
     {
       "id": "providers-per-source-wire",
       "status": "SCOPED_CAPTURE",
       "captures": [
-        "horde.json"
+        "horde.json",
+        "anthropic-caption.json",
+        "google-media.json",
+        "google-native-tts.json",
+        "google-video.json",
+        "google-voices.json",
+        "minimax.json",
+        "nanogpt.json",
+        "novelai-generate.json",
+        "novelai.json",
+        "openai-caption.json",
+        "openai-chutes-transcribe.json",
+        "openai-generate-video.json",
+        "openai-media.json",
+        "openai-models.json",
+        "openai-transcribe.json",
+        "openrouter.json",
+        "provider-wire.json",
+        "sd-comfy-generate.json",
+        "sd-generate-wave5.json",
+        "sd-generate.json",
+        "sd-routes.json",
+        "sd-workflows.json",
+        "sd-zai.json",
+        "search.json",
+        "speech.json",
+        "textgen.json",
+        "translate.json"
       ]
     },
     {
       "id": "streaming-and-cancel",
       "status": "SCOPED_CAPTURE",
       "captures": [
-        "loopback-sse.json"
+        "loopback-sse.json",
+        "stream-termination.json"
       ]
     },
     {
@@ -146,7 +200,9 @@
       "status": "SCOPED_CAPTURE",
       "captures": [
         "local-tiktoken.json",
-        "sentencepiece-ordinary.json"
+        "sentencepiece-ordinary.json",
+        "tokenizer-textgen-remote.json",
+        "tokenizers.json"
       ]
     },
     {
@@ -173,7 +229,25 @@
         "image-metadata-folder-delete.json",
         "image-metadata-folder-update.json",
         "background-rename-conflict.json",
-        "image-metadata-set-thumbnails.json"
+        "image-metadata-set-thumbnails.json",
+        "assets-download.json",
+        "assets.json",
+        "avatars-delete.json",
+        "backgrounds-delete.json",
+        "backgrounds-rename.json",
+        "data-maid.json",
+        "files-delete.json",
+        "files-sanitize-filename.json",
+        "files-upload.json",
+        "files-verify.json",
+        "image-metadata-cleanup.json",
+        "image-metadata-folder-assignments.json",
+        "image-metadata-get.json",
+        "image-metadata-index-reads.json",
+        "images.json",
+        "sprites-delete.json",
+        "sprites-get.json",
+        "sprites.json"
       ]
     },
     {
@@ -182,7 +256,9 @@
       "captures": [
         "extension-metadata.json",
         "extensions-discovery.json",
-        "extension-config-restart.json"
+        "extension-config-restart.json",
+        "extensions-routes.json",
+        "extensions-static.json"
       ]
     },
     {
@@ -194,7 +270,8 @@
       "id": "embeddings-vector",
       "status": "SCOPED_CAPTURE",
       "captures": [
-        "vector-maintenance.json"
+        "vector-maintenance.json",
+        "vector.json"
       ]
     },
     {
@@ -204,7 +281,13 @@
         "account-admin.json",
         "admin-delete-lifecycle.json",
         "account-session-ordinary.json",
-        "user-storage-roundtrip.json"
+        "user-storage-roundtrip.json",
+        "account-create.json",
+        "account-data-reset.json",
+        "account-mutations.json",
+        "account-private.json",
+        "account-recovery.json",
+        "account-reset-settings.json"
       ]
     },
     {
@@ -216,7 +299,10 @@
         "chat-backup-retention.json",
         "chat-backup-boot.json",
         "backups-chat-get.json",
-        "settings-backup.json"
+        "settings-backup.json",
+        "backups.json",
+        "content-uuid.json",
+        "content.json"
       ]
     },
     {
@@ -239,7 +325,8 @@
         "upload-cleanup.json",
         "server-protocols.json",
         "stats-init.json",
-        "stats-replacement.json"
+        "stats-replacement.json",
+        "runtime-roundtrip.json"
       ]
     },
     {

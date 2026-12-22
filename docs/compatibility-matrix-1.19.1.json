@@ -21,7 +21,11 @@
         "chats-static-validators.json",
         "icon-cache.json",
         "css-overlay.json",
-        "redirect-aliases.json"
+        "redirect-aliases.json",
+        "compression.json",
+        "cors-middleware.json",
+        "frontend-static.json",
+        "host-whitelist.json"
       ],
       "receipts": [
         {
@@ -58,7 +62,11 @@
         "account-session.json",
         "app-basic-auth.json",
         "basic-auth-scope.json",
-        "cookie-secret.json"
+        "cookie-secret.json",
+        "basic-auth.json",
+        "csrf-disabled.json",
+        "csrf-session.json",
+        "per-user-basic-auth.json"
       ],
       "receipts": [],
       "reason": "Stock account, challenge and session captures are available. The full active multi-account browser journey is not attested here."
@@ -75,7 +83,8 @@
         "localized-settings-en_US.json",
         "localized-settings-sv_SE.json",
         "localized-settings-zh_CN.json",
-        "localized-settings-zh_CN-mixed.json"
+        "localized-settings-zh_CN-mixed.json",
+        "settings-snapshots.json"
       ],
       "receipts": [
         {
@@ -94,7 +103,9 @@
       "status": "SCOPED",
       "captures": [
         "secret-lifecycle.json",
-        "flat-secret-restart.json"
+        "flat-secret-restart.json",
+        "flat-secrets.json",
+        "secrets.json"
       ],
       "receipts": [],
       "reason": "Synthetic secret-state and restart recordings only; this does not establish a complete provider integration."
@@ -108,7 +119,10 @@
         "character-cache-reopen.json",
         "character-disk-cache.json",
         "character-duplicate-ordinary.json",
-        "character-tag-rename.json"
+        "character-tag-rename.json",
+        "characters-import.json",
+        "characters-read.json",
+        "characters-write.json"
       ],
       "receipts": [
         {
@@ -134,7 +148,11 @@
         "chat-rename-reopen.json",
         "chat-filename-clock.json",
         "stats-disabled-extensions.json",
-        "repeat-chat-upload.json"
+        "repeat-chat-upload.json",
+        "chats-import.json",
+        "chats-mutations.json",
+        "chats-save-get.json",
+        "chats-search-recent.json"
       ],
       "receipts": [
         {
@@ -162,7 +180,8 @@
       "captures": [
         "group-lifecycle.json",
         "group-membership.json",
-        "group-metadata-migration.json"
+        "group-metadata-migration.json",
+        "groups.json"
       ],
       "receipts": [
         {
@@ -181,7 +200,8 @@
       "status": "SCOPED",
       "captures": [
         "worldinfo-ordinary.json",
-        "world-import-edit.json"
+        "world-import-edit.json",
+        "worldinfo-routes.json"
       ],
       "receipts": [
         {
@@ -219,7 +239,11 @@
         "moving-ui-ordinary.json",
         "context-restore.json",
         "reasoning-recreate.json",
-        "theme-selection.json"
+        "theme-selection.json",
+        "moving-ui.json",
+        "presets-routes.json",
+        "quick-replies.json",
+        "themes.json"
       ],
       "receipts": [
         {
@@ -245,7 +269,9 @@
       "id": "providers-transport",
       "status": "SCOPED",
       "captures": [
-        "loopback-json-completion.json"
+        "loopback-json-completion.json",
+        "backends-deferred.json",
+        "backends.json"
       ],
       "receipts": [
         {
@@ -263,7 +289,34 @@
       "id": "providers-per-source-wire",
       "status": "SCOPED",
       "captures": [
-        "horde.json"
+        "horde.json",
+        "anthropic-caption.json",
+        "google-media.json",
+        "google-native-tts.json",
+        "google-video.json",
+        "google-voices.json",
+        "minimax.json",
+        "nanogpt.json",
+        "novelai-generate.json",
+        "novelai.json",
+        "openai-caption.json",
+        "openai-chutes-transcribe.json",
+        "openai-generate-video.json",
+        "openai-media.json",
+        "openai-models.json",
+        "openai-transcribe.json",
+        "openrouter.json",
+        "provider-wire.json",
+        "sd-comfy-generate.json",
+        "sd-generate-wave5.json",
+        "sd-generate.json",
+        "sd-routes.json",
+        "sd-workflows.json",
+        "sd-zai.json",
+        "search.json",
+        "speech.json",
+        "textgen.json",
+        "translate.json"
       ],
       "receipts": [],
       "reason": "The registered observation is scoped; the full provider-by-provider wire contract has not been qualified for the release candidate."
@@ -272,7 +325,8 @@
       "id": "streaming-and-cancel",
       "status": "SCOPED",
       "captures": [
-        "loopback-sse.json"
+        "loopback-sse.json",
+        "stream-termination.json"
       ],
       "receipts": [
         {
@@ -299,7 +353,9 @@
       "status": "SCOPED",
       "captures": [
         "local-tiktoken.json",
-        "sentencepiece-ordinary.json"
+        "sentencepiece-ordinary.json",
+        "tokenizer-textgen-remote.json",
+        "tokenizers.json"
       ],
       "receipts": [
         {
@@ -337,7 +393,25 @@
         "image-metadata-folder-delete.json",
         "image-metadata-folder-update.json",
         "background-rename-conflict.json",
-        "image-metadata-set-thumbnails.json"
+        "image-metadata-set-thumbnails.json",
+        "assets-download.json",
+        "assets.json",
+        "avatars-delete.json",
+        "backgrounds-delete.json",
+        "backgrounds-rename.json",
+        "data-maid.json",
+        "files-delete.json",
+        "files-sanitize-filename.json",
+        "files-upload.json",
+        "files-verify.json",
+        "image-metadata-cleanup.json",
+        "image-metadata-folder-assignments.json",
+        "image-metadata-get.json",
+        "image-metadata-index-reads.json",
+        "images.json",
+        "sprites-delete.json",
+        "sprites-get.json",
+        "sprites.json"
       ],
       "receipts": [
         {
@@ -365,7 +439,9 @@
       "captures": [
         "extension-metadata.json",
         "extensions-discovery.json",
-        "extension-config-restart.json"
+        "extension-config-restart.json",
+        "extensions-routes.json",
+        "extensions-static.json"
       ],
       "receipts": [
         {
@@ -390,7 +466,8 @@
       "id": "embeddings-vector",
       "status": "SCOPED",
       "captures": [
-        "vector-maintenance.json"
+        "vector-maintenance.json",
+        "vector.json"
       ],
       "receipts": [],
       "reason": "The scoped local maintenance observation is not a live remote embedding/provider claim."
@@ -402,7 +479,13 @@
         "account-admin.json",
         "admin-delete-lifecycle.json",
         "account-session-ordinary.json",
-        "user-storage-roundtrip.json"
+        "user-storage-roundtrip.json",
+        "account-create.json",
+        "account-data-reset.json",
+        "account-mutations.json",
+        "account-private.json",
+        "account-recovery.json",
+        "account-reset-settings.json"
       ],
       "receipts": [
         {
@@ -441,7 +524,10 @@
         "chat-backup-retention.json",
         "chat-backup-boot.json",
         "backups-chat-get.json",
-        "settings-backup.json"
+        "settings-backup.json",
+        "backups.json",
+        "content-uuid.json",
+        "content.json"
       ],
       "receipts": [
         {
@@ -483,7 +569,8 @@
         "upload-cleanup.json",
         "server-protocols.json",
         "stats-init.json",
-        "stats-replacement.json"
+        "stats-replacement.json",
+        "runtime-roundtrip.json"
       ],
       "receipts": [
         {

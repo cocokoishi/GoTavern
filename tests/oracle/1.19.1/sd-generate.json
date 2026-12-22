@@ -1,0 +1,4278 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "probe": "tools/probe-sd-generate.mjs",
+  "waves": {
+    "1": [
+      "/api/sd/pollinations/generate",
+      "/api/sd/together/generate"
+    ],
+    "2": [
+      "/api/sd/huggingface/generate",
+      "/api/sd/electronhub/generate",
+      "/api/sd/chutes/generate",
+      "/api/sd/nanogpt/generate",
+      "/api/sd/xai/generate",
+      "/api/sd/aimlapi/generate-image"
+    ],
+    "3": [
+      "/api/sd/sdcpp/generate",
+      "/api/sd/drawthings/generate",
+      "/api/sd/generate"
+    ],
+    "4": [
+      "/api/sd/stability/generate",
+      "/api/sd/workersai/generate"
+    ]
+  },
+  "implementedRoutes": [
+    "/api/sd/pollinations/generate",
+    "/api/sd/together/generate",
+    "/api/sd/huggingface/generate",
+    "/api/sd/electronhub/generate",
+    "/api/sd/chutes/generate",
+    "/api/sd/nanogpt/generate",
+    "/api/sd/xai/generate",
+    "/api/sd/aimlapi/generate-image",
+    "/api/sd/sdcpp/generate",
+    "/api/sd/drawthings/generate",
+    "/api/sd/generate",
+    "/api/sd/stability/generate",
+    "/api/sd/workersai/generate",
+    "/api/sd/bfl/generate",
+    "/api/sd/falai/generate",
+    "/api/sd/zai/generate",
+    "/api/sd/zai/generate-video"
+  ],
+  "notImplementedRoutes": [
+    "/api/sd/comfy/generate",
+    "/api/sd/comfyrunpod/generate"
+  ],
+  "staleReasonsRemoved": {
+    "/api/sd/stability/generate": "claimed native FormData parts were unobservable; recordBody now captures them",
+    "/api/sd/workersai/generate": "claimed its flux-2 multipart branch was unobservable; recordBody now captures it",
+    "/api/sd/zai/generate": "said a peer cannot receive the provider URL, which is true, but implied the route was not implemented; it is, and the unreplayable branch is named in sillytavern-1.19.0-sd-zai.json"
+  },
+  "pinnedSource": {
+    "src/endpoints/stable-diffusion.js:1038": "pollinations: GET /image/<encodeURIComponent(prompt)> with a URLSearchParams query",
+    "src/endpoints/stable-diffusion.js:778": "together: POST /v1/images/generations with the pinned body order and a URL fallback",
+    "src/endpoints/stable-diffusion.js:1145": "huggingface: POST /models/<model> with the model interpolated RAW, body {inputs}",
+    "src/endpoints/stable-diffusion.js:1224": "electronhub: body order model,prompt,response_format then optional size/quality",
+    "src/endpoints/stable-diffusion.js:1343": "chutes: POST image.chutes.ai/generate with || defaults and a raw byte answer",
+    "src/endpoints/stable-diffusion.js:1430": "nanogpt: POST /api/generate-image with the WHOLE request body re-serialized",
+    "src/endpoints/stable-diffusion.js:1738": "xai: b64_json or a data URL, format from the mime type",
+    "src/endpoints/stable-diffusion.js:1837": "aimlapi: whole body forwarded, AIMLAPI_HEADERS, images[0] or data[0], url fallback",
+    "src/endpoints/stable-diffusion.js:1085": "stability: multipart from payload entries in object order, endpoint by model, raw base64 answer",
+    "src/endpoints/stable-diffusion.js:2108": "workersai: account id encodeURIComponent into the path, flux-2 multipart branch, JSON or binary answer",
+    "src/endpoints/stable-diffusion.js:867": "sdcpp: fixed payload projection in a fixed member order, drops undefined/null/empty, clip_skip only when > 1, no auth",
+    "src/endpoints/stable-diffusion.js:297": "A1111 /generate: options GET for Forge detection (failure swallowed), then txt2img POST with the whole body; a non-Forge server loses override_settings.forge_additional_modules; socket close POSTs /interrupt",
+    "src/endpoints/stable-diffusion.js:977": "drawthings: forwards the whole body minus url/auth in order, always sends Basic auth (absent auth stringifies to \"undefined\")"
+  },
+  "mechanism": "Every upstream is a hardcoded literal, so the probe replaces the `node-fetch` module and the global `fetch` with a controlled peer (tools/lib/pinned-outbound.mjs); the Go side reuses the sd seams and replays the same peer through a real local listener.",
+  "fields": [
+    {
+      "path": "scenarios.*.response.status",
+      "comparison": "compared",
+      "reason": "the pinned handlers choose 200/400/500 themselves"
+    },
+    {
+      "path": "scenarios.*.response.headers",
+      "comparison": "compared",
+      "reason": "Express and the pinned middleware stack set them; a string body is html-typed"
+    },
+    {
+      "path": "scenarios.*.response.body/bodyText",
+      "comparison": "compared",
+      "reason": "the projection, including base64 image payloads and the raw stability base64 body"
+    },
+    {
+      "path": "scenarios.*.outbound[].url",
+      "comparison": "compared",
+      "reason": "path encoding and interpolation are endpoint behaviour; seeds are normalized"
+    },
+    {
+      "path": "scenarios.*.outbound[].body",
+      "comparison": "compared",
+      "reason": "JSON member order, omitted undefined members and whole-body passthrough"
+    },
+    {
+      "path": "scenarios.*.outbound[].parts",
+      "comparison": "compared",
+      "reason": "multipart bodies as parsed parts: the boundary is random per request"
+    },
+    {
+      "path": "scenarios.*.outbound[].headers",
+      "comparison": "compared",
+      "reason": "the declared provider headers, asserted in BOTH directions by the test"
+    },
+    {
+      "path": "image bytes",
+      "comparison": "compared",
+      "reason": "synthetic peer answers with known digests; live provider content would be shape only"
+    }
+  ],
+  "normalizations": [
+    "The Pollinations and Together seeds are randomized when absent or negative, so they are replaced by a marker in the recorded URL/body.",
+    "Multipart boundaries are random per request, so multipart bodies are recorded as parsed parts.",
+    "Synthetic credentials and synthetic image bytes only."
+  ],
+  "inputs": {
+    "imageSha256": "8c4d0a59e755358ce2e5c8a92d5f1274e53143337a52a60b56ee608eca99837c",
+    "jpegSha256": "5eb9705d01b311f5772497435c379d0e9017d735bd8466ca77197fcf74b4a774",
+    "fetchedSha256": "ca85e0aad9fc89258ec641cb4366eb53d8a52077f2eecf95c56ba1c9204fe1f8",
+    "keys": {
+      "pollinations": "synthetic-pollinations-key",
+      "together": "synthetic-together-key",
+      "huggingface": "synthetic-huggingface-key",
+      "electronhub": "synthetic-electronhub-key",
+      "chutes": "synthetic-chutes-key",
+      "nanogpt": "synthetic-nanogpt-key",
+      "xai": "synthetic-xai-key",
+      "aimlapi": "synthetic-aimlapi-key",
+      "stability": "synthetic-stability-key",
+      "workersai": "synthetic-workers-ai-key"
+    }
+  },
+  "bootOutbound": [],
+  "scenarios": {
+    "pollinationsNoKey": {
+      "route": "/api/sd/pollinations/generate",
+      "requestBody": "{\"prompt\":\"a tree\"}",
+      "mocks": [],
+      "secrets": {},
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-length": "11",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"b-EFiDB1U+dmqzx9Mo2UjcZ1SJPO8\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Bad Request",
+        "bodyText": "Bad Request"
+      },
+      "outbound": []
+    },
+    "pollinationsPng": {
+      "route": "/api/sd/pollinations/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"flux\",\"negative_prompt\":\"ugly\",\"seed\":42,\"width\":512,\"height\":768}",
+      "mocks": [
+        {
+          "run": "pollinationsPng",
+          "match": "/image/",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "image/png"
+          },
+          "body": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+          "binaryBody": true
+        }
+      ],
+      "secrets": {
+        "api_key_pollinations": [
+          {
+            "id": "sid-api_key_pollinations",
+            "value": "synthetic-pollinations-key",
+            "label": "api_key_pollinations",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "79",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"4f-Y3cWZCRJilFuE3QFJsMaOoPLnYw\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "image": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+          "format": "png"
+        },
+        "bodyText": "{\"image\":\"ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n\",\"format\":\"png\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://gen.pollinations.ai/image/a%20tree?model=flux&negative_prompt=ugly&seed=<seed>&width=512&height=768",
+          "method": "GET",
+          "headers": {
+            "authorization": "Bearer synthetic-pollinations-key"
+          },
+          "body": null
+        }
+      ]
+    },
+    "pollinationsJpeg": {
+      "route": "/api/sd/pollinations/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"flux\",\"negative_prompt\":\"\",\"seed\":7,\"width\":512,\"height\":512,\"enhance\":true}",
+      "mocks": [
+        {
+          "run": "pollinationsJpeg",
+          "match": "/image/",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "image/jpeg"
+          },
+          "body": "ZmZkOGZmZTAtZ290YXZlcm4tc3ludGhldGljLWpwZWc=",
+          "binaryBody": true
+        }
+      ],
+      "secrets": {
+        "api_key_pollinations": [
+          {
+            "id": "sid-api_key_pollinations",
+            "value": "synthetic-pollinations-key",
+            "label": "api_key_pollinations",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "71",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"47-KkInTfOw4vZt8XkqT3mwmBS4VbA\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "image": "ZmZkOGZmZTAtZ290YXZlcm4tc3ludGhldGljLWpwZWc=",
+          "format": "jpg"
+        },
+        "bodyText": "{\"image\":\"ZmZkOGZmZTAtZ290YXZlcm4tc3ludGhldGljLWpwZWc=\",\"format\":\"jpg\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://gen.pollinations.ai/image/a%20tree?model=flux&negative_prompt=&seed=<seed>&width=512&height=512&enhance=true",
+          "method": "GET",
+          "headers": {
+            "authorization": "Bearer synthetic-pollinations-key"
+          },
+          "body": null
+        }
+      ]
+    },
+    "pollinationsDefaults": {
+      "route": "/api/sd/pollinations/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"flux\"}",
+      "mocks": [
+        {
+          "run": "pollinationsDefaults",
+          "match": "/image/",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "image/webp"
+          },
+          "body": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+          "binaryBody": true
+        }
+      ],
+      "secrets": {
+        "api_key_pollinations": [
+          {
+            "id": "sid-api_key_pollinations",
+            "value": "synthetic-pollinations-key",
+            "label": "api_key_pollinations",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "80",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"50-ExuAlqauzs/sscSH3DcHvV1meF8\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "image": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+          "format": "webp"
+        },
+        "bodyText": "{\"image\":\"ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n\",\"format\":\"webp\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://gen.pollinations.ai/image/a%20tree?model=flux&negative_prompt=undefined&seed=<seed>&width=1024&height=1024",
+          "method": "GET",
+          "headers": {
+            "authorization": "Bearer synthetic-pollinations-key"
+          },
+          "body": null
+        }
+      ]
+    },
+    "pollinationsReservedChars": {
+      "route": "/api/sd/pollinations/generate",
+      "requestBody": "{\"prompt\":\"a/b?c&d=e#f%20g\",\"model\":\"flux\",\"seed\":1}",
+      "mocks": [
+        {
+          "run": "pollinationsReservedChars",
+          "match": "/image/",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "image/png"
+          },
+          "body": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+          "binaryBody": true
+        }
+      ],
+      "secrets": {
+        "api_key_pollinations": [
+          {
+            "id": "sid-api_key_pollinations",
+            "value": "synthetic-pollinations-key",
+            "label": "api_key_pollinations",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "79",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"4f-Y3cWZCRJilFuE3QFJsMaOoPLnYw\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "image": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+          "format": "png"
+        },
+        "bodyText": "{\"image\":\"ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n\",\"format\":\"png\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://gen.pollinations.ai/image/a%2Fb%3Fc%26d%3De%23f%2520g?model=flux&negative_prompt=undefined&seed=<seed>&width=1024&height=1024",
+          "method": "GET",
+          "headers": {
+            "authorization": "Bearer synthetic-pollinations-key"
+          },
+          "body": null
+        }
+      ]
+    },
+    "pollinationsNonOk": {
+      "route": "/api/sd/pollinations/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"flux\"}",
+      "mocks": [
+        {
+          "run": "pollinationsNonOk",
+          "match": "/image/",
+          "status": 500,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "pollinations says no",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_pollinations": [
+          {
+            "id": "sid-api_key_pollinations",
+            "value": "synthetic-pollinations-key",
+            "label": "api_key_pollinations",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": [
+        {
+          "url": "https://gen.pollinations.ai/image/a%20tree?model=flux&negative_prompt=undefined&seed=<seed>&width=1024&height=1024",
+          "method": "GET",
+          "headers": {
+            "authorization": "Bearer synthetic-pollinations-key"
+          },
+          "body": null
+        }
+      ]
+    },
+    "pollinationsThrows": {
+      "route": "/api/sd/pollinations/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"flux\"}",
+      "mocks": [
+        {
+          "run": "pollinationsThrows",
+          "match": "/image/",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{}",
+          "binaryBody": false,
+          "throws": true
+        }
+      ],
+      "secrets": {
+        "api_key_pollinations": [
+          {
+            "id": "sid-api_key_pollinations",
+            "value": "synthetic-pollinations-key",
+            "label": "api_key_pollinations",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": [
+        {
+          "url": "https://gen.pollinations.ai/image/a%20tree?model=flux&negative_prompt=undefined&seed=<seed>&width=1024&height=1024",
+          "method": "GET",
+          "headers": {
+            "authorization": "Bearer synthetic-pollinations-key"
+          },
+          "body": null
+        }
+      ]
+    },
+    "togetherNoKey": {
+      "route": "/api/sd/together/generate",
+      "requestBody": "{\"prompt\":\"a tree\"}",
+      "mocks": [],
+      "secrets": {},
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-length": "11",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"b-EFiDB1U+dmqzx9Mo2UjcZ1SJPO8\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Bad Request",
+        "bodyText": "Bad Request"
+      },
+      "outbound": []
+    },
+    "togetherBase64": {
+      "route": "/api/sd/together/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"negative_prompt\":\"ugly\",\"model\":\"flux\",\"steps\":20,\"width\":512,\"height\":768,\"seed\":42}",
+      "mocks": [
+        {
+          "run": "togetherBase64",
+          "match": "/v1/images/generations",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"data\":[{\"b64_json\":\"QUJD\"}]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_togetherai": [
+          {
+            "id": "sid-api_key_togetherai",
+            "value": "synthetic-together-key",
+            "label": "api_key_togetherai",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "30",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"1e-jPO7lGii1KJ8ut0/KWO2yjWD4KM\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "format": "jpg",
+          "data": "QUJD"
+        },
+        "bodyText": "{\"format\":\"jpg\",\"data\":\"QUJD\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://api.together.xyz/v1/images/generations",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer synthetic-together-key"
+          },
+          "body": "{\"prompt\":\"a tree\",\"negative_prompt\":\"ugly\",\"height\":768,\"width\":512,\"model\":\"flux\",\"steps\":20,\"n\":1,\"seed\":\"<seed>\"}"
+        }
+      ]
+    },
+    "togetherUrlFallback": {
+      "route": "/api/sd/together/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"flux\"}",
+      "mocks": [
+        {
+          "run": "togetherUrlFallback",
+          "match": "/v1/images/generations",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"data\":[{\"url\":\"https://img.example.test/one.png\"}]}",
+          "binaryBody": false
+        },
+        {
+          "run": "togetherUrlFallback",
+          "match": "img.example.test/one.png",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "image/png"
+          },
+          "body": "ODk1MDRlNDctZ290YXZlcm4tZmV0Y2hlZC1pbWFnZQ==",
+          "binaryBody": true
+        }
+      ],
+      "secrets": {
+        "api_key_togetherai": [
+          {
+            "id": "sid-api_key_togetherai",
+            "value": "synthetic-together-key",
+            "label": "api_key_togetherai",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "70",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"46-FCF4LSEZDg569VmznQcfC+KpePA\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "format": "jpg",
+          "data": "ODk1MDRlNDctZ290YXZlcm4tZmV0Y2hlZC1pbWFnZQ=="
+        },
+        "bodyText": "{\"format\":\"jpg\",\"data\":\"ODk1MDRlNDctZ290YXZlcm4tZmV0Y2hlZC1pbWFnZQ==\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://api.together.xyz/v1/images/generations",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer synthetic-together-key"
+          },
+          "body": "{\"prompt\":\"a tree\",\"model\":\"flux\",\"n\":1,\"seed\":\"<seed>\"}"
+        },
+        {
+          "url": "https://img.example.test/one.png",
+          "method": "GET",
+          "headers": {},
+          "body": null
+        }
+      ]
+    },
+    "togetherDefaults": {
+      "route": "/api/sd/together/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"flux\"}",
+      "mocks": [
+        {
+          "run": "togetherDefaults",
+          "match": "/v1/images/generations",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"data\":[{\"b64_json\":\"QUJD\"}]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_togetherai": [
+          {
+            "id": "sid-api_key_togetherai",
+            "value": "synthetic-together-key",
+            "label": "api_key_togetherai",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "30",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"1e-jPO7lGii1KJ8ut0/KWO2yjWD4KM\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "format": "jpg",
+          "data": "QUJD"
+        },
+        "bodyText": "{\"format\":\"jpg\",\"data\":\"QUJD\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://api.together.xyz/v1/images/generations",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer synthetic-together-key"
+          },
+          "body": "{\"prompt\":\"a tree\",\"model\":\"flux\",\"n\":1,\"seed\":\"<seed>\"}"
+        }
+      ]
+    },
+    "togetherNonOk": {
+      "route": "/api/sd/together/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"flux\"}",
+      "mocks": [
+        {
+          "run": "togetherNonOk",
+          "match": "/v1/images/generations",
+          "status": 500,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "together says no",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_togetherai": [
+          {
+            "id": "sid-api_key_togetherai",
+            "value": "synthetic-together-key",
+            "label": "api_key_togetherai",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": [
+        {
+          "url": "https://api.together.xyz/v1/images/generations",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer synthetic-together-key"
+          },
+          "body": "{\"prompt\":\"a tree\",\"model\":\"flux\",\"n\":1,\"seed\":\"<seed>\"}"
+        }
+      ]
+    },
+    "togetherNoData": {
+      "route": "/api/sd/together/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"flux\"}",
+      "mocks": [
+        {
+          "run": "togetherNoData",
+          "match": "/v1/images/generations",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"data\":[]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_togetherai": [
+          {
+            "id": "sid-api_key_togetherai",
+            "value": "synthetic-together-key",
+            "label": "api_key_togetherai",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": [
+        {
+          "url": "https://api.together.xyz/v1/images/generations",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer synthetic-together-key"
+          },
+          "body": "{\"prompt\":\"a tree\",\"model\":\"flux\",\"n\":1,\"seed\":\"<seed>\"}"
+        }
+      ]
+    },
+    "huggingfaceNoKey": {
+      "route": "/api/sd/huggingface/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"m\"}",
+      "mocks": [],
+      "secrets": {},
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-length": "11",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"b-EFiDB1U+dmqzx9Mo2UjcZ1SJPO8\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Bad Request",
+        "bodyText": "Bad Request"
+      },
+      "outbound": []
+    },
+    "huggingfaceOk": {
+      "route": "/api/sd/huggingface/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"black-forest-labs/FLUX.1-schnell\"}",
+      "mocks": [
+        {
+          "run": "huggingfaceOk",
+          "match": "/models/",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "image/png"
+          },
+          "body": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+          "binaryBody": true
+        }
+      ],
+      "secrets": {
+        "api_key_huggingface": [
+          {
+            "id": "sid-api_key_huggingface",
+            "value": "synthetic-huggingface-key",
+            "label": "api_key_huggingface",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "64",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"40-xAAfeseeBwkWjftEOT5jDO/Y/Ts\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "image": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n"
+        },
+        "bodyText": "{\"image\":\"ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://api-inference.huggingface.co/models/black-forest-labs/FLUX.1-schnell",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer synthetic-huggingface-key"
+          },
+          "body": "{\"inputs\":\"a tree\"}"
+        }
+      ]
+    },
+    "huggingfaceReservedModel": {
+      "route": "/api/sd/huggingface/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"org/model v1?x=1\"}",
+      "mocks": [
+        {
+          "run": "huggingfaceReservedModel",
+          "match": "/models/",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "image/png"
+          },
+          "body": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+          "binaryBody": true
+        }
+      ],
+      "secrets": {
+        "api_key_huggingface": [
+          {
+            "id": "sid-api_key_huggingface",
+            "value": "synthetic-huggingface-key",
+            "label": "api_key_huggingface",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "64",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"40-xAAfeseeBwkWjftEOT5jDO/Y/Ts\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "image": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n"
+        },
+        "bodyText": "{\"image\":\"ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://api-inference.huggingface.co/models/org/model v1?x=1",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer synthetic-huggingface-key"
+          },
+          "body": "{\"inputs\":\"a tree\"}"
+        }
+      ]
+    },
+    "huggingfaceNonOk": {
+      "route": "/api/sd/huggingface/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"m\"}",
+      "mocks": [
+        {
+          "run": "huggingfaceNonOk",
+          "match": "/models/",
+          "status": 500,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "hf says no",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_huggingface": [
+          {
+            "id": "sid-api_key_huggingface",
+            "value": "synthetic-huggingface-key",
+            "label": "api_key_huggingface",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": [
+        {
+          "url": "https://api-inference.huggingface.co/models/m",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer synthetic-huggingface-key"
+          },
+          "body": "{\"inputs\":\"a tree\"}"
+        }
+      ]
+    },
+    "electronhubNoKey": {
+      "route": "/api/sd/electronhub/generate",
+      "requestBody": "{\"prompt\":\"a tree\"}",
+      "mocks": [],
+      "secrets": {},
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-length": "11",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"b-EFiDB1U+dmqzx9Mo2UjcZ1SJPO8\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Bad Request",
+        "bodyText": "Bad Request"
+      },
+      "outbound": []
+    },
+    "electronhubOk": {
+      "route": "/api/sd/electronhub/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"flux\",\"size\":\"1024x1024\",\"quality\":\"high\"}",
+      "mocks": [
+        {
+          "run": "electronhubOk",
+          "match": "/v1/images/generations",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"data\":[{\"b64_json\":\"QUJD\"}]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_electronhub": [
+          {
+            "id": "sid-api_key_electronhub",
+            "value": "synthetic-electronhub-key",
+            "label": "api_key_electronhub",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "16",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"10-lnpaDTNeOhcUSRw4lFMG2FvHxNo\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "image": "QUJD"
+        },
+        "bodyText": "{\"image\":\"QUJD\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://api.electronhub.ai/v1/images/generations",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-electronhub-key",
+            "content-type": "application/json"
+          },
+          "body": "{\"model\":\"flux\",\"prompt\":\"a tree\",\"response_format\":\"b64_json\",\"size\":\"1024x1024\",\"quality\":\"high\"}"
+        }
+      ]
+    },
+    "electronhubOptionalFields": {
+      "route": "/api/sd/electronhub/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"flux\",\"size\":\"\",\"quality\":\"\"}",
+      "mocks": [
+        {
+          "run": "electronhubOptionalFields",
+          "match": "/v1/images/generations",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"data\":[{\"b64_json\":\"QUJD\"}]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_electronhub": [
+          {
+            "id": "sid-api_key_electronhub",
+            "value": "synthetic-electronhub-key",
+            "label": "api_key_electronhub",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "16",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"10-lnpaDTNeOhcUSRw4lFMG2FvHxNo\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "image": "QUJD"
+        },
+        "bodyText": "{\"image\":\"QUJD\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://api.electronhub.ai/v1/images/generations",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-electronhub-key",
+            "content-type": "application/json"
+          },
+          "body": "{\"model\":\"flux\",\"prompt\":\"a tree\",\"response_format\":\"b64_json\"}"
+        }
+      ]
+    },
+    "electronhubNoImage": {
+      "route": "/api/sd/electronhub/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"flux\"}",
+      "mocks": [
+        {
+          "run": "electronhubNoImage",
+          "match": "/v1/images/generations",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"data\":[]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_electronhub": [
+          {
+            "id": "sid-api_key_electronhub",
+            "value": "synthetic-electronhub-key",
+            "label": "api_key_electronhub",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": [
+        {
+          "url": "https://api.electronhub.ai/v1/images/generations",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-electronhub-key",
+            "content-type": "application/json"
+          },
+          "body": "{\"model\":\"flux\",\"prompt\":\"a tree\",\"response_format\":\"b64_json\"}"
+        }
+      ]
+    },
+    "chutesNoKey": {
+      "route": "/api/sd/chutes/generate",
+      "requestBody": "{\"prompt\":\"a tree\"}",
+      "mocks": [],
+      "secrets": {},
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-length": "11",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"b-EFiDB1U+dmqzx9Mo2UjcZ1SJPO8\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Bad Request",
+        "bodyText": "Bad Request"
+      },
+      "outbound": []
+    },
+    "chutesDefaults": {
+      "route": "/api/sd/chutes/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"flux\",\"negative_prompt\":\"ugly\"}",
+      "mocks": [
+        {
+          "run": "chutesDefaults",
+          "match": "/generate",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "image/png"
+          },
+          "body": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+          "binaryBody": true
+        }
+      ],
+      "secrets": {
+        "api_key_chutes": [
+          {
+            "id": "sid-api_key_chutes",
+            "value": "synthetic-chutes-key",
+            "label": "api_key_chutes",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "64",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"40-xAAfeseeBwkWjftEOT5jDO/Y/Ts\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "image": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n"
+        },
+        "bodyText": "{\"image\":\"ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://image.chutes.ai/generate",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-chutes-key",
+            "content-type": "application/json"
+          },
+          "body": "{\"model\":\"flux\",\"prompt\":\"a tree\",\"negative_prompt\":\"ugly\",\"guidance_scale\":7,\"width\":1024,\"height\":1024,\"num_inference_steps\":10}"
+        }
+      ]
+    },
+    "chutesExplicit": {
+      "route": "/api/sd/chutes/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"flux\",\"negative_prompt\":\"ugly\",\"guidance_scale\":3.5,\"width\":256,\"height\":384,\"steps\":4}",
+      "mocks": [
+        {
+          "run": "chutesExplicit",
+          "match": "/generate",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "image/png"
+          },
+          "body": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+          "binaryBody": true
+        }
+      ],
+      "secrets": {
+        "api_key_chutes": [
+          {
+            "id": "sid-api_key_chutes",
+            "value": "synthetic-chutes-key",
+            "label": "api_key_chutes",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "64",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"40-xAAfeseeBwkWjftEOT5jDO/Y/Ts\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "image": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n"
+        },
+        "bodyText": "{\"image\":\"ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://image.chutes.ai/generate",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-chutes-key",
+            "content-type": "application/json"
+          },
+          "body": "{\"model\":\"flux\",\"prompt\":\"a tree\",\"negative_prompt\":\"ugly\",\"guidance_scale\":3.5,\"width\":256,\"height\":384,\"num_inference_steps\":4}"
+        }
+      ]
+    },
+    "chutesNonOk": {
+      "route": "/api/sd/chutes/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"flux\"}",
+      "mocks": [
+        {
+          "run": "chutesNonOk",
+          "match": "/generate",
+          "status": 500,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "chutes says no",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_chutes": [
+          {
+            "id": "sid-api_key_chutes",
+            "value": "synthetic-chutes-key",
+            "label": "api_key_chutes",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": [
+        {
+          "url": "https://image.chutes.ai/generate",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-chutes-key",
+            "content-type": "application/json"
+          },
+          "body": "{\"model\":\"flux\",\"prompt\":\"a tree\",\"guidance_scale\":7,\"width\":1024,\"height\":1024,\"num_inference_steps\":10}"
+        }
+      ]
+    },
+    "nanogptNoKey": {
+      "route": "/api/sd/nanogpt/generate",
+      "requestBody": "{\"prompt\":\"a tree\"}",
+      "mocks": [],
+      "secrets": {},
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-length": "11",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"b-EFiDB1U+dmqzx9Mo2UjcZ1SJPO8\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Bad Request",
+        "bodyText": "Bad Request"
+      },
+      "outbound": []
+    },
+    "nanogptBodyPassthrough": {
+      "route": "/api/sd/nanogpt/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"flux\",\"params\":{ \"width\" : 256 , \"scale\" : 0.70 }}",
+      "mocks": [
+        {
+          "run": "nanogptBodyPassthrough",
+          "match": "/api/generate-image",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"data\":[{\"b64_json\":\"QUJD\"}]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_nanogpt": [
+          {
+            "id": "sid-api_key_nanogpt",
+            "value": "synthetic-nanogpt-key",
+            "label": "api_key_nanogpt",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "16",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"10-lnpaDTNeOhcUSRw4lFMG2FvHxNo\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "image": "QUJD"
+        },
+        "bodyText": "{\"image\":\"QUJD\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://nano-gpt.com/api/generate-image",
+          "method": "POST",
+          "headers": {
+            "x-api-key": "synthetic-nanogpt-key",
+            "content-type": "application/json"
+          },
+          "body": "{\"prompt\":\"a tree\",\"model\":\"flux\",\"params\":{\"width\":256,\"scale\":0.7}}"
+        }
+      ]
+    },
+    "nanogptNoImage": {
+      "route": "/api/sd/nanogpt/generate",
+      "requestBody": "{\"prompt\":\"a tree\"}",
+      "mocks": [
+        {
+          "run": "nanogptNoImage",
+          "match": "/api/generate-image",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"data\":[]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_nanogpt": [
+          {
+            "id": "sid-api_key_nanogpt",
+            "value": "synthetic-nanogpt-key",
+            "label": "api_key_nanogpt",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": [
+        {
+          "url": "https://nano-gpt.com/api/generate-image",
+          "method": "POST",
+          "headers": {
+            "x-api-key": "synthetic-nanogpt-key",
+            "content-type": "application/json"
+          },
+          "body": "{\"prompt\":\"a tree\"}"
+        }
+      ]
+    },
+    "xaiNoKey": {
+      "route": "/api/sd/xai/generate",
+      "requestBody": "{\"prompt\":\"a tree\"}",
+      "mocks": [],
+      "secrets": {},
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-length": "11",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"b-EFiDB1U+dmqzx9Mo2UjcZ1SJPO8\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Bad Request",
+        "bodyText": "Bad Request"
+      },
+      "outbound": []
+    },
+    "xaiPlainBase64": {
+      "route": "/api/sd/xai/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"grok-2-image\",\"aspect_ratio\":\"16:9\",\"resolution\":\"1k\"}",
+      "mocks": [
+        {
+          "run": "xaiPlainBase64",
+          "match": "/v1/images/generations",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"data\":[{\"b64_json\":\"QUJD\"}]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_xai": [
+          {
+            "id": "sid-api_key_xai",
+            "value": "synthetic-xai-key",
+            "label": "api_key_xai",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "31",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"1f-zUmmA2KPm8kJdo2zMjsT4zx9y7E\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "image": "QUJD",
+          "format": "jpg"
+        },
+        "bodyText": "{\"image\":\"QUJD\",\"format\":\"jpg\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://api.x.ai/v1/images/generations",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer synthetic-xai-key"
+          },
+          "body": "{\"prompt\":\"a tree\",\"model\":\"grok-2-image\",\"aspect_ratio\":\"16:9\",\"resolution\":\"1k\",\"response_format\":\"b64_json\"}"
+        }
+      ]
+    },
+    "xaiDataUrl": {
+      "route": "/api/sd/xai/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"grok-2-image\"}",
+      "mocks": [
+        {
+          "run": "xaiDataUrl",
+          "match": "/v1/images/generations",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"data\":[{\"b64_json\":\"data:image/png;base64,QUJD\"}]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_xai": [
+          {
+            "id": "sid-api_key_xai",
+            "value": "synthetic-xai-key",
+            "label": "api_key_xai",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "31",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"1f-Lp8oaH7q506iHXzhotHVS1t3jho\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "image": "QUJD",
+          "format": "png"
+        },
+        "bodyText": "{\"image\":\"QUJD\",\"format\":\"png\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://api.x.ai/v1/images/generations",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer synthetic-xai-key"
+          },
+          "body": "{\"prompt\":\"a tree\",\"model\":\"grok-2-image\",\"response_format\":\"b64_json\"}"
+        }
+      ]
+    },
+    "xaiEmptyImage": {
+      "route": "/api/sd/xai/generate",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"grok-2-image\"}",
+      "mocks": [
+        {
+          "run": "xaiEmptyImage",
+          "match": "/v1/images/generations",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"data\":[{}]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_xai": [
+          {
+            "id": "sid-api_key_xai",
+            "value": "synthetic-xai-key",
+            "label": "api_key_xai",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": [
+        {
+          "url": "https://api.x.ai/v1/images/generations",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer synthetic-xai-key"
+          },
+          "body": "{\"prompt\":\"a tree\",\"model\":\"grok-2-image\",\"response_format\":\"b64_json\"}"
+        }
+      ]
+    },
+    "aimlapiNoKey": {
+      "route": "/api/sd/aimlapi/generate-image",
+      "requestBody": "{\"prompt\":\"a tree\"}",
+      "mocks": [],
+      "secrets": {},
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-length": "11",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"b-EFiDB1U+dmqzx9Mo2UjcZ1SJPO8\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Bad Request",
+        "bodyText": "Bad Request"
+      },
+      "outbound": []
+    },
+    "aimlapiB64": {
+      "route": "/api/sd/aimlapi/generate-image",
+      "requestBody": "{\"prompt\":\"a tree\",\"model\":\"flux\",\"image_size\":\"square\"}",
+      "mocks": [
+        {
+          "run": "aimlapiB64",
+          "match": "/v1/images/generations",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"images\":[{\"b64_json\":\"QUJD\"}]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_aimlapi": [
+          {
+            "id": "sid-api_key_aimlapi",
+            "value": "synthetic-aimlapi-key",
+            "label": "api_key_aimlapi",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "30",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"1e-yj7e6tKSF1XL87Vl7uGLhZlV9No\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "format": "png",
+          "data": "QUJD"
+        },
+        "bodyText": "{\"format\":\"png\",\"data\":\"QUJD\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://api.aimlapi.com/v1/images/generations",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer synthetic-aimlapi-key",
+            "http-referer": "https://sillytavern.app",
+            "x-title": "SillyTavern"
+          },
+          "body": "{\"prompt\":\"a tree\",\"model\":\"flux\",\"image_size\":\"square\"}"
+        }
+      ]
+    },
+    "aimlapiBase64Field": {
+      "route": "/api/sd/aimlapi/generate-image",
+      "requestBody": "{\"prompt\":\"a tree\"}",
+      "mocks": [
+        {
+          "run": "aimlapiBase64Field",
+          "match": "/v1/images/generations",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"data\":[{\"base64\":\"QUJD\"}]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_aimlapi": [
+          {
+            "id": "sid-api_key_aimlapi",
+            "value": "synthetic-aimlapi-key",
+            "label": "api_key_aimlapi",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "30",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"1e-yj7e6tKSF1XL87Vl7uGLhZlV9No\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "format": "png",
+          "data": "QUJD"
+        },
+        "bodyText": "{\"format\":\"png\",\"data\":\"QUJD\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://api.aimlapi.com/v1/images/generations",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer synthetic-aimlapi-key",
+            "http-referer": "https://sillytavern.app",
+            "x-title": "SillyTavern"
+          },
+          "body": "{\"prompt\":\"a tree\"}"
+        }
+      ]
+    },
+    "aimlapiUrlFallback": {
+      "route": "/api/sd/aimlapi/generate-image",
+      "requestBody": "{\"prompt\":\"a tree\"}",
+      "mocks": [
+        {
+          "run": "aimlapiUrlFallback",
+          "match": "/v1/images/generations",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"data\":[{\"url\":\"https://img.example.test/two.png\"}]}",
+          "binaryBody": false
+        },
+        {
+          "run": "aimlapiUrlFallback",
+          "match": "img.example.test/two.png",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "image/png"
+          },
+          "body": "ODk1MDRlNDctZ290YXZlcm4tZmV0Y2hlZC1pbWFnZQ==",
+          "binaryBody": true
+        }
+      ],
+      "secrets": {
+        "api_key_aimlapi": [
+          {
+            "id": "sid-api_key_aimlapi",
+            "value": "synthetic-aimlapi-key",
+            "label": "api_key_aimlapi",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "70",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"46-qLFWkZPdP8BMP2/z0NykoOwol6w\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "format": "png",
+          "data": "ODk1MDRlNDctZ290YXZlcm4tZmV0Y2hlZC1pbWFnZQ=="
+        },
+        "bodyText": "{\"format\":\"png\",\"data\":\"ODk1MDRlNDctZ290YXZlcm4tZmV0Y2hlZC1pbWFnZQ==\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://api.aimlapi.com/v1/images/generations",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer synthetic-aimlapi-key",
+            "http-referer": "https://sillytavern.app",
+            "x-title": "SillyTavern"
+          },
+          "body": "{\"prompt\":\"a tree\"}"
+        },
+        {
+          "url": "https://img.example.test/two.png",
+          "method": "GET",
+          "headers": {},
+          "body": null
+        }
+      ]
+    },
+    "aimlapiNoImage": {
+      "route": "/api/sd/aimlapi/generate-image",
+      "requestBody": "{\"prompt\":\"a tree\"}",
+      "mocks": [
+        {
+          "run": "aimlapiNoImage",
+          "match": "/v1/images/generations",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_aimlapi": [
+          {
+            "id": "sid-api_key_aimlapi",
+            "value": "synthetic-aimlapi-key",
+            "label": "api_key_aimlapi",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "17",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"11-7oARVGKT+2Lz56BZNHPM8+ijCKE\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "No image returned",
+        "bodyText": "No image returned"
+      },
+      "outbound": [
+        {
+          "url": "https://api.aimlapi.com/v1/images/generations",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer synthetic-aimlapi-key",
+            "http-referer": "https://sillytavern.app",
+            "x-title": "SillyTavern"
+          },
+          "body": "{\"prompt\":\"a tree\"}"
+        }
+      ]
+    },
+    "aimlapiNonOk": {
+      "route": "/api/sd/aimlapi/generate-image",
+      "requestBody": "{\"prompt\":\"a tree\"}",
+      "mocks": [
+        {
+          "run": "aimlapiNonOk",
+          "match": "/v1/images/generations",
+          "status": 500,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "aimlapi says no",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_aimlapi": [
+          {
+            "id": "sid-api_key_aimlapi",
+            "value": "synthetic-aimlapi-key",
+            "label": "api_key_aimlapi",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "15",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"f-49N5vGeKXr+mDZQVYRQ+/thZFBk\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "aimlapi says no",
+        "bodyText": "aimlapi says no"
+      },
+      "outbound": [
+        {
+          "url": "https://api.aimlapi.com/v1/images/generations",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer synthetic-aimlapi-key",
+            "http-referer": "https://sillytavern.app",
+            "x-title": "SillyTavern"
+          },
+          "body": "{\"prompt\":\"a tree\"}"
+        }
+      ]
+    },
+    "sdcppGenerateProjection": {
+      "route": "/api/sd/sdcpp/generate",
+      "requestBody": "{\"url\":\"<mock>\",\"model\":\"m1\",\"prompt\":\"a tree\",\"negative_prompt\":\"\",\"width\":512,\"height\":768,\"steps\":20,\"cfg_scale\":7,\"seed\":42,\"batch_size\":1,\"sampler_name\":\"euler\",\"scheduler\":\"karras\",\"clip_skip\":1,\"ignored\":\"x\"}",
+      "mocks": [
+        {
+          "run": "sdcppGenerateProjection",
+          "match": "/sdapi/v1/txt2img",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"images\":[\"QUJD\"],\"info\":{\"seed\":42}}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {},
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "38",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"26-+T9eZdmjh5tfjun/VMD8lGM3G3Q\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "images": [
+            "QUJD"
+          ],
+          "info": {
+            "seed": 42
+          }
+        },
+        "bodyText": "{\"images\":[\"QUJD\"],\"info\":{\"seed\":42}}"
+      },
+      "outbound": [
+        {
+          "url": "<mock>/sdapi/v1/txt2img",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"model\":\"m1\",\"prompt\":\"a tree\",\"width\":512,\"height\":768,\"steps\":20,\"cfg_scale\":7,\"seed\":\"<seed>\",\"batch_size\":1,\"sampler_name\":\"euler\",\"scheduler\":\"karras\"}"
+        }
+      ]
+    },
+    "sdcppClipSkipIncluded": {
+      "route": "/api/sd/sdcpp/generate",
+      "requestBody": "{\"url\":\"<mock>\",\"prompt\":\"a tree\",\"clip_skip\":2,\"negative_prompt\":\"ugly\"}",
+      "mocks": [
+        {
+          "run": "sdcppClipSkipIncluded",
+          "match": "/sdapi/v1/txt2img",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"images\":[\"QUJD\"]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {},
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "19",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"13-IrtwAvrxSbV5LSpKNMcVkJd25Vc\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "images": [
+            "QUJD"
+          ]
+        },
+        "bodyText": "{\"images\":[\"QUJD\"]}"
+      },
+      "outbound": [
+        {
+          "url": "<mock>/sdapi/v1/txt2img",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"prompt\":\"a tree\",\"negative_prompt\":\"ugly\",\"clip_skip\":2}"
+        }
+      ]
+    },
+    "sdcppNonOk": {
+      "route": "/api/sd/sdcpp/generate",
+      "requestBody": "{\"url\":\"<mock>\",\"prompt\":\"a tree\"}",
+      "mocks": [
+        {
+          "run": "sdcppNonOk",
+          "match": "/sdapi/v1/txt2img",
+          "status": 500,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "sdcpp says no",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {},
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": [
+        {
+          "url": "<mock>/sdapi/v1/txt2img",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"prompt\":\"a tree\"}"
+        }
+      ]
+    },
+    "sdcppThrows": {
+      "route": "/api/sd/sdcpp/generate",
+      "requestBody": "{\"url\":\"<mock>\",\"prompt\":\"a tree\"}",
+      "mocks": [
+        {
+          "run": "sdcppThrows",
+          "match": "/sdapi/v1/txt2img",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{}",
+          "binaryBody": false,
+          "throws": true
+        }
+      ],
+      "secrets": {},
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": [
+        {
+          "url": "<mock>/sdapi/v1/txt2img",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"prompt\":\"a tree\"}"
+        }
+      ]
+    },
+    "drawthingsEcho": {
+      "route": "/api/sd/drawthings/generate",
+      "requestBody": "{\"url\":\"<mock>\",\"auth\":\"user:pass\",\"prompt\":\"a tree\",\"model\":\"m1\",\"width\":1,\"steps\":3}",
+      "mocks": [
+        {
+          "run": "drawthingsEcho",
+          "match": "/sdapi/v1/txt2img",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"images\":[\"QUJD\"]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {},
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "19",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"13-IrtwAvrxSbV5LSpKNMcVkJd25Vc\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "images": [
+            "QUJD"
+          ]
+        },
+        "bodyText": "{\"images\":[\"QUJD\"]}"
+      },
+      "outbound": [
+        {
+          "url": "<mock>/sdapi/v1/txt2img",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Basic dXNlcjpwYXNz"
+          },
+          "body": "{\"prompt\":\"a tree\",\"model\":\"m1\",\"width\":1,\"steps\":3}"
+        }
+      ]
+    },
+    "drawthingsNoAuth": {
+      "route": "/api/sd/drawthings/generate",
+      "requestBody": "{\"url\":\"<mock>\",\"prompt\":\"a tree\",\"model\":\"m1\"}",
+      "mocks": [
+        {
+          "run": "drawthingsNoAuth",
+          "match": "/sdapi/v1/txt2img",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"images\":[\"QUJD\"]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {},
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "19",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"13-IrtwAvrxSbV5LSpKNMcVkJd25Vc\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "images": [
+            "QUJD"
+          ]
+        },
+        "bodyText": "{\"images\":[\"QUJD\"]}"
+      },
+      "outbound": [
+        {
+          "url": "<mock>/sdapi/v1/txt2img",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Basic dW5kZWZpbmVk"
+          },
+          "body": "{\"prompt\":\"a tree\",\"model\":\"m1\"}"
+        }
+      ]
+    },
+    "drawthingsNonOk": {
+      "route": "/api/sd/drawthings/generate",
+      "requestBody": "{\"url\":\"<mock>\",\"prompt\":\"a tree\"}",
+      "mocks": [
+        {
+          "run": "drawthingsNonOk",
+          "match": "/sdapi/v1/txt2img",
+          "status": 500,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "drawthings says no",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {},
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": [
+        {
+          "url": "<mock>/sdapi/v1/txt2img",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Basic dW5kZWZpbmVk"
+          },
+          "body": "{\"prompt\":\"a tree\"}"
+        }
+      ]
+    },
+    "drawthingsThrows": {
+      "route": "/api/sd/drawthings/generate",
+      "requestBody": "{\"url\":\"<mock>\",\"prompt\":\"a tree\"}",
+      "mocks": [
+        {
+          "run": "drawthingsThrows",
+          "match": "/sdapi/v1/txt2img",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{}",
+          "binaryBody": false,
+          "throws": true
+        }
+      ],
+      "secrets": {},
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": [
+        {
+          "url": "<mock>/sdapi/v1/txt2img",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Basic dW5kZWZpbmVk"
+          },
+          "body": "{\"prompt\":\"a tree\"}"
+        }
+      ]
+    },
+    "generateForgeKeepsModules": {
+      "route": "/api/sd/generate",
+      "requestBody": "{\"url\":\"<mock>\",\"auth\":\"user:pass\",\"prompt\":\"a tree\",\"override_settings\":{\"forge_additional_modules\":[\"mod\"]}}",
+      "mocks": [
+        {
+          "run": "generateForgeKeepsModules",
+          "match": "/sdapi/v1/options",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"forge_preset\":\"forge\",\"sd_model_checkpoint\":\"m1\"}",
+          "binaryBody": false
+        },
+        {
+          "run": "generateForgeKeepsModules",
+          "match": "/sdapi/v1/txt2img",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"images\":[\"QUJD\"],\"info\":{}}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {},
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "29",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"1d-lktozE2V6/2XApLQ7v4JRk0G8Gk\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "images": [
+            "QUJD"
+          ],
+          "info": {}
+        },
+        "bodyText": "{\"images\":[\"QUJD\"],\"info\":{}}"
+      },
+      "outbound": [
+        {
+          "url": "<mock>/sdapi/v1/options",
+          "method": "GET",
+          "headers": {
+            "authorization": "Basic dXNlcjpwYXNz"
+          },
+          "body": null
+        },
+        {
+          "url": "<mock>/sdapi/v1/txt2img",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Basic dXNlcjpwYXNz"
+          },
+          "body": "{\"url\":\"<mock>\",\"auth\":\"user:pass\",\"prompt\":\"a tree\",\"override_settings\":{\"forge_additional_modules\":[\"mod\"]}}"
+        }
+      ]
+    },
+    "generateNonForgeUnsetsModules": {
+      "route": "/api/sd/generate",
+      "requestBody": "{\"url\":\"<mock>\",\"prompt\":\"a tree\",\"override_settings\":{\"forge_additional_modules\":[\"mod\"],\"other\":1}}",
+      "mocks": [
+        {
+          "run": "generateNonForgeUnsetsModules",
+          "match": "/sdapi/v1/options",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"sd_model_checkpoint\":\"m1\"}",
+          "binaryBody": false
+        },
+        {
+          "run": "generateNonForgeUnsetsModules",
+          "match": "/sdapi/v1/txt2img",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"images\":[\"QUJD\"]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {},
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "19",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"13-IrtwAvrxSbV5LSpKNMcVkJd25Vc\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "images": [
+            "QUJD"
+          ]
+        },
+        "bodyText": "{\"images\":[\"QUJD\"]}"
+      },
+      "outbound": [
+        {
+          "url": "<mock>/sdapi/v1/options",
+          "method": "GET",
+          "headers": {
+            "authorization": "Basic dW5kZWZpbmVk"
+          },
+          "body": null
+        },
+        {
+          "url": "<mock>/sdapi/v1/txt2img",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Basic dW5kZWZpbmVk"
+          },
+          "body": "{\"url\":\"<mock>\",\"prompt\":\"a tree\",\"override_settings\":{\"other\":1}}"
+        }
+      ]
+    },
+    "generateOptionsNonOkKeepsModules": {
+      "route": "/api/sd/generate",
+      "requestBody": "{\"url\":\"<mock>\",\"prompt\":\"a tree\",\"override_settings\":{\"forge_additional_modules\":[\"mod\"]}}",
+      "mocks": [
+        {
+          "run": "generateOptionsNonOkKeepsModules",
+          "match": "/sdapi/v1/options",
+          "status": 500,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "options exploded",
+          "binaryBody": false
+        },
+        {
+          "run": "generateOptionsNonOkKeepsModules",
+          "match": "/sdapi/v1/txt2img",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"images\":[\"QUJD\"]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {},
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "19",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"13-IrtwAvrxSbV5LSpKNMcVkJd25Vc\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "images": [
+            "QUJD"
+          ]
+        },
+        "bodyText": "{\"images\":[\"QUJD\"]}"
+      },
+      "outbound": [
+        {
+          "url": "<mock>/sdapi/v1/options",
+          "method": "GET",
+          "headers": {
+            "authorization": "Basic dW5kZWZpbmVk"
+          },
+          "body": null
+        },
+        {
+          "url": "<mock>/sdapi/v1/txt2img",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Basic dW5kZWZpbmVk"
+          },
+          "body": "{\"url\":\"<mock>\",\"prompt\":\"a tree\",\"override_settings\":{\"forge_additional_modules\":[\"mod\"]}}"
+        }
+      ]
+    },
+    "generateOptionsThrowsKeepsModules": {
+      "route": "/api/sd/generate",
+      "requestBody": "{\"url\":\"<mock>\",\"prompt\":\"a tree\",\"override_settings\":{\"forge_additional_modules\":[\"mod\"]}}",
+      "mocks": [
+        {
+          "run": "generateOptionsThrowsKeepsModules",
+          "match": "/sdapi/v1/options",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{}",
+          "binaryBody": false,
+          "throws": true
+        },
+        {
+          "run": "generateOptionsThrowsKeepsModules",
+          "match": "/sdapi/v1/txt2img",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"images\":[\"QUJD\"]}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {},
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "19",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"13-IrtwAvrxSbV5LSpKNMcVkJd25Vc\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "images": [
+            "QUJD"
+          ]
+        },
+        "bodyText": "{\"images\":[\"QUJD\"]}"
+      },
+      "outbound": [
+        {
+          "url": "<mock>/sdapi/v1/options",
+          "method": "GET",
+          "headers": {
+            "authorization": "Basic dW5kZWZpbmVk"
+          },
+          "body": null
+        },
+        {
+          "url": "<mock>/sdapi/v1/txt2img",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Basic dW5kZWZpbmVk"
+          },
+          "body": "{\"url\":\"<mock>\",\"prompt\":\"a tree\",\"override_settings\":{\"forge_additional_modules\":[\"mod\"]}}"
+        }
+      ]
+    },
+    "generateNonOk": {
+      "route": "/api/sd/generate",
+      "requestBody": "{\"url\":\"<mock>\",\"prompt\":\"a tree\"}",
+      "mocks": [
+        {
+          "run": "generateNonOk",
+          "match": "/sdapi/v1/options",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{}",
+          "binaryBody": false
+        },
+        {
+          "run": "generateNonOk",
+          "match": "/sdapi/v1/txt2img",
+          "status": 500,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "txt2img exploded",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {},
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": [
+        {
+          "url": "<mock>/sdapi/v1/options",
+          "method": "GET",
+          "headers": {
+            "authorization": "Basic dW5kZWZpbmVk"
+          },
+          "body": null
+        },
+        {
+          "url": "<mock>/sdapi/v1/txt2img",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Basic dW5kZWZpbmVk"
+          },
+          "body": "{\"url\":\"<mock>\",\"prompt\":\"a tree\"}"
+        }
+      ]
+    },
+    "generateThrows": {
+      "route": "/api/sd/generate",
+      "requestBody": "{\"url\":\"<mock>\",\"prompt\":\"a tree\"}",
+      "mocks": [
+        {
+          "run": "generateThrows",
+          "match": "/sdapi/v1/options",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{}",
+          "binaryBody": false
+        },
+        {
+          "run": "generateThrows",
+          "match": "/sdapi/v1/txt2img",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{}",
+          "binaryBody": false,
+          "throws": true
+        }
+      ],
+      "secrets": {},
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": [
+        {
+          "url": "<mock>/sdapi/v1/options",
+          "method": "GET",
+          "headers": {
+            "authorization": "Basic dW5kZWZpbmVk"
+          },
+          "body": null
+        },
+        {
+          "url": "<mock>/sdapi/v1/txt2img",
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Basic dW5kZWZpbmVk"
+          },
+          "body": "{\"url\":\"<mock>\",\"prompt\":\"a tree\"}"
+        }
+      ]
+    },
+    "stabilityNoKey": {
+      "route": "/api/sd/stability/generate",
+      "requestBody": "{\"model\":\"stable-image-ultra\",\"payload\":{\"prompt\":\"a tree\"}}",
+      "mocks": [],
+      "secrets": {},
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-length": "11",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"b-EFiDB1U+dmqzx9Mo2UjcZ1SJPO8\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Bad Request",
+        "bodyText": "Bad Request"
+      },
+      "outbound": []
+    },
+    "stabilityUltraMultipart": {
+      "route": "/api/sd/stability/generate",
+      "requestBody": "{\"model\":\"stable-image-ultra\",\"payload\":{\"prompt\":\"a tree\",\"output_format\":\"png\",\"aspect_ratio\":\"1:1\",\"negative_prompt\":\"ugly\",\"seed\":0}}",
+      "mocks": [
+        {
+          "run": "stabilityUltraMultipart",
+          "match": "/v2beta/stable-image/generate/ultra",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "image/png"
+          },
+          "body": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+          "binaryBody": true
+        }
+      ],
+      "secrets": {
+        "api_key_stability": [
+          {
+            "id": "sid-api_key_stability",
+            "value": "synthetic-stability-key",
+            "label": "api_key_stability",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "52",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"34-VG1ecVvz15oatZGoATzxU9PrNCU\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+        "bodyText": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n"
+      },
+      "outbound": [
+        {
+          "url": "https://api.stability.ai/v2beta/stable-image/generate/ultra",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-stability-key",
+            "accept": "image/*"
+          },
+          "parts": [
+            {
+              "name": "prompt",
+              "value": "a tree"
+            },
+            {
+              "name": "output_format",
+              "value": "png"
+            },
+            {
+              "name": "aspect_ratio",
+              "value": "1:1"
+            },
+            {
+              "name": "negative_prompt",
+              "value": "ugly"
+            },
+            {
+              "name": "seed",
+              "value": "0"
+            }
+          ]
+        }
+      ]
+    },
+    "stabilityCoreEndpoint": {
+      "route": "/api/sd/stability/generate",
+      "requestBody": "{\"model\":\"stable-image-core\",\"payload\":{\"prompt\":\"a tree\"}}",
+      "mocks": [
+        {
+          "run": "stabilityCoreEndpoint",
+          "match": "/v2beta/stable-image/generate/core",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "image/png"
+          },
+          "body": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+          "binaryBody": true
+        }
+      ],
+      "secrets": {
+        "api_key_stability": [
+          {
+            "id": "sid-api_key_stability",
+            "value": "synthetic-stability-key",
+            "label": "api_key_stability",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "52",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"34-VG1ecVvz15oatZGoATzxU9PrNCU\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+        "bodyText": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n"
+      },
+      "outbound": [
+        {
+          "url": "https://api.stability.ai/v2beta/stable-image/generate/core",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-stability-key",
+            "accept": "image/*"
+          },
+          "parts": [
+            {
+              "name": "prompt",
+              "value": "a tree"
+            }
+          ]
+        }
+      ]
+    },
+    "stabilitySd3Endpoint": {
+      "route": "/api/sd/stability/generate",
+      "requestBody": "{\"model\":\"stable-diffusion-3\",\"payload\":{\"prompt\":\"a tree\"}}",
+      "mocks": [
+        {
+          "run": "stabilitySd3Endpoint",
+          "match": "/v2beta/stable-image/generate/sd3",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "image/png"
+          },
+          "body": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+          "binaryBody": true
+        }
+      ],
+      "secrets": {
+        "api_key_stability": [
+          {
+            "id": "sid-api_key_stability",
+            "value": "synthetic-stability-key",
+            "label": "api_key_stability",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "52",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"34-VG1ecVvz15oatZGoATzxU9PrNCU\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+        "bodyText": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n"
+      },
+      "outbound": [
+        {
+          "url": "https://api.stability.ai/v2beta/stable-image/generate/sd3",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-stability-key",
+            "accept": "image/*"
+          },
+          "parts": [
+            {
+              "name": "prompt",
+              "value": "a tree"
+            }
+          ]
+        }
+      ]
+    },
+    "stabilityStringCoercion": {
+      "route": "/api/sd/stability/generate",
+      "requestBody": "{\"model\":\"stable-image-ultra\",\"payload\":{\"prompt\":\"a tree\",\"seed\":null,\"flag\":true,\"count\":2,\"nested\":{\"a\":1},\"list\":[1,2]}}",
+      "mocks": [
+        {
+          "run": "stabilityStringCoercion",
+          "match": "/v2beta/stable-image/generate/ultra",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "image/png"
+          },
+          "body": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+          "binaryBody": true
+        }
+      ],
+      "secrets": {
+        "api_key_stability": [
+          {
+            "id": "sid-api_key_stability",
+            "value": "synthetic-stability-key",
+            "label": "api_key_stability",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "52",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"34-VG1ecVvz15oatZGoATzxU9PrNCU\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+        "bodyText": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n"
+      },
+      "outbound": [
+        {
+          "url": "https://api.stability.ai/v2beta/stable-image/generate/ultra",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-stability-key",
+            "accept": "image/*"
+          },
+          "parts": [
+            {
+              "name": "prompt",
+              "value": "a tree"
+            },
+            {
+              "name": "seed",
+              "value": "null"
+            },
+            {
+              "name": "flag",
+              "value": "true"
+            },
+            {
+              "name": "count",
+              "value": "2"
+            },
+            {
+              "name": "nested",
+              "value": "[object Object]"
+            },
+            {
+              "name": "list",
+              "value": "1,2"
+            }
+          ]
+        }
+      ]
+    },
+    "stabilityInvalidModel": {
+      "route": "/api/sd/stability/generate",
+      "requestBody": "{\"model\":\"nope\",\"payload\":{\"prompt\":\"a tree\"}}",
+      "mocks": [],
+      "secrets": {
+        "api_key_stability": [
+          {
+            "id": "sid-api_key_stability",
+            "value": "synthetic-stability-key",
+            "label": "api_key_stability",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": []
+    },
+    "stabilityPayloadMissing": {
+      "route": "/api/sd/stability/generate",
+      "requestBody": "{\"model\":\"stable-image-ultra\"}",
+      "mocks": [],
+      "secrets": {
+        "api_key_stability": [
+          {
+            "id": "sid-api_key_stability",
+            "value": "synthetic-stability-key",
+            "label": "api_key_stability",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": []
+    },
+    "stabilityNonOk": {
+      "route": "/api/sd/stability/generate",
+      "requestBody": "{\"model\":\"stable-image-ultra\",\"payload\":{\"prompt\":\"a tree\"}}",
+      "mocks": [
+        {
+          "run": "stabilityNonOk",
+          "match": "/v2beta/stable-image/generate/ultra",
+          "status": 500,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "stability says no",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_stability": [
+          {
+            "id": "sid-api_key_stability",
+            "value": "synthetic-stability-key",
+            "label": "api_key_stability",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": [
+        {
+          "url": "https://api.stability.ai/v2beta/stable-image/generate/ultra",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-stability-key",
+            "accept": "image/*"
+          },
+          "parts": [
+            {
+              "name": "prompt",
+              "value": "a tree"
+            }
+          ]
+        }
+      ]
+    },
+    "stabilityThrows": {
+      "route": "/api/sd/stability/generate",
+      "requestBody": "{\"model\":\"stable-image-ultra\",\"payload\":{\"prompt\":\"a tree\"}}",
+      "mocks": [
+        {
+          "run": "stabilityThrows",
+          "match": "/v2beta/stable-image/generate/ultra",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{}",
+          "binaryBody": false,
+          "throws": true
+        }
+      ],
+      "secrets": {
+        "api_key_stability": [
+          {
+            "id": "sid-api_key_stability",
+            "value": "synthetic-stability-key",
+            "label": "api_key_stability",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": [
+        {
+          "url": "https://api.stability.ai/v2beta/stable-image/generate/ultra",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-stability-key",
+            "accept": "image/*"
+          },
+          "parts": [
+            {
+              "name": "prompt",
+              "value": "a tree"
+            }
+          ]
+        }
+      ]
+    },
+    "workersaiNoKey": {
+      "route": "/api/sd/workersai/generate",
+      "requestBody": "{\"account_id\":\"acct\",\"model\":\"flux-1-schnell\",\"prompt\":\"a tree\"}",
+      "mocks": [],
+      "secrets": {},
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-length": "11",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"b-EFiDB1U+dmqzx9Mo2UjcZ1SJPO8\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Bad Request",
+        "bodyText": "Bad Request"
+      },
+      "outbound": []
+    },
+    "workersaiNoAccount": {
+      "route": "/api/sd/workersai/generate",
+      "requestBody": "{\"account_id\":\"   \",\"model\":\"flux-1-schnell\",\"prompt\":\"a tree\"}",
+      "mocks": [],
+      "secrets": {
+        "api_key_workers_ai": [
+          {
+            "id": "sid-api_key_workers_ai",
+            "value": "synthetic-workers-ai-key",
+            "label": "api_key_workers_ai",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-length": "11",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"b-EFiDB1U+dmqzx9Mo2UjcZ1SJPO8\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Bad Request",
+        "bodyText": "Bad Request"
+      },
+      "outbound": []
+    },
+    "workersaiNoModel": {
+      "route": "/api/sd/workersai/generate",
+      "requestBody": "{\"account_id\":\"acct\",\"model\":\"\",\"prompt\":\"a tree\"}",
+      "mocks": [],
+      "secrets": {
+        "api_key_workers_ai": [
+          {
+            "id": "sid-api_key_workers_ai",
+            "value": "synthetic-workers-ai-key",
+            "label": "api_key_workers_ai",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-length": "11",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"b-EFiDB1U+dmqzx9Mo2UjcZ1SJPO8\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Bad Request",
+        "bodyText": "Bad Request"
+      },
+      "outbound": []
+    },
+    "workersaiJsonProjection": {
+      "route": "/api/sd/workersai/generate",
+      "requestBody": "{\"account_id\":\"acct id/with?chars\",\"model\":\"flux-1-schnell\",\"prompt\":\"a tree\",\"negative_prompt\":\"ugly\",\"width\":\"512\",\"height\":768,\"steps\":\"20\",\"scale\":\"7.5\",\"seed\":0}",
+      "mocks": [
+        {
+          "run": "workersaiJsonProjection",
+          "match": "/ai/run/flux-1-schnell",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"result\":{\"image\":\"QUJD\"}}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_workers_ai": [
+          {
+            "id": "sid-api_key_workers_ai",
+            "value": "synthetic-workers-ai-key",
+            "label": "api_key_workers_ai",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "31",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"1f-a/57sIWWPU1+a9HCgzv9THZJZNc\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "format": "png",
+          "image": "QUJD"
+        },
+        "bodyText": "{\"format\":\"png\",\"image\":\"QUJD\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://api.cloudflare.com/client/v4/accounts/acct%20id%2Fwith%3Fchars/ai/run/flux-1-schnell",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-workers-ai-key",
+            "content-type": "application/json"
+          },
+          "body": "{\"prompt\":\"a tree\",\"negative_prompt\":\"ugly\",\"width\":512,\"height\":768,\"num_steps\":20,\"guidance\":7.5,\"seed\":\"<seed>\"}"
+        }
+      ]
+    },
+    "workersaiJsonTopLevelImage": {
+      "route": "/api/sd/workersai/generate",
+      "requestBody": "{\"account_id\":\"acct\",\"model\":\"flux-1-schnell\",\"prompt\":\"a tree\"}",
+      "mocks": [
+        {
+          "run": "workersaiJsonTopLevelImage",
+          "match": "/ai/run/flux-1-schnell",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"image\":\"QUJD\"}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_workers_ai": [
+          {
+            "id": "sid-api_key_workers_ai",
+            "value": "synthetic-workers-ai-key",
+            "label": "api_key_workers_ai",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "31",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"1f-a/57sIWWPU1+a9HCgzv9THZJZNc\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "format": "png",
+          "image": "QUJD"
+        },
+        "bodyText": "{\"format\":\"png\",\"image\":\"QUJD\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://api.cloudflare.com/client/v4/accounts/acct/ai/run/flux-1-schnell",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-workers-ai-key",
+            "content-type": "application/json"
+          },
+          "body": "{\"prompt\":\"a tree\"}"
+        }
+      ]
+    },
+    "workersaiJsonNoImage": {
+      "route": "/api/sd/workersai/generate",
+      "requestBody": "{\"account_id\":\"acct\",\"model\":\"flux-1-schnell\",\"prompt\":\"a tree\"}",
+      "mocks": [
+        {
+          "run": "workersaiJsonNoImage",
+          "match": "/ai/run/flux-1-schnell",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"result\":{}}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_workers_ai": [
+          {
+            "id": "sid-api_key_workers_ai",
+            "value": "synthetic-workers-ai-key",
+            "label": "api_key_workers_ai",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"15-/6VXivhc2MKdLfIkLcUE47K6aH0\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "Internal Server Error",
+        "bodyText": "Internal Server Error"
+      },
+      "outbound": [
+        {
+          "url": "https://api.cloudflare.com/client/v4/accounts/acct/ai/run/flux-1-schnell",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-workers-ai-key",
+            "content-type": "application/json"
+          },
+          "body": "{\"prompt\":\"a tree\"}"
+        }
+      ]
+    },
+    "workersaiFlux2Multipart": {
+      "route": "/api/sd/workersai/generate",
+      "requestBody": "{\"account_id\":\"acct\",\"model\":\"flux-2-dev\",\"prompt\":\"a tree\",\"width\":512,\"height\":512,\"steps\":4}",
+      "mocks": [
+        {
+          "run": "workersaiFlux2Multipart",
+          "match": "/ai/run/flux-2-dev",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"result\":{\"image\":\"QUJD\"}}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_workers_ai": [
+          {
+            "id": "sid-api_key_workers_ai",
+            "value": "synthetic-workers-ai-key",
+            "label": "api_key_workers_ai",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "31",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"1f-a/57sIWWPU1+a9HCgzv9THZJZNc\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "format": "png",
+          "image": "QUJD"
+        },
+        "bodyText": "{\"format\":\"png\",\"image\":\"QUJD\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://api.cloudflare.com/client/v4/accounts/acct/ai/run/flux-2-dev",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-workers-ai-key"
+          },
+          "parts": [
+            {
+              "name": "prompt",
+              "value": "a tree"
+            },
+            {
+              "name": "width",
+              "value": "512"
+            },
+            {
+              "name": "height",
+              "value": "512"
+            },
+            {
+              "name": "num_steps",
+              "value": "4"
+            }
+          ]
+        }
+      ]
+    },
+    "workersaiBinaryAnswer": {
+      "route": "/api/sd/workersai/generate",
+      "requestBody": "{\"account_id\":\"acct\",\"model\":\"flux-1-schnell\",\"prompt\":\"a tree\"}",
+      "mocks": [
+        {
+          "run": "workersaiBinaryAnswer",
+          "match": "/ai/run/flux-1-schnell",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "image/png"
+          },
+          "body": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n",
+          "binaryBody": true
+        }
+      ],
+      "secrets": {
+        "api_key_workers_ai": [
+          {
+            "id": "sid-api_key_workers_ai",
+            "value": "synthetic-workers-ai-key",
+            "label": "api_key_workers_ai",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "79",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"4f-vicLFZSAy7vvYcR9hfYd7N7gfac\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "format": "png",
+          "image": "ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n"
+        },
+        "bodyText": "{\"format\":\"png\",\"image\":\"ODk1MDRlNDcwZDBhMWEwYS1nb3RhdmVybi1zeW50aGV0aWMtcG5n\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://api.cloudflare.com/client/v4/accounts/acct/ai/run/flux-1-schnell",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-workers-ai-key",
+            "content-type": "application/json"
+          },
+          "body": "{\"prompt\":\"a tree\"}"
+        }
+      ]
+    },
+    "workersaiNonOkForwardsText": {
+      "route": "/api/sd/workersai/generate",
+      "requestBody": "{\"account_id\":\"acct\",\"model\":\"flux-1-schnell\",\"prompt\":\"a tree\"}",
+      "mocks": [
+        {
+          "run": "workersaiNonOkForwardsText",
+          "match": "/ai/run/flux-1-schnell",
+          "status": 500,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "workers ai says no",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_workers_ai": [
+          {
+            "id": "sid-api_key_workers_ai",
+            "value": "synthetic-workers-ai-key",
+            "label": "api_key_workers_ai",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-length": "18",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"12-xQHVuIj/3F/lp4klAzzOdf6FDVI\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": "workers ai says no",
+        "bodyText": "workers ai says no"
+      },
+      "outbound": [
+        {
+          "url": "https://api.cloudflare.com/client/v4/accounts/acct/ai/run/flux-1-schnell",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-workers-ai-key",
+            "content-type": "application/json"
+          },
+          "body": "{\"prompt\":\"a tree\"}"
+        }
+      ]
+    },
+    "workersaiReservedModelRaw": {
+      "route": "/api/sd/workersai/generate",
+      "requestBody": "{\"account_id\":\"a b\",\"model\":\"org/model v1?x=1\",\"prompt\":\"a tree\"}",
+      "mocks": [
+        {
+          "run": "workersaiReservedModelRaw",
+          "match": "/ai/run/org/model v1?x=1",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"result\":{\"image\":\"QUJD\"}}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_workers_ai": [
+          {
+            "id": "sid-api_key_workers_ai",
+            "value": "synthetic-workers-ai-key",
+            "label": "api_key_workers_ai",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "31",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"1f-a/57sIWWPU1+a9HCgzv9THZJZNc\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "format": "png",
+          "image": "QUJD"
+        },
+        "bodyText": "{\"format\":\"png\",\"image\":\"QUJD\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://api.cloudflare.com/client/v4/accounts/a%20b/ai/run/org/model v1?x=1",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-workers-ai-key",
+            "content-type": "application/json"
+          },
+          "body": "{\"prompt\":\"a tree\"}"
+        }
+      ]
+    },
+    "workersaiFalsyMembersOmitted": {
+      "route": "/api/sd/workersai/generate",
+      "requestBody": "{\"account_id\":\"acct\",\"model\":\"flux-1-schnell\",\"prompt\":\"a tree\",\"negative_prompt\":\"\",\"width\":0,\"seed\":-1}",
+      "mocks": [
+        {
+          "run": "workersaiFalsyMembersOmitted",
+          "match": "/ai/run/flux-1-schnell",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"result\":{\"image\":\"QUJD\"}}",
+          "binaryBody": false
+        }
+      ],
+      "secrets": {
+        "api_key_workers_ai": [
+          {
+            "id": "sid-api_key_workers_ai",
+            "value": "synthetic-workers-ai-key",
+            "label": "api_key_workers_ai",
+            "active": true
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "31",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "etag": "W/\"1f-a/57sIWWPU1+a9HCgzv9THZJZNc\"",
+          "origin-agent-cluster": "?1",
+          "referrer-policy": "no-referrer",
+          "strict-transport-security": "max-age=31536000; includeSubDomains",
+          "vary": "Origin, Accept-Encoding",
+          "x-content-type-options": "nosniff",
+          "x-dns-prefetch-control": "off",
+          "x-download-options": "noopen",
+          "x-frame-options": "SAMEORIGIN",
+          "x-permitted-cross-domain-policies": "none",
+          "x-xss-protection": "0"
+        },
+        "body": {
+          "format": "png",
+          "image": "QUJD"
+        },
+        "bodyText": "{\"format\":\"png\",\"image\":\"QUJD\"}"
+      },
+      "outbound": [
+        {
+          "url": "https://api.cloudflare.com/client/v4/accounts/acct/ai/run/flux-1-schnell",
+          "method": "POST",
+          "headers": {
+            "authorization": "Bearer synthetic-workers-ai-key",
+            "content-type": "application/json"
+          },
+          "body": "{\"prompt\":\"a tree\"}"
+        }
+      ]
+    }
+  }
+}
