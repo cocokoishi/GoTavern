@@ -457,40 +457,16 @@ Rules:
 
 Copy migration is easier to roll back during initial evaluation; direct-use minimizes disk duplication.
 
-### 7.1 The drop-in recipe (the README's primary path since beta.1)
+### 7.1 Replace the server in an existing folder
 
-The README leads with this form because it is the shortest working install for a SillyTavern user who already
-has a tree. In this direct-use mode, the binary goes alongside the existing configuration and data:
+1. Stop Node. Back up the full installation and all configured data roots, including custom tokenizers. Use a copy for the first trial. Check that its configuration points to copies of external data too.
+2. [Verify the download](#verify-a-manual-download). Extract it into an empty staging directory. Extracting over a stock installation can replace launchers and files you want to keep.
+3. Follow the [Unix or Windows commands](../README.md#switch-an-existing-sillytavern-installation) to copy the executable and the contents of `src/tokenizers/`. The stock 1.19.1 checkout supplies nine files there. The package supplies 23. A bare launch can find some ranks in an existing `node_modules/` tree. Only the complete release assets give you the same setup as a fresh install.
+4. Run `./gotavern version --json` and `./gotavern assets verify` (Windows uses `.\gotavern.exe`). Resolve any failed check before opening the UI.
+5. Start the executable from the existing directory. Keep the original browser profile and address. Normal startup can migrate config keys and add missing defaults. Try saving a message and reopening it after restart. Use `--browserLaunchEnabled false` to suppress the automatic tab.
 
-1. stop the Node server (rule 1 above);
-2. [verify the archive](#verify-a-manual-download), then extract it to a temporary folder — do NOT extract it over the existing tree in place:
-   `Expand-Archive` refuses an existing `LICENSE`/`src/tokenizers/*` without `-Force`, and `-Force` would
-   overwrite the user's files;
-3. copy TWO things into the existing SillyTavern folder: the binary, and the archive's `src/tokenizers/`
-   contents. THIS IS NOT OPTIONAL: a stock SillyTavern `1.19.0` tree ships 9 of the 23 tokenizer files the
-   release carries, and a binary-only copy makes `gotavern assets verify` refuse (manifest 23 entries vs 9
-   files) while tokenizer routes that need the missing models silently answer an empty result
-   (`{"ids":[],"count":0,"chunks":[]}`) instead of failing. The supported layouts are
-   `<root>/src/tokenizers`, `<root>/tokenizers` and `<root>/upstream/tokenizers`; the pinned tree's layout is
-   the first;
-4. before launching the server, run `./gotavern assets verify` (Windows: `.\gotavern.exe assets verify`).
-   It must exit 0 and name the tokenizers path it verified. If it fails, fix the copy in step 3 before starting;
-   otherwise routes that need the missing files can return empty results.
-5. run the binary from that folder (`./gotavern` or `.\gotavern.exe`). It resolves its install root as the
-   directory containing the executable, so `config.yaml` and `data/` are the tree's own.
+To update, stage the new archive and replace the same two components. For rollback, stop GoTavern, back up the new state and launch the matching Node version against that tree. Reopen the last saved chat. Restoring an older snapshot also removes changes made since that snapshot. The [handoff checklist](beta2-drop-in.md) covers account isolation, external paths and extension requirements.
 
-Observed first-start behaviour on a copy of pinned `1.19.0` (Windows/amd64, v0.1.0-beta.1 candidate): the
-existing `config.yaml` is read and left byte-identical, pre-existing data is untouched, and the first boot
-ADDS the pinned fresh-install scaffold to `data/` (profiles, themes, presets, default user data, seed content
-— 203 added files in the measurement, 0 modified, 0 deleted). A restart adds nothing further. The stock config
-opens a browser tab; pass `--browserLaunchEnabled false` to suppress it. The measurement record is
-[`docs/beta1/install-verification.md`](beta1/install-verification.md). The Windows path was executed
-end-to-end; the Linux/macOS path is the same two archive members and is layout-verified by the release gates,
-not executed on that host.
-
-To update: replace the binary (and re-copy `src/tokenizers/` if the new archive carries newer data); nothing
-else in the tree is replaced. To roll back, stop GoTavern and start Node SillyTavern against the same tree —
-the data formats are unchanged.
 
 ---
 
@@ -579,7 +555,7 @@ A native release is not ready merely because cross-compilation succeeded. CI mus
 | 2 | installer latest/version-pinned download path works | GATED for BOTH installers against a MIRROR -- `scripts/qualify-install.sh` (`install.sh`) and `scripts/qualify-install.sh --powershell` (`install.ps1` under `pwsh`) install through a loopback mirror in both the latest and the version-pinned form, and require the MIRROR to have served the requests -- and GATED OVER THE REAL NETWORK for BOTH installers. `release-install-smoke.yml`'s linux job runs `install.sh --dir <scratch> --version <tag>` against `https://github.com/<repo>/releases/download/<tag>/...` (checksum parse, installed-binary version, boot, `/version`, real tokenizer ids), and its windows job does the same with `install.ps1 -Version <tag> -InstallDir <scratch>` **under Windows PowerShell 5.1** -- the default shell on Windows 10/11 -- then boots the installed `gotavern.exe`, requires `/version` and requires real tokenizer `ids` from `src/tokenizers`. That job is also the executable regression for the Windows PowerShell 5.1 download stall: with the progress bar enabled, the ~60 MB arm64 archive wrote no bytes in over five minutes on this project's Windows host, while the fixed installer completed the whole install in 13.9 s (the manual measurement is repeated in `install.ps1`'s comment; `scripts/test-install-ps1.ps1` asserts the preference is set before the first download) |
 | 3 | checksum verification rejects tampering | GATED for BOTH installers -- a tampered archive must ABORT, name the mismatch, and install nothing, under `install.sh` and under `install.ps1` |
 | 4 | re-install preserves an existing runtime fixture | GATED for BOTH installers -- a second install over the same prefix must preserve a user file and config.yaml byte for byte, and `assets verify` must still pass after an upgrade, under `install.sh` and under `install.ps1` | an upgrade |
-| 5 | fresh empty runtime seeds the same pinned defaults as Node | GATED -- tests/oracle/sillytavern-1.19.0-fresh-start.json |
+| 5 | fresh empty runtime seeds the same pinned defaults as Node | GATED via [stock 1.19.1](../tests/oracle/1.19.1/fresh-start.json) and the [runtime handoff](../tests/oracle/1.19.1/runtime-roundtrip.json) |
 | 6 | migrated standalone fixture boots | GATED -- `TestMigratedInstallIsEquivalentToPointingAtTheSource` runs `gotavern migrate --from` into a temp destination, then boots BOTH the destination and a pristine copy of the source root through the real startup chain and requires the two data trees to match (path, kind, size, SHA-256, five declared exclusions); `TestDocumentedForms` covers all four documented forms and `TestSourceIsNeverModified` requires the source byte-identical afterwards |
 | 7 | custom/absolute data-root migration boots | GATED -- the same test's absolute branch migrates a source whose `dataRoot` is an out-of-tree absolute path, requires `<dest>/data` to hold the copy and `<dest>/config.yaml` to be the source bytes with only that one scalar rewritten (`TestConfigKeepsUnknownKeysAndChangesOnlyDataRoot`), and boots it |
 | 8 | login and representative chat work | PARTIAL -- the browser differential covers login and the DOM; generation has provider-wire plus browser evidence for the CUSTOM source only |

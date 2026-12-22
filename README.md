@@ -85,11 +85,12 @@ Check the build with `gotavern version --json`. The HTTP `/version` route report
 
 - **Data.** Keep the original directory layout. For services, set both `--configPath` and `--dataRoot` to absolute paths in standalone mode. Global mode ignores both flags.
 - **Extensions.** [Twenty pinned revisions](tests/browser/third-party-extensions.lock.json) and [Tavern Helper scenarios](docs/extension-route-coverage.md) exercise selected workflows. LittleWhiteBox features that rely on Node plugins still need Node.
-- **Limits.** GoTavern cannot run arbitrary Node server plugins or local in-process ML pipelines. Convert AVIF uploads to PNG or JPEG first. A successful upload response can otherwise leave a card unsaved. Check the [1.19.1 ledger](docs/compatibility-matrix-1.19.1.md) before switching.
+- **Images.** [AVIF stills](docs/beta2-drop-in.md#what-the-checks-cover) now work for character and persona uploads. Check the saved card after replacing an image, especially with animation or HDR.
+- **Limits.** Arbitrary Node server plugins and local in-process ML pipelines require the original runtime. See the [1.19.1 ledger](docs/compatibility-matrix-1.19.1.md) for the tested scope.
 
 ## Performance
 
-On a Beta 2 development build, the median time to serve a repeated 229-request gzip workload fell from **95.08 ms to 7.12 ms**. This [paired test](docs/beta2/performance.md) measures the Go handler with warm embedded files. It excludes network, browser rendering and model inference.
+On a Beta 2 development build, the median time for a repeated 229-request workload fell from **95.08 ms to 7.12 ms** with gzip and **179.70 ms to 6.93 ms** with Brotli. This [paired test](docs/beta2/performance.md) measures the Go handler with warm embedded files. It excludes network, browser rendering and model inference.
 
 <details>
 <summary>Historical comparison with Node on SillyTavern 1.19.0</summary>
@@ -115,7 +116,7 @@ Memory is decimal MB (1 MB = 1,000,000 bytes). Times are milliseconds. [Raw reco
 
 ## Evidence
 
-Historical regression counts for 1.19.0 include <!-- BEGIN GENERATED: provider-wire.summary -->`25` sources with recorded provider-wire captures; `262` recorded scenarios.<!-- END GENERATED: provider-wire.summary --> · <!-- BEGIN GENERATED: browser.sources -->`15`<!-- END GENERATED: browser.sources --> source pairs with generation and streaming browser comparisons · <!-- BEGIN GENERATED: startup.requests -->`353`<!-- END GENERATED: startup.requests --> startup requests compared at boot. See [`docs/compat-matrix.md`](docs/compat-matrix.md), [`docs/surface-coverage.md`](docs/surface-coverage.md), [`docs/goal-scorecard.md`](docs/goal-scorecard.md).
+[Compare the two stock versions](docs/beta2/oracle.md) across all 123 paired recordings. Historical regression counts for 1.19.0 include <!-- BEGIN GENERATED: provider-wire.summary -->`25` sources with recorded provider-wire captures; `262` recorded scenarios.<!-- END GENERATED: provider-wire.summary --> · <!-- BEGIN GENERATED: browser.sources -->`15`<!-- END GENERATED: browser.sources --> source pairs with generation and streaming browser comparisons · <!-- BEGIN GENERATED: startup.requests -->`353`<!-- END GENERATED: startup.requests --> startup requests compared at boot. See [`docs/compat-matrix.md`](docs/compat-matrix.md), [`docs/surface-coverage.md`](docs/surface-coverage.md), [`docs/goal-scorecard.md`](docs/goal-scorecard.md).
 
 ## Contributing
 

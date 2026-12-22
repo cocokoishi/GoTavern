@@ -125,11 +125,8 @@ node tools/verify-browser-comparisons.mjs
   frontend create+read-back interaction on BOTH subjects with a committed, verified comparison artefact — that surface
   is the pinned-vs-GoTavern equality claim today; the new probe adds the stored-bytes read-back and the teeth, but not
   a CI trigger.
-- **AVIF/APNG/AVIF avatar bytes are not decoded by the pure-Go path.** CharX accepts png/jpg/jpeg/webp/gif/bmp/tiff
-  avatars (Go's decoders); an AVIF-encoded `icon` asset would fail to re-encode on Go while Jimp's wasm decoder accepts
-  it. This is the same codec boundary as `ARCHITECTURE.md` boundary 3 and is NOT claimed as parity.
-- **Jimp-exact pixels are never claimed.** Dimensions, sampled geometry and the non-resize branch are the observable;
-  the want_resize branch's resampled RGBA digest is deliberately recorded as null with that reason.
+- **AVIF stills** use [gav1d](https://github.com/gen2brain/gav1d/tree/v0.4.1) in the Go binary. The [Linux handoff](https://github.com/cocokoishi/GoTavern/actions/runs/51015738761) exercised character creation, cropped replacement and persona upload. A client called the AVIF input `client.png`. The response, stored PNG dimensions and all RGBA bytes matched [stock](../tests/compat/avif/stock.json). Go and Node reopened the cards, including an unknown extension field.
+- **Image limits.** The comparison covers a still with transparency. It leaves AVIF inside arbitrary CharX bundles, animation, APNG transformations, HDR, arbitrary color profiles and exact resampling open. A successful response alone cannot establish that a file survived.
 - **BYAF imports only the first character** of a multi-character manifest — pinned does the same (it warns), so this is
   parity, not a gap.
 - **Auxiliary-asset write failures are swallowed** for CharX, as they are on pinned (it warns and continues).

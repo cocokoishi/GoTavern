@@ -58,3 +58,25 @@ for test in StartGlobalBasicAuthMatchesPinnedNodeResponses StartPerUserBasicAuth
     StartHostWhitelistMatchesPinnedNodeHTTPResponses RuntimeRoundTripFixtureCoherence; do
     grep -F -- "--- PASS: Test$test (" "$work/green.log"
 done
+
+# Prove a 200 alone cannot qualify a character upload. Remove the AVIF
+# decoder registration from this copy, then restore the source bytes.
+decoder=internal/server/characters_import_formats.go
+sed -i '\|github.com/gen2brain/gav1d/avif|d' "$decoder"
+avif_uploads() {
+    go test -count=1 -v -run '^TestStockAVIFUploads$' ./internal/server
+}
+if avif_uploads >"$work/red.log" 2>&1; then
+    echo 'The upload check missed the decoder removal.'
+    exit 1
+fi
+grep -F -- '--- FAIL: TestStockAVIFUploads/New' "$work/red.log"
+grep -F -- 'acknowledged AVIF was not persisted' "$work/red.log"
+grep -F -- '--- FAIL: TestStockAVIFUploads/Existing' "$work/red.log"
+grep -F -- '--- FAIL: TestStockAVIFUploads/Profile' "$work/red.log"
+cp "$root/$decoder" "$decoder"
+git diff --exit-code -- "$decoder"
+avif_uploads | tee "$work/green.log"
+for name in New Existing Profile Rejected; do
+    grep -F -- "--- PASS: TestStockAVIFUploads/$name (" "$work/green.log"
+done
