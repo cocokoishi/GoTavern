@@ -4,6 +4,8 @@ This file tracks backend/browser contracts observed from real SillyTavern fronte
 
 It is **not** permission to special-case these extensions in GoTavern. Every discovered dependency should be satisfied by general SillyTavern compatibility.
 
+For the Beta 2 desktop checks, the [offline extension observations](beta2/oracle.md#checking-extensions-offline) separate lifecycle and combined use from live third-party services. See also [the Helper restart check](beta2/oracle.md#helper-state-after-restart).
+
 ## Probe revisions
 
 Reproducible release gates initially pin:

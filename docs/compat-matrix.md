@@ -2,6 +2,8 @@
 
 For Beta 2 use the [1.19.1 evidence ledger](compatibility-matrix-1.19.1.md) and [cross-version observations](beta2/oracle.md). The route notes below include earlier observations with their original pin.
 
+[Offline extension checks](beta2/oracle.md#checking-extensions-offline) cover the 20-extension corpus, six pairs, the combined session and Helper state across restart. The combined drive observed a shared scroll-handler error on both subjects.
+
 [Display and selection](beta2/oracle.md#displaying-a-card-and-changing-the-background) now covers a loaded chat, a persona change by row click and a decoded system background after the transition. Encoded thumbnail bytes differ. Locked and per-chat backgrounds remain outside this check.
 
 [Token counts at the preset boundary](beta2/oracle.md#counting-the-same-request) match for shared requests in both tested contexts. The browser made different numbers of calls. Frequency and unpaired requests are reported separately.

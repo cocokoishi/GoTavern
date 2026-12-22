@@ -288,3 +288,66 @@ Across four viewport sizes, the browsers agreed on reachability in all
 or image. These observations do not prove usability. This test covers one
 unlocked system background. Locked and per-chat backgrounds, pagination and
 pixel-level rendering remain outside the claim.
+
+## Checking extensions offline
+
+A stock profile can ask the server to contact Horde while the page loads.
+In the [stopped trial](https://github.com/cocokoishi/GoTavern/actions/runs/51057420969),
+both browsers received HTTP 200 on `/api/horde/status` and `/api/horde/text-models`.
+One extension also tried to reach GitHub. That trial cannot establish an
+offline result.
+
+The [dependency step](../../tests/browser/prepare-locked-extensions.mjs) checks
+the requested revisions first. Browsers then run on fresh profiles set to
+Chat Completion. The [Linux network namespace](../../scripts/run-loopback-only.sh)
+has only a loopback interface. It contains the browser, local peer, server
+and child processes. Each extension's Git origin points at a local mirror.
+A missing prepared checkout stops the run.
+
+- [Two Linux lifecycle cases](https://github.com/cocokoishi/GoTavern/actions/runs/51065321554)
+  covered RPG Companion and Horae. The eight reports recorded 24 browser contexts
+  including uninstall, with zero attempts to start Horde.
+- The [Linux corpus job](https://github.com/cocokoishi/GoTavern/actions/runs/51065740694/job/157677115969)
+  compared the 20 extensions together and six pairs. All seven comparisons
+  passed their 22 checks. The 28 reports contain 13,651 browser request records
+  and no Horde request. This is a job-level observation. The diagnostic workflow
+  also included desktop jobs that failed before the browser launched.
+- In the [overhead job](https://github.com/cocokoishi/GoTavern/actions/runs/51065740694/job/157677115417),
+  the clean and extended profiles opened on both servers. Each extended profile
+  made 437 extension asset requests. Both reported 404 for the SimTracker
+  default prompt and the Copilot session file. Both recorded a blocked GitHub
+  request. No external response is used as a reference.
+
+### Combined session with 22 extensions
+
+[The full profile](https://github.com/cocokoishi/GoTavern/actions/runs/51066140847)
+combined the 20 locked extensions with Tavern Helper and LittleWhiteBox.
+Each subject completed 94 initial steps and 24 after restart. Stock then
+completed another 17 steps on the tree Go had saved. The comparison matched
+on 261 checks with ten provider requests in each initial drive, one on
+each restart and one at hand-back.
+
+There was a shared browser error. In that run and the
+[earlier full profile](https://github.com/cocokoishi/GoTavern/actions/runs/51001206155),
+both subjects recorded four copies of `Cannot access 'onScroll' before initialization`
+in `recast-post-processing`. At the [locked revision](../../tests/browser/third-party-extensions.lock.json)
+`a7ac25a24787`, `index.js` lines 140–164 can schedule `releaseScrollPin` and return
+before the local `onScroll` binding is initialized. The error can affect scroll
+position. None of the restart or hand-back reports in the later run recorded
+this error. The counts describe those sessions, with no change to the extension.
+
+The [comparison](../../tests/browser/compare-combination-journey.mjs) pairs
+each error from the initial Go drive with one stock occurrence. Only the local
+browser origin is normalized. In [the negative test](https://github.com/cocokoishi/GoTavern/actions/runs/51070428305),
+the prior comparison accepted five identical Go errors against four stock
+errors, four against three and a missing Go error list. All three must fail.
+
+### Helper state after restart
+
+The [first isolated check](https://github.com/cocokoishi/GoTavern/actions/runs/51066133539)
+logged a pass but uploaded no report from its hidden directory.
+[The repeat](https://github.com/cocokoishi/GoTavern/actions/runs/51068011527)
+archived all four raw reports, the comparison and two logs. Each subject
+completed 23 steps and another nine after restart. All 30 checks passed.
+The five negative controls cover missing disk state, dropped prompt injection,
+event order, a missing preset change and differing request bytes.
