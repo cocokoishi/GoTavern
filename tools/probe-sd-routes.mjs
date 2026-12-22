@@ -59,8 +59,7 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+import { PINNED_COMMIT, PINNED_VERSION, recordingPath } from './lib/recording.mjs';
 const COOKIE_SECRET = 'gotavern-pinned-sd-cookie-secret';
 const SOURCE_ROOT = path.resolve(process.argv[2] ?? '');
 const REPOSITORY_ROOT = path.resolve(process.argv[3] ?? '');
@@ -1141,7 +1140,7 @@ function baseFixture(probeDescription) {
 }
 
 function writeFixture(name, fixture) {
-    const outputFile = path.join(REPOSITORY_ROOT, 'tests', 'oracle', name);
+    const outputFile = recordingPath(path.join(REPOSITORY_ROOT, 'tests', 'oracle'), name);
     mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(REPOSITORY_ROOT, outputFile)} from pinned SD ${MODE} behaviour`);

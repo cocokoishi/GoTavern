@@ -816,8 +816,12 @@ async function main() {
 
     // The fresh-install cross-check against the existing fixture, which is this probe's staleness
     // detector: if the two ever disagree about the fresh tree, one of them is stale.
-    const freshStartPath = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-fresh-start.json');
+    const freshStartPath = path.join(process.env.GOTAVERN_RECORDING_SOURCE ?? repositoryRoot, 'tests', 'oracle',
+        PINNED_VERSION === '1.19.0' ? 'sillytavern-1.19.0-fresh-start.json' : PINNED_VERSION + '/fresh-start.json');
     const freshStart = JSON.parse(readFileSync(freshStartPath, 'utf8'));
+    if (freshStart.baseline.version !== PINNED_VERSION || freshStart.baseline.commit !== PINNED_COMMIT) {
+        throw Error('runtime round trip needs the matching fresh-start baseline');
+    }
     if (freshStart.filesystem.config.sha256 !== t0.config.sha256 || freshStart.filesystem.config.bytes !== t0.config.bytes) {
         throw new Error(`fresh-start records config ${JSON.stringify(freshStart.filesystem.config)} but this probe recorded ${JSON.stringify(t0.config)}`);
     }

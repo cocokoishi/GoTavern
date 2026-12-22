@@ -25,8 +25,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+import { PINNED_COMMIT, PINNED_VERSION, recordingPath, recordingSource } from './lib/recording.mjs';
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const repositoryRoot = path.resolve(process.argv[3] ?? '');
 if (!process.argv[2] || !process.argv[3]) {
@@ -40,9 +39,9 @@ if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf
 // The oracle runner copies this probe into a temporary pinned clone and runs it
 // from there, so a relative import would resolve inside that clone. The
 // comparator is resolved from the GoTavern root instead.
-const { compareObservations } = await import(pathToFileURL(path.join(repositoryRoot, 'tools', 'compare-observations.mjs')).href);
+const { compareObservations } = await import(pathToFileURL(path.join(recordingSource(repositoryRoot), 'tools', 'compare-observations.mjs')).href);
 
-const scenarioDirectory = path.join(repositoryRoot, 'tests', 'provider-wire', 'scenarios');
+const scenarioDirectory = path.join(recordingSource(repositoryRoot), 'tests', 'provider-wire', 'scenarios');
 const scenarios = readdirSync(scenarioDirectory)
     .filter(name => name.endsWith('.json'))
     .sort()
@@ -979,7 +978,7 @@ function resolveBinary(environmentVariable, buildRelativePath, fallbackName) {
     }
     const directory = mkdtempSync(path.join(os.tmpdir(), 'gotavern-build-'));
     const binary = path.join(directory, process.platform === 'win32' ? `${fallbackName}.exe` : fallbackName);
-    execFileSync('go', ['build', '-o', binary, buildRelativePath], { cwd: repositoryRoot, stdio: 'inherit' });
+    execFileSync('go', ['build', '-o', binary, buildRelativePath], { cwd: recordingSource(repositoryRoot), stdio: 'inherit' });
     return binary;
 }
 
@@ -1033,7 +1032,7 @@ const fixture = {
         .map(([environmentVariable, pinnedLiteral]) => [environmentVariable, { pinnedLiteral }])),
     scenarios: Object.fromEntries(orderedScenarioNames.map(name => [name, captures[name]])),
 };
-const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-provider-wire.json');
+const outputFile = recordingPath(path.join(repositoryRoot, 'tests', 'oracle'), 'sillytavern-1.19.0-provider-wire.json');
 mkdirSync(path.dirname(outputFile), { recursive: true });
 // A NARROWED RUN MERGES, and both paths must emit the same bytes: the merged keys are re-sorted by name for exactly
 // the reason the full run is, so a narrowed capture followed by a full re-record cannot show a reshuffled file.
@@ -1045,7 +1044,7 @@ if (scenarioFilter !== null) {
     fixtureToWrite = { ...existing, scenarios: Object.fromEntries(sortedNames.map(name => [name, merged[name]])) };
 }
 writeFileSync(outputFile, JSON.stringify(fixtureToWrite, null, 2) + '\n');
-console.log(`Wrote tests/oracle/sillytavern-1.19.0-provider-wire.json with ${Object.keys(fixtureToWrite.scenarios).length} scenarios (${Object.keys(captures).length} captured this run${scenarioFilter === null ? '' : ', merged'})`);
+console.log(`Wrote ${outputFile} with ${Object.keys(fixtureToWrite.scenarios).length} scenarios (${Object.keys(captures).length} captured this run${scenarioFilter === null ? '' : ', merged'})`);
 
 // Close the differential in the same run. The pinned fixture is already on disk,
 // so a GoTavern divergence fails this job without altering the committed

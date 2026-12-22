@@ -46,8 +46,7 @@ import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import zlib from 'node:zlib';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+import { PINNED_COMMIT, PINNED_VERSION, recordingPath, recordingSource } from './lib/recording.mjs';
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const repositoryRoot = path.resolve(process.argv[3] ?? '');
 if (!process.argv[2] || !process.argv[3]) {
@@ -616,7 +615,7 @@ function resolveBinary(environmentVariable, buildRelativePath, fallbackName) {
     }
     const directory = mkdtempSync(path.join(os.tmpdir(), 'gotavern-stream-build-'));
     const binary = path.join(directory, process.platform === 'win32' ? `${fallbackName}.exe` : fallbackName);
-    execFileSync('go', ['build', '-o', binary, buildRelativePath], { cwd: repositoryRoot, stdio: 'inherit' });
+    execFileSync('go', ['build', '-o', binary, buildRelativePath], { cwd: recordingSource(repositoryRoot), stdio: 'inherit' });
     return binary;
 }
 
@@ -744,7 +743,7 @@ const fixture = {
         'timing beyond the 4 s client bound (a stall is "no terminal within the bound", not a hang duration)',
     ],
 };
-const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-stream-termination.json');
+const outputFile = recordingPath(path.join(repositoryRoot, 'tests', 'oracle'), 'sillytavern-1.19.0-stream-termination.json');
 mkdirSync(path.dirname(outputFile), { recursive: true });
 writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
 console.log(`wrote ${outputFile} with ${Object.keys(fixture.scenarios).length} scenario(s)`);
