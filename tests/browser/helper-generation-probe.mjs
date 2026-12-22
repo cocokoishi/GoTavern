@@ -41,7 +41,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describeInstalledExtension, ensurePinnedExtensionInstalled } from './install-pinned-extension.mjs';
 import { pinnedExtension } from './pinned-extensions.mjs';
-import { openHelperChat, waitForHelperReady } from './helper-chat.mjs';
+import { connectHelperPeer, openHelperChat, waitForHelperReady } from './helper-chat.mjs';
 import { peerFields } from './peer-fields.mjs';
 import { seedLegConfig } from './seed-leg-config.mjs';
 import { allocatePort } from './port-lease.mjs';
@@ -295,83 +295,8 @@ try {
     step('settings-ready', report.reachedUserState?.settingsReady === true, 'script.js settingsReady');
     await waitForHelperReady(page);
 
-    // THE CONNECTION, through the frontend's own controls. Each control is set and its binding is read
-    // back from the page's own settings object, so "the request went to my peer" cannot be satisfied by
-    // a control that silently refused the value.
-    const peerBase = `http://127.0.0.1:${peer.port}/v1`;
-    // The Helper's maximize_preset_context_length runs on the first
-    // SETTINGS_UPDATED and triggers another source change (openai.js:6981).
-    // Let the user-selected source settle BEFORE typing the endpoint. Both
-    // model discovery and credential persistence then belong to Connect.
-    await page.evaluate(() => {
-        const source = document.querySelector('#chat_completion_source');
-        source.value = 'custom';
-        source.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    await page.waitForFunction(async () => {
-        const { oai_settings: settings } = await import('./scripts/openai.js');
-        return settings.chat_completion_source === 'custom' && settings.max_context_unlocked === true
-            && settings.openai_max_context === 2000000;
-    });
-    report.connection = await page.evaluate(async config => {
-        const setControl = (selector, value, eventName) => {
-            const element = document.querySelector(selector);
-            if (!element) return { selector, found: false };
-            element.value = value;
-            element.dispatchEvent(new Event(eventName, { bubbles: true }));
-            return { selector, found: true, value: element.value };
-        };
-        const applied = [{ selector: '#chat_completion_source', found: true,
-            value: document.querySelector('#chat_completion_source').value }];
-        applied.push(setControl('#custom_api_url_text', config.url, 'input'));
-        applied.push(setControl('#custom_model_id', config.model, 'input'));
-        const key = document.querySelector('#api_key_custom');
-        applied.push(setControl('#api_key_custom', 'probe-synthetic-key', 'input'));
-        const { oai_settings: settings } = await import('./scripts/openai.js');
-        return {
-            applied,
-            apiKeyControlPresent: key !== null,
-            observedSource: settings?.chat_completion_source ?? null,
-            observedUrl: settings?.custom_url ?? null,
-            observedModel: settings?.custom_model ?? null,
-        };
-    }, { url: peerBase, model: 'probe-model' });
-    // A COMMITTED ARTEFACT MAY NOT CARRY A PORT (the verifier's host-derived sweep refuses it, and the
-    // asset lane paid for that lesson). The peer URL is replaced with a marker; the selector names and the
-    // found flags are the observation, and the comparator judges the connection from the peer's capture.
-    // The controls existed and accepted the values; the PEER's capture is what the comparator judges.
-    const connectionOk = report.connection.applied.length === 4 && report.connection.applied.every(item => item.found)
-        && report.connection.observedSource === 'custom' && report.connection.observedModel === 'probe-model'
-        && report.connection.observedUrl === peerBase;
-    const redactLoopback = value => (typeof value === 'string'
-        ? value.replace(/^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?/i, '<loopback>')
-        : value);
-    report.connection = {
-        ...report.connection,
-        peerUrl: '<loopback>/v1',
-        observedUrl: redactLoopback(report.connection?.observedUrl),
-        applied: (report.connection?.applied ?? []).map(item => ({ ...item, value: item.selector === '#api_key_custom' ? '<synthetic>' : redactLoopback(item?.value) })),
-    };
-    const [status] = await Promise.all([
-        page.waitForResponse(response => response.request().method() === 'POST'
-            && response.url() === baseURL + '/api/backends/chat-completions/status'
-            && response.request().postDataJSON()?.custom_url === peerBase),
-        page.evaluate(() => document.querySelector('#api_button_openai').click()),
-    ]);
-    if (status.status() !== 200) throw Error('Connect returned HTTP ' + status.status());
-    await page.waitForFunction(() => document.querySelector('#model_custom_select')?.value === 'probe-model');
-    report.connection.ready = await page.evaluate(async () => {
-        const { oai_settings: settings } = await import('./scripts/openai.js');
-        return {
-            model: document.querySelector('#model_custom_select').value,
-            maxContext: settings.openai_max_context, unlocked: settings.max_context_unlocked,
-        };
-    });
-    report.connectionOk = connectionOk;
-    // The page's settings object is NOT the oracle: script.js does not export it under the name this
-    // harness guessed, which is why 40217283368 read observedSource=null while the peer DID receive the
-    // request. The controls and their accepted values are recorded here; the comparator judges the peer.
-    step('connection-controls-applied', connectionOk, JSON.stringify(report.connection));
+    Object.assign(report, await connectHelperPeer(page, baseURL, peer.port));
+    step('connection-controls-applied', report.connectionOk, JSON.stringify(report.connection));
 
     report.chatIdentity = await openHelperChat(page);
     step('chat-open', true, report.chatIdentity.chatId);

@@ -27,7 +27,7 @@ export function selectedChatSaved(leg) {
         && leg.savedTexts[3].includes('HELPER_PROBE_RENDERED');
 }
 
-export function helperRequests(leg, enabled) {
+export function helperTranscript(leg, enabled) {
     const rows = leg?.peerRequests;
     const ready = leg?.connection?.ready;
     if (ready?.model !== 'probe-model' || ready.unlocked !== true || ready.maxContext !== 2000000) return false;
@@ -42,7 +42,14 @@ export function helperRequests(leg, enabled) {
             || typeof request.body !== 'string' || (!request.body) !== discovery
             || request.byteLength !== Buffer.byteLength(request.body)
             || request.sha256 !== createHash('sha256').update(request.body).digest('hex')) return false;
-        if (discovery) return true;
+        return true;
+    });
+}
+
+export function helperRequests(leg, enabled) {
+    if (!helperTranscript(leg, enabled)) return false;
+    return leg.peerRequests.every((request, i) => {
+        if (i === 0) return true;
         const summary = i === 1 ? leg.assertions?.rawRequest : leg.assertions?.presetRequest;
         return summary?.sha256 === request.sha256 && summary.byteLength === request.byteLength;
     });
