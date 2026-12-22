@@ -685,7 +685,7 @@ func checkPinnedCommitStrings(root, mode string) (int, error) {
 	}
 	var findings []string
 	for _, rel := range contractDocumentFiles() {
-		doc, readErr := readStrictDocument(root, rel)
+		doc, readErr := readPinDocument(root, rel)
 		if readErr != nil {
 			return 0, readErr
 		}
@@ -759,7 +759,7 @@ func checkPinnedCommitStrings(root, mode string) (int, error) {
 	// friends) repeat the pin hundreds of times in source links, so listing each for form's sake would be
 	// noise while scanning them is what actually protects them.
 	for _, rel := range mdFiles {
-		doc, readErr := readStrictDocument(root, rel)
+		doc, readErr := readPinDocument(root, rel)
 		if readErr != nil {
 			// A document this gate cannot read is one it cannot clear.
 			findings = append(findings, fmt.Sprintf("%s could not be read as a document: %v", rel, readErr))
@@ -1743,7 +1743,7 @@ func TestDocumentGateCoversTheContract(t *testing.T) {
 		}
 		// Scanned, but is its pin spelling CORRECT? Ask the same matcher the gate uses, so a wrong
 		// spelling in an unlisted file is a finding here rather than a silent gap.
-		doc, readErr := readStrictDocument(documentsRoot, rel)
+		doc, readErr := readPinDocument(documentsRoot, rel)
 		if readErr != nil {
 			missing = append(missing, rel+" ("+readErr.Error()+")")
 			continue
