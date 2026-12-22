@@ -134,6 +134,18 @@ jobs:
           git -C .reference/SillyTavern config core.abbrev 9
           bash scripts/run-loopback-only.sh node tools/oracle/profile-runner.mjs 1.19.1 .reference/SillyTavern basic-auth-scope
 
+      - name: Compare AVIF writes on a stock tree and hand the saved cards back to Node
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          bash scripts/run-loopback-only.sh node tools/scoped/check-avif-handoff.mjs \
+            .reference/SillyTavern "$RUNNER_TEMP/node-stock-tree/subject/gotavern" "$RUNNER_TEMP/avif-handoff"
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'workflow_dispatch'
+        with:
+          name: avif-handoff
+          path: ${{ runner.temp }}/avif-handoff
+          if-no-files-found: error
+
       - name: Record the stock compression preferences twice on loopback
         shell: bash
         run: |
