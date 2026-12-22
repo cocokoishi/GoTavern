@@ -22,3 +22,6 @@ docs/upstream-inventories/1.19.1/*.md -text
 # script are the ones a user runs, so the checkout is pinned here too.
 *.sh text eol=lf
 install.ps1 text eol=crlf
+
+# Keep the raw Linux benchmark output exactly as recorded, including CPU padding.
+tests/perf/bench-baseline-raw.txt -text

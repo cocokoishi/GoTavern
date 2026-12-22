@@ -71,3 +71,15 @@ upstream file.
 In run 51003432737, substituting the stylesheet for the script failed both representation tests.
 Preferring gzip over Brotli failed `TestStockCompressionQualityAtThreshold/1.19.1/1024/br,_gzip`.
 Both changes were removed in the isolated worktree. The uncached `go test -count=1` recheck passed.
+
+## In-process regression baseline
+
+The [raw benchmark output](../../tests/perf/bench-baseline-raw.txt) and
+[reference medians](../../tests/perf/bench-baseline.txt) come from the five-round benchmark
+job in run 51003432737. Its 190 observations cover all 32 previous benchmarks and six additions.
+The preceding record at `5aef3db5` predates the single-buffer ordered JSON writer,
+the character card text change, the removal of repeated chat-history scans and the embedded
+response cache. The additions cover four ordered JSON cases, a public validator lookup and
+a browser offer that includes Brotli. The job keeps its existing two-sided comparison limits.
+These measurements use their own runs and durations. The table above compares two arms
+within a separate experiment in the same job.
