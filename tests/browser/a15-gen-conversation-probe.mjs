@@ -135,6 +135,7 @@ async function readPageState(page) {
         const last = chat[chat.length - 1] ?? null;
         return {
             chatLength: chat.length,
+            canSwipe: script.isSwipingAllowed(),
             last: last === null ? null : {
                 name: last.name ?? null,
                 isUser: last.is_user === true,
@@ -152,7 +153,7 @@ async function readPageState(page) {
             domMessages: [...document.querySelectorAll('#chat .mes')].map(element => ({
                 mesid: element.getAttribute('mesid'),
                 className: String(element.className).slice(0, 120),
-                text: String(element.querySelector('.mes_text')?.textContent ?? '').slice(0, 120),
+                text: String(element.querySelector('.mes_text')?.textContent ?? ''),
                 nestedMesCount: element.querySelectorAll('.mes').length,
                 firstChildClass: String(element.firstElementChild?.className ?? '').slice(0, 80),
             })),
@@ -231,7 +232,7 @@ function diskTexts(snapshotValue) {
 
 async function main() {
     const port = await freePort();
-    peer = await startCapturePeer({ replyText: ordinal => `A15_GEN_REPLY_${ordinal}` });
+    peer = await startCapturePeer({ recordFields: true, replyText: ordinal => `A15_GEN_REPLY_${ordinal}` });
     const boot = await bootSubject({ argv: process.argv, dataRoot, port, external });
     if (boot.bootRefusal) {
         step('subject-booted', false, boot.bootRefusal);
@@ -253,13 +254,35 @@ async function main() {
         step('connection-configured', connection?.source === 'custom' && String(connection?.url ?? '').includes(String(peer.port)), connection);
         await silenceAndObserve(page);
 
+        // An immediate chat.length can be the welcome chat. Even the new
+        // greeting enters the array before saveChatConditional and printMessages.
+        // Listen before the real click for the post-render CHAT_LOADED event
+        // (1.19.1 public/script.js getChat -> getChatResult, 7634-7707).
+        await page.evaluate(async wanted => {
+            const script = await import('./script.js');
+            const listener = event => {
+                if (event?.detail?.character?.name !== wanted) return;
+                script.eventSource.removeListener(script.event_types.CHAT_LOADED, listener);
+                globalThis.__a15Loaded = { id: String(event.detail.id), name: event.detail.character.name };
+            };
+            script.eventSource.on(script.event_types.CHAT_LOADED, listener);
+        }, CARD.name);
         const opened = await openCharacter(page, CARD.name);
-        step('character-opened', opened?.opened === true, opened);
-        const chatLoaded = await waitFor(page, async () => {
-            const script = await page.evaluate(async () => (await import('./script.js')).chat?.length ?? 0);
-            return { ok: script > 0, chatLength: script };
-        }, 'chat-loaded', 30000);
-        step('chat-loaded', chatLoaded.ok === true, chatLoaded);
+        step('character-opened', opened?.clicked === true && opened.opened === true, opened);
+        const chatLoaded = await waitFor(page, () => page.evaluate(async ({ id, expected }) => {
+            const script = await import('./script.js');
+            const loaded = globalThis.__a15Loaded;
+            const selected = String(script.this_chid);
+            const chatLength = script.chat.length;
+            const rendered = [...document.querySelectorAll('#chat .mes')].map(el => el.getAttribute('mesid'));
+            const generating = script.isGenerating();
+            const ok = loaded?.id === id && loaded.name === expected && selected === id
+                && chatLength > 0 && rendered.length === chatLength && !generating;
+            return { ok, loaded, selected, chatLength, rendered, generating };
+        }, { id: opened.dataChid, expected: CARD.name }), 'chat-loaded', 30000);
+        if (!step('chat-loaded', chatLoaded.ok === true, chatLoaded)) {
+            throw new Error('No matching CHAT_LOADED and fully rendered character chat before first send');
+        }
         report.popups = [...(report.popups ?? []), { after: 'chat-loaded', answered: await dismissPopups(page, 'chat-loaded') }];
 
         // ---- STEP 1: ONE NORMAL TURN ----------------------------------------------------------------
@@ -273,6 +296,9 @@ async function main() {
         step('turn-1-saved-user-and-reply', diskTexts(report.snapshots['turn-1']).includes(TURN_1) && afterTurn1.chatLength >= baseline.chatLength + 2, { texts: diskTexts(report.snapshots['turn-1']), chatLength: afterTurn1.chatLength });
 
         // ---- STEP 2: SWIPE RIGHT (a NEW swipe, which starts a generation) ---------------------------
+        // Use the frontend's actual gate. A swipe index moves before the
+        // generated reply is complete (public/script.js:9162-9173).
+        await page.waitForFunction(async () => (await import('./script.js')).isSwipingAllowed());
         const swipeRightBeforeRequests = completions().length;
         const swipeRight = await page.evaluate(async () => {
             const script = await import('./script.js');
@@ -286,6 +312,7 @@ async function main() {
                 swipes: Array.isArray(chat[id]?.swipes) ? chat[id].swipes.map(String) : null,
                 text: String(chat[id]?.mes ?? ''),
             };
+            if (!script.isSwipingAllowed()) return { pressed: false, reason: 'the frontend has disabled swipes' };
             if (!control) return { pressed: false, before, reason: 'no .swipe_right control on the last message' };
             control.click();
             return { pressed: true, before, controlClass: control.className };
@@ -293,13 +320,11 @@ async function main() {
         const swipeRightMoved = await waitFor(page, async () => {
             const state = await readPageState(page);
             const last = state.last ?? {};
-            return { ok: Boolean(last.swipeId === 1 && Array.isArray(last.swipes) && last.swipes.length >= 2), state: last };
+            return { ok: Boolean(state.canSwipe && state.domLastText.includes('A15_GEN_REPLY_2') && last.swipeId === 1 && Array.isArray(last.swipes) && last.swipes.length >= 2), state: last };
         }, 'swipe-right-moved');
         const swipeRightRequest = await waitFor(page, async () => ({ ok: completions().length >= swipeRightBeforeRequests + 1, count: completions().length }), 'swipe-right-provider-request');
         step('swipe-right-started-a-request', swipeRight.pressed === true && swipeRightRequest.ok === true, { swipeRight, requests: completions().length });
         step('swipe-right-moved', swipeRightMoved.ok === true, swipeRightMoved);
-        const turn1Body = String(completions()[swipeRightBeforeRequests - 1]?.body ?? '');
-        const swipeRightBody = String(completions()[swipeRightBeforeRequests]?.body ?? '');
         const swipeRightState = await readPageState(page);
         step('swipe-right-displayed-the-new-swipe', swipeRightState.last?.swipeId === 1 && String(swipeRightState.domLastText).includes('A15_GEN_REPLY_2'), { swipeId: swipeRightState.last?.swipeId, domLastText: swipeRightState.domLastText });
         const rightSnapshot = await snapshot('swipe-right', page);
@@ -316,15 +341,15 @@ async function main() {
             const id = chat.length - 1;
             const container = document.querySelector(`#chat .mes[mesid="${id}"]`);
             const control = container?.querySelector('.swipe_left') ?? null;
+            if (!script.isSwipingAllowed()) return { pressed: false, reason: 'the frontend has disabled swipes' };
             if (!control) return { pressed: false, reason: 'no .swipe_left control on the last message' };
             control.click();
             return { pressed: true, controlClass: control.className };
         });
         const swipeLeftMoved = await waitFor(page, async () => {
             const state = await readPageState(page);
-            return { ok: state.last?.swipeId === 0 && String(state.domLastText).includes('A15_GEN_REPLY_1'), state: state.last, domLastText: state.domLastText };
+            return { ok: state.canSwipe && state.last?.swipeId === 0 && String(state.domLastText).includes('A15_GEN_REPLY_1'), state: state.last, domLastText: state.domLastText };
         }, 'swipe-left-moved', 30000);
-        await page.waitForTimeout(800);
         const swipeLeftRequestCount = completions().length;
         step('swipe-left-moved-displayed-and-index', swipeLeft.pressed === true && swipeLeftMoved.ok === true, { swipeLeft, swipeLeftMoved });
         step('swipe-left-started-no-request', swipeLeftRequestCount === swipeLeftBeforeRequests, { before: swipeLeftBeforeRequests, after: swipeLeftRequestCount });
@@ -333,8 +358,6 @@ async function main() {
             const last = leftSnapshot?.chat?.messages?.[leftSnapshot.chat.messages.length - 1];
             return Boolean(last && last.swipe_id === 0 && last.mes.includes('A15_GEN_REPLY_1'));
         })(), leftSnapshot?.chat?.messages?.slice(-1) ?? null);
-        void turn1Body;
-        void swipeRightBody;
 
         // ---- STEP 4: EDIT THE LAST MESSAGE ----------------------------------------------------------
         const editBefore = await readPageState(page);
@@ -480,6 +503,7 @@ async function main() {
             const texts = script.map(message => String(message?.mes ?? ''));
             return { ok: reloaded === true && texts.some(text => text.includes(TURN_3)) && texts.some(text => text.includes('A15_GEN_EDITED_TEXT')), texts };
         }, 'reload-reads-the-edited-history', 60000);
+        report.reloadedPage = await readPageState(page);
         step('reload-page-loaded', reloaded === true, { settingsReady: reloaded });
         step('reload-reads-the-edited-history', reloadSettled.ok === true, { reloadSettled, chatPicker });
 
@@ -494,14 +518,14 @@ async function main() {
                 && !texts.some(text => text.includes('A15_GEN_REPLY_3'));
         })(), { texts: (report.finalDisk?.chats?.[finalNames[0]]?.messages ?? []).map(message => String(message.mes ?? '')) });
 
-        report.requests = completions().map((entry, index) => ({ index, method: entry.method, path: entry.path, byteLength: entry.byteLength, sha256: entry.sha256, body: entry.body }));
+        report.requests = completions().map((entry, index) => ({ index, method: entry.method, fields: entry.fields, path: entry.path, byteLength: entry.byteLength, sha256: entry.sha256, body: entry.body }));
         step('four-provider-requests-recorded', report.requests.length === 4, { requests: report.requests.map(entry => `${entry.path} ${entry.byteLength}B ${entry.sha256.slice(0, 12)}`) });
         step('no-page-errors', report.pageErrors.length === 0, { pageErrors: report.pageErrors.slice(0, 8), consoleErrors: report.consoleErrors.slice(0, 8) });
     } catch (error) {
         step('drive-completed', false, String(error?.stack ?? error));
         report.failure = String(error?.message ?? error);
     } finally {
-        report.peerRequests = (peer?.requests ?? []).map(entry => ({ method: entry.method, path: entry.path, byteLength: entry.byteLength, sha256: entry.sha256, requestedStream: entry.requestedStream, served: entry.served }));
+        report.peerRequests = (peer?.requests ?? []).map(entry => ({ method: entry.method, fields: entry.fields, path: entry.path, byteLength: entry.byteLength, sha256: entry.sha256, requestedStream: entry.requestedStream, served: entry.served }));
         await browser.close().catch(() => { });
         if (boot.server) boot.server.kill('SIGKILL');
         await peer?.close().catch(() => { });

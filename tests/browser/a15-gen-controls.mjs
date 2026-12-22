@@ -1,0 +1,60 @@
+// Exercise the production judge with this run's actual pair. A copy of
+// each leg lives in a private temp directory. Original reports stay intact.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const original = ['report-go.json', 'report-pinned.json'].map(name =>
+    JSON.parse(readFileSync(path.join(process.argv[2], name))));
+const scratch = mkdtempSync(path.join(os.tmpdir(), 'a15-pair-'));
+const run = (legs, reason) => {
+    const files = legs.map((leg, i) => {
+        const file = path.join(scratch, i + '.json');
+        writeFileSync(file, JSON.stringify(leg));
+        return file;
+    });
+    const result = spawnSync(process.execPath, [path.join(import.meta.dirname, 'a15-gen-compare.mjs'),
+        '--gotavern', files[0], '--pinned', files[1]], { encoding: 'utf8' });
+    assert.equal(result.status, reason ? 1 : 0, result.stderr);
+    if (reason) {
+        assert.ok(result.stderr.includes(reason), result.stderr);
+        console.log('Refused:', reason);
+    } else {
+        assert.match(result.stdout, /4 provider request.*8 per-step snapshot/);
+    }
+};
+const copyBoth = change => legs => legs.forEach(change);
+const cases = [
+    ['missing CHAT_LOADED', ([go]) => { delete go.steps.find(s => s.name === 'chat-loaded').detail.value.loaded; }],
+    ['ordered steps', copyBoth(leg => { leg.steps.pop(); })],
+    ['snapshot sequence', copyBoth(leg => { delete leg.snapshots.edit; })],
+    ['turn-1: missing or duplicated message rows', copyBoth(leg => {
+        const page = leg.snapshots['turn-1'].page;
+        page.domMessages.splice(1, 0, structuredClone(page.domMessages[1]));
+        page.domMessageCount++;
+    })],
+    ['swipe-left: DOM order', ([go]) => { go.snapshots['swipe-left'].page.domMessages.reverse(); }],
+    ['edit: saved text', ([, pin]) => { pin.snapshots.edit.page.domMessages[1].text += '!'; }],
+    ['reload: saved text', copyBoth(leg => { leg.reloadedPage.domMessages[1].text += '!'; })],
+    ['unverified request bytes', copyBoth(leg => { leg.requests[2].body += ' '; })],
+    ['incomplete provider transcript', copyBoth(leg => { leg.peerRequests.pop(); })],
+    ['peerRequests:', ([go]) => {
+        go.peerRequests.find(r => r.method === 'POST').fields.push(['x-extra', 'unexpected']);
+        go.requests[0].fields.push(['x-extra', 'unexpected']);
+    }],
+];
+try {
+    run(original);
+    for (const [reason, change] of cases) {
+        const legs = structuredClone(original);
+        change(legs);
+        assert.notDeepEqual(legs, original, 'no-op mutation ' + reason);
+        run(legs, reason);
+    }
+    run(original);
+    console.log('Verified the original conversation after', cases.length, 'refused changes');
+} finally {
+    rmSync(scratch, { recursive: true, force: true });
+}

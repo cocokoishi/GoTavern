@@ -3,11 +3,11 @@
 // the only question this file answers is whether the two subjects produced the same observations.
 //
 // WHAT IS COMPARED, AND WHY THESE FIELDS
-//   * `requests`        -- every provider request the recording peer received, in order: the raw path, the BODY
+//   * `requests`        -- every provider request the recording peer received, in order: method, fields, raw path, BODY
 //                          LENGTH and the BODY SHA256. This is the byte-identity claim AGENTS 48 asks for and the
 //                          reason a message edit, a message delete and a /sys message are worth probing at all: their
 //                          only user-visible effect on the model is the next request's history.
-//   * `snapshots`       -- after each mutation, the page's own rendered view (message count, last text, swipe index,
+//   * `snapshots`       -- after each mutation, the page's own rendered view (ordered message IDs, text, swipe index,
 //                          whether the DOM's last bubble shows the text) AND the persisted chat projection read from
 //                          the JSONL the server wrote.
 //   * `finalDisk`       -- the chat projection after a SAVE + RELOAD, i.e. "the data survived".
@@ -21,6 +21,7 @@
 // prints one line per difference naming the path and both values, and exits 1.
 
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import process from 'node:process';
 
@@ -81,19 +82,86 @@ for (const [label, report] of [['gotavern', gotavern], ['pinned', pinned]]) {
 }
 
 // THE SHAPE CONTRACT, so "the requests are equal" cannot be satisfied by two empty arrays (AGENTS 50).
+// Observed on stock in 50997673174. Check the evidence itself as well
+// as its verdict: the previous comparator accepted duplicates on both legs.
 const expectedSteps = [
-    'page-loaded', 'character-opened', 'turn-1-provider-request', 'swipe-right-started-a-request',
-    'swipe-right-moved', 'swipe-left-moved-displayed-and-index', 'swipe-left-started-no-request',
-    'edit-displayed-the-edited-text', 'edit-persisted', 'turn-2-provider-request',
-    'turn-2-request-carries-edited-history', 'delete-removed-the-message', 'delete-persisted',
-    'slash-executed', 'slash-persisted', 'turn-3-request-carries-the-system-message',
-    'reload-reads-the-edited-history', 'final-disk-carries-all-three-turns-and-the-edit',
+    'page-loaded', 'connection-configured', 'character-opened', 'chat-loaded',
+    'turn-1-provider-request', 'turn-1-saved-user-and-reply', 'swipe-right-started-a-request',
+    'swipe-right-moved', 'swipe-right-displayed-the-new-swipe', 'swipe-right-persisted',
+    'swipe-left-moved-displayed-and-index', 'swipe-left-started-no-request', 'swipe-left-persisted',
+    'edit-clicked', 'edit-displayed-the-edited-text', 'edit-persisted', 'turn-2-provider-request',
+    'turn-2-request-carries-edited-history', 'delete-clicked-and-confirmed',
+    'delete-removed-the-message', 'delete-persisted', 'slash-executed',
+    'slash-started-no-provider-request', 'slash-persisted', 'turn-3-provider-request',
+    'turn-3-request-carries-the-system-message', 'turn-3-request-does-not-carry-the-deleted-reply',
+    'reload-page-loaded', 'reload-reads-the-edited-history', 'final-disk-has-the-chat',
+    'final-disk-carries-all-three-turns-and-the-edit', 'four-provider-requests-recorded', 'no-page-errors',
 ];
-for (const [label, report] of [['gotavern', gotavern], ['pinned', pinned]]) {
-    const present = new Set((report?.steps ?? []).map(entry => entry.name));
-    const missing = expectedSteps.filter(name => !present.has(name));
-    if (missing.length > 0) fail(`${label}: the drive did not record the step(s) ${missing.join(', ')}, so this leg cannot be evidence for them`);
+const expectedSnapshots = ['turn-1', 'swipe-right', 'swipe-left', 'edit', 'turn-2', 'delete', 'slash', 'turn-3'];
+
+// All eight snapshots use the synthetic plain-text card. Each saved message
+// has exactly one visible row, with its original text and ordinal. This
+// invariant is specific to this short chat (no truncation or Markdown).
+function checkRendered(label, page, chat) {
+    const rows = page?.domMessages;
+    const messages = chat?.messages;
+    if (!Array.isArray(messages) || !messages.length || chat.messageCount !== messages.length
+        || !Array.isArray(rows) || rows.length !== messages.length || page.chatLength !== rows.length
+        || page.domMessageCount !== rows.length) {
+        fail(label + ': missing or duplicated message rows');
+        return;
+    }
+    for (const [index, row] of rows.entries()) {
+        if (row.mesid !== String(index) || row.nestedMesCount !== 0) fail(label + ': DOM order at ' + index);
+        if (typeof row.text !== 'string' || !row.text || row.text !== messages[index].mes) fail(label + ': saved text at ' + index);
+    }
 }
+
+for (const [label, report] of [['gotavern', gotavern], ['pinned', pinned]]) {
+    const steps = report.steps ?? [];
+    compareValue(label + '.ordered steps', steps.map(entry => entry.name), expectedSteps);
+    if (report.failure !== null || report.pageErrors?.length !== 0 || steps.some(step => step.ok !== true)) {
+        fail(label + ': recorded a failed step or page error');
+    }
+    const selected = steps.find(step => step.name === 'character-opened')?.detail;
+    const ready = steps.find(step => step.name === 'chat-loaded')?.detail?.value;
+    if (selected?.clicked !== true || !selected.dataChid || ready?.loaded?.name !== 'COMB_JOURNEY_CARD'
+        || ready.loaded.id !== selected.dataChid || ready.selected !== selected.dataChid
+        || ready.generating !== false || ready.chatLength !== 1 || ready.rendered?.length !== 1 || ready.rendered[0] !== '0') {
+        fail(label + ': missing CHAT_LOADED for the rendered greeting');
+    }
+    compareValue(label + '.snapshot sequence', Object.keys(report.snapshots ?? {}), expectedSnapshots);
+    for (const name of expectedSnapshots) {
+        const item = report.snapshots?.[name];
+        if (item?.save?.ok !== true) fail(label + ': missing save at ' + name);
+        checkRendered(label + '.' + name, item?.page, item?.chat);
+    }
+    const chats = Object.values(report.finalDisk?.chats ?? {});
+    if (chats.length !== 1) fail(label + ': missing or ambiguous final chat');
+    checkRendered(label + '.reload', report.reloadedPage, chats[0]);
+    compareValue(label + '.chat after reload', canonicalChat(chats[0]), canonicalChat(report.snapshots?.['turn-3']?.chat));
+    const peer = report.peerRequests ?? [];
+    const posts = peer.filter(entry => entry.method === 'POST' && entry.path === '/chat/completions');
+    if (posts.length !== 4 || peer.length !== 5 || !peer.some(r => r.method === 'GET' && r.path === '/models')) {
+        fail(label + ': incomplete provider transcript');
+    }
+    for (const entry of peer) {
+        if (!Array.isArray(entry.fields) || !entry.fields.some(([name, value]) => name === 'host' && value === '<peer-authority>')) {
+            fail(label + ': absent request fields');
+        }
+    }
+    for (const [index, request] of (report.requests ?? []).entries()) {
+        if (request.index !== index || typeof request.body !== 'string' || !request.body
+            || Buffer.byteLength(request.body) !== request.byteLength
+            || createHash('sha256').update(request.body).digest('hex') !== request.sha256) {
+            fail(label + ': unverified request bytes at ' + index);
+        }
+        for (const field of ['method', 'path', 'fields', 'byteLength', 'sha256']) {
+            compareValue(label + '.POST[' + index + '].' + field, request[field], posts[index]?.[field]);
+        }
+    }
+}
+compareValue('peerRequests', gotavern.peerRequests, pinned.peerRequests);
 
 function compareValue(label, left, right) {
     if (JSON.stringify(left) === JSON.stringify(right)) return;
@@ -153,8 +221,8 @@ if ((gotavern?.requests?.length ?? 0) !== 4) fail(`requests.length: the drive cl
 if (problems.length > 0) {
     console.error(`[compare] A15 generation/conversation differential FAILED with ${problems.length} difference(s):`);
     for (const problem of problems) console.error(`  - ${problem}`);
-    process.exit(1);
+    process.exitCode = 1;
+} else {
+    console.log(`[compare] A15 generation/conversation differential closed: ${gotavern.requests.length} provider request(s) byte-identical, ${snapshotNames.length} per-step snapshot(s) equal, persisted chat equal after save+reload.`);
+    console.log(`[compare] excluded, with reason: ${EXCLUDED}`);
 }
-console.log(`[compare] A15 generation/conversation differential closed: ${gotavern.requests.length} provider request(s) byte-identical, ${snapshotNames.length} per-step snapshot(s) equal, persisted chat equal after save+reload.`);
-console.log(`[compare] excluded, with reason: ${EXCLUDED}`);
-process.exit(0);

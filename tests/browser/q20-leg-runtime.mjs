@@ -18,6 +18,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
+import { peerFields } from './peer-fields.mjs';
 import { readUpstreamPin } from '../../tools/lib/upstream-pin.mjs';
 import { allocatePort, waitForIdentity } from './port-lease.mjs';
 
@@ -85,7 +86,7 @@ export async function waitForServer(url, deadlineMs = 120000) {
  * makes a past leg's silence diagnosable -- a leg that drove a streaming page against a JSON peer now says
  * `served.wire: "json"` in its own record instead of leaving the discrepancy to be reasoned about.
  */
-export function startCapturePeer({ replyText = ordinal => `Q20_REPLY_${ordinal}`, wire = 'honour', replyPrefix = '' } = {}) {
+export function startCapturePeer({ replyText = ordinal => `Q20_REPLY_${ordinal}`, wire = 'honour', replyPrefix = '', recordFields = false } = {}) {
     const requests = [];
     let replyIndex = 0;
     const server = http.createServer((request, response) => {
@@ -113,6 +114,7 @@ export function startCapturePeer({ replyText = ordinal => `Q20_REPLY_${ordinal}`
             const record = {
                 method: request.method,
                 path: request.url,
+                ...(recordFields ? { fields: peerFields(request) } : {}),
                 byteLength: body.length,
                 sha256: createHash('sha256').update(body).digest('hex'),
                 body: body.toString('utf8'),

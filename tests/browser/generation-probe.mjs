@@ -33,6 +33,7 @@
 //
 // Usage: node generation-probe.mjs [--report <path>]
 
+import { peerFields } from './peer-fields.mjs';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import http from 'node:http';
@@ -388,19 +389,7 @@ const tokenizerRoot = await tokenizerRootEvidence();
 // every HTTP field on every request, including the model lookup. Replace
 // only the checked ephemeral authority and hash the synthetic credential.
 function capturePeerRequest(request, entry) {
-    const fields = [];
-    for (let i = 0; i < request.rawHeaders.length; i += 2) {
-        const name = request.rawHeaders[i].toLowerCase();
-        let value = request.rawHeaders[i + 1];
-        if (name === 'host') {
-            if (value !== '127.0.0.1:' + request.socket.localPort) throw Error('unexpected recording host');
-            value = '<peer-authority>';
-        }
-        if (name === 'cookie' || name === 'x-csrf-token') throw Error('browser credential at provider');
-        if (name === 'authorization') value = 'sha256:' + createHash('sha256').update(value).digest('hex');
-        fields.push([name, value]);
-    }
-    entry.fields = fields.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+    entry.fields = peerFields(request);
     const hash = createHash('sha256');
     let length = 0;
     request.on('data', chunk => { length += chunk.length; hash.update(chunk); });
