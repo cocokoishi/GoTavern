@@ -78,3 +78,37 @@ The restart pair and stock handback each sent another request. All 91 comparison
 The [controls](../../tests/browser/combination-journey-gate-selftest.mjs) removed a record,
 reordered two real DOM IDs and swapped two user turns. Each failed `ordered-message-ids`.
 The release workflow separately requires the full generated extension profile.
+
+## Workers AI account selection
+
+The [stock browser](https://github.com/SillyTavern/SillyTavern/blob/82b64a45c34facbc98ff4b9f33c067d3ccab6a17/public/scripts/openai.js#L7351)
+reads a text field. The old driver treated it as a list. The new drive types an account ID
+with surrounding spaces, reserved URL characters and a non-ASCII character. The recording
+peer returns different `id` and `name` fields. Both pages must select the model by name
+after the [stock model lookup](https://github.com/SillyTavern/SillyTavern/blob/82b64a45c34facbc98ff4b9f33c067d3ccab6a17/src/endpoints/backends/chat-completions.js#L2019-L2062).
+The lookup and [generation](https://github.com/SillyTavern/SillyTavern/blob/82b64a45c34facbc98ff4b9f33c067d3ccab6a17/src/endpoints/backends/chat-completions.js#L2576-L2585)
+must trim the account ID and encode it as one path component.
+
+[The first isolated stream test](https://github.com/cocokoishi/GoTavern/actions/runs/51036572624)
+failed `pagesHaveNoErrors` on both servers. The default Horde connection had attempted two
+startup requests before the first click. Each test now gets a separate copy of the stock
+settings with `main_api` set to `openai`. Onboarding stays enabled. The browser verifies that
+both the selector and the loaded setting reflect that choice. Horde traffic fails the drive.
+
+[The next run](https://github.com/cocokoishi/GoTavern/actions/runs/51039075853) recorded six
+legs. With the same input, both servers sent a GET for models and one POST per drive. The
+[streaming report](../../tests/browser/streaming-workersai-comparison.json) includes all 14
+HTTP field values across the two requests. The recorder checks the ephemeral loopback authority
+before replacing it and hashes the synthetic Authorization value. It keeps repeated fields.
+Each streamed POST carried 7,423 bytes. The peer observed both connections close on cancellation.
+The [non-streamed generation](../../tests/browser/generation-workersai-comparison.json) carried
+7,424 bytes. The later isolated generation on the same revision reproduced its request exactly.
+That [run](https://github.com/cocokoishi/GoTavern/actions/runs/51039184230) still rejected the
+previously committed stream report, which lacked the account inputs.
+
+[The combined check](https://github.com/cocokoishi/GoTavern/actions/runs/51041136345)
+accepted the two updated reports. The [catalogue test](../../tests/browser/catalog.test.mjs)
+changes ten observations per mode, including a decoded slash on both legs, an extra HTTP
+field and a missing model lookup. The [same checks](../../tools/browser-evidence/account-route.mjs)
+run before the [matrix](../surface-coverage.md) credits either surface. This tests the request
+to a controlled peer. Live Cloudflare credentials, quotas and model availability remain outside it.
