@@ -79,8 +79,42 @@ matched on every comparison but the final check rejected `selection.dispatch=loc
 The namespace had dropped the public Actions event name. [Run 51030660406](https://github.com/cocokoishi/GoTavern/actions/runs/51030660406)
 at `b4cfbfd5` forwarded the event while keeping credentials out. The verifier accepted the full
 `workflow_dispatch`. Its 1,002-file stock corpus included 34 characters, 73 chats and 1,295 messages.
-All five layers matched across the six legs, with 11 provider calls per subject and 68 passing controls.
+All five layers matched across the six legs. Each subject made six provider requests in the
+initial session, five at restart and five when it reopened the other server's data. All 68 controls passed.
 The corpus was built through the stock UI. It does not meet the private-installation requirement in GOAL.md §14.
+
+### Replaying a UI run
+
+Download `a19-real-ui-oracle-evidence` to inspect the six reports under
+`legs/`. The root contains the corpus manifest, comparison, control
+results and release verdict. Use `a19-real-ui-oracle-scratch` to diagnose
+a failed setup. Its round reports and action logs can explain a failure
+before the Go server even starts.
+
+The [earlier run](https://github.com/cocokoishi/GoTavern/actions/runs/51030660406)
+included the same 3,932 files from temporary profiles in both downloads.
+In [run 51075703488](https://github.com/cocokoishi/GoTavern/actions/runs/51075703488)
+the combined size fell from 284.4 MB to 2.3 MB. Both ZIPs omitted the profiles.
+[Replaying the six reports](https://github.com/cocokoishi/GoTavern/actions/runs/51081914275)
+reproduced all 53 rejected changes and 15 accepted variations. The replay
+checks the saved observations without starting either server.
+
+### Linking a world to the intended card
+
+[Setup failed on stock](https://github.com/cocokoishi/GoTavern/actions/runs/51074413818)
+at `character-bound-world-r1`. In `round1/console.json`, the world selection
+preceded `character_editor_opened`. The [stock chat loader](../../upstream/public/script.js#L7683-L7700)
+adds the greeting before populating the editor. The [world selector](../../upstream/public/scripts/world-info.js#L6097-L6126)
+uses the active form, so a greeting alone cannot identify the write target.
+
+The [setup check](../../tests/browser/a19-corpus-journeys.mjs) waits for the
+selected card, world picker and edit form to agree. It calls the original
+handler once, checks the in-memory link, then decodes the stored PNG.
+[Run 51078066977](https://github.com/cocokoishi/GoTavern/actions/runs/51078066977)
+at `ebc35e26` recorded the same card name and world on both surfaces.
+The form was ready at the first observation. Five control changes verified
+that the checks reject a stale avatar field, stale picker, empty UI link,
+wrong saved card or empty link on disk.
 
 ## Check message order after a combined session
 
