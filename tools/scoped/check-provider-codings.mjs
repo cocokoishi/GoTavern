@@ -46,6 +46,21 @@ const cases = [
     { id: 'proxy-raw', codec: 'raw', proxy: true },
     { id: 'proxy-wrapped', codec: 'deflate', proxy: true },
 ];
+// Node-fetch joins all Content-Encoding fields before deciding whether
+// it owns a decoder. Observe the opaque bytes, including invalid UTF-8,
+// without sending a request to any external host.
+const octets = Buffer.from([0, 0xff, 0x80, 0x26, 0x2b, 0x0d, 0x0a, 0x20, 0]);
+const layered = z.brotliCompressSync(z.gzipSync(octets));
+const fieldCases = [
+    { id: 'json-private', fields: ['x-private'], bytes: Buffer.from(text) },
+    { id: 'stream-private', fields: ['x-private'], bytes: Buffer.from(frame + last), stream: true },
+    { id: 'proxy-private', fields: ['x-private'], bytes: octets, proxy: true },
+    { id: 'proxy-zstd', fields: ['zstd'], bytes: z.zstdCompressSync(octets), proxy: true },
+    { id: 'proxy-list', fields: ['gzip, br'], bytes: layered, proxy: true },
+    { id: 'proxy-repeated', fields: ['gzip', 'br'], bytes: layered, proxy: true },
+    { id: 'proxy-mixed-case', fields: ['GZiP'], bytes: z.gzipSync(octets), proxy: true },
+    { id: 'json-repeated', fields: ['gzip', 'identity'], bytes: Buffer.from(text) },
+];
 const listen = async server => {
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -55,6 +70,7 @@ async function drive(origin, session, spec) {
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
     const row = { id: spec.id, requests: [] };
+    if (spec.fields) row.fields = spec.fields;
     const closed = Promise.withResolvers();
     let encoder;
     const peer = http.createServer(async (req, res) => {
@@ -76,7 +92,7 @@ async function drive(origin, session, spec) {
         res.on('close', () => closed.resolve(!res.writableEnded));
         res.writeHead(spec.status ?? 200, {
             'content-type': spec.stream ? 'text/event-stream' : 'application/json',
-            'content-encoding': spec.codec === 'raw' ? 'deflate' : spec.codec,
+            'content-encoding': spec.fields ?? (spec.codec === 'raw' ? 'deflate' : spec.codec),
         });
         if (spec.hold) {
             encoder = z.createBrotliCompress();
@@ -84,7 +100,7 @@ async function drive(origin, session, spec) {
             encoder.write(frame);
             encoder.flush(z.constants.BROTLI_OPERATION_FLUSH);
         } else {
-            const encoded = encoders[spec.codec](spec.status ? busy : text);
+            const encoded = spec.bytes ?? encoders[spec.codec](spec.status ? busy : text);
             row.encoded = encoded.toString('base64');
             res.end(encoded);
         }
@@ -107,7 +123,12 @@ async function drive(origin, session, spec) {
             body: spec.proxy ? undefined : JSON.stringify(payload),
         });
         row.browser = { status: response.status, type: response.headers.get('content-type'), encoding: response.headers.get('content-encoding') };
-        if (spec.hold) {
+        if (spec.fields) {
+            const body = Buffer.from(await response.arrayBuffer());
+            row.browser.bodyBase64 = body.toString('base64');
+            row.browser.bodyLength = body.length;
+            row.browser.bodySha256 = digest(body);
+        } else if (spec.hold) {
             const reader = response.body.getReader();
             let bytes = Buffer.alloc(0);
             while (!bytes.includes('\n\n')) {
@@ -173,7 +194,7 @@ async function run(name) {
         const Cookie = csrf.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
         const { token } = await csrf.json();
         assert.ok(Cookie && token);
-        for (const spec of cases) {
+        for (const spec of [...cases, ...fieldCases]) {
             const row = await drive(origin, { Cookie, 'X-CSRF-Token': token }, spec);
             rows.push(row);
             console.log(name, row.id, row.requests.length, row.browser?.status, row.error ?? 'received');
@@ -182,7 +203,8 @@ async function run(name) {
         if (proc.exitCode === null && proc.signalCode === null) proc.kill('SIGINT');
         const timer = setTimeout(() => proc.kill('SIGKILL'), 10000);
         try { await done; } finally { clearTimeout(timer); fs.rmSync(tmp, { recursive: true, force: true }); }
-        fs.writeFileSync(path.join(out, name + '.json'), JSON.stringify({ baseline, rows }, null, 2) + '\n');
+        fs.writeFileSync(path.join(out, name + '.json'), JSON.stringify({ baseline, rows: rows.slice(0, cases.length) }, null, 2) + '\n');
+        fs.writeFileSync(path.join(out, name + '-fields.json'), JSON.stringify({ baseline, rows: rows.slice(cases.length) }, null, 2) + '\n');
     }
     return rows;
 }
@@ -198,7 +220,18 @@ function comparable(rows) {
 fs.mkdirSync(out);
 const expected = await run('stock');
 assert.deepEqual(expected.filter(row => row.error), [], 'stock must reach every observation');
+const fields = expected.slice(cases.length);
+assert.deepEqual(fields.map(row => row.id), fieldCases.map(spec => spec.id));
+for (const row of fields) {
+    assert.equal(row.requests.length, 1, row.id);
+    assert.equal(row.browser.status, 200, row.id);
+    assert.ok(row.browser.bodyLength > 0 && row.encoded, row.id);
+}
+assert.notEqual(fields.find(row => row.id === 'proxy-mixed-case').browser.bodyBase64,
+    fields.find(row => row.id === 'proxy-mixed-case').encoded, 'the single mixed-case gzip stream must exercise decoding');
 const actual = await run('candidate');
 assert.deepEqual(comparable(actual), comparable(expected));
 assert.ok(fs.readFileSync(path.join(out, 'stock.json')).equals(
     fs.readFileSync(path.join(root, 'tests/compat/provider-codings/stock.json'))), 'stock evidence changed');
+assert.ok(fs.readFileSync(path.join(out, 'stock-fields.json')).equals(
+    fs.readFileSync(path.join(root, 'tests/compat/provider-codings/stock-fields.json'))), 'stock coding field observation changed');
