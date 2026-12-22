@@ -47,6 +47,7 @@ on:
       - 'Dockerfile'
       - '.dockerignore'
       - 'docker-compose.yml'
+      - 'scripts/qualify-docker-compose.sh'
       - 'install.sh'
       - 'install.ps1'
   schedule:
@@ -155,7 +156,10 @@ jobs:
             echo "::endgroup::"
           }
 
-          docker run --detach --name gotavern-docker-smoke --publish 8000:8000 gotavern:ci
+          # The negative control maps both Docker names to test addresses.
+          # Container-local health must still pass while host access fails.
+          docker run --detach --name gotavern-docker-smoke --publish 127.0.0.1:8000:8000 \
+            --add-host=host.docker.internal:192.0.2.1 --add-host=gateway.docker.internal:192.0.2.2 gotavern:ci
 
           # /version is a pinned public compatibility route: no session, no CSRF,
           # and it is in the pinned route set rather than invented for the probe.
@@ -170,6 +174,9 @@ jobs:
               echo "GET /version inside the container:"
               cat /tmp/gotavern-version.json
               node tools/scoped/check-docker-runtime-pin.mjs image-version.json /tmp/gotavern-version.headers /tmp/gotavern-version.json
+              status=$(curl --noproxy '*' -sS --max-time 12 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/version)
+              test "$status" = 403 || { echo "expected host refusal with wrong gateway, got HTTP $status"; exit 1; }
+              echo "The host received HTTP 403 despite a successful internal health check."
               exit 0
             fi
             sleep 2
@@ -180,7 +187,11 @@ jobs:
 
       - name: Stop the container
         if: always()
-        run: docker rm --force gotavern-docker-smoke || true
+        run: docker rm --force --volumes gotavern-docker-smoke || true
+
+      - name: Check host access and read settings across Compose container replacement
+        shell: bash
+        run: bash scripts/qualify-docker-compose.sh
 
       # ---- P U B L I S H ------------------------------------------------------------------------
       # Only a tag push may publish a release tag and move the stable alias; an opted-in dispatch publishes ONLY the

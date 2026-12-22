@@ -22,8 +22,14 @@ services:
     # a failed-opener warning no user can act on; pinned's container has the same noise. This is a
     # recorded divergence limited to the container default.
     command: ["start", "--listen", "true", "--port", "8000", "--dataRoot", "/data/data", "--browserLaunchEnabled", "false"]
+    # On Linux this makes the address of the default bridge available
+    # to the pinned whitelistDockerHosts lookup. Use the matching bridge
+    # so a host connection has that source address.
+    network_mode: bridge
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       # The volume covers config.yaml AND the data root, so a container
       # replacement preserves the operator's configuration as well as their

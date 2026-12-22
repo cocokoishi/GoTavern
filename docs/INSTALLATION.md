@@ -535,16 +535,37 @@ Do not promise safe arbitrary downgrade across upstream migrations that SillyTav
 
 ## 10. Docker
 
-Stable release CI does NOT yet publish a multi-arch image (see section 1, path 3); the `Dockerfile` builds locally and `docker.yml` smoke-tests it. Runtime requirements are intentionally small:
+The published image targets **Linux amd64**. On an ARM host, use a matching native archive.
+For Beta 2, use the explicit image tag once it appears in the
+[package registry](https://github.com/cocokoishi/GoTavern/pkgs/container/gotavern).
 
-- GoTavern binary;
-- CA certificates/timezone data where needed;
-- writable mounted runtime/data;
-- **no Node runtime**.
+```sh
+docker run -d --name gotavern --restart unless-stopped \
+  --publish 127.0.0.1:8000:8000 \
+  --add-host host.docker.internal:host-gateway \
+  --mount type=volume,src=gotavern-data,dst=/data \
+  ghcr.io/cocokoishi/gotavern:v0.1.0-beta.2
+curl -fsS http://127.0.0.1:8000/version
+```
 
-A built-in pure-Go Git implementation is preferred so extension installation does not require system Git in the container either.
+Open [the web UI](http://127.0.0.1:8000/) on the Docker host. A healthy container can still
+refuse the host with HTTP 403. On Linux the [host gateway mapping](https://docs.docker.com/reference/cli/docker/container/run/#add-host)
+lets the original `whitelistDockerHosts` check resolve the default bridge. On a custom network,
+inspect the actual source address and the allowlist in `/data/config.yaml` before restarting.
+The example uses a [loopback port binding](https://docs.docker.com/engine/network/port-publishing/).
+Keep access controls in place. For a reverse proxy, allow large imports, preserve cookies and
+forward trusted request headers, and turn off response buffering for generation streams.
 
-Reverse proxies must allow large imports and long-lived streaming responses, preserve cookies/Host/scheme/client headers according to trusted-proxy configuration, and disable buffering for generation streams.
+The non-root server stores configuration in `/data/config.yaml` and user files in `/data/data/`.
+Stop the container, back up the volume and record the image tag before updating. Remove the stopped
+container with `docker rm gotavern`, then run the new version with the same mount. To roll back,
+repeat with the previous tag. Replacing the image preserves changes users made since the switch.
+Back up and mount `/app/public/scripts/extensions/third-party` separately for global extensions.
+The image has no system Git, so install Git-based extensions on the host first.
+
+For a local build, run `docker compose up -d --build` in this repository. The
+[Compose file](../docker-compose.yml) uses a project-scoped named volume. Keep the same project
+name on updates. `docker compose down -v` would delete that volume.
 
 ---
 

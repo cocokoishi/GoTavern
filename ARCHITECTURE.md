@@ -332,11 +332,16 @@ They resolve their own directory and execute the adjacent `gotavern` binary with
 
 ### 5.4 Docker
 
-Stable releases are PLANNED to publish a multi-architecture image, e.g. `ghcr.io/cocokoishi/gotavern:<version>`, and a stable/latest channel according to release policy. **STATUS: nothing publishes one.** No workflow contains `ghcr`, `buildx`, `docker login` or `platforms`; `docker.yml` builds a local single-platform `gotavern:ci` tag for a smoke test and pushes nothing. A user following the container path therefore has to build the image themselves today, and this sentence is the tracked gap rather than a description.
+The [image workflow](.github/workflows/docker.yml) builds a Linux amd64 image and publishes
+version tags to `ghcr.io/cocokoishi/gotavern`. Beta 2 publication waits for the GitHub release
+and verifies its archive digest. Only a stable tag can advance `:latest`. The workflow checks the
+image pulled back from the registry. Other architectures use the native archives.
 
-The runtime image must not contain Node.js. Prefer a pure-Go built-in Git implementation so it does not require system `git` either. CA certificates and timezone data may be included as needed.
-
-Document mounts for at least config/data and any global extension overlay. Container upgrades must be image replacement, never mutable data replacement.
+[Compose](docker-compose.yml) publishes on IPv4 loopback and maps the Docker host on the default
+bridge for the upstream allowlist. The installation owns `/app` and the persistent volume owns
+`/data/config.yaml` and `/data/data`. Global extensions in `/app/public/scripts/extensions/third-party`
+need their own volume. The runtime omits Node.js and system Git, so Git-backed extension operations
+are limited. See [the installation guide](docs/INSTALLATION.md#10-docker) for the replacement path.
 
 ### 5.5 Services
 
@@ -1121,7 +1126,7 @@ A release workflow must:
 7. run pinned Tavern Helper and standard-API LittleWhiteBox probes;
 8. build all native release archives;
 9. smoke-run each native binary where CI runners permit;
-10. build multi-arch Docker image (NOT IMPLEMENTED -- see 5.4: no workflow pushes an image);
+10. verify and publish the Linux amd64 image (see §5.4). Multi-architecture publication remains open.
 11. generate `checksums.txt` from the final bytes;
 12. attach archives/checksums/reports to one GitHub Release.
 
