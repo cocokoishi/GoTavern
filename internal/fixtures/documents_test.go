@@ -199,6 +199,7 @@ func contractDocumentFiles() []string {
 	return []string{
 		"docs/release-notes-v0.1.0-beta.2.md",
 		"docs/compatibility-matrix-1.19.1.md",
+		"docs/beta2/oracle.md",
 		"docs/upstream-inventories/1.19.1/api-inventory.md",
 		"docs/upstream-inventories/1.19.1/config-inventory.md",
 		"GOAL.md",

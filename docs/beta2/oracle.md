@@ -1,7 +1,7 @@
 # Comparing the two SillyTavern pins
 
 The active reference is [SillyTavern 1.19.1](https://github.com/SillyTavern/SillyTavern/tree/82b64a45c34facbc98ff4b9f33c067d3ccab6a17).
-The [1.19.0 reference](https://github.com/SillyTavern/SillyTavern/tree/06bde939fb1e9c4c8d8641d810f0a916b5bce127) remains available to reproduce older results.
+The sealed [1.19.0 version response](../../tests/oracle/1.19.0/version-wire.json) remains available to reproduce older results.
 The [ledger](../compatibility-matrix-1.19.1.md) describes what each capture covers.
 
 ## What the comparison measures
