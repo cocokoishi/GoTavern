@@ -67,8 +67,10 @@ jobs:
           }
           jq '.profiles[] | {version, counts}' "$RUNNER_TEMP/selector-coverage.json"
 
+      - name: Resolve compatibility citations against the committed oracle tree
+        run: node tools/verify-oracle-citations.mjs
       - name: Check release commands, links and performance evidence in both guides
-        run: node --test tests/docs/check-perf-docs.test.mjs
+        run: node --test tests/docs/check-perf-docs.test.mjs tests/docs/oracle-citations.test.mjs
       - name: Recheck paired metrics, archive binding and rendered figure sizes offline
         run: bash scripts/run-loopback-only.sh bash scripts/check-paired-docs.sh
       - name: Prove recorder isolation and count direct pinned launches

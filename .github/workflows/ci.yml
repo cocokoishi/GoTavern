@@ -662,7 +662,7 @@ jobs:
         # new refusal (README-RELEASE-CURRENT, README-FIRST-SCREEN-VERSION, README-INSTALL-SECTION,
         # README-START-BLOCK) while the untampered tree stays the positive control. It needs no browser, no
         # network and no service: pure Node over copies in a temp directory, a few seconds.
-        run: node --test tests/docs/check-perf-docs.test.mjs
+        run: node --test tests/docs/check-perf-docs.test.mjs tests/docs/oracle-citations.test.mjs
       - name: Recheck paired metrics, archive binding and rendered figure sizes offline
         run: bash scripts/run-loopback-only.sh bash scripts/check-paired-docs.sh
       - name: Test the oracle execution core
