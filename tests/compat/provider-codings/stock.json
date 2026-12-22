@@ -1,0 +1,824 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "rows": [
+    {
+      "id": "json-gzip",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "204"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 204,
+          "bodySha256": "04f1ded58c11a0bebce837784a495a73646a61fdaaa07ca8e7c22827e3c15999"
+        }
+      ],
+      "encoded": "H4sIAAAAAAAAAxXLsQmAMBAF0FXCrwNa3ypicSanBjQBL4UQMokT6BpO4xaS/r2C4EHgycHCrSk4UdBQEKKXE9Rb7KLKi4AKjrRJ06pBM8fcTopZYgbhux7TGcfze6PWsf5jHHHjWwAAAA==",
+      "browser": {
+        "status": 200,
+        "type": "application/json; charset=utf-8",
+        "encoding": null,
+        "body": "{\"id\":\"abc\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"雪 / café\"}}]}"
+      }
+    },
+    {
+      "id": "json-x-gzip",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "204"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 204,
+          "bodySha256": "04f1ded58c11a0bebce837784a495a73646a61fdaaa07ca8e7c22827e3c15999"
+        }
+      ],
+      "encoded": "H4sIAAAAAAAAAxXLsQmAMBAF0FXCrwNa3ypicSanBjQBL4UQMokT6BpO4xaS/r2C4EHgycHCrSk4UdBQEKKXE9Rb7KLKi4AKjrRJ06pBM8fcTopZYgbhux7TGcfze6PWsf5jHHHjWwAAAA==",
+      "browser": {
+        "status": 200,
+        "type": "application/json; charset=utf-8",
+        "encoding": null,
+        "body": "{\"id\":\"abc\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"雪 / café\"}}]}"
+      }
+    },
+    {
+      "id": "json-deflate",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "204"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 204,
+          "bodySha256": "04f1ded58c11a0bebce837784a495a73646a61fdaaa07ca8e7c22827e3c15999"
+        }
+      ],
+      "encoded": "eJwVy7EJgDAQBdBVwq8DWt8qYnEmpwY0AS+FEDKJE+gaTuMWkv69guBB4MnBwq0pOFHQUBCilxPUW+yiyouACo60SdOqQTPH3E6KWWIG4bse0xnH83uj1rH+VwgfnQ==",
+      "browser": {
+        "status": 200,
+        "type": "application/json; charset=utf-8",
+        "encoding": null,
+        "body": "{\"id\":\"abc\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"雪 / café\"}}]}"
+      }
+    },
+    {
+      "id": "json-raw",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "204"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 204,
+          "bodySha256": "04f1ded58c11a0bebce837784a495a73646a61fdaaa07ca8e7c22827e3c15999"
+        }
+      ],
+      "encoded": "FcuxCYAwEAXQVcKvA1rfKmJxJqcGNAEvhRAyiRPoGk7jFpL+vYLgQeDJwcKtKThR0FAQopcT1FvsosqLgAqOtEnTqkEzx9xOilliBuG7HtMZx/N7o9ax/g==",
+      "browser": {
+        "status": 200,
+        "type": "application/json; charset=utf-8",
+        "encoding": null,
+        "body": "{\"id\":\"abc\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"雪 / café\"}}]}"
+      }
+    },
+    {
+      "id": "json-x-deflate",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "204"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 204,
+          "bodySha256": "04f1ded58c11a0bebce837784a495a73646a61fdaaa07ca8e7c22827e3c15999"
+        }
+      ],
+      "encoded": "FcuxCYAwEAXQVcKvA1rfKmJxJqcGNAEvhRAyiRPoGk7jFpL+vYLgQeDJwcKtKThR0FAQopcT1FvsosqLgAqOtEnTqkEzx9xOilliBuG7HtMZx/N7o9ax/g==",
+      "browser": {
+        "status": 200,
+        "type": "application/json; charset=utf-8",
+        "encoding": null,
+        "body": "{\"id\":\"abc\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"雪 / café\"}}]}"
+      }
+    },
+    {
+      "id": "json-br",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "204"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 204,
+          "bodySha256": "04f1ded58c11a0bebce837784a495a73646a61fdaaa07ca8e7c22827e3c15999"
+        }
+      ],
+      "encoded": "G1oAIKyLd8iHEdFDw1mcONHsWmqPW3IFstcie1swczNVNfu6XlpkzGx4hqWlF4tOiZE5xgHzBHetNwgug8fw+Sai7CrC++ITVIfcprq0KuEEcLdkDwM=",
+      "browser": {
+        "status": 200,
+        "type": "application/json; charset=utf-8",
+        "encoding": null,
+        "body": "{\"id\":\"abc\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"雪 / café\"}}]}"
+      }
+    },
+    {
+      "id": "json-identity",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "204"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 204,
+          "bodySha256": "04f1ded58c11a0bebce837784a495a73646a61fdaaa07ca8e7c22827e3c15999"
+        }
+      ],
+      "encoded": "eyJpZCI6ImFiYyIsImNob2ljZXMiOlt7ImluZGV4IjowLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJjb250ZW50Ijoi6ZuqIC8gY2Fmw6kifX1dfQ==",
+      "browser": {
+        "status": 200,
+        "type": "application/json; charset=utf-8",
+        "encoding": null,
+        "body": "{\"id\":\"abc\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"雪 / café\"}}]}"
+      }
+    },
+    {
+      "id": "override-identity",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "identity"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "204"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 204,
+          "bodySha256": "04f1ded58c11a0bebce837784a495a73646a61fdaaa07ca8e7c22827e3c15999"
+        }
+      ],
+      "encoded": "eyJpZCI6ImFiYyIsImNob2ljZXMiOlt7ImluZGV4IjowLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJjb250ZW50Ijoi6ZuqIC8gY2Fmw6kifX1dfQ==",
+      "browser": {
+        "status": 200,
+        "type": "application/json; charset=utf-8",
+        "encoding": null,
+        "body": "{\"id\":\"abc\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"雪 / café\"}}]}"
+      }
+    },
+    {
+      "id": "override-br",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "204"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 204,
+          "bodySha256": "04f1ded58c11a0bebce837784a495a73646a61fdaaa07ca8e7c22827e3c15999"
+        }
+      ],
+      "encoded": "G1oAIKyLd8iHEdFDw1mcONHsWmqPW3IFstcie1swczNVNfu6XlpkzGx4hqWlF4tOiZE5xgHzBHetNwgug8fw+Sai7CrC++ITVIfcprq0KuEEcLdkDwM=",
+      "browser": {
+        "status": 200,
+        "type": "application/json; charset=utf-8",
+        "encoding": null,
+        "body": "{\"id\":\"abc\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"雪 / café\"}}]}"
+      }
+    },
+    {
+      "id": "quota-br",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "204"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 204,
+          "bodySha256": "04f1ded58c11a0bebce837784a495a73646a61fdaaa07ca8e7c22827e3c15999"
+        }
+      ],
+      "encoded": "GzkAYCwO7DavTfglUlOD5rwW2Qv7mn3l6dVpWqK6xaIDDjlgvqaBtSUSWeAhK/VXGEeKaeA0vHabHgH4TgM=",
+      "browser": {
+        "status": 200,
+        "type": "application/json; charset=utf-8",
+        "encoding": null,
+        "body": "{\"error\":{\"message\":\"Too Many Requests\"},\"quota_error\":true}"
+      }
+    },
+    {
+      "id": "stream-unauthorized",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "203"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 203,
+          "bodySha256": "f8b9c5a604f421216494154ab3474b103aa025bfd2c779a8c21a782dfb37727d"
+        }
+      ],
+      "encoded": "GzkAYCwO7DavTfglUlOD5rwW2Qv7mn3l6dVpWqK6xaIDDjlgvqaBtSUSWeAhK/VXGEeKaeA0vHabHgH4TgM=",
+      "browser": {
+        "status": 400,
+        "type": null,
+        "encoding": null,
+        "body": "{\"error\":{\"type\":\"insufficient_quota\",\"message\":\"额度\"}}"
+      }
+    },
+    {
+      "id": "stream-br",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "203"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 203,
+          "bodySha256": "f8b9c5a604f421216494154ab3474b103aa025bfd2c779a8c21a782dfb37727d"
+        }
+      ],
+      "browser": {
+        "status": 200,
+        "type": null,
+        "encoding": null,
+        "body": "data: {\"choices\":[{\"delta\":{\"content\":\"一 / café\"}}]}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"二\"}}]}\n\ndata: [DONE]\n\n"
+      },
+      "first": "data: {\"choices\":[{\"delta\":{\"content\":\"一 / café\"}}]}\n\n"
+    },
+    {
+      "id": "abort-br",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "203"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 203,
+          "bodySha256": "f8b9c5a604f421216494154ab3474b103aa025bfd2c779a8c21a782dfb37727d"
+        }
+      ],
+      "browser": {
+        "status": 200,
+        "type": null,
+        "encoding": null
+      },
+      "first": "data: {\"choices\":[{\"delta\":{\"content\":\"一 / café\"}}]}\n\n",
+      "remoteAborted": true
+    },
+    {
+      "id": "proxy-raw",
+      "requests": [
+        {
+          "method": "GET",
+          "rawTarget": "/v1/proxy?q=a%2Fb%3Fc%23d",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "accept-language",
+              "*"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "compression-fixture"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ]
+          ],
+          "bodyLength": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "encoded": "FcuxCYAwEAXQVcKvA1rfKmJxJqcGNAEvhRAyiRPoGk7jFpL+vYLgQeDJwcKtKThR0FAQopcT1FvsosqLgAqOtEnTqkEzx9xOilliBuG7HtMZx/N7o9ax/g==",
+      "browser": {
+        "status": 200,
+        "type": null,
+        "encoding": null,
+        "body": "{\"id\":\"abc\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"雪 / café\"}}]}"
+      }
+    },
+    {
+      "id": "proxy-wrapped",
+      "requests": [
+        {
+          "method": "GET",
+          "rawTarget": "/v1/proxy?q=a%2Fb%3Fc%23d",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "accept-language",
+              "*"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "compression-fixture"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ]
+          ],
+          "bodyLength": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "encoded": "eJwVy7EJgDAQBdBVwq8DWt8qYnEmpwY0AS+FEDKJE+gaTuMWkv69guBB4MnBwq0pOFHQUBCilxPUW+yiyouACo60SdOqQTPH3E6KWWIG4bse0xnH83uj1rH+VwgfnQ==",
+      "browser": {
+        "status": 200,
+        "type": null,
+        "encoding": null,
+        "body": "{\"id\":\"abc\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"雪 / café\"}}]}"
+      }
+    }
+  ]
+}

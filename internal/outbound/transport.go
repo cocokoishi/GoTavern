@@ -12,27 +12,17 @@ package outbound
 // requires and a local mock cannot exercise — system roots, environment proxies, keep-alive,
 // redirects, decompression and cancellation.
 //
-// WHAT DELIBERATELY DIFFERS FROM THE CAPTURES (rule 30 sanctions exactly this):
-//   - `Connection: keep-alive` where the captures record `close`. The captured value is node-fetch's,
-//     and its agent is not the one that carries user traffic. Whether THIS client reuses a connection
-//     is not a capture question at all: `enableKeepAlive` (src/command-line.js:323, default false at
-//     :80) decides it, and ConfigureProductionTransport applies that value. Reuse as a CAPABILITY
-//     (rule 29) is preserved; the default follows the shipped config.
-//   - `Accept-Encoding: gzip` instead of `gzip, deflate, br`. We have no brotli decoder and cannot add
-//     one here (go.mod has no such module and this host cannot produce a go.sum), so the production
-//     client advertises only what it decodes; net/http then adds gzip itself and decompresses it
-//     transparently. An encoding nobody asked for becomes a CAUSAL error instead of bytes that fail
-//     to parse.
-//   - Header casing and order, because net/http canonicalises them.
+// Keep node-fetch's planned Accept-Encoding, including custom overrides.
+// net/http canonicalizes header names and decides their order. The operator's
+// enableKeepAlive setting controls socket reuse. The shipped default sends
+// Connection: close on HTTP/1.1, as observed in the pinned captures.
+//
 // The wire-exact client is used only when GOTAVERN_OUTBOUND_WIRE_EXACT=1 is present in the process
 // environment at the first provider call. The provider-wire replay sets it; nothing else does, and no
 // production request can be diverted to it by anything a test does at runtime.
 
 import (
 	"bytes"
-	"compress/flate"
-	"compress/gzip"
-	"compress/zlib"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -211,7 +201,8 @@ func buildProductionClient(config *tls.Config) *http.Client {
 		// unless the operator asked for it (src/server-main.js:100-101, default false at
 		// src/command-line.js:80).
 		DisableKeepAlives: !settings.EnableKeepAlive,
-		// We never set Accept-Encoding, so net/http advertises gzip and decodes it transparently.
+		// Let net/http negotiate gzip when a caller supplies no preference.
+		// Explicit provider preferences use DecodeResponseBody below.
 		DisableCompression: false,
 		ForceAttemptHTTP2:  true,
 		TLSClientConfig:    config,
@@ -288,6 +279,13 @@ func sendProductionStreaming(ctx context.Context, request Request, timeout time.
 		return nil, explainTransportError(err, host)
 	}
 
+	body, decodeErr := DecodeResponseBody(reply, httpRequest.Method)
+	if decodeErr != nil {
+		if cancel != nil {
+			cancel()
+		}
+		return nil, fmt.Errorf("provider %s: %w", host, decodeErr)
+	}
 	result := &Response{Status: reply.StatusCode, Reason: responseReason(reply.Status)}
 	for name, values := range reply.Header {
 		for _, value := range values {
@@ -295,41 +293,8 @@ func sendProductionStreaming(ctx context.Context, request Request, timeout time.
 		}
 	}
 
-	body, decodeErr := decodeProviderBody(reply, host)
-	if decodeErr != nil {
-		_ = reply.Body.Close()
-		if cancel != nil {
-			cancel()
-		}
-		return nil, decodeErr
-	}
 	result.Stream = &attributedBody{response: result, host: host, body: body, cancel: cancel}
 	return result, nil
-}
-
-// decodeProviderBody returns the bytes the caller should see, or a causal error. net/http has already
-// decompressed and removed the header when it advertised gzip itself, so anything still labelled here
-// is an encoding we did not request or cannot read.
-func decodeProviderBody(reply *http.Response, host string) (io.ReadCloser, error) {
-	encoding := strings.ToLower(strings.TrimSpace(reply.Header.Get("Content-Encoding")))
-	switch encoding {
-	case "", "identity":
-		return reply.Body, nil
-	case "gzip":
-		reader, err := gzip.NewReader(reply.Body)
-		if err != nil {
-			return nil, fmt.Errorf("provider %s answered content-encoding gzip but the body is not gzip: %w", host, err)
-		}
-		return reader, nil
-	case "deflate", "x-deflate":
-		// `deflate` is ambiguous in the wild: some servers send zlib-wrapped data, some raw deflate.
-		if reader, err := zlib.NewReader(reply.Body); err == nil {
-			return reader, nil
-		}
-		return flate.NewReader(reply.Body), nil
-	default:
-		return nil, fmt.Errorf("provider %s answered with unsupported content-encoding %q: this client advertises only gzip, so the reply cannot be decoded", host, encoding)
-	}
 }
 
 // attributedBody names the host when a reply dies mid-stream. Without it the caller sees a bare
@@ -361,12 +326,11 @@ func (stream *attributedBody) Close() error {
 	return stream.body.Close()
 }
 
-// isTransportOwnedHeader reports the headers this client must own. Dropping Accept-Encoding is what
-// makes decompression work at all: net/http only decodes gzip when IT chose the encoding, and it will
-// not override a caller who set the header.
+// net/http owns framing and connection reuse. Preserve the caller's
+// encoding preferences so its node-fetch defaults and overrides reach the peer.
 func isTransportOwnedHeader(name string) bool {
 	switch strings.ToLower(strings.TrimSpace(name)) {
-	case "accept-encoding", "host", "content-length", "connection", "transfer-encoding":
+	case "host", "content-length", "connection", "transfer-encoding":
 		return true
 	}
 	return false

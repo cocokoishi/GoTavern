@@ -13,9 +13,9 @@ cleanup() {
 }
 trap cleanup EXIT
 cd "$scratch/tree"
-target=internal/server/cors_proxy_transport.go
+target=internal/outbound/decoding.go
 cp "$target" "$scratch/original.go"
-sed -i 's/reader: brotli.NewReader(source)/reader: source/; /"github.com\/andybalholm\/brotli"/d' "$target"
+sed -i 's/return brotli.NewReader(b.source), nil/return b.source, nil/; /"github.com\/andybalholm\/brotli"/d' "$target"
 check() {
     go test -count=1 -v -run '^TestCorsProxy(StockBrotliResponses|CorruptBrotliClosesSource)$' ./internal/server
 }

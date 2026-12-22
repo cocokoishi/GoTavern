@@ -444,23 +444,14 @@ func assertProviderRequest(t *testing.T, recorded mockprovider.Request, scenario
 	assertProductionTransportFingerprint(t, recorded, name)
 }
 
-// assertProductionTransportFingerprint is the assertion that this request was NOT carried by the
-// wire-exact client. See the harness comment for why accept-encoding and the canonicalised Content-Type
-// are the discriminators.
+// Both transports must send the pinned coding list. Only the production
+// client canonicalizes the two header names in this HTTP/1.1 recording.
 func assertProductionTransportFingerprint(t *testing.T, recorded mockprovider.Request, name string) {
 	t.Helper()
 
 	encoding, present := headerValue(recorded, "accept-encoding")
-	if !present {
-		t.Fatalf("%s: the peer received no accept-encoding header. The production client lets net/http "+
-			"advertise what it can decode (gzip) and drops the planner's value; nothing at all means the "+
-			"request came from neither client this project ships.", name)
-	}
-	if encoding != "gzip" {
-		t.Fatalf("%s: the peer received accept-encoding %q, want exactly \"gzip\". The production "+
-			"transport DROPS the planner's `gzip, deflate, br` (net/http only decodes what it chose); "+
-			"seeing the planner's value means the WIRE-EXACT client carried this request, so this leg "+
-			"proved nothing about user traffic.", name, encoding)
+	if !present || encoding != "gzip, deflate, br" {
+		t.Fatalf("%s: provider received Accept-Encoding %q, want the exact stock list", name, encoding)
 	}
 
 	// THE CONNECTION HEADER NOW FOLLOWS `enableKeepAlive`, AND ITS DEFAULT IS OFF. This assertion used
@@ -473,20 +464,26 @@ func assertProductionTransportFingerprint(t *testing.T, recorded mockprovider.Re
 	// TestDeepSeekGenerateEndToEndThroughTheProductionTransport ("the peer received `Connection: close`")
 	// as soon as that default was honoured. The change is product-correct and this header is NOT the
 	// production-vs-wire-exact discriminator any more -- node-fetch also writes `close`, so both clients
-	// agree here. The two discriminators that remain are asserted above (accept-encoding exactly `gzip`)
-	// and below (canonicalised `Content-Type`), and the keep-alive behaviour itself is asserted with a
-	// connection count in TestProductionTransportKeepAliveFollowsTheConfigKey.
+	// agree here. Canonical header names still discriminate the production
+	// transport. TestProductionTransportKeepAliveFollowsTheConfigKey
+	// independently counts the actual connections.
 	if connection, present := headerValue(recorded, "connection"); !present || !strings.EqualFold(connection, "close") {
 		t.Fatalf("%s: the peer received Connection: %q (present=%v), want exactly \"close\". The shipped "+
 			"default is `enableKeepAlive: false` (pinned src/command-line.js:323, default :80), so the "+
 			"production client must not reuse the connection for this request.", name, connection, present)
 	}
 
-	canonical := false
+	canonical, canonicalEncoding := false, false
 	for _, header := range recorded.Headers {
+		if header.Name == "Accept-Encoding" {
+			canonicalEncoding = true
+		}
 		if header.Name == "Content-Type" {
 			canonical = true
 		}
+	}
+	if !canonicalEncoding {
+		t.Fatalf("%s: no canonical Accept-Encoding at production peer, got %v", name, headerNames(recorded))
 	}
 	if !canonical {
 		t.Fatalf("%s: no `Content-Type` header arrived (the peer saw %v). net/http canonicalises header "+

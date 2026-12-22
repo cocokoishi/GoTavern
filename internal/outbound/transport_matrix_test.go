@@ -33,6 +33,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/andybalholm/brotli"
 )
 
 // startProductionAuditServer is a TLS server with its certificate trusted by the returned client config.
@@ -162,22 +164,25 @@ func TestProductionTransportDoesNotAdvertiseAnEncodingItCannotDecode(t *testing.
 	server, clientTLS := startProductionAuditServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		seen.Store(r.Header.Get("Accept-Encoding"))
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(auditJSON))
+		w.Header().Set("Content-Encoding", "br")
+		writer := brotli.NewWriter(w)
+		_, _ = writer.Write([]byte(auditJSON))
+		_ = writer.Close()
 	}))
 
 	// The planners advertise all three encodings (deepseek_chat.go:323 and eleven siblings), so the
 	// request supplies exactly that. What the server must then see is a list the client can DECODE.
 	request := providerRequest(server.URL+"/v1/chat/completions", []byte("{}"), clientTLS)
 	request.Headers = append(request.Headers, Header{Name: "Accept-Encoding", Value: "gzip, deflate, br"})
-	if _, err := Send(context.Background(), request, 5*time.Second); err != nil {
+	response, err := Send(context.Background(), request, 5*time.Second)
+	if err != nil {
 		t.Fatalf("send: %v", err)
 	}
-	advertised := strings.ToLower(strings.TrimSpace(seen.Load().(string)))
-	if strings.Contains(advertised, "br") {
-		t.Fatalf("Accept-Encoding = %q: the client advertises br but has no brotli decoder, so a compliant edge may send bytes it cannot read", advertised)
+	if got := seen.Load().(string); got != "gzip, deflate, br" {
+		t.Fatalf("Accept-Encoding = %q, want stock negotiation", got)
 	}
-	if !strings.Contains(advertised, "gzip") {
-		t.Fatalf("Accept-Encoding = %q: the client should still negotiate an encoding it CAN decode", advertised)
+	if string(response.Body) != auditJSON || response.Header("Content-Encoding") != "" || response.Header("Content-Length") != "" {
+		t.Fatalf("expected a decoded Brotli reply without stale representation headers, got %q, %v", response.Body, response.Headers)
 	}
 }
 

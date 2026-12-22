@@ -2,14 +2,8 @@ package server
 
 // THE CORS PROXY'S OUTBOUND CLIENT.
 //
-// WHY THIS IS NOT `outbound.SendStreaming`: the production provider client deliberately OWNS
-// Accept-Encoding (it advertises only what it can decode and lets net/http decompress gzip), while this
-// route must put the pinned wire value `gzip, deflate, br` on the request and decode the reply itself.
-// `outbound` also exposes no way to carry a request into its client with a caller-supplied
-// Accept-Encoding, and this lane may not edit it. What is reproduced from that client here, because it is
-// the product's transport policy rather than a provider detail: bounded connect/TLS/response-header/idle
-// timeouts, environment proxy support, no HTTP/2 (node-fetch is HTTP/1.1), node-fetch's redirect contract,
-// and a shared client so keep-alive is real.
+// This route has its own redirect, HTTP/1.1 and idle-timeout policies.
+// Decode gzip, deflate and Brotli through the same reader as chat traffic.
 //
 // The proxy keeps the original request policy and decodes each supported
 // response encoding on the existing idle-bounded source stream.
@@ -33,10 +27,6 @@ package server
 //     address, and connects to a checked address only (the same property outbound's private filter has).
 
 import (
-	"bufio"
-	"compress/flate"
-	"compress/gzip"
-	"compress/zlib"
 	"context"
 	"crypto/x509"
 	"errors"
@@ -47,11 +37,9 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
-	"strings"
 	"sync"
 	"time"
 
-	"github.com/andybalholm/brotli"
 	"github.com/cocokoishi/gotavern/internal/outbound"
 )
 
@@ -260,53 +248,11 @@ func corsProxyCheckRedirect(next *http.Request, via []*http.Request) error {
 	return nil
 }
 
-// corsProxyResponseBody returns the bytes the client should see, decoded when pinned decodes them.
-// node-fetch decompresses gzip, deflate and br regardless of status; Go's transport only decompresses gzip
-// when IT chose the encoding, and this route chooses for it, so the decoding is explicit here.
+// Force the proxy idle bound to cover compressed reads as well.
 func corsProxyResponseBody(response *http.Response, method string) (io.ReadCloser, error) {
-	source := newCorsProxyIdleReader(response.Body, corsProxyBodyIdleTimeout)
-	encoding := strings.ToLower(strings.TrimSpace(response.Header.Get("Content-Encoding")))
-	// HEAD, 204 and 304 have no representation to decode; a decompressor on an empty stream would only
-	// invent a failure pinned does not produce.
-	if encoding == "" || encoding == "identity" || method == http.MethodHead ||
-		response.StatusCode == http.StatusNoContent || response.StatusCode == http.StatusNotModified {
-		return source, nil
-	}
-	switch encoding {
-	case "gzip":
-		reader, err := gzip.NewReader(source)
-		if err != nil {
-			_ = source.Close()
-			return nil, fmt.Errorf("upstream answered content-encoding gzip but the body is not gzip")
-		}
-		return &corsProxyDecodedBody{reader: reader, source: source}, nil
-	case "deflate":
-		// `deflate` is ambiguous in the wild: zlib-wrapped or raw. The bufio wrapper keeps the bytes a
-		// failed zlib header probe consumed available to the raw-deflate reader.
-		buffered := bufio.NewReader(source)
-		if reader, err := zlib.NewReader(buffered); err == nil {
-			return &corsProxyDecodedBody{reader: reader, source: source}, nil
-		}
-		return &corsProxyDecodedBody{reader: flate.NewReader(buffered), source: source}, nil
-	case "br":
-		return &corsProxyDecodedBody{reader: brotli.NewReader(source), source: source}, nil
-	default:
-		_ = source.Close()
-		return nil, fmt.Errorf("upstream answered an unsupported content-encoding %q", encoding)
-	}
+	response.Body = newCorsProxyIdleReader(response.Body, corsProxyBodyIdleTimeout)
+	return outbound.DecodeResponseBody(response, method)
 }
-
-// corsProxyDecodedBody pairs a decompressor with the stream it reads, because a gzip/zlib/flate reader's
-// Close does not close the socket underneath it. Closing this closes the idle-bounded source, which is
-// what releases the connection and stops the idle timer.
-type corsProxyDecodedBody struct {
-	reader io.Reader
-	source io.ReadCloser
-}
-
-func (body *corsProxyDecodedBody) Read(buffer []byte) (int, error) { return body.reader.Read(buffer) }
-
-func (body *corsProxyDecodedBody) Close() error { return body.source.Close() }
 
 // corsProxyIdleReader bounds the silence between reads. It closes the upstream body when the bound fires,
 // which unblocks a Read that is parked on a peer that accepted the request and then stopped talking.

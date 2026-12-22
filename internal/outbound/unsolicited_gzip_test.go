@@ -8,7 +8,6 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -27,11 +26,8 @@ import (
 // TestUnsolicitedGzipIsDecodedByTheTransportAndTheConnectionIsReleased is the reachability boundary
 // for the gzip-wrapper Close item.
 //
-// The transport drops the caller's Accept-Encoding and lets net/http advertise gzip, so an
-// unsolicited gzip reply is decompressed by net/http before decodeProviderBody runs: the manual
-// gzip.ReadCloser branch is not part of provider traffic, and the connection is released normally.
-// If a future change made that branch reachable, this test's decoded-bytes and connection-count
-// assertions are where the leak would have to show up.
+// A planned Accept-Encoding selects the explicit decoder. Its Close must
+// release the underlying response body as well as the gzip reader.
 func TestUnsolicitedGzipIsDecodedByTheTransportAndTheConnectionIsReleased(t *testing.T) {
 	if TransportMode() != "production" {
 		t.Skipf("this test asserts the PRODUCTION transport's decompression; mode is %q", TransportMode())
@@ -73,7 +69,7 @@ func TestUnsolicitedGzipIsDecodedByTheTransportAndTheConnectionIsReleased(t *tes
 		URL:    provider.URL + "/ai/generate-stream",
 		Method: http.MethodPost,
 		Headers: []Header{
-			// The caller keeps pinned node-fetch's header set; the transport owns Accept-Encoding.
+			// Exercise the planned node-fetch preference on the production transport.
 			{Name: "accept-encoding", Value: "gzip, deflate, br"},
 			{Name: "content-type", Value: "application/json"},
 		},
@@ -93,12 +89,9 @@ func TestUnsolicitedGzipIsDecodedByTheTransportAndTheConnectionIsReleased(t *tes
 	if string(body) != plain {
 		t.Fatalf("the transport did not transparently decode the unsolicited gzip body: got %q", string(body))
 	}
-	for name, headers := range response.Headers {
-		_ = name
-		_ = headers
+	if response.Header("Content-Encoding") != "" || response.Header("Content-Length") != "" {
+		t.Fatal("stale compressed representation headers reached the caller")
 	}
-	// The provider must have been asked for gzip by the transport itself, not by the dropped caller
-	// header, and the connection must be released after Close (the leak this item was about).
 	deadline := time.Now().Add(3 * time.Second)
 	for time.Now().Before(deadline) && atomic.LoadInt32(&closed) < atomic.LoadInt32(&opened) {
 		time.Sleep(10 * time.Millisecond)
@@ -112,7 +105,7 @@ func TestUnsolicitedGzipIsDecodedByTheTransportAndTheConnectionIsReleased(t *tes
 	mu.Lock()
 	advertised := acceptEncoding
 	mu.Unlock()
-	if !strings.Contains(advertised, "gzip") {
-		t.Fatalf("the transport must advertise gzip itself (caller Accept-Encoding is transport-owned); provider saw %q", advertised)
+	if advertised != "gzip, deflate, br" {
+		t.Fatalf("provider saw %q, want the planned stock encoding list", advertised)
 	}
 }

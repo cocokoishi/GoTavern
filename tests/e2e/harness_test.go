@@ -11,20 +11,10 @@ package e2e
 // and sets no seam; requireProductionTransport refuses to run when the seam is in the environment,
 // because a green from that process would be a green about the wrong client (AGENTS.md rule 7).
 //
-// WHAT THE PEER PROVES. The recording peer is tests/mockprovider, which records the bytes it RECEIVED
-// rather than a reconstruction of them. The two transports are distinguishable at that peer by three
-// headers, and none of them is a choice either client makes freely:
-//
-//   - accept-encoding: the production client DROPS the planner's `gzip, deflate, br` (it must, or
-//     net/http will not decompress for it) and advertises exactly `gzip`; the wire-exact client writes
-//     the planner's value verbatim.
-//   - connection: every planner sets `Connection: close` (node-fetch's value, which the wire-exact
-//     client reproduces); net/http sends no Connection header and keeps the connection alive.
-//   - header casing: net/http canonicalises header names, so the peer records `Content-Type`; the
-//     wire-exact client writes the planner's lowercase `content-type`.
-//
-// If any of those three is missing the process under test was NOT carrying the request on the
-// production transport, so the end-to-end assertion cannot pass for the wrong reason.
+// The recording peer observes both clients sending the full pinned
+// encoding list and Connection: close by default. Canonical Content-Type
+// and Accept-Encoding spellings identify the production client. The raw
+// oracle writes the lower-case field names from the request plan.
 //
 // READINESS IS POLLED, NEVER SLEPT ON (rule 33). /version is SillyTavern's compatibility endpoint and
 // the cheapest route that proves the HTTP listener is serving; the poll has a hard deadline and, when
