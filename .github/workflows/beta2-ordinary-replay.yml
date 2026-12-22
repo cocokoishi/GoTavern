@@ -40,6 +40,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24.19.0
+      - name: Verify Go round-trip dependencies before isolating the recorders
+        run: bash scripts/prepare-profile-replay.sh
       - name: Install the exact stock dependency lock
         run: |
           set -euo pipefail
@@ -88,6 +90,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24.19.0
+      - name: Verify Go round-trip dependencies before isolating the recorders
+        run: bash scripts/prepare-profile-replay.sh
       - name: Install the exact stock dependency lock
         run: |
           set -euo pipefail

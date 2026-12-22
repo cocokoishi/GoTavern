@@ -70,6 +70,8 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: Verify Go round-trip dependencies before isolating the recorders
+        run: bash scripts/prepare-profile-replay.sh
       - name: Install the pinned stock dependencies
         working-directory: .reference/SillyTavern
         run: |
