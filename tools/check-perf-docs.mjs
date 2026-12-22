@@ -77,6 +77,7 @@ function argument(name, fallback) {
 const ROOT = path.resolve(argument('--root', SCRIPT_ROOT));
 const baselinePath = path.resolve(argument('--baseline', path.join(ROOT, 'tests', 'perf', 'q22-baseline.json')));
 const readmePath = path.resolve(argument('--readme', path.join(ROOT, 'README.md')));
+const chinesePath = path.resolve(argument('--readme-zh', path.join(ROOT, 'README.zh-CN.md')));
 const performanceDocPath = path.resolve(argument('--performance-doc', path.join(ROOT, 'docs', 'performance.md')));
 const svgPath = path.resolve(argument('--svg', path.join(ROOT, 'docs', 'assets', 'benchmark.svg')));
 const svgLightPath = path.resolve(argument('--svg-light', path.join(ROOT, 'docs', 'assets', 'benchmark-light.svg')));
@@ -406,6 +407,40 @@ if (readme !== null) {
     checkVersionText('README', readmePath, readme, newestTag);
     checkLinks('README-LINK', readmePath, readme, ROOT);
     checkDuplicates('README', readmePath, readme);
+}
+
+// Inspect each runnable command. A new tag in a link cannot compensate
+// for a stale command or a missing native download in either language.
+const chinese = readText(chinesePath, 'README-ZH-READ');
+if (readme !== null && chinese !== null) {
+    checkLinks('README-ZH-LINK', chinesePath, chinese, ROOT);
+    checkVersionText('README-ZH', chinesePath, chinese, newestTag);
+    expectContains('README-LANGUAGE', readmePath, readme, '(README.zh-CN.md)', 'link the Chinese guide');
+    expectContains('README-LANGUAGE', chinesePath, chinese, '(README.md)', 'link the English guide');
+    const pin = readText(path.join(ROOT, 'upstream', 'SILLYTAVERN_VERSION'), 'README-UPSTREAM')?.trim();
+    const tag = readme.match(/\/releases\/tag\/(v\d+\.\d+\.\d+(?:-[\w.-]+)?)/)?.[1];
+    if (!tag) problem('README-INSTALL-TAG', readmePath, null, 'missing version-specific release link');
+    for (const [file, text] of [[readmePath, readme], [chinesePath, chinese]]) {
+        if (pin) expectContains('README-UPSTREAM', file, text, 'SillyTavern ' + pin, 'name the upstream version');
+        for (const system of ['windows', 'darwin', 'linux']) {
+            for (const arch of ['amd64', 'arm64']) {
+                const asset = 'gotavern-' + system + '-' + arch + (system === 'windows' ? '.zip' : '.tar.gz');
+                expectContains('README-ASSET', file, text, '`' + asset + '`', 'name each canonical release package');
+            }
+        }
+        if (!tag) continue;
+        const base = 'https://raw.githubusercontent.com/cocokoishi/GoTavern/' + tag;
+        for (const item of [
+            '/releases/tag/' + tag + ')', base + '/install.sh', base + '/install.ps1',
+            'sh install.sh --version ' + tag, '.\\install.ps1 -Version ' + tag,
+            'ghcr.io/cocokoishi/gotavern:' + tag,
+        ]) expectContains('README-INSTALL-TAG', file, text, item, 'match the release in every install path');
+        for (const block of text.matchAll(/```(?:sh|powershell)\r?\n([\s\S]*?)```/g)) {
+            for (const token of block[1].match(RELEASE_TOKEN_PATTERN) ?? []) {
+                if (token !== tag) problem('README-INSTALL-TAG', file, lineOf(text, token), 'command version differs from ' + tag);
+            }
+        }
+    }
 }
 
 // ---- README: the FIRST SCREEN, checked structurally ----------------------------------------------

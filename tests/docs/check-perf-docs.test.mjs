@@ -57,7 +57,7 @@ test('README table cell that disagrees with the artifact names README-TABLE-PINN
 });
 
 test('a known-stale release token is refused by name', () => {
-    const readme = mutatedCopy('readme-stale.md', 'README.md', text => text.replaceAll('v0.1.0-beta.1', 'v0.1.0-alpha.15'));
+    const readme = mutatedCopy('readme-stale.md', 'README.md', text => text.replaceAll('v0.1.0-beta.2', 'v0.1.0-alpha.15'));
     expectNamedFailure(runChecker(['--readme', readme]), 'README-STALE-VERSION');
 });
 
@@ -66,7 +66,7 @@ test('a README that lags the newest published release is refused by name', () =>
     // `v0.1.0-alpha.19` default, so a README that still advertised alpha.19 while alpha.20 was published passed.
     // The expected release is now derived from docs/generated/facts.json (newest tag = alpha.20 at the beta.1
     // candidate), so an alpha.19 README must go red.
-    const readme = mutatedCopy('readme-lagging-release.md', 'README.md', text => text.replaceAll('v0.1.0-beta.1', 'v0.1.0-alpha.19'));
+    const readme = mutatedCopy('readme-lagging-release.md', 'README.md', text => text.replaceAll('v0.1.0-beta.2', 'v0.1.0-alpha.19'));
     expectNamedFailure(runChecker(['--readme', readme]), 'README-RELEASE-CURRENT');
 });
 
@@ -113,6 +113,19 @@ test('an over-budget README fails the length budget', () => {
 test('a relative link that does not resolve fails by name', () => {
     const readme = mutatedCopy('readme-broken-link.md', 'README.md', text => text.replace('(docs/INSTALLATION.md)', '(docs/NO-SUCH-FILE.md)'));
     expectNamedFailure(runChecker(['--readme', readme]), 'README-LINK');
+});
+
+test('the Chinese installer, native matrix and local links must track the release', () => {
+    for (const [name, before, after, assertion] of [
+        ['ps', 'install.ps1 -Version v0.1.0-beta.2', 'install.ps1 -Version v0.1.0-beta.1', 'README-INSTALL-TAG'],
+        ['asset', 'gotavern-darwin-arm64.tar.gz', 'gotavern-darwin-arm64.zip', 'README-ASSET'],
+        ['guide', 'docs/beta2-drop-in.md', 'docs/unknown-guide.md', 'README-ZH-LINK'],
+        ['return', '(README.md)', '(GOAL.md)', 'README-LANGUAGE'],
+        ['upstream', 'SillyTavern 1.19.1', 'SillyTavern 1.19.0', 'README-UPSTREAM'],
+    ]) {
+        const changed = mutatedCopy('zh-' + name + '.md', 'README.zh-CN.md', text => text.replaceAll(before, after));
+        expectNamedFailure(runChecker(['--readme-zh', changed]), assertion);
+    }
 });
 
 test('a duplicated section is refused', () => {

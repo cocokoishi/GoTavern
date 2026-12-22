@@ -55,6 +55,8 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - name: Check release commands, links and performance evidence in both guides
+        run: node --test tests/docs/check-perf-docs.test.mjs
       - name: Verify Go formatting
         run: |
           unformatted="$(gofmt -l .)"

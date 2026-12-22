@@ -1,133 +1,123 @@
 # GoTavern
 
-**GoTavern replaces the SillyTavern server, not your chats or browser UI.** The Go binary reads and writes your original `config.yaml` and `data/`. Node.js is not needed to run GoTavern; keep it for rollback.
+[简体中文](README.zh-CN.md) · [Download Beta 2](https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.2) · [Installation guide](docs/INSTALLATION.md) · [Compatibility](#compatibility)
 
-[Historical 1.19.0 benchmark](#performance): 165 ms to first `/version` response with Go vs 14,515 ms with Node on one Linux runner. These are not Beta 2 timings.
+Run the **SillyTavern 1.19.1** browser UI with a Go server. Open your existing characters, chats, worlds and presets in place. GoTavern reads and writes SillyTavern files directly. The native packages include the frontend and tokenizer data and run without Node.js, npm or a Go toolchain.
 
 ## Install
 
-### 1. Drop it into the SillyTavern you already run (fastest)
+**Beta 2 is a prerelease.** Select `v0.1.0-beta.2` explicitly. The [stable channel](https://github.com/cocokoishi/GoTavern/releases/latest) uses a different version. Choose a native archive from the [release assets](https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.2) and [verify its checksum](docs/INSTALLATION.md#verify-a-manual-download).
 
-Stop Node. Back up config, data (including external roots) and custom tokenizers. [Verify the checksum](docs/INSTALLATION.md#verify-a-manual-download) of your [release archive](https://github.com/cocokoishi/GoTavern/releases). Extract separately; copy **both** the executable and tokenizers. Keep the Node launcher and dependencies.
+| System | Intel / AMD 64-bit | ARM64 |
+|---|---|---|
+| Windows | `gotavern-windows-amd64.zip` | `gotavern-windows-arm64.zip` |
+| macOS | `gotavern-darwin-amd64.tar.gz` | `gotavern-darwin-arm64.tar.gz` (Apple silicon) |
+| Linux | `gotavern-linux-amd64.tar.gz` | `gotavern-linux-arm64.tar.gz` |
 
-[Check the upstream pin](docs/INSTALLATION.md#verify-the-upstream-pin) before using your live data.
+### Try it in a new folder
+
+Extract the archive into an empty folder and keep `src/tokenizers/` beside the executable. Run **Start.cmd** on Windows or `./start.sh` on Linux and macOS. Open [127.0.0.1:8000](http://127.0.0.1:8000/) with the default configuration. To install from a shell instead, run one of these in an empty directory.
 
 ```sh
-# Linux amd64 example; use the matching archive on macOS or ARM64.
+curl -fsSLo install.sh https://raw.githubusercontent.com/cocokoishi/GoTavern/v0.1.0-beta.2/install.sh &&
+sh install.sh --version v0.1.0-beta.2 && ./start.sh
+```
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/cocokoishi/GoTavern/v0.1.0-beta.2/install.ps1 -OutFile install.ps1 -ErrorAction Stop
+.\install.ps1 -Version v0.1.0-beta.2
+.\Start.cmd
+```
+
+### Switch an existing SillyTavern installation
+
+1. **Stop Node and back up every data root**, including external paths, `config.yaml` and custom tokenizers. Try a separate copy first. Check that its paths point to the copy. Startup can modify files.
+2. [Check the upstream version](docs/INSTALLATION.md#verify-the-upstream-pin). Unpack separately. Copy just the executable and `src/tokenizers/` into the stopped installation. Keep your original launcher, dependencies and `public/`.
+3. Run the commands below from the download directory. Replace the example path and archive name for your platform.
+
+```sh
 (
   set -eu
   st="/path/to/SillyTavern"
-  test -d "$st"
-  stage="$(mktemp -d)"
+  test -f "$st/server.js"
+  stage=$(mktemp -d)
   trap 'rm -rf -- "$stage"' EXIT
   tar -xzf gotavern-linux-amd64.tar.gz -C "$stage"
   cp "$stage/gotavern" "$st/"
   mkdir -p "$st/src/tokenizers"
-  cp -r "$stage/src/tokenizers/." "$st/src/tokenizers/"
+  cp -R "$stage/src/tokenizers/." "$st/src/tokenizers/"
   cd "$st"
+  ./gotavern version --json
   ./gotavern assets verify
   ./gotavern
 )
 ```
 
 ```powershell
-# Windows amd64 example; use gotavern-windows-arm64.zip on Windows ARM64.
 $st = 'C:\path\to\SillyTavern'
-if (-not (Test-Path -LiteralPath $st -PathType Container)) { throw "SillyTavern folder does not exist: $st" }
+if (-not (Test-Path -LiteralPath "$st\server.js" -PathType Leaf)) { throw 'Check the installation path' }
 $stage = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
-Expand-Archive -LiteralPath 'gotavern-windows-amd64.zip' -DestinationPath $stage -ErrorAction Stop
+Expand-Archive -LiteralPath gotavern-windows-amd64.zip -DestinationPath $stage -ErrorAction Stop
 Copy-Item -LiteralPath "$stage\gotavern.exe" -Destination $st -ErrorAction Stop
 New-Item -ItemType Directory -Path "$st\src\tokenizers" -Force -ErrorAction Stop | Out-Null
 Copy-Item "$stage\src\tokenizers\*" "$st\src\tokenizers" -Recurse -Force -ErrorAction Stop
 Set-Location -LiteralPath $st -ErrorAction Stop
+.\gotavern.exe version --json
 .\gotavern.exe assets verify
 if ($LASTEXITCODE -eq 0) { .\gotavern.exe }
 ```
 
-Keep `server.js`. GoTavern uses local `public/` and embedded `/lib.js`; custom UI patches may differ.
+**Check the switch.** Use the same URL and browser profile. Open two chats, save a message to one, restart, then check both. Never run both servers on the same writable tree.
 
-**Service managers:** in standalone mode, defaults resolve beside the executable, not the working directory. If you override either path, pass both as absolute paths:
+**To switch back**, stop GoTavern, back up the new state and start matching Node with the original launcher and paths. Reopen the saved chat. Restoring an old backup also discards later edits. See the [rollback checklist](docs/beta2-drop-in.md).
 
-```sh
-/path/to/SillyTavern/gotavern --configPath /path/to/SillyTavern/config.yaml --dataRoot /path/to/SillyTavern/data --browserLaunchEnabled false
-```
+[Copy migration](docs/INSTALLATION.md#6-migrating-an-existing-sillytavern-installation) leaves the source read-only. [Docker on Linux amd64](docs/INSTALLATION.md#10-docker) uses `ghcr.io/cocokoishi/gotavern:v0.1.0-beta.2` and a persistent `/data` volume.
 
-Global mode ignores these flags. Try a copy first: boot can add files. Never run both servers on one writable tree. Retain your browser profile and URL for browser-only preferences.
-
-**Back to Node:** stop GoTavern, back up the current config and all data roots, then start the matching Node version with its original launcher and paths. Reopen a chat saved in GoTavern. Only restore an older backup to undo newer changes, with both servers stopped. [Rollback checklist](docs/INSTALLATION.md#9-rollback-to-sillytavern).
-
-### 2. Installer script into a fresh folder
-
-```sh
-mkdir GoTavern && cd GoTavern
-curl -fsSL https://raw.githubusercontent.com/cocokoishi/GoTavern/main/install.sh | sh -s -- --version v0.1.0-beta.1
-./start.sh
-```
-
-```powershell
-mkdir GoTavern; cd GoTavern
-irm https://raw.githubusercontent.com/cocokoishi/GoTavern/main/install.ps1 -OutFile install.ps1
-.\install.ps1 -Version v0.1.0-beta.1
-.\Start.cmd
-```
-
-Both installers verify `checksums.txt`. Omit the version flag for the [latest stable release](https://github.com/cocokoishi/GoTavern/releases/latest).
-
-### 3. Docker
-
-```sh
-docker pull ghcr.io/cocokoishi/gotavern:v0.1.0-beta.1
-```
-
-`:latest` follows stable releases, not prereleases.
-
-### 4. Existing data, explicit copy
-
-`gotavern migrate` copies without writing to the source. Symlinks are refused. A destination with runtime state is refused unless `--force` backs it up first. [Migration and platform guide](docs/INSTALLATION.md).
-
-> The stock-folder tests use synthetic data. The [`GOAL.md` §14](GOAL.md) bar is **not met**: no real, long-used private tree has passed the file census, browser/provider comparison, handback and failure-recovery checks together. Back up before switching.
-
-## Compatibility
-
-**Trying the bare binary?** [Check the 1.19.1 drop-in and rollback guide](docs/beta2-drop-in.md) first. A working Node tree can supply some tokenizer data, but it is not the full archive. **Convert AVIF to PNG or JPEG before upload:** a successful response can still leave you without a saved card.
-
-No private database. The [1.19.1 matrix](docs/compatibility-matrix-1.19.1.md) names each tested build: original Node read settings saved by Go on Windows ARM64 (`cdcc65ed`); a separate Chromium worldbook test compared the final request to an offline provider (`c1cc29a2`). Neither is a whole-release verdict.
-
-Browser extensions are in scope. The [20 locked revisions](tests/browser/third-party-extensions.lock.json) are a test set, not an ecosystem guarantee. Tavern Helper (JS-Slash-Runner) needs separate tests: its iframe bridge, saved variables, events and generation traffic matter, not just loading its files. LittleWhiteBox's standard file, worldbook, group and image APIs are in scope. GoTavern does **not** run Node server plugins: LittleWhiteBox's plugin-backed background jobs and Exa proxy require Node. See the [pinned scenarios](docs/extension-route-coverage.md).
+> The [GOAL.md §14](GOAL.md) standard is **not met**. The handoff checks use synthetic data and stock-created installations. A long-used private installation has yet to pass all checks together.
 
 ## Release status
 
-Install examples use the published [`v0.1.0-beta.1` prerelease](docs/release-notes-v0.1.0-beta.1.md) (SillyTavern 1.19.0). This branch targets stock [1.19.1](upstream/SILLYTAVERN_VERSION) at [`82b64a45c`](upstream/SILLYTAVERN_COMMIT). **Beta 2 is not published.** [Stock observations](tests/oracle/1.19.1/) · [Linux rollback previews](docs/node-stock-tree.md).
+[![GoTavern CI](https://github.com/cocokoishi/GoTavern/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cocokoishi/GoTavern/actions/workflows/ci.yml) · [Beta 2 notes](docs/release-notes-v0.1.0-beta.2.md) · [Upstream commit `82b64a45c`](upstream/SILLYTAVERN_COMMIT)
 
-[![GoTavern CI](https://github.com/cocokoishi/GoTavern/actions/workflows/ci.yml/badge.svg)](https://github.com/cocokoishi/GoTavern/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/cocokoishi/GoTavern?label=release)](https://github.com/cocokoishi/GoTavern/releases)
+Check the build with `gotavern version --json`. The HTTP `/version` route reports the SillyTavern identity expected by the browser.
+
+## Compatibility
+
+- **Data.** Keep the original directory layout. For services, set both `--configPath` and `--dataRoot` to absolute paths in standalone mode. Global mode ignores both flags.
+- **Extensions.** [Twenty pinned revisions](tests/browser/third-party-extensions.lock.json) and [Tavern Helper scenarios](docs/extension-route-coverage.md) exercise selected workflows. LittleWhiteBox features that rely on Node plugins still need Node.
+- **Limits.** GoTavern cannot run arbitrary Node server plugins or local in-process ML pipelines. Convert AVIF uploads to PNG or JPEG first. A successful upload response can otherwise leave a card unsaved. Check the [1.19.1 ledger](docs/compatibility-matrix-1.19.1.md) before switching.
 
 ## Performance
 
-**Historical 1.19.0 benchmark, not Beta 2.** For 1.19.1 the [paired benchmark](tests/perf/q22-paired-benchmark.mjs) compares startup, process RSS and sequential HTTP latency against stock. No final-package speedup is claimed here.
+On a Beta 2 development build, the median time to serve a repeated 229-request gzip workload fell from **95.08 ms to 7.12 ms**. This [paired test](docs/beta2/performance.md) measures the Go handler with warm embedded files. It excludes network, browser rendering and model inference.
+
+<details>
+<summary>Historical comparison with Node on SillyTavern 1.19.0</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/benchmark.svg">
-  <img src="docs/assets/benchmark-light.svg" alt="Paired benchmark, one shared runner, both servers from the same checkout: GoTavern cold-starts in 165 ms against Node's 14,515 ms (87.97x faster), holds 40.5 MB RSS against 915 MB (22.60x lighter), answers GET /version in 0.429 ms against 65.55 ms (152.9x faster) and GET / in 8.59 ms against 13.78 ms (1.60x faster). Axes start at zero; units and method are below." width="1200">
+  <img src="docs/assets/benchmark-light.svg" alt="Paired benchmark, one shared runner, both servers from the same checkout: GoTavern cold-starts in 165 ms against Node's 14,515 ms (87.97x faster), holds 40.5 MB RSS against 915 MB (22.60x lighter), answers GET /version in 0.429 ms against 65.55 ms (152.9x faster) and GET / in 8.59 ms against 13.78 ms (1.60x faster). Axes start at zero." width="1200">
 </picture>
 
 | Metric | Pinned Node SillyTavern | GoTavern | How it was measured |
 |---|---|---|---|
-| Cold start to first `/version` 200 | 14,515 ms | **165 ms** | median of 3 alternating rounds; fresh data root each round, no `config.yaml` |
-| Steady-state RSS (`VmRSS` from `/proc`) | 915 MB | **40.5 MB** | median of 6 samples across 3 rounds: one at readiness and one after 30 requests per path (60 per round) in each round; not peak RSS or minimum host RAM |
+| Cold start to first `/version` 200 | 14,515 ms | **165 ms** | median of 3 alternating rounds with a fresh data root each round and no `config.yaml` |
+| Steady-state RSS (`VmRSS` from `/proc`) | 915 MB | **40.5 MB** | median of 6 samples across 3 rounds, at readiness and after 30 requests per path (60 per round) |
 | `GET /version` latency | 65.55 ms | **0.429 ms** | median of 90 sequential requests (p95: 70.33 / 0.596) |
-| `GET /` latency (HTML shell) | 13.78 ms | **8.59 ms** | median of 90 sequential requests; GoTavern's number includes gzip CPU |
+| `GET /` latency (HTML shell) | 13.78 ms | **8.59 ms** | median of 90 sequential requests including gzip CPU |
 
-Memory is decimal MB (1 MB = 1,000,000 bytes); times are milliseconds. [Raw record](tests/perf/q22-baseline.json): `GoTavern smoke metrics` run `42012475880` at `f1396ce`, both servers on one runner. These are server measurements, not minimum RAM, browser load time or model-generation speed.
+Memory is decimal MB (1 MB = 1,000,000 bytes). Times are milliseconds. [Raw record](tests/perf/q22-baseline.json) from `GoTavern smoke metrics` run `42012475880` at `f1396ce`, both servers on one runner. This comparison predates Beta 2.
 
 - `/` includes gzip CPU. The historical comparison with the preceding build shows no improvement beyond run-to-run variation.
-- Ten-minute drift: Go RSS `-0.1 MB`, p95 `+0.35 ms`; Node RSS `-571.3 MB`, p95 `-3.29 ms`. [Method and limits](docs/performance.md).
+- Over ten minutes, Go RSS `-0.1 MB`, p95 `+0.35 ms`. Node RSS `-571.3 MB`, p95 `-3.29 ms`. [Method and limits](docs/performance.md).
+
+</details>
 
 ## Evidence
 
-Historical regression counts, not 1.19.1 coverage: <!-- BEGIN GENERATED: provider-wire.summary -->`25` sources with recorded provider-wire captures; `262` recorded scenarios.<!-- END GENERATED: provider-wire.summary --> · <!-- BEGIN GENERATED: browser.sources -->`15`<!-- END GENERATED: browser.sources --> source pairs with generation and streaming browser comparisons · <!-- BEGIN GENERATED: startup.requests -->`353`<!-- END GENERATED: startup.requests --> startup requests compared at boot. Per-route ledgers: [`docs/compat-matrix.md`](docs/compat-matrix.md), [`docs/surface-coverage.md`](docs/surface-coverage.md), [`docs/goal-scorecard.md`](docs/goal-scorecard.md).
+Historical regression counts for 1.19.0 include <!-- BEGIN GENERATED: provider-wire.summary -->`25` sources with recorded provider-wire captures; `262` recorded scenarios.<!-- END GENERATED: provider-wire.summary --> · <!-- BEGIN GENERATED: browser.sources -->`15`<!-- END GENERATED: browser.sources --> source pairs with generation and streaming browser comparisons · <!-- BEGIN GENERATED: startup.requests -->`353`<!-- END GENERATED: startup.requests --> startup requests compared at boot. See [`docs/compat-matrix.md`](docs/compat-matrix.md), [`docs/surface-coverage.md`](docs/surface-coverage.md), [`docs/goal-scorecard.md`](docs/goal-scorecard.md).
 
-## Documentation
+## Contributing
 
 - [Installation](docs/INSTALLATION.md) · [Performance evidence](docs/performance.md)
 - [Compatibility standard](docs/SEMANTIC-COMPATIBILITY.md) · [Evidence scorecard](docs/goal-scorecard.md)

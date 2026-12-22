@@ -40,7 +40,7 @@ gotavern-windows-arm64.zip
 checksums.txt
 ```
 
-At minimum Linux amd64/arm64 and Windows amd64 are hard release gates. Other listed targets remain expected unless a documented dependency constraint temporarily blocks them.
+Beta 2 requires all six packages. Use the matching CPU architecture. Apple silicon uses `darwin-arm64`.
 
 Canonical names are important because installers use stable GitHub `releases/latest/download/...` URLs and should not need the GitHub API or `jq` just to discover an asset.
 
@@ -51,7 +51,8 @@ gotavern                 # gotavern.exe on Windows
 start.sh                  # Unix archives
 Start.cmd                 # Windows archives
 LICENSE
-THIRD_PARTY_NOTICES.txt   # when needed
+THIRD_PARTY_NOTICES.txt
+src/tokenizers/           # required next to the executable
 BUILD-INFO.txt            # GoTavern version + pinned ST version/SHA
 ```
 
@@ -112,12 +113,12 @@ deployment or a rollback target; omitting the flag resolves `releases/latest`, t
 mkdir GoTavern
 cd GoTavern
 
-curl -fsSL https://raw.githubusercontent.com/cocokoishi/GoTavern/v0.1.0-beta.1/install.sh | sh -s -- --version v0.1.0-beta.1
+curl -fsSLo install.sh https://raw.githubusercontent.com/cocokoishi/GoTavern/v0.1.0-beta.2/install.sh &&
+sh install.sh --version v0.1.0-beta.2
 ```
 
-The pinned example fetches the already published [`v0.1.0-beta.1`](https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.1)
-and its matching installer script, not a build from this branch. Use `--version` to select a different
-published rollback tag. Without a pin, GitHub's latest-release endpoint excludes prereleases such as beta.1.
+The example uses the installer from the [Beta 2 tag](https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.2).
+Use `--version` to select a different published rollback target. The default stable channel excludes prereleases.
 
 Default installation directory — **the caller's current working directory**:
 
@@ -130,7 +131,7 @@ in. `--dir` remains an **advanced override** — for example to keep several ins
 normal invocation does not need it:
 
 ```sh
-sh install.sh --version v0.1.0-beta.1 --dir "$HOME/servers/GoTavern"
+sh install.sh --version v0.1.0-beta.2 --dir "$HOME/servers/GoTavern"
 ```
 
 The Unix installer never takes over an unrelated `start.sh`, including the existing SillyTavern
@@ -156,12 +157,11 @@ reproducible deployment or a rollback target; omitting the flag resolves `releas
 mkdir GoTavern
 cd GoTavern
 
-irm https://raw.githubusercontent.com/cocokoishi/GoTavern/v0.1.0-beta.1/install.ps1 -OutFile install.ps1
-.\install.ps1 -Version v0.1.0-beta.1
+Invoke-WebRequest https://raw.githubusercontent.com/cocokoishi/GoTavern/v0.1.0-beta.2/install.ps1 -OutFile install.ps1 -ErrorAction Stop
+.\install.ps1 -Version v0.1.0-beta.2
 ```
 
-As on Unix, the example pins the already published beta.1 and its matching script, not a build from
-this branch. Use `-Version` to select a different published rollback tag.
+Use `-Version` to select a different published rollback target.
 
 Default installation directory — **the caller's current working directory**:
 
@@ -176,7 +176,7 @@ It is `Get-Location`, deliberately, and not the script's own directory: `C:\Tool
 side — and the normal invocation does not need it:
 
 ```powershell
-.\install.ps1 -Version v0.1.0-beta.1 -InstallDir "D:\Servers\GoTavern"
+.\install.ps1 -Version v0.1.0-beta.2 -InstallDir "D:\Servers\GoTavern"
 ```
 
 The install location contract is executed, not asserted in prose: `scripts/test-install-ps1.ps1` includes tests
