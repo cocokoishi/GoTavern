@@ -162,6 +162,7 @@ const report = {
     variant: presetName,
     extensionRevision: installed.revision,
     answers: [],
+    mainNavigations: [],
     question: 'Does each loaded preset and its in-use edit produce the same request as pinned Node?',
     subject: external ? 'pinned' : 'gotavern',
     preset: {
@@ -193,6 +194,11 @@ try {
     await waitForServer(`${baseURL}/version`);
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage();
+    page.on('framenavigated', frame => {
+        if (frame === page.mainFrame()) report.mainNavigations.push({
+            path: new URL(frame.url()).pathname, step: report.steps.at(-1)?.name ?? 'start',
+        });
+    });
     page.on('pageerror', error => report.pageErrors.push(String(error?.message ?? error).slice(0, 300)));
     page.on('console', message => report.console.push({ type: message.type(), text: String(message.text()).slice(0, 400) }));
     await page.route('**://testingcf.jsdelivr.net/**', route => route.abort());

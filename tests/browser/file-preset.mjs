@@ -3,21 +3,10 @@
 // dialog (extensions/regex/index.js:1650-1677,2152). A driver already
 // awaiting that promise cannot dismiss the dialog on the same page.
 export async function selectFilePreset(page, name, fixture, answers) {
-    const selected = await page.evaluate(async name => {
-        const openai = await import('./scripts/openai.js');
-        const control = document.querySelector('#settings_preset_openai');
-        const option = [...control.options].find(entry => entry.textContent.trim() === name);
-        if (!option) throw Error('Missing preset ' + name);
-        control.value = option.value;
-        control.dispatchEvent(new Event('change', { bubbles: true }));
-        window.__filePreset = { applied: false, error: null };
-        openai.getPresetApplicationPromise().then(
-            () => { window.__filePreset.applied = true; },
-            error => { window.__filePreset.error = String(error); },
-        );
-        return openai.oai_settings.preset_settings_openai;
-    }, name);
-    if (selected !== name) throw Error('Wrong preset selection: ' + selected);
+    const drawer = page.locator('#leftNavDrawerIcon');
+    const control = page.locator('#settings_preset_openai');
+    if (!await control.isVisible()) await drawer.click();
+    await control.selectOption({ label: name });
 
     // Decline only the two scoped prompts. No embedded script is needed
     // to exercise the order in the file or the controlled Helper edit.
@@ -34,9 +23,11 @@ export async function selectFilePreset(page, name, fixture, answers) {
         await dialog.locator('.popup-button-cancel').click();
         answers.push('decline-preset-regex');
     }
-    await page.waitForFunction(() => window.__filePreset.applied || window.__filePreset.error);
-    const state = await page.evaluate(() => window.__filePreset);
-    if (state.error) throw Error('Cannot apply ' + name + ': ' + state.error);
+    await page.waitForFunction(async selected => {
+        const openai = await import('./scripts/openai.js');
+        await openai.getPresetApplicationPromise();
+        return openai.oai_settings.preset_settings_openai === selected;
+    }, name);
 
     // The Helper prompts separately for preset scripts. Only the accept
     // button is emphasized (use_check_enablement_popup.ts:19-49, Popup.vue).
@@ -46,6 +37,7 @@ export async function selectFilePreset(page, name, fixture, answers) {
         await dialog.waitFor({ state: 'hidden' });
         answers.push('decline-preset-helper');
     }
+    if (await control.isVisible()) await drawer.click();
     return await page.evaluate(async name => {
         const { oai_settings: settings, promptManager: manager } = await import('./scripts/openai.js');
         const { isPresetScriptsAllowed } = await import('./scripts/extensions/regex/engine.js');
