@@ -36,3 +36,22 @@ The [negative control](../../scripts/check-active-observations.sh) substitutes o
 under the new version header in a detached checkout, requires the four named failures, copies the
 original files back, and runs the same tests again with Go caching disabled.
 The [formal preflight](../beta2-release-preflight.md) verifies the separate candidate and package checks.
+
+## Reproduce a scoped result
+
+The ordinary compatibility workflow runs two common batches on each pin. The [first run on main](https://github.com/cocokoishi/GoTavern/actions/runs/51023503406) tried to fetch Go modules after the network was isolated. The [preparation step](../../scripts/prepare-profile-replay.sh) now downloads and verifies the modules first, then builds the round-trip helpers inside the same loopback-only environment as the recorders.
+
+In [run 51024103327](https://github.com/cocokoishi/GoTavern/actions/runs/51024103327) at `794871be` the three recording jobs reported the following file counts. Each recorded digest also matched its committed blob. The two versions share scenarios, so these are counts of observations against a particular reference.
+
+| Reference | First batch | Second batch | Additional active-only cases |
+|---|---:|---:|---:|
+| 1.19.0 | 32 | 18 | — |
+| 1.19.1 | 32 | 18 | 19 |
+
+## Diagnose a browser comparison
+
+A full [real-UI run](../../.github/workflows/real-ui-oracle.yml) creates a corpus on stock, then records six legs across the initial session, restart and return to the other server. To check a comparator change against those exact bytes, dispatch `mode=replay` with the original numeric `source_run`. The workflow checks the source workflow, selection, commit, artifact ID and digest. It accepts just the six JSON captures. Only `mode=all` can satisfy the release manifest.
+
+- [The older transport](https://github.com/cocokoishi/GoTavern/actions/runs/51015420084) sent only gzip. [Replaying its captures](https://github.com/cocokoishi/GoTavern/actions/runs/51021271334) failed `wire-headers-equal` after the comparison began checking the full compression offer.
+- [The corrected transport](https://github.com/cocokoishi/GoTavern/actions/runs/51018328789) matched all five layers, including all 11 HTTP provider requests per subject across the initial session and restart. The job stayed red because two controls made no change and one removed the entire model URL.
+- [The repaired controls](https://github.com/cocokoishi/GoTavern/actions/runs/51024636303) replayed the latter six files unchanged. All 53 expected failures and 15 accepted variations behaved as specified. The checker also required every one of the 42 Go token-count responses to report exact tokenization from `src/tokenizers`. Removing an endpoint, changing a paired count, omitting an exactness header and changing a creation clock have distinct checks.
