@@ -56,6 +56,14 @@ A full [real-UI run](../../.github/workflows/real-ui-oracle.yml) creates a corpu
 - [The corrected transport](https://github.com/cocokoishi/GoTavern/actions/runs/51018328789) matched all five layers, including all 11 HTTP provider requests per subject across the initial session and restart. The job stayed red because two controls made no change and one removed the entire model URL.
 - [The repaired controls](https://github.com/cocokoishi/GoTavern/actions/runs/51024636303) replayed the latter six files unchanged. All 53 expected failures and 15 accepted variations behaved as specified. The checker also required every one of the 42 Go token-count responses to report exact tokenization from `src/tokenizers`. Removing an endpoint, changing a paired count, omitting an exactness header and changing a creation clock have distinct checks.
 
+The [first full run with all 68 controls](https://github.com/cocokoishi/GoTavern/actions/runs/51021277882)
+matched on every comparison but the final check rejected `selection.dispatch=local`.
+The namespace had dropped the public Actions event name. [Run 51030660406](https://github.com/cocokoishi/GoTavern/actions/runs/51030660406)
+at `b4cfbfd5` forwarded the event while keeping credentials out. The verifier accepted the full
+`workflow_dispatch`. Its 1,002-file stock corpus included 34 characters, 73 chats and 1,295 messages.
+All five layers matched across the six legs, with 11 provider calls per subject and 68 passing controls.
+The corpus was built through the stock UI. It does not meet the private-installation requirement in GOAL.md §14.
+
 ## Check message order after a combined session
 
 The [initial ordinary journey](https://github.com/cocokoishi/GoTavern/actions/runs/51023504750)

@@ -102,3 +102,16 @@ costs for the same handler.
 239,347,120 allocated bytes per request with two and three warm iterations, respectively. Both
 reported 1,540,250 allocations per request. Clearing the cache before the ready check failed with
 zero of 10,000 entries. The restored cases passed. The allocation and time budgets are unchanged.
+
+## Verify the README figure
+
+The [paired benchmark](../../.github/workflows/smoke-metrics.yml) produces the raw report and a separate
+pair of light and dark figures. Its Linux executable must match the one in the release archive.
+The [preflight](../beta2-release-preflight.md) performs that check. The chart generator rejects a changed
+run, binary revision, source state or upstream pin, labels slower results explicitly, and uses the full
+unrounded medians when computing ratios.
+
+The [render check](../../scripts/check-paired-docs.sh) measures the actual browser font size and scale for
+the headline and four ratios. In [run 51033841067](https://github.com/cocokoishi/GoTavern/actions/runs/51033841067)
+the 24 px test font rendered at 14.4 px in a 720 px layout. The check rejected that copy and passed all
+36 checks on the original historical pair at 360, 720 and 1,200 px. The same check runs on each revision.
