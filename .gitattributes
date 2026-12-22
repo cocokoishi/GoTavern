@@ -25,3 +25,7 @@ install.ps1 text eol=crlf
 
 # Keep the raw Linux benchmark output exactly as recorded, including CPU padding.
 tests/perf/bench-baseline-raw.txt -text
+
+# These captures and raw observations are compared to the Linux runner bytes.
+tests/compat/**/*.json -text
+docs/beta2/*.tsv -text
