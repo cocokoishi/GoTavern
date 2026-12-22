@@ -18,7 +18,19 @@ case "$RUNNER_OS" in
             (allow network-outbound (remote unix-socket))
             (allow network-outbound (remote ip "localhost:*"))'
         sandbox=(/usr/bin/sandbox-exec -p "$policy")
-        "${sandbox[@]}" node scripts/check-desktop-loopback.mjs
+        # An IP assigned to the runner can still be a local destination.
+        # Use a TEST-NET-1 address that is not assigned here. A temporary
+        # blackhole host route on lo0 makes even a broken policy safe to
+        # test. Never replace a route or continue without checking it.
+        address=192.0.2.173
+        sudo -n /sbin/route -n add -host "$address" 127.0.0.1 -blackhole
+        remove_check_route() {
+            sudo -n /sbin/route -n delete -host "$address" 127.0.0.1
+        }
+        trap remove_check_route EXIT
+        "${sandbox[@]}" node scripts/check-desktop-loopback.mjs "$address"
+        remove_check_route
+        trap - EXIT
         exec "${sandbox[@]}" node tests/browser/third-party-extensions-run.mjs "$@"
         ;;
     *) echo "Use the Linux loopback namespace on Linux" >&2; exit 2 ;;
