@@ -32,6 +32,8 @@ on:
       - 'tests/browser/third-party-extensions.mjs'
       - 'tests/browser/third-party-extensions-run.mjs'
       - 'tests/browser/prepare-locked-extensions.mjs'
+      - 'scripts/run-desktop-extensions.sh'
+      - 'scripts/run-desktop-extensions.ps1'
       - 'tests/browser/extension-corpus-run.mjs'
       - 'tests/browser/extension-corpus-probe.mjs'
       - 'tests/browser/extension-overhead.mjs'
@@ -51,6 +53,8 @@ on:
       - 'tests/browser/third-party-extensions.mjs'
       - 'tests/browser/third-party-extensions-run.mjs'
       - 'tests/browser/prepare-locked-extensions.mjs'
+      - 'scripts/run-desktop-extensions.sh'
+      - 'scripts/run-desktop-extensions.ps1'
       - 'tests/browser/extension-corpus-run.mjs'
       - 'tests/browser/extension-corpus-probe.mjs'
       - 'tests/browser/extension-overhead.mjs'
@@ -69,9 +73,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'full runs the 20-extension corpus; sentinel runs the two-extension PR smoke'
+        description: 'full includes soak, diagnostic skips soak, sentinel runs the Linux pair'
         type: choice
-        options: [full, sentinel]
+        options: [full, diagnostic, sentinel]
         default: full
 
 permissions:
@@ -229,7 +233,7 @@ jobs:
 
   shard:
     needs: selftest
-    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.mode || 'full') == 'full') }}
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && ((inputs.mode || 'full') == 'full' || inputs.mode == 'diagnostic')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     strategy:
@@ -331,7 +335,7 @@ jobs:
     # A full dispatch requires all native runs. Scheduled Linux results
     # have no release-evidence.json and cannot satisfy a release dispatch.
     needs: [shard, cross-platform]
-    if: always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.mode || 'full') == 'full'))
+    if: always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && ((inputs.mode || 'full') == 'full' || inputs.mode == 'diagnostic')))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -398,7 +402,7 @@ jobs:
   cross-platform:
     name: lifecycle-${{ matrix.platform }}
     needs: selftest
-    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.mode || 'full') == 'full' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && ((inputs.mode || 'full') == 'full' || inputs.mode == 'diagnostic') }}
     strategy:
       fail-fast: false
       matrix:
@@ -514,7 +518,7 @@ jobs:
           first="$(node -e "const l=require('./tests/browser/third-party-extensions.lock.json'); console.log(l.selected[0].name)")"
           second="$(node -e "const l=require('./tests/browser/third-party-extensions.lock.json'); console.log(l.selected[1].name)")"
           echo "representative extensions on ${{ matrix.platform }}: $first, $second"
-          node tests/browser/third-party-extensions-run.mjs \
+          bash scripts/run-desktop-extensions.sh \
             --shard-index 1 --shard-count 1 --names "$first,$second" --lifecycle-only \
             --work-root "$RUNNER_TEMP/ext-compat-${{ matrix.platform }}"
       - name: Upload the cross-platform evidence
@@ -534,7 +538,7 @@ jobs:
   # omits an expected extension and the comparator fails on a Go-only asset, status, shape or browser error.
   corpus:
     needs: selftest
-    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.mode || 'full') == 'full') }}
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && ((inputs.mode || 'full') == 'full' || inputs.mode == 'diagnostic')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -743,7 +747,7 @@ jobs:
   # regression assertion: the numbers are evidence, not a marketing claim.
   overhead:
     needs: selftest
-    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.mode || 'full') == 'full') }}
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && ((inputs.mode || 'full') == 'full' || inputs.mode == 'diagnostic')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
