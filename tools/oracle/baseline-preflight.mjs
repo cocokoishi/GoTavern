@@ -7,34 +7,47 @@ import { fileURLToPath } from 'node:url';
 
 const historical = { version: '1.19.0', commit: '06bde939fb1e9c4c8d8641d810f0a916b5bce127' };
 const active = { version: '1.19.1', commit: '82b64a45c34facbc98ff4b9f33c067d3ccab6a17' };
-const prepared = new Map([
-    // Scratch output and the Go source directory are separate for the write/readback.
-    ['probe-image-metadata-set-thumbnails.mjs', ['sillytavern-1.19.0-image-metadata-set-thumbnails.json',
-        '1.19.1/image-metadata-set-thumbnails.json', ['1.19.1', fileURLToPath(new URL('../..', import.meta.url))]]],
-    ['probe-heartbeat.mjs', ['sillytavern-1.19.0-heartbeat.json', '1.19.1/heartbeat.json', ['1.19.1']]],
-    ['probe-access-log-migration.mjs', ['sillytavern-1.19.0-access-log-migration.json', '1.19.1/access-log-migration.json', ['1.19.1']]],
-    ['probe-group-metadata-migration.mjs', ['sillytavern-1.19.0-group-metadata-migration.json', '1.19.1/group-metadata-migration.json', ['1.19.1']]],
-    ['probe-system-prompt-migration.mjs', ['sillytavern-1.19.0-system-prompt-migration.json', '1.19.1/system-prompt-migration.json', ['1.19.1']]],
-    ['probe-config-init.mjs', ['sillytavern-1.19.0-config-init.json', '1.19.1/config-init.json', ['1.19.1']]],
-    ['probe-account-session.mjs', ['sillytavern-1.19.0-account-session.json', '1.19.1/account-session.json']],
-    ['probe-account-backup.mjs', ['sillytavern-1.19.0-account-backup.json', '1.19.1/account-backup.json', ['1.19.1']]],
-    ['probe-horde.mjs', ['sillytavern-1.19.0-horde.json', '1.19.1/horde.json', ['1.19.1']]],
-    ['probe-commandline-paths.mjs', ['sillytavern-1.19.0-commandline-paths.json', '1.19.1/commandline-paths.json', ['1.19.1']]],
-    ['probe-stats-init.mjs', ['sillytavern-1.19.0-stats-init.json', '1.19.1/stats-init.json',
-        ['1.19.1', fileURLToPath(new URL('../..', import.meta.url))]]],
-    ['probe-settings-save.mjs', ['sillytavern-1.19.0-settings-save.json', '1.19.1/settings-save.json',
-        ['1.19.1', fileURLToPath(new URL('../..', import.meta.url))]]],
-    ['probe-settings-get.mjs', ['sillytavern-1.19.0-settings-get.json', '1.19.1/settings-get.json', ['1.19.1']]],
-]);
+const sourceRoot = fileURLToPath(new URL('../..', import.meta.url));
+const prepared = new Map();
+
+// The key includes the mode. Several scripts record more than one file.
+// Record both sides of the argv contract so a narrowed variant cannot
+// masquerade as its sibling just by changing a destination filename.
+function register(name, { recorder = name, before = [], after = [active.version] } = {}) {
+    const script = `probe-${recorder}.mjs`;
+    const fixture = `sillytavern-${historical.version}-${name}.json`;
+    const output = `${active.version}/${name}.json`;
+    if (prepared.has(output)) throw Error('duplicate recorder for ' + output);
+    prepared.set(output, { script, fixture, before, after });
+}
+
+for (const name of [
+    'access-log-migration', 'account-admin', 'account-backup', 'avatars-get', 'backups-chat-get',
+    'character-disk-cache', 'commandline-paths', 'config-duplicate-key', 'config-init', 'cookie-secret',
+    'extensions-discovery', 'group-metadata-migration', 'heartbeat', 'horde', 'public-overrides-migration',
+    'redirect-aliases', 'security-settings', 'server-protocols', 'settings-backup', 'settings-get',
+    'system-prompt-migration', 'upload-cleanup', 'user-avatar-data-url', 'user-data-migration',
+]) register(name);
+for (const name of [
+    'backgrounds-all', 'backgrounds-upload', 'image-metadata-folder-create', 'image-metadata-folder-delete',
+    'image-metadata-folder-update', 'image-metadata-set-thumbnails', 'settings-save', 'stats-init',
+]) register(name, { after: [active.version, sourceRoot] });
+register('user-storage-roundtrip', { recorder: 'user-store-roundtrip', after: [active.version, sourceRoot] });
+register('account-session', { after: [] });
+register('fresh-start', { recorder: 'node-reference', after: ['fresh-start-1.19.1'] });
+register('custom-404', { recorder: 'node-reference', before: ['custom-404'], after: ['custom-404-1.19.1'] });
+
+const sameArgs = (args, expected) => Array.isArray(args) && args.length === expected.length
+    && expected.every((arg, i) => arg === args[i]);
 const samePin = (a, b) => a.version === b.version && a.commit === b.commit;
 
 export function bindDeclaredProbe(pin, probe) {
-    if (samePin(pin, active) && probe.script !== 'probe-config-init.mjs' && prepared.has(probe.script)) {
-        const [before, after, args = []] = prepared.get(probe.script);
-        if (probe.fixture !== before || probe.args?.length) throw Error('unexpected historical declaration for ' + probe.script);
-        return { ...probe, fixture: after, args };
-    }
-    return probe;
+    if (!samePin(pin, active) || probe.script === 'probe-config-init.mjs') return probe;
+    const owned = [...prepared].filter(([, entry]) => entry.script === probe.script);
+    if (!owned.length) return probe;
+    const binding = owned.find(([, entry]) => entry.fixture === probe.fixture && sameArgs(probe.args ?? [], entry.before));
+    if (!binding) throw Error('unexpected historical declaration for ' + probe.script);
+    return { ...probe, fixture: binding[0], args: [...binding[1].after] };
 }
 
 export function requireSelectedBaseline(pin, selected) {
@@ -45,12 +58,12 @@ export function requireSelectedBaseline(pin, selected) {
         if (wrong.length) throw Error(`unexpected non-historical output in the 1.19.0 sweep: ${wrong.map(p => p.fixture).join(', ')}`);
         return;
     }
+    const outputs = new Set();
     const blocked = selected.filter(probe => {
-        const entry = prepared.get(probe.script);
-        if (!entry || entry[1] !== probe.fixture) return true;
-        const expected = entry[2] ?? [];
-        const args = probe.args ?? [];
-        return !Array.isArray(args) || args.length !== expected.length || expected.some((arg,i) => arg !== args[i]);
+        const entry = prepared.get(probe.fixture);
+        if (!entry || entry.script !== probe.script || outputs.has(probe.fixture)) return true;
+        outputs.add(probe.fixture);
+        return !sameArgs(probe.args ?? [], entry.after);
     });
     if (blocked.length) {
         const names = [...new Set(blocked.map(p => p.script))].sort();

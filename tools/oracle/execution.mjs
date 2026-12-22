@@ -276,9 +276,9 @@ export function describeSharedWrite(label, output) {
 //
 // POOLED: buffered, because concurrent probes would otherwise interleave their output into an unreadable
 // log, and because the shared-write diagnostic needs the child's text to name the path it tried to write.
-export function runProbeBuffered({ argv, cwd }) {
+export function runProbeBuffered({ argv, cwd, env }) {
     return new Promise((resolve, reject) => {
-        const child = spawn(process.execPath, argv, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+        const child = spawn(process.execPath, argv, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
         const output = [];
         child.stdout.setEncoding('utf8');
         child.stderr.setEncoding('utf8');
@@ -301,10 +301,10 @@ export function runProbeBuffered({ argv, cwd }) {
 // SERIAL: inherited stdio, because a serial probe runs alone and its output should reach the job log as it
 // happens. A serial failure's diagnostic can therefore only use the error message, which is why
 // describeSharedWrite treats a missing output as "no mentioned path" rather than as "no write happened".
-export function runProbeInherited({ argv, cwd }) {
+export function runProbeInherited({ argv, cwd, env }) {
     return new Promise((resolve, reject) => {
         try {
-            execFileSync(process.execPath, argv, { cwd, encoding: 'utf8', stdio: 'inherit' });
+            execFileSync(process.execPath, argv, { cwd, env, encoding: 'utf8', stdio: 'inherit' });
             resolve({ output: '' });
         } catch (error) {
             reject(error);

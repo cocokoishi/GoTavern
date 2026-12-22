@@ -79,7 +79,7 @@ const runtimeRoot = mkdtempSync(path.join(os.tmpdir(), 'gotavern-node-oracle-'))
 const dataRoot = path.join(runtimeRoot, 'data');
 const configPath = path.join(runtimeRoot, 'config.yaml');
 const custom404Content = '<!doctype html><html><body>Custom 404 from pinned probe.</body></html>\n';
-const expectedLibPath = path.join(outputRoot, 'upstream', 'generated', 'lib.js');
+const expectedLibPath = path.join(process.env.GOTAVERN_RECORDING_SOURCE ?? outputRoot, 'upstream', 'generated', 'lib.js');
 const expectedLibHash = createHash('sha256').update(readFileSync(expectedLibPath)).digest('hex');
 const logs = [];
 let child;

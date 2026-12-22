@@ -92,3 +92,18 @@ test('settings aggregation binds only to its observed exact active bytes',()=>{
     assert.deepEqual(Object.fromEntries(Object.entries(recorded.responses).map(([k,v])=>[k,v.status])),
         {unauthorized:403,settings:200,malformedUtf8:200,missingSettings:500});
 });
+
+test('two modes of a single recorder must bind to distinct active outputs', () => {
+    const fresh = { script: 'probe-node-reference.mjs', fixture: 'sillytavern-1.19.0-fresh-start.json', args: [] };
+    const custom = { ...fresh, fixture: 'sillytavern-1.19.0-custom-404.json', args: ['custom-404'] };
+    const rows = [fresh, custom].map(p => bindDeclaredProbe(b, p));
+    assert.deepEqual(rows.map(p => [p.fixture, p.args]), [
+        ['1.19.1/fresh-start.json', ['fresh-start-1.19.1']],
+        ['1.19.1/custom-404.json', ['custom-404-1.19.1']],
+    ]);
+    assert.doesNotThrow(() => requireSelectedBaseline(b, rows));
+    assert.throws(() => bindDeclaredProbe(b, { ...fresh, args: custom.args }), /unexpected historical/);
+    assert.throws(() => requireSelectedBaseline(b, [{ ...rows[0], args: rows[1].args }]), /incomplete/);
+    assert.throws(() => requireSelectedBaseline(b, [rows[0], rows[0]]), /incomplete/);
+    assert.throws(() => requireSelectedBaseline(b, [{ ...rows[0], script: session.script }]), /incomplete/);
+});

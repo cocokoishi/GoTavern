@@ -14,7 +14,7 @@ import { checkDedicatedBuildRoot } from './lib/dedicated-build-root.mjs';
 
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
-// @gotavern-oracle: fixture=sillytavern-1.19.0-public-overrides-migration.json label="public-overrides migration"
+// @gotavern-oracle: fixture=sillytavern-1.19.0-public-overrides-migration.json label="public-overrides migration" sharedWrite=true
 const SOURCE_PATHS = [
     'public/error/forbidden-by-whitelist.html',
     'public/error/host-not-allowed.html',
@@ -144,7 +144,8 @@ assert.ok(PINNED_COMMIT, 'unknown override migration baseline');
 assert.equal(execFileSync('git', ['-C',sourceRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),PINNED_COMMIT);
 assert.equal(JSON.parse(readFileSync(path.join(sourceRoot,'package.json'),'utf8')).version,PINNED_VERSION);
 
-assertDedicatedSourceRoot(sourceRoot, repositoryRoot);
+const guardRoot = process.env.GOTAVERN_RECORDING_SOURCE ?? repositoryRoot;
+assertDedicatedSourceRoot(sourceRoot, guardRoot);
 
 // THE SOURCE OVERRIDES ARE RESET, NOT ASSUMED.
 //
@@ -235,7 +236,7 @@ function runScenario(name, sources, destinations, readOnlySources = [], readOnly
         }
         for (const relative of readOnlySources) chmodSync(path.join(sourceRoot, relative), 0o444);
         const output = execFileSync(process.execPath, [
-            fileURLToPath(import.meta.url), '--child', sourceRoot, runtimeRoot, repositoryRoot,
+            fileURLToPath(import.meta.url), '--child', sourceRoot, runtimeRoot, guardRoot,
         ], { cwd: sourceRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
         const observation = JSON.parse(output.trim().split(/\r?\n/u).at(-1));
         assert.deepEqual(observation.errors, [], `${name}: pinned migration reported errors`);

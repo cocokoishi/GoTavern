@@ -16,7 +16,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, copyFileSync, cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
@@ -169,6 +169,7 @@ function unlockSharedPaths(before) {
 // the first spawn, so guarding on a per-root set removes the window entirely; a root is used by one run, so
 // the set cannot go stale inside a run.
 const materializedLibRoots = new Set();
+const materializedScripts = new Set();
 function materializeProbeLib(root) {
     if (materializedLibRoots.has(root)) return;
     const source = path.join(repositoryRoot, 'tools', 'lib');
@@ -183,7 +184,10 @@ function materializeProbeLib(root) {
 function prepareProbeScript(script, root) {
     const scriptPath = path.join(root, `.gotavern-${script}`);
     materializeProbeLib(root);
-    copyFileSync(path.join(repositoryRoot, 'tools', script), scriptPath);
+    if (!materializedScripts.has(scriptPath)) {
+        copyFileSync(path.join(repositoryRoot, 'tools', script), scriptPath);
+        materializedScripts.add(scriptPath);
+    }
     return scriptPath;
 }
 
@@ -212,6 +216,37 @@ function probeExecutionOptions(probe, root) {
         timings: probeTimings,
         recordFailure: failure => recordProbeFailure(failure.label, new Error(failure.message)),
     };
+}
+
+// The output belongs to one attempt, including in the worker pool. Old
+// captures must never make a silent recorder look successful. Keep the
+// repository available separately to probes with Go or static inputs.
+async function recordProbe(probe, run, doubleRun) {
+    const root = probe.sharedWrite ? createPrivateBuildRoot(probe.script) : buildRoot;
+    const options = probeExecutionOptions(probe, root);
+    const isolated = probe.script === 'probe-config-init.mjs' || pin.version === '1.19.1';
+    if (isolated) {
+        let captureRoot;
+        options.readFixture = () => readSelectedCapture(captureRoot, probe.fixture, pin);
+        options.run = invocation => {
+            captureRoot = mkdtempSync(path.join(tempRoot, 'probe-capture-'));
+            const [script, stockSource, , ...args] = invocation.argv;
+            return run({
+                ...invocation,
+                argv: [script, stockSource, captureRoot, ...args],
+                env: { ...process.env, GOTAVERN_RECORDING_VERSION: pin.version, GOTAVERN_RECORDING_SOURCE: repositoryRoot },
+            });
+        };
+    } else {
+        options.run = run;
+    }
+    const result = await executeProbe({ ...options, doubleRun });
+    if (isolated && probe.script !== 'probe-config-init.mjs' && result.errors.length === 0) {
+        const output = path.join(repositoryRoot, 'tests', 'oracle', probe.fixture);
+        mkdirSync(path.dirname(output), { recursive: true });
+        writeFileSync(output, result.fixture);
+    }
+    return result;
 }
 
 // Probes declare their own runs so registering one needs no edit here:
@@ -277,14 +312,7 @@ async function runProbePool(probes, limit, doubleRunPolicy) {
     const workers = Array.from({ length: Math.max(1, Math.min(limit, queue.length)) }, async () => {
         while (queue.length > 0) {
             const probe = queue.shift();
-            const root = probe.sharedWrite ? createPrivateBuildRoot(probe.script) : buildRoot;
-            const result = await executeProbe({
-                ...probeExecutionOptions(probe, root),
-                doubleRun: doubleRunPolicy.double,
-                run: runProbeBuffered,
-            });
-            // Buffered so concurrent probes cannot interleave, then echoed so the job log still shows what
-            // each probe observed, exactly as the serial harness did.
+            const result = await recordProbe(probe, runProbeBuffered, doubleRunPolicy.double);
             if (result.output) console.log(result.output);
         }
     });
@@ -529,11 +557,6 @@ try {
         ['probe-server-protocols.mjs', 'binds IPv4 and IPv6 listeners and asserts which family wins, which port/socket contention can perturb'],
         ['probe-access-log-migration.mjs', 'asserts access-log write ordering, which depends on request timing'],
     ]);
-    // The active account recording is isolated and must complete before its
-    // staged observation can replace the repository's copy.
-    if (pin.version === '1.19.1') {
-        for (const probe of selectedProbes) earlySerialProbes.set(probe.script, 'isolate the active recording');
-    }
     // Probes that must run alone, after the webpack build.
     const lateSerialProbes = new Map([
         ['probe-node-reference.mjs', 'fetches the generated /lib.js and asserts it matches the vendored artifact, so it needs the webpack build first'],
@@ -552,31 +575,7 @@ try {
     const serialResults = new Map();
     try {
         for (const probe of earlyRuns) {
-            const root = probe.sharedWrite ? createPrivateBuildRoot(probe.script) : buildRoot;
-            // The SERIAL scheduling shape: same primitive, same accounting, its own single-execution runner.
-            const options = probeExecutionOptions(probe, root);
-            let serialRunner = runProbeInherited;
-            const isolated = probe.script === 'probe-config-init.mjs' || pin.version === '1.19.1';
-            if (isolated) {
-                // Use a new empty output directory for EACH execution.
-                // A successful process that writes nothing or only on run 1
-                // must never be able to read a stale capture.
-                let captureRoot;
-                options.readFixture = () => readSelectedCapture(captureRoot, probe.fixture, pin);
-                serialRunner = async invocation => {
-                    captureRoot = mkdtempSync(path.join(tempRoot, 'probe-capture-'));
-                    const [script, stockSource, , ...args] = invocation.argv;
-                    return runProbeInherited({ ...invocation, argv: [script, stockSource, captureRoot, ...args] });
-                };
-            }
-            const result = await executeProbe({
-                ...options,
-                doubleRun: doubleRunPolicy.double,
-                run: serialRunner,
-            });
-            if (isolated && probe.script !== 'probe-config-init.mjs' && result.errors.length === 0) {
-                writeFileSync(path.join(repositoryRoot, 'tests', 'oracle', probe.fixture), result.fixture);
-            }
+            const result = await recordProbe(probe, runProbeInherited, doubleRunPolicy.double);
             serialResults.set(probe.fixture, result);
         }
         // A skipped config probe leaves the current default config untouched.
@@ -634,12 +633,7 @@ copyFileSync(path.join(config.output.path, config.output.filename), process.argv
     // probe-node-reference must run after the webpack build because it fetches
     // the generated /lib.js and asserts it matches the vendored artifact.
     for (const probe of lateRuns) {
-        const root = probe.sharedWrite ? createPrivateBuildRoot(probe.script) : buildRoot;
-        await executeProbe({
-            ...probeExecutionOptions(probe, root),
-            doubleRun: doubleRunPolicy.double,
-            run: runProbeInherited,
-        });
+        await recordProbe(probe, runProbeInherited, doubleRunPolicy.double);
     }
 
     // The timing report comes AFTER every phase, including these late serial runs, which the version it

@@ -317,7 +317,9 @@ jobs:
           restore-keys: |
             oracle-npm-${{ runner.os }}-
       - name: Test observer comparison harness
-        run: node --test tests/oracle/compare-observations.test.mjs
+        run: |
+          node --test tests/oracle/compare-observations.test.mjs
+          node --test tests/oracle/baseline-preflight.test.mjs tests/oracle/*-formal*.test.mjs
       - name: Build the GoTavern binary a runtime probe drives
         # A probe that compares a GoTavern-written tree against a pinned-written one needs a GoTavern
         # BINARY, not just the repository. It cannot build one on the development host (the build cache
