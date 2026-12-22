@@ -135,6 +135,9 @@ type CommandLineResult struct {
 	// above it is read straight from the config rather than through the startup settings map, so it is
 	// excluded from the serialized result the command-line differential compares against Node.
 	CacheBuster CacheBusterSettings `json:"-"`
+	// Preserve an explicitly empty environment value. The provider uses the
+	// config parsed at startup, independently of the CLI's JSON surface.
+	DeepLFormality *string `json:"-"`
 	// ConsoleMinLogLevel carries logging.minLogLevel, which the pinned setupLogLevel reads at
 	// src/util.js:1137 with a default of LOG_LEVELS.DEBUG (0). Like AccessLogEnabled it is read straight
 	// from the config rather than through the startup settings map, so it is excluded from the serialized
@@ -314,7 +317,22 @@ func ResolveCommandLine(options ResolveOptions) (CommandLineResult, error) {
 		UseDiskCache:               getConfigValue(config, "performance.useDiskCache", true, cliBoolean),
 		SettingsBackupRetention:    getConfigValue(config, "backups.common.numberOfBackups", 50, cliNumber),
 	}
-	return CommandLineResult{Paths: paths, Options: result, StartupSettings: startupSettings, Warnings: warnings, TokenizersDownloadAllowed: tokenizersDownloadAllowed(config), ImportDomainsWhitelist: importDomainsWhitelist(config), BrowserLaunchApp: browserLaunchApp(config), AccessLogEnabled: accessLogEnabled(config), CacheBuster: cacheBusterSettings(config), ConsoleMinLogLevel: consoleMinLogLevel(config), UnimplementedConfigWarnings: unimplementedConfigWarnings(config), PrivateAddressFilter: privateAddressFilterSettings(config)}, nil
+	formality := jsString(getConfigValue(config, "deepl.formality", "default", cliString))
+	return CommandLineResult{
+		Paths:                       paths,
+		Options:                     result,
+		StartupSettings:             startupSettings,
+		Warnings:                    warnings,
+		TokenizersDownloadAllowed:   tokenizersDownloadAllowed(config),
+		ImportDomainsWhitelist:      importDomainsWhitelist(config),
+		BrowserLaunchApp:            browserLaunchApp(config),
+		AccessLogEnabled:            accessLogEnabled(config),
+		CacheBuster:                 cacheBusterSettings(config),
+		ConsoleMinLogLevel:          consoleMinLogLevel(config),
+		UnimplementedConfigWarnings: unimplementedConfigWarnings(config),
+		PrivateAddressFilter:        privateAddressFilterSettings(config),
+		DeepLFormality:              &formality,
+	}, nil
 }
 
 // consoleMinLogLevel resolves logging.minLogLevel the way the pinned setupLogLevel reads it

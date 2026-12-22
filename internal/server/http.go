@@ -49,6 +49,7 @@ type HTTPHandlerOptions struct {
 	// keys through it; without it a --configPath launch, or a --dataRoot not adjacent to the config file, leaves
 	// every one of those keys at its default. SEE pinned_chat_config.go and the D-H1 finding.
 	ConfigPath                       string
+	DeepLFormality                   *string
 	CookieSecret                     string
 	DisableCSRF                      bool
 	EnableCorsProxy                  bool
@@ -146,6 +147,7 @@ func HTTPHandlerOptionsFromCommandLine(parsed commandline.CommandLineResult) HTT
 	settings := parsed.StartupSettings
 	options := HTTPHandlerOptions{
 		DataRoot:              parsed.Paths.RuntimeDataRoot,
+		DeepLFormality:        parsed.DeepLFormality,
 		Listen:                optionBoolean(parsed.Options.Listen),
 		AccessLogEnabled:      parsed.AccessLogEnabled,
 		ConsoleMinLogLevel:    parsed.ConsoleMinLogLevel,

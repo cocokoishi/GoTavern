@@ -85,7 +85,7 @@ function globMatches(pattern, key) {
 
 // ---- committed test names -------------------------------------------------------------------------
 function committedTestNames() {
-    const files = execFileSync('git', ['ls-files', '--', 'internal'], { cwd: ROOT, encoding: 'utf8' })
+    const files = execFileSync('git', ['ls-files', '--', 'internal', 'tests/e2e'], { cwd: ROOT, encoding: 'utf8' })
         .split('\n').filter(name => name.endsWith('_test.go'));
     const names = new Set();
     for (const file of files) {

@@ -40,12 +40,13 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
-	"github.com/cocokoishi/gotavern/internal/httpx"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/cocokoishi/gotavern/internal/httpx"
 	"github.com/cocokoishi/gotavern/internal/outbound"
 	"github.com/cocokoishi/gotavern/internal/startup"
 )
@@ -264,24 +265,30 @@ func (runtime *accountRuntime) serveTranslateDeepL(w http.ResponseWriter, reques
 		httpx.WriteStatusText(w, http.StatusBadRequest)
 		return
 	}
-	lang, ok := translateLanguage(input["lang"], map[string]string{"zh-CN": "ZH", "zh-TW": "ZH"})
-	if !ok {
+	text, hasText := translateTextValue(input["text"])
+	if !hasText || !nodeTruthyJSON(input["lang"]) {
 		httpx.WriteStatusText(w, http.StatusBadRequest)
 		return
 	}
-	text, hasText := translateTextValue(input["text"])
-	if !hasText || lang == "" {
-		httpx.WriteStatusText(w, http.StatusBadRequest)
-		return
+	// translate.js:212-232 checks strict string equality before URLSearchParams
+	// coerces the value. ["de"] encodes as de but does not select formality.
+	lang, stringLang := secretsStringValue(input["lang"])
+	if !stringLang {
+		lang, err = javascriptStringOfBody(input["lang"])
+		if err != nil {
+			httpx.WriteStatusText(w, http.StatusInternalServerError)
+			return
+		}
+	} else if lang == "zh-CN" || lang == "zh-TW" {
+		lang = "ZH"
 	}
 	pairs := [][2]string{{"text", text}, {"target_lang", lang}}
-	for _, candidate := range deeplFormalityLanguages {
-		if candidate == lang {
-			// getConfigValue('deepl.formality', 'default'): the probe does not configure it, so the
-			// pinned default is what is recorded. A CONFIGURED formality is a known gap.
-			pairs = append(pairs, [2]string{"formality", "default"})
-			break
+	if stringLang && slices.Contains(deeplFormalityLanguages, lang) {
+		formality := "default"
+		if configured := runtime.options.DeepLFormality; configured != nil {
+			formality = *configured
 		}
+		pairs = append(pairs, [2]string{"formality", formality})
 	}
 	endpoint := deeplFreeURL()
 	if endpointValue := stringMemberOrEmpty(input["endpoint"]); endpointValue == "pro" {
@@ -289,6 +296,8 @@ func (runtime *accountRuntime) serveTranslateDeepL(w http.ResponseWriter, reques
 	}
 	response, err := outboundRequest(request, http.MethodPost, endpoint, []outbound.Header{
 		{Name: "Accept", Value: "application/json"},
+		{Name: "Accept-Encoding", Value: "gzip, deflate, br"},
+		{Name: "User-Agent", Value: "node-fetch"},
 		{Name: "Authorization", Value: "DeepL-Auth-Key " + key},
 		{Name: "Content-Type", Value: "application/x-www-form-urlencoded"},
 	}, []byte(urlSearchParamsEncode(pairs)))

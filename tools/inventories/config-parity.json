@@ -445,12 +445,14 @@
       ],
       "classification": "implemented",
       "implementation": [
+        "internal/commandline/options.go",
         "internal/server/translate.go"
       ],
       "tests": [
-        "TestTranslateRoutesMatchPinnedOracle"
+        "TestTranslateRoutesMatchPinnedOracle",
+        "TestStockDeepLFormality"
       ],
-      "note": "DeepL formality is applied only for its supported languages, as pinned does"
+      "note": "The startup configuration and environment select the exact form value for the nine supported target strings. An empty override is preserved."
     },
     {
       "match": [

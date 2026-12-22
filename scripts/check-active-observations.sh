@@ -7,7 +7,7 @@ git worktree add --quiet --detach "$work/tree" HEAD
 cleanup() {
     cd "$root"
     git worktree remove --force "$work/tree"
-    rm -f "$work/red.log" "$work/green.log"
+    rm -f "$work/red.log" "$work/green.log" "$work/deepl"
     rmdir "$work"
 }
 trap cleanup EXIT
@@ -109,3 +109,28 @@ persona_staging | tee "$work/green.log"
 for name in Truncated folder/avatar.png CON.png; do
     grep -F -- "--- PASS: TestStockPersonaUploadStaging/$name (" "$work/green.log"
 done
+
+# Drive the compiled child, including the startup configuration path. Build
+# each revision here so a cached or externally supplied binary cannot mask a
+# source mutation in the scratch checkout.
+translate=internal/server/translate.go
+deepl_replay() {
+    GOTAVERN_BINARY="$work/deepl" go test -count=1 -v -run '^TestStockDeepLFormality$' ./tests/e2e
+}
+sed -i 's/formality = \*configured/formality = "default"/' "$translate"
+CGO_ENABLED=0 go build -trimpath -o "$work/deepl" ./cmd/gotavern
+if deepl_replay >"$work/red.log" 2>&1; then
+    echo 'Fixed default formality survived.'
+    exit 1
+fi
+grep -F -- 'DeepL form mismatch:' "$work/red.log" | sed -n '1p'
+for name in configured-0 empty-env-0 environment-0 startup-0 restart-0; do
+    grep -F -- "--- FAIL: TestStockDeepLFormality/$name (" "$work/red.log"
+done
+grep -F -- '--- PASS: TestStockDeepLFormality/default-0' "$work/red.log"
+cp "$root/$translate" "$translate"
+git diff --exit-code -- "$translate"
+CGO_ENABLED=0 go build -trimpath -o "$work/deepl" ./cmd/gotavern
+deepl_replay | tee "$work/green.log"
+grep -F -- '--- PASS: TestStockDeepLFormality (' "$work/green.log"
+test "$(grep -cF -- '--- PASS: TestStockDeepLFormality/' "$work/green.log")" = 24
