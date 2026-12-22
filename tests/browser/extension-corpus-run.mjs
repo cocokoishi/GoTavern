@@ -243,7 +243,7 @@ async function stageRoot(root, names, seedRootFor) {
     };
 }
 
-async function runGoProbe({ root, names, phase, runMode, report, label, legConfig }) {
+async function runGoProbe({ root, names, phase, runMode, report, resume, label, legConfig }) {
     const server = await bootGoTavern(root);
     try {
         const args = [
@@ -252,6 +252,7 @@ async function runGoProbe({ root, names, phase, runMode, report, label, legConfi
             '--phase', phase, '--mode', runMode, '--subject', 'gotavern',
         ];
         if (runMode === 'soak') args.push('--soak-minutes', String(soakMinutes));
+        if (resume) args.push('--resume-from', resume);
         const result = runNode(args, {
             PROBE_BASE_URL: server.baseURL,
             PROBE_SERVER_PID: String(server.server.pid),
@@ -263,13 +264,14 @@ async function runGoProbe({ root, names, phase, runMode, report, label, legConfi
     }
 }
 
-async function runPinnedProbe({ root, names, phase, runMode, report, label }) {
+async function runPinnedProbe({ root, names, phase, runMode, report, resume, label }) {
     const args = [
         path.join(here, 'run-against-pinned.mjs'), 'extension-corpus-probe.mjs', '--',
         '--names', names.join(','), '--data-root', root, '--report', report,
         '--phase', phase, '--mode', runMode, '--subject', 'pinned',
     ];
     if (runMode === 'soak') args.push('--soak-minutes', String(soakMinutes));
+    if (resume) args.push('--resume-from', resume);
     const result = runNode(args, { PINNED_READY_MS: '420000', GOTAVERN_REFERENCE: pinnedReference }, label);
     return result;
 }
@@ -305,9 +307,9 @@ for (const [index, run] of plan.runs.entries()) {
         const pinBefore = await runPinnedProbe({ root: roots.pinned, names: run.names, phase: 'before', runMode: mode === 'soak' ? 'soak' : 'load', report: reports.pinBefore, label: `pinned ${runName} before` });
         row.legs.pinnedBefore = pinBefore.status;
         // RESTART: a new process on the SAME data root for both subjects.
-        const goAfter = await runGoProbe({ root: roots.gotavern, names: run.names, phase: 'after', runMode: mode === 'soak' ? 'soak' : 'load', report: reports.goAfter, label: `go ${runName} after`, legConfig: goStage.config });
+        const goAfter = await runGoProbe({ root: roots.gotavern, names: run.names, phase: 'after', runMode: mode === 'soak' ? 'soak' : 'load', report: reports.goAfter, resume: reports.goBefore, label: `go ${runName} after`, legConfig: goStage.config });
         row.legs.gotavernAfter = goAfter.status;
-        const pinAfter = await runPinnedProbe({ root: roots.pinned, names: run.names, phase: 'after', runMode: mode === 'soak' ? 'soak' : 'load', report: reports.pinAfter, label: `pinned ${runName} after` });
+        const pinAfter = await runPinnedProbe({ root: roots.pinned, names: run.names, phase: 'after', runMode: mode === 'soak' ? 'soak' : 'load', report: reports.pinAfter, resume: reports.pinBefore, label: `pinned ${runName} after` });
         row.legs.pinnedAfter = pinAfter.status;
 
         const comparisonPath = path.join(comparisonsDir, `${runName}.json`);

@@ -30,7 +30,9 @@ import { fileURLToPath } from 'node:url';
 import { loadLock } from './third-party-extensions.mjs';
 import { namesForLockSet } from './extension-corpus-clusters.mjs';
 import http from 'node:http';
-import { configureConnection, openCharacter, sendTurn, waitForReply } from './q20-persistence-drive.mjs';
+import { configureConnection, sendTurn, waitForReply } from './q20-persistence-drive.mjs';
+import { finishStockStartup } from './stock-ui.mjs';
+import { openAssetChat } from './asset-page.mjs';
 import { settleWithEgressClassification, waitForNetworkQuiet } from './extension-corpus-netquiet.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -68,20 +70,22 @@ function startCorpusPeer({ delayMs = 400, replyText = ordinal => `CORPUS_REPLY_$
                 return;
             }
             replyIndex += 1;
-            const text = String(replyText(replyIndex) ?? '');
+            const ordinal = replyIndex;
+            const text = String(replyText(ordinal) ?? '');
+            record.reply = text;
             const timer = setTimeout(() => {
-                // THE CLIENT MAY HAVE ABORTED THE FETCH (the soap cancel step). An aborted response is a
+                // THE CLIENT MAY HAVE ABORTED THE FETCH (the soak cancel step). An aborted response is a
                 // RECORDED served state, not an error: what the peer observed is part of the leg's evidence.
                 if (response.destroyed || response.writableEnded) { record.served.cancelled = true; return; }
                 if (wantsStream) {
-                    const delta = JSON.stringify({ id: `chatcmpl-corpus-${replyIndex}`, object: 'chat.completion.chunk', created: 1730000000, model: 'corpus-probe-model', choices: [{ index: 0, delta: { role: 'assistant', content: text }, finish_reason: null }] });
-                    const stop = JSON.stringify({ id: `chatcmpl-corpus-${replyIndex}`, object: 'chat.completion.chunk', created: 1730000000, model: 'corpus-probe-model', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] });
+                    const delta = JSON.stringify({ id: `chatcmpl-corpus-${ordinal}`, object: 'chat.completion.chunk', created: 1730000000, model: 'corpus-probe-model', choices: [{ index: 0, delta: { role: 'assistant', content: text }, finish_reason: null }] });
+                    const stop = JSON.stringify({ id: `chatcmpl-corpus-${ordinal}`, object: 'chat.completion.chunk', created: 1730000000, model: 'corpus-probe-model', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] });
                     const payload = `data: ${delta}\n\ndata: ${stop}\n\ndata: [DONE]\n\n`;
                     response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', 'access-control-allow-origin': '*' });
                     record.served = { wire: 'sse', frames: 3, bytes: Buffer.byteLength(payload), terminal: true, cancelled: false };
                     response.end(payload);
                 } else {
-                    const payload = JSON.stringify({ id: `chatcmpl-corpus-${replyIndex}`, object: 'chat.completion', created: 1730000000, model: 'corpus-probe-model', choices: [{ index: 0, message: { role: 'assistant', content: text }, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } });
+                    const payload = JSON.stringify({ id: `chatcmpl-corpus-${ordinal}`, object: 'chat.completion', created: 1730000000, model: 'corpus-probe-model', choices: [{ index: 0, message: { role: 'assistant', content: text }, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } });
                     response.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
                     record.served = { wire: 'json', frames: 0, bytes: Buffer.byteLength(payload), terminal: true, cancelled: false };
                     response.end(payload);
@@ -169,7 +173,7 @@ names = [...new Set(names)];
 // would open no character and the leg would record a page state a user never reaches.
 const cardPath = path.join(dataRoot, 'default-user', 'characters', `${CARD_FILE_NAME}.png`);
 const cardIdentity = await characterNameFromCard(cardPath);
-const cardName = cardIdentity.name;
+const avatar = `${CARD_FILE_NAME}.png`;
 const stagedCardPresent = existsSync(cardPath);
 if (!stagedCardPresent) {
     const report = { schemaVersion: 1, surface: 'third-party-extension-corpus', subject, phase, mode, baseURL, startedAt: new Date().toISOString(), provenance: { lockSha256: lockInfo.sha256 }, plan: { names }, steps: [], failure: `the runner did not stage the committed card at ${cardPath}; refusing to drive a data root without the character both legs must open` };
@@ -400,41 +404,75 @@ try {
         const started = Date.now();
         await page.goto(`${baseURL}/`, { waitUntil: 'domcontentloaded', timeout: 180000 });
         await page.waitForFunction('document.getElementById("preloader") === null', null, { timeout: 300000 });
-        const ready = await page.evaluate(async () => {
-            const script = await import('./script.js');
-            const began = performance.now();
-            const result = { settingsReady: false, onboarding: false, timedOut: false };
-            while (performance.now() - began < 240000) {
-                const onboarding = document.querySelector('.popup .onboarding');
-                if (onboarding) {
-                    result.onboarding = true;
-                    const input = onboarding.closest('.popup')?.querySelector('.popup-input');
-                    if (input) {
-                        input.value = 'Probe User';
-                        input.dispatchEvent(new Event('input', { bubbles: true }));
-                    }
-                    onboarding.closest('.popup')?.querySelector('.popup-button-ok')?.click();
-                }
-                if (script.settingsReady === true) { result.settingsReady = true; return result; }
-                await new Promise(resolve => setTimeout(resolve, 150));
-            }
-            result.timedOut = true;
-            return result;
-        });
-        ready.preloaderGone = true;
-        ready.title = await page.title().catch(() => null);
+        const ready = { preloaderGone: true };
+        // CharMemory's setup wizard opens on every startup until configured
+        // (lock 35fcf22, index.js:5814,10212). Close its DISPLAY dialog
+        // through the visible X without configuring an external provider.
+        const wizard = page.locator('dialog.popup[open]').filter({ has: page.locator('.charMemory_wizard') });
+        const closeWizard = async () => {
+            await wizard.locator('.popup-button-close').click({ timeout: 15000 });
+            await wizard.waitFor({ state: 'hidden' });
+            ready.wizardClosed = true;
+        };
+        if (await wizard.locator(':focus').count()) await closeWizard();
+        await finishStockStartup(page, ready, 'Probe User');
+        if (!ready.wizardClosed && names.includes('sillytavern-character-memory')) await closeWizard();
+        ready.title = await page.title();
         ready.waitedMs = Date.now() - started;
-        record(`${label}-page-reached`, ready.settingsReady === true, ready);
-        return ready;
+        record(`${label}-page-reached`, ready.settingsReady && ready.appReady, ready);
     }
 
-    async function readChat() {
-        return page.evaluate(async () => {
-            const script = await import('./script.js');
-            const chat = script.chat ?? [];
-            const last = chat[chat.length - 1] ?? null;
-            return { opened: chat.length > 0, chatLength: chat.length, lastText: String(last?.mes ?? '').slice(0, 300), lastIsUser: last?.is_user === true, chatId: window.SillyTavern?.getContext?.()?.chatId ?? null };
-        });
+    async function readChat(marker = null) {
+        return page.evaluate(marker => {
+            const ctx = window.SillyTavern.getContext();
+            const last = ctx.chat.at(-1);
+            return {
+                avatar: ctx.characters[ctx.characterId]?.avatar, chatId: ctx.chatId,
+                opened: ctx.chat.length > 0, chatLength: ctx.chat.length,
+                lastText: String(last?.mes ?? '').slice(0, 300), lastIsUser: last?.is_user === true,
+                marker, markerPresent: Boolean(marker) && ctx.chat.some(row => row.is_user && row.mes === marker),
+                dialogs: [...document.querySelectorAll('dialog[open]')].map(d => d.querySelector('[data-i18n]')?.dataset.i18n ?? d.className),
+            };
+        }, marker);
+    }
+
+    async function enterChat(label, saved) {
+        if (!saved) {
+            const list = page.locator('#rm_button_characters');
+            if (!await list.isVisible()) await page.locator('#rightNavDrawerIcon').click();
+            await list.click();
+            const opened = await openAssetChat(page, avatar);
+            record('character-opened', opened.avatar === avatar && opened.loaded?.avatar === avatar, opened);
+            await page.evaluate(async () => (await import('./script.js')).saveSettings());
+        } else {
+            // After the first visit both embedded-content prompts have
+            // already been answered. Use the roster and history actions
+            // (script.js:875,7744). A matching filename alone proves
+            // nothing because getChat can seed a new greeting.
+            await page.evaluate(async ({ avatar, chatId }) => {
+                const s = await import('./script.js');
+                const { accountStorage } = await import('./scripts/util/AccountStorage.js');
+                for (const key of ['AlertWI_', 'AlertRegex_']) {
+                    if (!accountStorage.getItem(key + avatar)) throw Error('Lost prompt decision ' + key + avatar);
+                }
+                const id = s.characters.findIndex(card => card.avatar === avatar);
+                if (id < 0) throw Error('Missing saved character ' + avatar);
+                await s.selectCharacterById(id);
+                if (s.characters[s.this_chid]?.avatar !== avatar) throw Error('Wrong character selected on resume');
+                if (s.getCurrentChatId() !== chatId) await s.openCharacterChat(chatId);
+            }, { avatar, chatId: saved.chatId });
+        }
+        const chat = await readChat(saved?.marker);
+        const ok = chat.opened && chat.avatar === avatar && !!chat.chatId && chat.dialogs.length === 0
+            && (!saved || (saved.chatId === chat.chatId && (!saved.marker || chat.markerPresent)));
+        record(label + '-chat-loaded', ok, chat);
+        if (!ok) throw Error(label + ' did not open the requested chat unobstructed');
+        return chat;
+    }
+
+    async function saveTurn(marker) {
+        await page.evaluate(async () => (await import('./script.js')).saveChatConditional());
+        return readChat(marker);
     }
 
     async function connectPeer() {
@@ -474,43 +512,41 @@ try {
 
     async function sendAndWait(marker) {
         if (!(await waitForIdle()).idle) return { ok: false, marker, reason: 'page still generating' };
+        const current = await readChat();
+        if (current.avatar !== avatar || current.chatId !== checkpoint.chatId || current.dialogs.length) {
+            throw Error('Send would target another chat or a blocked page ' + JSON.stringify(current));
+        }
         const before = peer.requests.length;
         const sent = await sendTurn(page, marker);
         if (!sent?.clicked) return { ok: false, marker, reason: 'send control did not click', sent };
         const replied = await waitForReply(page, { baseline: sent.baseline, timeoutMs: 120000 });
-        // Background model discovery by an extension cannot prove this
-        // turn reached the peer. The user marker is unique to this attempt.
-        // Once the page shows a reply, its request must already have
-        // reached the peer. Do not credit subsequent extension traffic.
+        // The last visible reply must have come from a new completion,
+        // and the user turn must belong to this conversation. An unrelated
+        // lookup or an earlier reply cannot satisfy either observation.
+        const state = await readChat(marker);
         const fresh = peer.requests.slice(before);
         const calls = fresh.filter(row =>
-            row.method === 'POST' && /\/chat\/completions$/.test(row.path) && row.body.includes(marker));
-        if (!replied.ok) replied.peerCompletions = calls.length;
-        if (!replied.ok || !calls.length) {
-            const state = await page.evaluate(async marker => {
-                const script = await import('./script.js');
-                const context = window.SillyTavern.getContext();
-                const card = context.characters[context.characterId];
-                return {
-                    card: card?.avatar, chat: context.chatId, generating: script.isGenerating(),
-                    messages: context.chat.length, markerInChat: context.chat.some(row => row.mes?.includes(marker)),
-                    dialogs: [...document.querySelectorAll('dialog[open]')].map(d => d.querySelector('[data-i18n]')?.dataset.i18n ?? d.className),
-                };
-            }, marker);
-            const requests = fresh.map(({ method, path, body, byteLength, sha256, requestedStream, served }) => {
-                // Record only the synthetic marker fragment, never the prompt.
+            row.method === 'POST' && row.path === '/v1/chat/completions' && row.body.includes(marker)
+            && row.served.terminal && row.reply === state.lastText);
+        const ok = replied.ok === true && calls.length === 1 && state.markerPresent && !state.lastIsUser
+            && state.avatar === avatar && state.chatId === checkpoint.chatId && !state.dialogs.length;
+        if (!ok) {
+            const requests = fresh.map(({ method, path, body, byteLength, sha256, requestedStream, served, reply }) => {
                 let messages = [];
                 try { messages = JSON.parse(body).messages ?? []; } catch { /* not a completion */ }
                 return {
-                    method, path, byteLength, sha256, requestedStream, served,
+                    method, path, byteLength, sha256, requestedStream, served, reply,
                     containsMarker: body.includes(marker),
-                    fragments: body.match(/CORPUS[^"\\\r\n]{0,55}/gi)?.slice(-5),
-                    roles: messages.map(row => row.role),
+                    messages: messages.map(({ role, content }) => ({
+                        role, type: typeof content, length: content?.length,
+                        digest: createHash('sha256').update(String(content)).digest('hex'),
+                        markers: String(content).match(/CORPUS_\w+|MARK_\d+|\[Start a new chat\]/gi)?.slice(-4),
+                    })),
                 };
             });
             (report.failedSends ??= []).push({ marker, state, reading: replied.reading, requests });
         }
-        return { ok: replied.ok === true && calls.length > 0, marker, sent, replied, providerRequests: calls.length };
+        return { ok, marker, sent, replied, providerRequests: calls.length, reply: calls[0]?.reply, wire: calls[0]?.sha256 };
     }
 
     async function cancelStreamingReply(marker) {
@@ -597,21 +633,32 @@ try {
     };
     console.error(`[${subject}/${phase}] network-classification :: ${JSON.stringify({ sameOriginQuiet: classified.quiet.quiet === true, unresolvedSameOrigin: classified.quiet.unresolved ?? [], origins: Object.keys(classified.external.origins), unexpected: classified.external.unexpected, pending: classified.external.pending })}`);
 
-    const opened = await openCharacter(page, cardName);
-    record('character-opened', opened?.opened === true, opened);
-    await page.waitForTimeout(500);
-    const chatBefore = await readChat();
-    record('chat-loaded', chatBefore.opened === true, { chatLength: chatBefore.chatLength, chatId: chatBefore.chatId });
+    let saved = null;
+    if (phase === 'after') {
+        const before = JSON.parse(await fs.readFile(argument('--resume-from'), 'utf8'));
+        if (before.phase !== 'before' || before.subject !== subject || before.mode !== mode
+            || before.chat?.avatar !== avatar || !before.chat.chatId || !before.chat.markerPresent) {
+            throw Error('Missing matching saved turn for the restart');
+        }
+        saved = before.chat;
+    }
+    const chatBefore = await enterChat(phase, saved);
+    if (saved) report.reopened = chatBefore;
+    let checkpoint = chatBefore;
     await connectPeer();
 
+    async function reloadChat(label) {
+        await reachPage(label);
+        await enterChat(label, checkpoint);
+        await connectPeer();
+    }
+
     const soakSamples = [];
-    let chatAfter = chatBefore;
     if (mode === 'load') {
         const marker = `CORPUS_${subject.toUpperCase()}_${phase.toUpperCase()}_TURN_${Date.now()}`;
         const send = await sendAndWait(marker);
         record('load-turn-sent', send.ok === true, send);
-        chatAfter = await readChat();
-        report.chat = { ...chatAfter, marker, phase, opened: opened?.opened === true };
+        report.chat = { ...await saveTurn(marker), phase };
     } else {
         const minutes = phase === 'after' ? Math.min(soakMinutes, 2) : soakMinutes;
         const soakStarted = Date.now();
@@ -633,12 +680,13 @@ try {
                 const sample = { iteration, at: new Date(startedAt).toISOString(), rssKb: rssNow.kb, rssReason: rssNow.reason, goroutines: goroutinesNow.value, goroutinesReason: goroutinesNow.reason, steps: [] };
                 const sendMarker = `CORPUS_${subject.toUpperCase()}_${phase.toUpperCase()}_SOAK_${iteration}`;
                 const send = await sendAndWait(sendMarker);
-                sample.steps.push({ name: 'send', ok: send.ok === true, providerRequests: send.providerRequests ?? 0 });
+                sample.steps.push({ name: 'send', ok: send.ok === true, providerRequests: send.providerRequests ?? 0, reply: send.reply, wire: send.wire });
                 sample.sendOk = send.ok === true;
                 // A FAILED SEND ENDS THE ITERATION. Running cancel/toggle/reload on a page whose send was
                 // refused compounds the failure and makes the sample unreadable; the loop below retries the
                 // send once from a freshly reached page and only then gives up.
                 if (!send.ok) return sample;
+                checkpoint = { chatId: chatBefore.chatId, marker: send.marker };
                 if (iteration % 3 === 0) {
                     const cancelled = await cancelStreamingReply(`CORPUS_${subject.toUpperCase()}_${phase.toUpperCase()}_CANCEL_${iteration}`);
                     sample.cancelled = cancelled;
@@ -651,9 +699,9 @@ try {
                 }
                 if (iteration % 5 === 0) {
                     const reloadStarted = Date.now();
-                    await reachPage(`${phase}-soak-${iteration}-reload`).catch(error => record('soak-reload', false, String(error.message ?? error)));
+                    await saveTurn(checkpoint.marker);
+                    await reloadChat(`${phase}-soak-${iteration}-reload`);
                     sample.reloadMs = Date.now() - reloadStarted;
-                    await connectPeer();
                     sample.steps.push({ name: 'reload', ok: true });
                 }
                 return sample;
@@ -665,8 +713,7 @@ try {
                 const message = String(error.message ?? error);
                 if (!/Execution context was destroyed|Target closed|navigat/i.test(message)) throw error;
                 record(`soak-iteration-${iteration}-recovered`, true, { reason: message });
-                await reachPage(`${phase}-soak-${iteration}-recover`).catch(() => {});
-                await connectPeer().catch(() => {});
+                await reloadChat(`${phase}-soak-${iteration}-recover`);
                 sample = await runIteration();
             }
             // A REFUSED SEND GETS ONE RECOVERY ATTEMPT FROM A FRESHLY REACHED PAGE. Measured on the Windows
@@ -676,12 +723,12 @@ try {
             // iteration's failure.
             if (sample.sendOk !== true) {
                 record(`soak-iteration-${iteration}-send-recovered`, true, { firstAttempt: structuredClone(sample) });
-                await reachPage(`${phase}-soak-${iteration}-send-recover`).catch(() => {});
-                await connectPeer().catch(() => {});
+                await reloadChat(`${phase}-soak-${iteration}-send-recover`);
                 await waitForIdle(20000);
                 const retrySend = await sendAndWait(`CORPUS_${subject.toUpperCase()}_${phase.toUpperCase()}_SOAK_${iteration}_RETRY`);
-                sample.steps.push({ name: 'send-retry', ok: retrySend.ok === true, providerRequests: retrySend.providerRequests ?? 0 });
+                sample.steps.push({ name: 'send-retry', ok: retrySend.ok === true, providerRequests: retrySend.providerRequests ?? 0, reply: retrySend.reply, wire: retrySend.wire });
                 sample.sendOk = retrySend.ok === true;
+                if (sample.sendOk) checkpoint = { chatId: chatBefore.chatId, marker: retrySend.marker };
             }
             // Include recovery traffic in the same interval as the first
             // attempt. Run 51092270365 omitted it and summed growing prefixes.
@@ -693,7 +740,7 @@ try {
             if (!sample.sendOk) break;
         }
         apiIteration = 0;
-        chatAfter = await readChat();
+        const chatAfter = await saveTurn(checkpoint.marker);
         const rssValues = soakSamples.map(sample => sample.rssKb).filter(value => typeof value === 'number');
         const unmeasured = [];
         const rssSample = readVmRss(serverPid);
@@ -713,9 +760,11 @@ try {
             unmeasured,
             orphanCheck: { ...orphans, subjectPid: serverPid, subjectPidAlive: (() => { try { process.kill(serverPid, 0); return true; } catch { return false; } })() },
         };
-        report.chat = { ...chatAfter, phase, opened: opened?.opened === true };
+        report.chat = { ...chatAfter, phase };
     }
 
+    record('saved-turn', report.chat.avatar === avatar && report.chat.chatId === chatBefore.chatId
+        && report.chat.markerPresent && report.chat.marker !== saved?.marker, report.chat);
     report.finalState = await readFinalState();
     record('final-state-read', report.finalState !== null, report.finalState);
     // REQUEST COUNT IS A FACT OF THE LEG, not a guess: the comparator can see whether both drives reached
@@ -730,6 +779,8 @@ try {
     try {
         report.unresolvedRequests = requests.filter(entry => entry.status === null)
             .map(entry => ({ method: entry.method, path: entry.path, startedAt: entry.startedAt }));
+        report.openDialogs = await page?.locator('dialog[open]').evaluateAll(dialogs =>
+            dialogs.map(d => d.querySelector('[data-i18n]')?.dataset.i18n ?? d.className)).catch(() => []);
         report.finalState = await readFinalState().catch(() => null);
     } catch (secondary) {
         report.failureDiagnostics = String(secondary.message ?? secondary);
