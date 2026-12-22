@@ -12,8 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+import { PINNED_COMMIT, PINNED_VERSION, recordingPath, recordingSource } from './lib/recording.mjs';
 // @gotavern-oracle: fixture=sillytavern-1.19.0-presets-routes.json label="preset routes"
 const COOKIE_SECRET = 'gotavern-pinned-presets-cookie-secret';
 const PRESET_DIRECTORIES = [
@@ -197,7 +196,7 @@ async function verifyRoundTrip(origin, sessionCookie, token, userRoot) {
     const port = await choosePort();
     const goOrigin = `http://127.0.0.1:${port}`;
     goChild = spawn('go', ['run', './tools/settings-save-roundtrip', dataRoot, String(port)], {
-        cwd: repositoryRoot,
+        cwd: recordingSource(repositoryRoot),
         stdio: ['ignore', 'pipe', 'pipe'],
     });
     goChild.stdout.setEncoding('utf8');
@@ -418,7 +417,7 @@ try {
         state: { stateAfterSaves, stateAfterDeletes, accountRecordUnchanged },
         roundTrip,
     };
-    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-presets-routes.json');
+    const outputFile = recordingPath(path.join(repositoryRoot, 'tests', 'oracle'), 'sillytavern-1.19.0-presets-routes.json');
     mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(repositoryRoot, outputFile)} from pinned preset behavior`);

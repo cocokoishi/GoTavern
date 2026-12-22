@@ -30,8 +30,7 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+import { PINNED_COMMIT, PINNED_VERSION, recordingPath } from './lib/recording.mjs';
 const COOKIE_SECRET = 'gotavern-pinned-assets-cookie-secret';
 const sourceRoot = path.resolve(process.argv[2] ?? '');
 const repositoryRoot = path.resolve(process.argv[3] ?? '');
@@ -409,7 +408,7 @@ try {
             reason: 'the route depends on getChatInfo (chats.js:393): file stats, formatBytes, first-message parsing and chat_items counting; porting it without an oracle for chats.js internals would be a derivation, so it is deferred',
         }],
     };
-    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', mode === 'assets'
+    const outputFile = recordingPath(path.join(repositoryRoot, 'tests', 'oracle'), mode === 'assets'
         ? 'sillytavern-1.19.0-assets.json'
         : 'sillytavern-1.19.0-backups.json');
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);

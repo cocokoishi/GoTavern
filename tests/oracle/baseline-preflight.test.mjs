@@ -107,3 +107,24 @@ test('two modes of a single recorder must bind to distinct active outputs', () =
     assert.throws(() => requireSelectedBaseline(b, [rows[0], rows[0]]), /incomplete/);
     assert.throws(() => requireSelectedBaseline(b, [{ ...rows[0], script: session.script }]), /incomplete/);
 });
+
+test('every declared recorder has a distinct, pin-specific full-sweep destination', async () => {
+    const { parseDeclarations } = await import('../../tools/oracle/manifest.mjs');
+    const { readdirSync } = await import('node:fs');
+    const tools = new URL('../../tools/', import.meta.url);
+    const declarations = readdirSync(tools).filter(file => /^probe-.*\.mjs$/.test(file)).flatMap(script => {
+        const source = readFileSync(new URL(script, tools), 'utf8');
+        const { entries } = parseDeclarations({ script, source });
+        assert.ok(entries.length, script);
+        return entries;
+    });
+    assert.ok(declarations.length > 0);
+    const bound = declarations.map(p => bindDeclaredProbe(b, configRunForPin(p, b)));
+    requireSelectedBaseline(b, bound);
+    for (const [index, row] of bound.entries()) {
+        assert.equal(row.fixture, declarations[index].fixture.replace(/^sillytavern-1\.19\.0-/, '1.19.1/'));
+        assert.throws(() => requireSelectedBaseline(b, [{ ...row, args: [...row.args, 'wrong-mode'] }]), /incomplete/);
+        assert.throws(() => requireSelectedBaseline(b, [{ ...row, fixture: declarations[index].fixture }]), /incomplete/);
+    }
+    assert.throws(() => requireSelectedBaseline(b, [{ ...bound[0], script: 'probe-unregistered.mjs' }]), /incomplete/);
+});

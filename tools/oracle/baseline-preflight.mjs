@@ -37,6 +37,34 @@ register('account-session', { after: [] });
 register('fresh-start', { recorder: 'node-reference', after: ['fresh-start-1.19.1'] });
 register('custom-404', { recorder: 'node-reference', before: ['custom-404'], after: ['custom-404-1.19.1'] });
 
+
+// Full recorders which take their pin from the per-attempt environment.
+// Modes keep their original positional arguments on both releases.
+for (const name of [
+    'account-create', 'account-data-reset', 'account-mutations', 'account-private', 'account-recovery',
+    'account-reset-settings', 'anthropic-caption', 'assets-download', 'assets', 'avatars-delete',
+    'backends', 'backgrounds-delete', 'backgrounds-rename', 'basic-auth', 'characters-import',
+    'characters-read', 'characters-write', 'chats-import', 'chats-mutations', 'chats-save-get',
+    'chats-search-recent', 'compression', 'content-uuid', 'content', 'cors-middleware', 'csrf-session',
+    'data-maid', 'extensions-routes', 'extensions-static', 'files-delete', 'files-sanitize-filename',
+    'files-upload', 'files-verify', 'flat-secrets', 'frontend-static', 'google-media',
+    'google-native-tts', 'google-video', 'google-voices', 'groups', 'host-whitelist',
+    'image-metadata-cleanup', 'image-metadata-folder-assignments', 'image-metadata-get',
+    'image-metadata-index-reads', 'images', 'minimax', 'moving-ui', 'nanogpt', 'novelai-generate',
+    'novelai', 'openai-caption', 'openai-chutes-transcribe', 'openai-generate-video', 'openai-media',
+    'openai-models', 'openai-transcribe', 'openrouter', 'per-user-basic-auth', 'presets-routes',
+    'provider-wire', 'quick-replies', 'runtime-roundtrip', 'sd-comfy-generate', 'sd-generate-wave5',
+    'sd-generate', 'sd-routes', 'sd-zai', 'search', 'secrets', 'settings-snapshots', 'speech',
+    'sprites-delete', 'sprites-get', 'sprites', 'stream-termination', 'textgen', 'themes',
+    'tokenizer-textgen-remote', 'tokenizers', 'translate', 'vector', 'worldinfo-routes',
+]) register(name, { after: [] });
+for (const [recorder, name, mode] of [
+    ['assets', 'backups', 'backups'],
+    ['backends', 'backends-deferred', 'deferred'],
+    ['csrf-session', 'csrf-disabled', 'disabled'],
+    ['sd-routes', 'sd-workflows', 'workflows'],
+]) register(name, { recorder, before: [mode], after: [mode] });
+
 const sameArgs = (args, expected) => Array.isArray(args) && args.length === expected.length
     && expected.every((arg, i) => arg === args[i]);
 const samePin = (a, b) => a.version === b.version && a.commit === b.commit;

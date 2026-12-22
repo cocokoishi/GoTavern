@@ -15,7 +15,8 @@ import { createRequire } from 'node:module';
 // is a separate ordinary 1.19.1 contract during the platform-wide migration.
 const charxRepeat = process.argv[4] === '--charx-repeat-1.19.1';
 const byafIcons = ['--byaf-icons-1.19.0', '--byaf-icons-1.19.1'].includes(process.argv[4]);
-const newer = charxRepeat || process.argv[4] === '--byaf-icons-1.19.1';
+import { recordingPath, PINNED_VERSION as sweepVersion } from './lib/recording.mjs';
+const newer = charxRepeat || (byafIcons ? process.argv[4] === '--byaf-icons-1.19.1' : sweepVersion === '1.19.1');
 const PINNED_COMMIT = newer ? '82b64a45c34facbc98ff4b9f33c067d3ccab6a17' : '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
 const PINNED_VERSION = newer ? '1.19.1' : '1.19.0';
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
@@ -1001,10 +1002,10 @@ try {
 
         assertRecordedBodiesMatchTheirJSON(fixture);
 
-        const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-characters-import.json');
+        const outputFile = recordingPath(path.join(repositoryRoot, 'tests', 'oracle'), 'sillytavern-1.19.0-characters-import.json');
         mkdirSync(path.dirname(outputFile), { recursive: true });
         writeFileSync(outputFile, JSON.stringify(fixture, null, 2) + '\n');
-        console.log('Wrote tests/oracle/sillytavern-1.19.0-characters-import.json from pinned behavior');
+        console.log(`Wrote ${outputFile} from pinned behavior`);
     }
 } catch (error) {
     console.error(error);

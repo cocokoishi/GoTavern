@@ -10,8 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+import { PINNED_COMMIT, PINNED_VERSION, recordingPath } from './lib/recording.mjs';
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-account-data-reset.json label="account-data-reset"
@@ -369,7 +368,7 @@ try {
         || responses.guestStep1RateLimited.status !== 429 || !responses.guestStep1RateLimited.retryAfterPositive) {
         throw new Error(`reset rate limiter did not match the pinned setup: ${JSON.stringify({ guestRateLimited: responses.guestRateLimited, guestStep1RateLimited: responses.guestStep1RateLimited })}`);
     }
-    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-account-data-reset.json');
+    const outputFile = recordingPath(path.join(repositoryRoot, 'tests', 'oracle'), 'sillytavern-1.19.0-account-data-reset.json');
     mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(repositoryRoot, outputFile)} from pinned account-reset behavior`);

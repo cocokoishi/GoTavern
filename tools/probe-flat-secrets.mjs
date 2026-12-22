@@ -9,8 +9,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+import { PINNED_COMMIT, PINNED_VERSION, recordingPath, recordingSource } from './lib/recording.mjs';
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-flat-secrets.json label="flat-secrets"
@@ -190,7 +189,7 @@ function verifyGoMigrationRoundTrip() {
     });
     writeFileSync(path.join(userRoot, 'secrets.json'), original);
     const goResult = JSON.parse(execFileSync('go', ['run', './tools/flat-secrets-fixture', userRoot], {
-        cwd: repositoryRoot,
+        cwd: recordingSource(repositoryRoot),
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe'],
     }));
@@ -274,7 +273,7 @@ try {
     };
     const outputDirectory = path.join(repositoryRoot, 'tests', 'oracle');
     mkdirSync(outputDirectory, { recursive: true });
-    const outputFile = path.join(outputDirectory, 'sillytavern-1.19.0-flat-secrets.json');
+    const outputFile = recordingPath(outputDirectory, 'sillytavern-1.19.0-flat-secrets.json');
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(repositoryRoot, outputFile)} from pinned migrateFlatSecrets()`);
 } finally {

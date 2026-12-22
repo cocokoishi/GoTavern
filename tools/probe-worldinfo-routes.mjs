@@ -14,7 +14,8 @@ import process from 'node:process';
 
 const ordinaryVersion = process.argv[4] === '--ordinary' ? process.argv[5] : null;
 if (process.argv[4] && !['1.19.0', '1.19.1'].includes(ordinaryVersion)) throw new Error('expected --ordinary <1.19.0|1.19.1>');
-const PINNED_VERSION = ordinaryVersion ?? '1.19.0';
+import { recordingPath, recordingSource, PINNED_VERSION as sweepVersion } from './lib/recording.mjs';
+const PINNED_VERSION = ordinaryVersion ?? sweepVersion;
 const PINNED_COMMIT = PINNED_VERSION === '1.19.1' ? '82b64a45c34facbc98ff4b9f33c067d3ccab6a17' : '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
 // @gotavern-oracle: fixture=sillytavern-1.19.0-worldinfo-routes.json label="world-info routes"
 const COOKIE_SECRET = 'gotavern-pinned-worldinfo-cookie-secret';
@@ -197,7 +198,7 @@ async function verifyRoundTrip(origin, sessionCookie, token, worldsRoot) {
     const port = await choosePort();
     const goOrigin = `http://127.0.0.1:${port}`;
     goChild = spawn('go', ['run', './tools/settings-save-roundtrip', dataRoot, String(port)], {
-        cwd: repositoryRoot,
+        cwd: recordingSource(repositoryRoot),
         stdio: ['ignore', 'pipe', 'pipe'],
     });
     goChild.stdout.setEncoding('utf8');
@@ -534,7 +535,7 @@ async function run() {
         },
         roundTrip,
     };
-    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-worldinfo-routes.json');
+    const outputFile = recordingPath(path.join(repositoryRoot, 'tests', 'oracle'), 'sillytavern-1.19.0-worldinfo-routes.json');
     mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(repositoryRoot, outputFile)} from pinned world-info behavior`);

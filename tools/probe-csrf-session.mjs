@@ -11,8 +11,7 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+import { PINNED_COMMIT, PINNED_VERSION, recordingPath } from './lib/recording.mjs';
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-csrf-session.json label="CSRF session"
@@ -177,7 +176,7 @@ try {
         };
         const outputDirectory = path.join(outputRoot, 'tests', 'oracle');
         mkdirSync(outputDirectory, { recursive: true });
-        const outputFile = path.join(outputDirectory, 'sillytavern-1.19.0-csrf-disabled.json');
+        const outputFile = recordingPath(outputDirectory, 'sillytavern-1.19.0-csrf-disabled.json');
         writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
         console.log(`Wrote ${path.relative(outputRoot, outputFile)} from the pinned Node server`);
     } else {
@@ -280,7 +279,7 @@ try {
         };
         const outputDirectory = path.join(outputRoot, 'tests', 'oracle');
         mkdirSync(outputDirectory, { recursive: true });
-        const outputFile = path.join(outputDirectory, 'sillytavern-1.19.0-csrf-session.json');
+        const outputFile = recordingPath(outputDirectory, 'sillytavern-1.19.0-csrf-session.json');
         writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
         console.log(`Wrote ${path.relative(outputRoot, outputFile)} from the pinned Node server`);
     }

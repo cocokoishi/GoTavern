@@ -10,8 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+import { PINNED_COMMIT, PINNED_VERSION, recordingPath, recordingSource } from './lib/recording.mjs';
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-settings-snapshots.json label="settings-snapshots"
@@ -269,7 +268,7 @@ try {
     writeFileSync(path.join(roundTripRoot, 'settings.json'), nodeSettings);
     const goCreateOutput = execFileSync('go', [
         'run', './tools/settings-snapshot-roundtrip', 'create', dataRoot, 'roundtrip-user', '2',
-    ], { cwd: repositoryRoot, encoding: 'utf8' });
+    ], { cwd: recordingSource(repositoryRoot), encoding: 'utf8' });
     const goCreatedSnapshotName = JSON.parse(goCreateOutput).name;
     const goCreatedSnapshot = readFileSync(path.join(roundTripBackups, goCreatedSnapshotName));
     const nodeSnapshotName = 'settings_roundtrip-user_node-roundtrip.json';
@@ -277,7 +276,7 @@ try {
     writeFileSync(path.join(roundTripBackups, nodeSnapshotName), nodeSnapshot);
     const goRestoreOutput = execFileSync('go', [
         'run', './tools/settings-snapshot-roundtrip', 'restore', dataRoot, 'roundtrip-user', nodeSnapshotName,
-    ], { cwd: repositoryRoot, encoding: 'utf8' });
+    ], { cwd: recordingSource(repositoryRoot), encoding: 'utf8' });
     const goRestoredNodeSnapshot = readFileSync(path.join(roundTripRoot, 'settings.json'));
     const roundTrip = {
         nodeSettings: { sha256: sha256(nodeSettings), bytes: nodeSettings.length },
@@ -317,7 +316,7 @@ try {
             malformedSnapshotHex: malformedSnapshot.toString('hex'),
         },
     };
-    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-settings-snapshots.json');
+    const outputFile = recordingPath(path.join(repositoryRoot, 'tests', 'oracle'), 'sillytavern-1.19.0-settings-snapshots.json');
     mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(repositoryRoot, outputFile)} from pinned settings snapshot behavior`);

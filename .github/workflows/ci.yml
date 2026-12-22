@@ -413,9 +413,14 @@ jobs:
         if: always()
         run: |
           set -eu
-          git diff --binary -- tests/oracle docs/api-inventory.md docs/config-inventory.md upstream > oracle-rerecord.patch
+          # git diff alone reports a false zero when every newly captured file
+          # is untracked. Include new active observations in both the evidence
+          # patch and the refusal below without staging their contents.
+          git ls-files --others --exclude-standard -z -- tests/oracle/1.19.1 docs/upstream-inventories/1.19.1 |
+            xargs -0 -r git add --intent-to-add --
+          git diff --binary -- tests/oracle docs/api-inventory.md docs/config-inventory.md docs/upstream-inventories upstream > oracle-rerecord.patch
           echo "re-record patch bytes: $(wc -c < oracle-rerecord.patch)"
-          git diff --stat -- tests/oracle docs/api-inventory.md docs/config-inventory.md upstream
+          git diff --stat -- tests/oracle docs/api-inventory.md docs/config-inventory.md docs/upstream-inventories upstream
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -437,6 +442,7 @@ jobs:
           git diff --exit-code -- \
             docs/api-inventory.md \
             docs/config-inventory.md \
+            docs/upstream-inventories \
             upstream/generated \
             upstream/manifests/generated.sha256 \
             tests/oracle

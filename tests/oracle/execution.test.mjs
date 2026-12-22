@@ -425,27 +425,28 @@ test('wiring: the double-run decision is taken exactly once (the policy is not a
     assert.match(source, /doubleRunFor\(selectionIsFull\)/, 'the decision must be taken from the recording scope');
 });
 
-test('wiring: both scheduling shapes hand the decision to the one execution primitive', () => {
+function checkRecorderWiring(source) {
+    const calls = callExpressions(source.replace('function recordProbe(', 'function declaration('), 'recordProbe');
+    assert.deepEqual(calls, [
+        'recordProbe(probe, runProbeBuffered, doubleRunPolicy.double)',
+        'recordProbe(probe, runProbeInherited, doubleRunPolicy.double)',
+        'recordProbe(probe, runProbeInherited, doubleRunPolicy.double)',
+    ], 'the worker pool, early and post-webpack phases must each pass the policy');
+    assert.deepEqual(callExpressions(source, 'executeProbe'), ['executeProbe({ ...options, doubleRun })'],
+        'all three phases use one per-attempt capture path with the selected double-run policy');
+    assert.match(source, /function recordProbe\(probe, run, doubleRun\)/);
+    assert.doesNotMatch(source, /verifyProbeSerial|\bverifyProbe\b/);
+}
+
+test('wiring: the pool and both serial phases pass the decision through isolation to executeProbe', () => {
     const source = readFileSync(RUNNER, 'utf8');
-    const callSites = callExpressions(source, 'executeProbe');
-    assert.ok(
-        callSites.length >= 2,
-        `the single primitive must be called from both scheduling shapes (serial and pooled); found ${callSites.length} call site(s)`,
-    );
-    callSites.forEach((call, index) => {
-        assert.match(
-            call,
-            /doubleRun\s*:/,
-            `executeProbe call site #${index + 1} does not pass a doubleRun decision, so the policy is not on its execution path: ${call.slice(0, 240)}`,
-        );
-    });
-    assert.ok(callSites.some(call => /runProbeInherited/.test(call)), 'the serial shape must use its own single-execution runner');
-    assert.ok(callSites.some(call => /runProbeBuffered/.test(call)), 'the pooled shape must use its own single-execution runner');
-    assert.doesNotMatch(
-        source,
-        /verifyProbeSerial|\bverifyProbe\b/,
-        'the two old runners must be gone: while a second execution path exists, no policy can reach every probe',
-    );
+    checkRecorderWiring(source);
+    for (const match of source.matchAll(/doubleRunPolicy\.double\)/g)) {
+        const changed = source.slice(0, match.index) + source.slice(match.index).replace('doubleRunPolicy.double', 'false');
+        assert.throws(() => checkRecorderWiring(changed), /each pass the policy/);
+    }
+    assert.throws(() => checkRecorderWiring(source.replace('...options, doubleRun }', '...options, doubleRun: false }')),
+        /selected double-run policy/);
 });
 
 test('wiring: the decision is printed exactly once', () => {

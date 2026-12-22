@@ -10,8 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+import { PINNED_COMMIT, PINNED_VERSION, recordingPath } from './lib/recording.mjs';
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-account-private.json label="account-private"
@@ -233,7 +232,7 @@ try {
 
     const outputDirectory = path.join(repositoryRoot, 'tests', 'oracle');
     mkdirSync(outputDirectory, { recursive: true });
-    const outputFile = path.join(outputDirectory, 'sillytavern-1.19.0-account-private.json');
+    const outputFile = recordingPath(outputDirectory, 'sillytavern-1.19.0-account-private.json');
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(repositoryRoot, outputFile)} from pinned account profile and logout routes`);
 } finally {

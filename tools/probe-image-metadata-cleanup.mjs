@@ -9,8 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+import { PINNED_COMMIT, PINNED_VERSION, recordingPath, recordingSource } from './lib/recording.mjs';
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-image-metadata-cleanup.json label="image-metadata cleanup"
@@ -272,7 +271,7 @@ try {
     // image-metadata-roundtrip requires the configured thumbnail dimensions
     // (tools/image-metadata-roundtrip/main.go usage). This route never
     // generates metadata, so the empty default matches the probe's config.
-    goChild = spawn('go', ['run', './tools/image-metadata-roundtrip', dataRoot, String(goPort), '{}'], { cwd: repositoryRoot, stdio: ['ignore', 'pipe', 'pipe'] });
+    goChild = spawn('go', ['run', './tools/image-metadata-roundtrip', dataRoot, String(goPort), '{}'], { cwd: recordingSource(repositoryRoot), stdio: ['ignore', 'pipe', 'pipe'] });
     goChild.stdout.setEncoding('utf8');
     goChild.stderr.setEncoding('utf8');
     goChild.stdout.on('data', chunk => goLogs.push(chunk));
@@ -309,10 +308,10 @@ try {
         },
     };
     await stopServer();
-    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-image-metadata-cleanup.json');
+    const outputFile = recordingPath(path.join(repositoryRoot, 'tests', 'oracle'), 'sillytavern-1.19.0-image-metadata-cleanup.json');
     mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, JSON.stringify(fixture, null, 2) + '\n');
-    console.log('Wrote tests/oracle/sillytavern-1.19.0-image-metadata-cleanup.json from pinned cleanup behavior');
+    console.log(`Wrote ${outputFile} from pinned cleanup behavior`);
 } catch (error) {
     console.error(error);
     process.exitCode = 1;

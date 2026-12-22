@@ -224,6 +224,8 @@ function probeExecutionOptions(probe, root) {
 async function recordProbe(probe, run, doubleRun) {
     const root = probe.sharedWrite ? createPrivateBuildRoot(probe.script) : buildRoot;
     const options = probeExecutionOptions(probe, root);
+    const actual = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+    if (actual !== pin.commit) throw Error(`${probe.script}: stock HEAD ${actual} differs from ${pin.commit}`);
     const isolated = probe.script === 'probe-config-init.mjs' || pin.version === '1.19.1';
     if (isolated) {
         let captureRoot;

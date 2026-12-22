@@ -36,8 +36,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+import { PINNED_COMMIT, PINNED_VERSION, recordingPath } from './lib/recording.mjs';
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-secrets.json label="secrets"
@@ -783,7 +782,7 @@ const fixture = {
     runs,
     httpRuns,
 };
-const fixturePath = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-secrets.json');
+const fixturePath = recordingPath(path.join(repositoryRoot, 'tests', 'oracle'), 'sillytavern-1.19.0-secrets.json');
 writeFileSync(fixturePath, `${JSON.stringify(fixture, null, 2)}\n`);
 
 console.log(`exposure disabled state[api_key_openai] = ${JSON.stringify(runs.exposureDisabled.state[keys.openai])}`);

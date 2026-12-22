@@ -28,8 +28,8 @@ import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 
-export const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-export const PINNED_VERSION = '1.19.0';
+import { recordingPath } from './recording.mjs';
+export { PINNED_COMMIT, PINNED_VERSION } from './recording.mjs';
 
 export function sha256(value) {
     return createHash('sha256').update(value).digest('hex');
@@ -493,7 +493,11 @@ export function assertOutbound(requests, matcher, label) {
 }
 
 export function writeFixture(repositoryRoot, name, fixture) {
-    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', name);
+    const directory = path.join(repositoryRoot, 'tests', 'oracle');
+    // Horde also has a standalone version-explicit invocation.
+    const outputFile = name === '1.19.1/horde.json'
+        ? path.join(directory, name)
+        : recordingPath(directory, name);
     mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     return outputFile;

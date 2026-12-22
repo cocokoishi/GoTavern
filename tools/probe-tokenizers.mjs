@@ -17,8 +17,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { gunzipSync } from 'node:zlib';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+import { PINNED_COMMIT, PINNED_VERSION, recordingPath, recordingSource } from './lib/recording.mjs';
 // Upstream 1.19.0 fetches these from SillyTavern-Tokenizers/raw/main, a mutable branch.
 // GoTavern pins the commit below and the fixture records that fact.
 const PINNED_TOKENIZERS_REPOSITORY = 'SillyTavern/SillyTavern-Tokenizers';
@@ -226,7 +225,7 @@ function safeCleanup() {
 }
 
 function readManifest() {
-    const manifestPath = path.join(repositoryRoot, 'upstream', 'manifests', 'tokenizers.sha256');
+    const manifestPath = path.join(recordingSource(repositoryRoot), 'upstream', 'manifests', 'tokenizers.sha256');
     const entries = new Map();
     for (const line of readFileSync(manifestPath, 'utf8').replaceAll('\r\n', '\n').trim().split('\n')) {
         const separator = line.indexOf('  ');
@@ -439,7 +438,7 @@ try {
     const manifest = readManifest();
     const tokenizerData = {};
     for (const name of LOCAL_TOKENIZER_FILES) {
-        tokenizerData[`upstream/tokenizers/${name}`] = requirePinnedFile(manifest, name, path.join(repositoryRoot, 'upstream', 'tokenizers', name), 'vendored');
+        tokenizerData[`upstream/tokenizers/${name}`] = requirePinnedFile(manifest, name, path.join(recordingSource(repositoryRoot), 'upstream', 'tokenizers', name), 'vendored');
         requirePinnedFile(manifest, name, path.join(sourceRoot, 'src', 'tokenizers', name), 'pinned checkout');
     }
     for (const name of TIKTOKEN_FILES) {
@@ -465,7 +464,7 @@ try {
     const cacheSeed = {};
     for (const model of EXTERNAL_MODELS) {
         const gzName = `${model}.json.gz`;
-        const gzPath = path.join(repositoryRoot, 'upstream', 'tokenizers', 'external', gzName);
+        const gzPath = path.join(recordingSource(repositoryRoot), 'upstream', 'tokenizers', 'external', gzName);
         const gzDigest = requirePinnedFile(manifest, `external/${gzName}`, gzPath, 'vendored external');
         const plain = gunzipSync(readFileSync(gzPath));
         externalFiles[gzName] = gzDigest;
@@ -662,7 +661,7 @@ try {
     rmSync(cacheRoot, { recursive: true, force: true });
     mkdirSync(cacheRoot, { recursive: true });
     for (const model of EXTERNAL_MODELS) {
-        writeFileSync(path.join(cacheRoot, `${model}.json.gz`), readFileSync(path.join(repositoryRoot, 'upstream', 'tokenizers', 'external', `${model}.json.gz`)));
+        writeFileSync(path.join(cacheRoot, `${model}.json.gz`), readFileSync(path.join(recordingSource(repositoryRoot), 'upstream', 'tokenizers', 'external', `${model}.json.gz`)));
     }
     const gzCacheBefore = cacheState();
     const gz = makeRecorder(await startPinnedServer(CONFIG_DOWNLOADS_DISABLED));
@@ -719,7 +718,7 @@ try {
             gzCache: { cacheBefore: gzCacheBefore, cacheAfter: gzCacheAfter },
         },
     };
-    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-tokenizers.json');
+    const outputFile = recordingPath(path.join(repositoryRoot, 'tests', 'oracle'), 'sillytavern-1.19.0-tokenizers.json');
     mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, `${JSON.stringify(fixture, null, 2)}\n`);
     console.log(`Wrote ${path.relative(repositoryRoot, outputFile)} from pinned tokenizer behavior (${expectedCases.length} cases)`);

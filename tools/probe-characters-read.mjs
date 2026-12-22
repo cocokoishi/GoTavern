@@ -14,8 +14,7 @@ import path from 'node:path';
 import process from 'node:process';
 import zlib from 'node:zlib';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+import { PINNED_COMMIT, PINNED_VERSION, recordingPath } from './lib/recording.mjs';
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-characters-read.json label="character read"
@@ -655,10 +654,10 @@ async function main() {
 
     assertRecordedBodiesMatchTheirJSON(fixture);
 
-    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-characters-read.json');
+    const outputFile = recordingPath(path.join(repositoryRoot, 'tests', 'oracle'), 'sillytavern-1.19.0-characters-read.json');
     mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, JSON.stringify(fixture, null, 2) + '\n');
-    console.log('Wrote tests/oracle/sillytavern-1.19.0-characters-read.json from pinned behavior');
+    console.log(`Wrote ${outputFile} from pinned behavior`);
 }
 
 try {

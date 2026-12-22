@@ -11,8 +11,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
-const PINNED_COMMIT = '06bde939fb1e9c4c8d8641d810f0a916b5bce127';
-const PINNED_VERSION = '1.19.0';
+import { PINNED_COMMIT, PINNED_VERSION, recordingPath, recordingSource } from './lib/recording.mjs';
 // @gotavern-oracle: this declaration is read by tools/build-generated-lib.mjs,
 // which auto-discovers probes so that adding one needs no edit there.
 // @gotavern-oracle: fixture=sillytavern-1.19.0-image-metadata-get.json label="image-metadata get"
@@ -439,7 +438,7 @@ try {
     // The Go helper compiles before it binds. It must reserve its own port,
     // otherwise a concurrent oracle process can answer our readiness request.
     goChild = spawn('go', ['run', './tools/image-metadata-roundtrip', dataRoot, '0', JSON.stringify(THUMBNAIL_DIMENSIONS)], {
-        cwd: repositoryRoot, stdio: ['ignore', 'pipe', 'pipe'],
+        cwd: recordingSource(repositoryRoot), stdio: ['ignore', 'pipe', 'pipe'],
     });
     goChild.stdout.setEncoding('utf8');
     goChild.stderr.setEncoding('utf8');
@@ -479,10 +478,10 @@ try {
     };
     await stopGoServer();
     await stopServer();
-    const outputFile = path.join(repositoryRoot, 'tests', 'oracle', 'sillytavern-1.19.0-image-metadata-get.json');
+    const outputFile = recordingPath(path.join(repositoryRoot, 'tests', 'oracle'), 'sillytavern-1.19.0-image-metadata-get.json');
     mkdirSync(path.dirname(outputFile), { recursive: true });
     writeFileSync(outputFile, JSON.stringify(fixture, null, 2) + '\n');
-    console.log('Wrote tests/oracle/sillytavern-1.19.0-image-metadata-get.json from pinned metadata-cache behavior');
+    console.log(`Wrote ${outputFile} from pinned metadata-cache behavior`);
 } catch (error) {
     console.error(error);
     process.exitCode = 1;
