@@ -17,6 +17,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/cocokoishi/gotavern/internal/startup"
+	"github.com/cocokoishi/gotavern/upstream"
 )
 
 // Pinned frontend static middleware oracle comparison. No compared value needs
@@ -76,7 +77,7 @@ type frontendStaticFixture struct {
 var frontendStaticKnownDivergences = map[string]string{}
 
 func TestPinnedNodeFrontendStaticMiddleware(t *testing.T) {
-	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-frontend-static.json"))
+	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", upstream.SillyTavernVersion, "frontend-static.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +85,7 @@ func TestPinnedNodeFrontendStaticMiddleware(t *testing.T) {
 	if err := json.Unmarshal(fixtureBytes, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.Baseline.Version != upstream.SillyTavernVersion || fixture.Baseline.Commit != upstream.SillyTavernCommit {
 		t.Fatalf("frontend-static oracle baseline = %+v", fixture.Baseline)
 	}
 	if len(fixture.Responses) == 0 || len(fixture.Anonymous) == 0 || len(fixture.Normalizations) == 0 || len(fixture.Gaps) == 0 {

@@ -1,6 +1,6 @@
 package server
 
-// Replay of tools/probe-compression.mjs's contract: tests/oracle/sillytavern-1.19.0-compression.json.
+// Replay of tools/probe-compression.mjs's contract: tests/oracle/1.19.1/compression.json.
 //
 // WHAT IS COMPARED, and why each comparison is the contract:
 //   - status, content-encoding, content-length presence/value, vary, content-type, content-range;
@@ -32,6 +32,7 @@ import (
 	"github.com/andybalholm/brotli"
 	"github.com/cocokoishi/gotavern/internal/startup"
 	"github.com/cocokoishi/gotavern/tests/mockprovider"
+	"github.com/cocokoishi/gotavern/upstream"
 )
 
 type compressionFixture struct {
@@ -80,7 +81,7 @@ type compressionFixture struct {
 
 func loadCompressionFixture(t *testing.T) compressionFixture {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-compression.json"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", upstream.SillyTavernVersion, "compression.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +89,7 @@ func loadCompressionFixture(t *testing.T) compressionFixture {
 	if err := json.Unmarshal(raw, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.Baseline.Version != upstream.SillyTavernVersion || fixture.Baseline.Commit != upstream.SillyTavernCommit {
 		t.Fatalf("compression oracle baseline = %+v", fixture.Baseline)
 	}
 	if fixture.Middleware.ThresholdBytes != 1024 {

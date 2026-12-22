@@ -55,7 +55,7 @@ func activeAuthObservation(t *testing.T, name string) basicAuthWireObservation {
 }
 
 func TestStartGlobalBasicAuthMatchesPinnedNodeResponses(t *testing.T) {
-	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-basic-auth.json"))
+	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", upstream.SillyTavernVersion, "basic-auth.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func TestStartGlobalBasicAuthMatchesPinnedNodeResponses(t *testing.T) {
 	if err := json.Unmarshal(fixtureBytes, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.Baseline.Version != upstream.SillyTavernVersion || fixture.Baseline.Commit != upstream.SillyTavernCommit {
 		t.Fatalf("Basic Auth oracle baseline = %+v", fixture.Baseline)
 	}
 
@@ -165,12 +165,12 @@ func TestStartGlobalBasicAuthMatchesPinnedNodeResponses(t *testing.T) {
 			if !exists {
 				t.Fatalf("Basic Auth oracle is missing %q", scenario.name)
 			}
-			// Other historical cases retain their original expected bytes and headers.
-			switch scenario.name {
-			case "validCredentialClearsLimit":
-				expected = activeAuthObservation(t, "valid")
-			case "missingAuthorization":
-				expected = activeAuthObservation(t, "missing")
+			// The focused stock capture is an independent cross-check, never a replacement.
+			if scenario.name == "validCredentialClearsLimit" && !reflect.DeepEqual(expected, activeAuthObservation(t, "valid")) {
+				t.Fatal("full and focused valid-credential captures disagree")
+			}
+			if scenario.name == "missingAuthorization" && !reflect.DeepEqual(expected, activeAuthObservation(t, "missing")) {
+				t.Fatal("full and focused missing-credential captures disagree")
 			}
 			if response.StatusCode != expected.Status {
 				t.Fatalf("status = %d; pinned Node has %d", response.StatusCode, expected.Status)

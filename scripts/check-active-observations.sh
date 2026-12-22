@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Run against a detached checkout. No public recording is ever edited in place.
+set -euo pipefail
+root=$(git rev-parse --show-toplevel)
+work=$(mktemp -d)
+git worktree add --quiet --detach "$work/tree" HEAD
+cleanup() {
+    cd "$root"
+    git worktree remove --force "$work/tree"
+    rm -f "$work/red.log" "$work/green.log"
+    rmdir "$work"
+}
+trap cleanup EXIT
+cd "$work/tree"
+# Retain the current pin while substituting the frozen version response or
+# executable identity. The observer must notice, even though the pin matches.
+node --input-type=module <<'JS'
+import assert from 'node:assert/strict';
+import {readFileSync, writeFileSync} from 'node:fs';
+for (const [name, key] of [
+    ['basic-auth', 'validCredentialClearsLimit'],
+    ['per-user-basic-auth', 'versionAfterAutoLogin'],
+    ['host-whitelist', 'exactAllowed'],
+    ['runtime-roundtrip', null],
+]) {
+    const path = 'tests/oracle/1.19.1/' + name + '.json';
+    const current = JSON.parse(readFileSync(path));
+    const old = JSON.parse(readFileSync('tests/oracle/sillytavern-1.19.0-' + name + '.json'));
+    if (key) {
+        assert.notEqual(current.observations[key].body, old.observations[key].body);
+        current.observations[key] = old.observations[key];
+    } else {
+        assert.notEqual(current.binaryIdentity.sillyTavernVersion, old.binaryIdentity.sillyTavernVersion);
+        current.binaryIdentity = old.binaryIdentity;
+    }
+    writeFileSync(path, JSON.stringify(current));
+}
+JS
+replay() {
+    go test -count=1 -v -run '^Test(StartGlobalBasicAuthMatchesPinnedNodeResponses|StartPerUserBasicAuthMatchesPinnedNode|StartHostWhitelistMatchesPinnedNodeHTTPResponses|RuntimeRoundTripFixtureCoherence)$' ./internal/app ./internal/startup
+}
+if replay >"$work/red.log" 2>&1; then
+    echo 'Old responses carrying a new pin survived.'
+    exit 1
+fi
+for assertion in 'full and focused valid-credential captures disagree' 'full and focused per-user login captures disagree' \
+    'host "exactAllowed" and independent /version observations disagree' 'round-trip binary targeted "1.19.0", captured Node "1.19.1"'; do
+    grep -F -- "$assertion" "$work/red.log" || { cat "$work/red.log"; exit 1; }
+done
+for name in basic-auth per-user-basic-auth host-whitelist runtime-roundtrip; do
+    file="tests/oracle/1.19.1/$name.json"
+    cp "$root/$file" "$file"
+    cmp "$root/$file" "$file"
+done
+git diff --exit-code -- tests/oracle
+replay | tee "$work/green.log"
+for test in StartGlobalBasicAuthMatchesPinnedNodeResponses StartPerUserBasicAuthMatchesPinnedNode \
+    StartHostWhitelistMatchesPinnedNodeHTTPResponses RuntimeRoundTripFixtureCoherence; do
+    grep -F -- "--- PASS: Test$test (" "$work/green.log"
+done

@@ -176,6 +176,10 @@ jobs:
           go mod download
           bash scripts/run-loopback-only.sh bash scripts/check-proxy-decoding.sh
 
+      - name: Refuse stale observations carrying the active stock pin
+        if: github.event_name == 'workflow_dispatch'
+        run: bash scripts/run-loopback-only.sh bash scripts/check-active-observations.sh
+
       - name: Generate the Node-originated stock tree (with the determinism self-check)
         # TWO builds with the same seed. The first tree is the evidence; the second exists to prove the
         # generator is deterministic where the pinned server allows, and that every difference it cannot control

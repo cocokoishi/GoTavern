@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/cocokoishi/gotavern/upstream"
 )
 
 type hostWhitelistOracle struct {
@@ -46,7 +48,7 @@ type hostWhitelistOracle struct {
 
 func readHostWhitelistOracle(t *testing.T) hostWhitelistOracle {
 	t.Helper()
-	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-host-whitelist.json"))
+	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", upstream.SillyTavernVersion, "host-whitelist.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +56,7 @@ func readHostWhitelistOracle(t *testing.T) hostWhitelistOracle {
 	if err := json.Unmarshal(fixtureBytes, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.Baseline.Version != upstream.SillyTavernVersion || fixture.Baseline.Commit != upstream.SillyTavernCommit {
 		t.Fatalf("host-whitelist oracle baseline = %+v", fixture.Baseline)
 	}
 	return fixture

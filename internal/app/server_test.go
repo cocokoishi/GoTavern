@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"io"
-	"maps"
 	"net"
 	"net/http"
 	"os"
@@ -254,7 +253,7 @@ func TestStartFreshServerMatchesPinnedNodeHTTPResponses(t *testing.T) {
 }
 
 func TestStartHostWhitelistMatchesPinnedNodeHTTPResponses(t *testing.T) {
-	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-host-whitelist.json"))
+	fixtureBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", upstream.SillyTavernVersion, "host-whitelist.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -262,7 +261,7 @@ func TestStartHostWhitelistMatchesPinnedNodeHTTPResponses(t *testing.T) {
 	if err := json.Unmarshal(fixtureBytes, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.Baseline.Version != upstream.SillyTavernVersion || fixture.Baseline.Commit != upstream.SillyTavernCommit {
 		t.Fatalf("host-whitelist oracle baseline = %+v", fixture.Baseline)
 	}
 
@@ -315,20 +314,13 @@ func TestStartHostWhitelistMatchesPinnedNodeHTTPResponses(t *testing.T) {
 	if err != nil {
 		t.Fatalf("split listener address %q: %v", address, err)
 	}
-	// A successful case checks historical host-policy behavior plus the
-	// exact current /version bytes and cache metadata from stock Node.
-	// Refusal bodies and their headers are unchanged historical evidence.
+	// Every status, validator and body here comes from the same full host-policy capture.
 	version, _ := testoracle.VersionWire(t, filepath.Join("..", "..", "tests", "oracle"))
 	for name, expected := range fixture.Observations {
-		if expected.Status == http.StatusOK {
-			if expected.ContentType != version.Headers["content-type"] {
-				t.Fatal("the active version response changed media type")
-			}
-			expected.Body, expected.Bytes, expected.SHA256 = version.Body, version.Bytes, version.SHA256
-			expected.Headers = maps.Clone(expected.Headers)
-			for _, header := range []string{"etag", "content-length"} {
-				expected.Headers[header] = version.Headers[header]
-			}
+		if expected.Status == http.StatusOK && (expected.ContentType != version.Headers["content-type"] ||
+			expected.Body != version.Body || expected.SHA256 != version.SHA256 || expected.Bytes != version.Bytes ||
+			expected.Headers["etag"] != version.Headers["etag"] || expected.Headers["content-length"] != version.Headers["content-length"]) {
+			t.Fatalf("host %q and independent /version observations disagree", name)
 		}
 		if name == "customErrorPageReadPerRequest" {
 			continue

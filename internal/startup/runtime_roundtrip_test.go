@@ -1,6 +1,6 @@
 package startup
 
-// Replay of tests/oracle/sillytavern-1.19.0-runtime-roundtrip.json (recorded by
+// Replay of tests/oracle/1.19.1/runtime-roundtrip.json (recorded by
 // tools/probe-runtime-roundtrip.mjs).
 //
 // WHAT THIS FILE IS AND IS NOT, stated first because a reader must not mistake one half for the other
@@ -33,6 +33,7 @@ import (
 	"time"
 
 	"github.com/cocokoishi/gotavern/internal/commandline"
+	"github.com/cocokoishi/gotavern/upstream"
 )
 
 type roundTripEntry struct {
@@ -67,6 +68,9 @@ type roundTripFixture struct {
 		Version string `json:"version"`
 		Commit  string `json:"commit"`
 	} `json:"baseline"`
+	BinaryIdentity struct {
+		SillyTavernVersion string `json:"sillyTavernVersion"`
+	} `json:"binaryIdentity"`
 	Question         string                       `json:"question"`
 	AssertionSplit   map[string]string            `json:"assertionSplit"`
 	ComparisonExclus map[string]string            `json:"comparisonExclusions"`
@@ -82,7 +86,7 @@ type roundTripFixture struct {
 	} `json:"deltas"`
 }
 
-const roundTripFixturePath = "sillytavern-1.19.0-runtime-roundtrip.json"
+const roundTripFixturePath = "runtime-roundtrip.json"
 
 // roundTripStepOrder is the recorded order. The replay refuses a fixture whose steps are not exactly
 // these, because the order is the only thing that makes a dependent sequence interpretable: every step
@@ -94,7 +98,7 @@ var roundTripStepOrder = []string{
 
 func loadRoundTripFixture(t *testing.T) roundTripFixture {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", roundTripFixturePath))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", upstream.SillyTavernVersion, roundTripFixturePath))
 	if err != nil {
 		t.Fatalf("the runtime round-trip fixture is missing; record it with %s "+
 			"(GOTAVERN_BINARY=<a CI-built gotavern> node tools/probe-runtime-roundtrip.mjs <pinned> .): %v",
@@ -104,8 +108,11 @@ func loadRoundTripFixture(t *testing.T) roundTripFixture {
 	if err := json.Unmarshal(raw, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Baseline.Version != "1.19.0" || fixture.Baseline.Commit != "06bde939fb1e9c4c8d8641d810f0a916b5bce127" {
+	if fixture.Baseline.Version != upstream.SillyTavernVersion || fixture.Baseline.Commit != upstream.SillyTavernCommit {
 		t.Fatalf("runtime round-trip baseline = %+v", fixture.Baseline)
+	}
+	if fixture.BinaryIdentity.SillyTavernVersion != fixture.Baseline.Version {
+		t.Fatalf("round-trip binary targeted %q, captured Node %q", fixture.BinaryIdentity.SillyTavernVersion, fixture.Baseline.Version)
 	}
 	if len(fixture.ComparisonExclus) == 0 || len(fixture.Normalization) == 0 {
 		t.Fatal("the fixture must declare its comparison exclusions and normalizations")
@@ -235,7 +242,7 @@ func TestRuntimeRoundTripFixtureCoherence(t *testing.T) {
 	// The fresh pinned tree must agree with fresh-start, which is the staleness detector: two fixtures
 	// recorded independently. Paths only, because fresh-start's normalization reasons are stamped by a
 	// different recorder and comparing prose would fail for a reason that is not a defect.
-	freshStartBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "sillytavern-1.19.0-fresh-start.json"))
+	freshStartBytes, err := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", upstream.SillyTavernVersion, "fresh-start.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
