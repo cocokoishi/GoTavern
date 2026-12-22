@@ -156,3 +156,29 @@ lookup and the 38 HTTP field values across the five requests.
 duplicating the same row on both legs and altering a request body without its digest.
 The unmodified pair passed again. Run the Browser differential with `mode=editing` for
 this check alone. The release requires `mode=all` with no source filter.
+
+## Tavern Helper in a selected chat
+
+[Run 51048551932](https://github.com/cocokoishi/GoTavern/actions/runs/51048551932) compared
+[Tavern Helper 4.11.3](https://github.com/N0VI028/JS-Slash-Runner/tree/837a6288135cde61522a9279173b98020f08807e)
+on both servers. The [UI driver](../../tests/browser/helper-chat.mjs) selects the stock Seraphina
+card, observes `CHAT_LOADED` and checks the character, avatar, chat ID and message order in the DOM.
+A welcome page can already have messages before a user selects a character.
+
+| Surface | Observation on each backend |
+|---|---|
+| Render and save | The frame decoded the character and thumbnail images. Three planted messages stayed in order. The fourth carried the rendered text and the selected JSONL file stored the variable counter at 1. |
+| Generation enabled | The model lookup preceded two POSTs of 286 and 8,426 bytes. Both transcripts matched across the request targets, all 22 recorded HTTP field values, body bytes and digests. The selected model and unlocked context were visible before generation. |
+| Generation disabled | One model lookup with six fields and no completion request. |
+| Variables | Changing and deleting the value affected generation. The comparison checked the macro expansion, global scope, stored message value, fresh page and restart separately. |
+
+The [render, generation and variable comparisons](../../.github/workflows/browser-differential.yml)
+passed 14, 10 and 15 checks respectively. The [controls](../../tests/browser/helper-evidence-controls.mjs)
+rejected 11 altered render records and 9 altered generation records before accepting the originals
+again. These include deletion of the context setting on both sides and an altered header with
+unchanged body bytes.
+
+Both servers ran on loopback. The driver fulfilled four jQuery dependencies with files in the
+pinned public tree and checked jQuery 3.5.1 inside the message frame. Other CDN requests stayed
+blocked. This exercise covers the selected workflows only. Scripts requiring Vue, a live CDN,
+or an arbitrary Node server plugin remain outside this result.
