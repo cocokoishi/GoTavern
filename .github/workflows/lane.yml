@@ -67,6 +67,8 @@ jobs:
           }
           jq '.profiles[] | {version, counts}' "$RUNNER_TEMP/selector-coverage.json"
 
+      - name: Recount tests and verify the published compatibility matrix
+        run: node tools/compat-matrix/check.mjs
       - name: Resolve compatibility citations against the committed oracle tree
         run: node tools/verify-oracle-citations.mjs
       - name: Check release commands, links and performance evidence in both guides
