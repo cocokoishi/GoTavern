@@ -43,11 +43,21 @@ const cases = [
         ['selectedChatSaved', legs => { legs['pinned-on'].saveRequests = []; }],
         ['variablePersisted', legs => { delete legs['pinned-on'].variableState.after.helper_probe_marker; }],
         ['renderPathProduced', legs => { legs['gotavern-on'].render.renderedText += '!'; }],
+        ['renderPathProduced', legs => { delete legs['pinned-on'].render.jquery; }],
+        ['renderPathProduced', legs => { delete legs['gotavern-on'].provenance.localLibraries; }],
         ['domUrlsServed', legs => { legs['pinned-on'].urls[0].characterResponse.mainFrame = true; }],
         ['domUrlsServed', legs => { legs['gotavern-on'].render.images[0].decoded = false; }],
         ['negativeControlBites', legs => { delete legs['gotavern-mutated'].saveRequests; }],
     ] : [
         ['completeTranscript', legs => { legs['gotavern-on'].peerRequests.shift(); }],
+        ['completeTranscript', legs => {
+            for (const key of ['pinned-on', 'gotavern-on']) delete legs[key].connection.ready.maxContext;
+        }],
+        ['completeTranscript', legs => {
+            for (const key of ['pinned-on', 'gotavern-on']) {
+                legs[key].peerRequests[0].fields.find(([name]) => name === 'authorization')[1] = 'sha256:wrong';
+            }
+        }],
         ['completeTranscript', legs => {
             for (const key of ['pinned-on', 'gotavern-on']) legs[key].peerRequests.at(-1).body += ' ';
         }],

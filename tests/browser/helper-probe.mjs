@@ -28,13 +28,9 @@
 // (helper-generation-probe.mjs) because a render script that also generates would make one failure
 // impossible to attribute, and because the generation leg needs the capture peer the other legs use.
 //
-// OFFLINE DECISION, RECORDED. Every iframe head loads Vue and Vue-Router from
-// `https://testingcf.jsdelivr.net` with blocking `<script src>` tags and no `onerror`
-// (`src/iframe/third_party_script.html`). This probe BLOCKS that host explicitly and records every
-// blocked URL in `blockedExternal`: a blocking tag that resolves slowly turns a page-load budget into a
-// timing test, and one that fails silently leaves `Vue` undefined. The probe script uses only
-// `TavernHelper`, so the block does not weaken the assertions it makes; a user script that needs Vue is
-// OUTSIDE what this leg proves and is listed in the comparator's `unproven` reasons.
+// The renderer's third_party_message.html loads jQuery from a CDN.
+// Supply the actual pinned public assets offline. Leave other external
+// dependencies blocked and list those requests in the evidence.
 //
 // VARIANTS. `--variant off` runs the identical drive without enabling the probe script. A comparison
 // whose on and off runs are identical is `HARNESS NON-DISCRIMINATING` (AGENTS.md 50), so the pair is
@@ -49,7 +45,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describeInstalledExtension, ensurePinnedExtensionInstalled } from './install-pinned-extension.mjs';
 import { pinnedExtension } from './pinned-extensions.mjs';
-import { openHelperChat } from './helper-chat.mjs';
+import { openHelperChat, waitForHelperReady } from './helper-chat.mjs';
 import { seedLegConfig } from './seed-leg-config.mjs';
 import { attachUrlRecorder } from './url-recorder.mjs';
 import { allocatePort } from './port-lease.mjs';
@@ -191,21 +187,21 @@ let stagedLayout = null;
 let legConfig = process.env.PROBE_LEG_CONFIG_JSON ? JSON.parse(process.env.PROBE_LEG_CONFIG_JSON) : null;
 if (!external) {
     const binarySetting = process.env.GOTAVERN_BINARY ?? '';
-    const binary = binarySetting ? path.resolve(binarySetting) : path.join(dataRoot, process.platform === 'win32' ? 'gotavern.exe' : 'gotavern');
+    const binary = path.join(dataRoot, process.platform === 'win32' ? 'gotavern.exe' : 'gotavern');
     if (!binarySetting) {
         const build = spawn('go', ['build', '-trimpath', '-o', binary, './cmd/gotavern'], { cwd: repoRoot, stdio: 'inherit' });
         if (await new Promise(resolve => build.on('exit', resolve)) !== 0) {
             throw new Error('go build ./cmd/gotavern failed');
         }
     }
-    if (binarySetting) {
+    if (binarySetting && path.resolve(binarySetting) !== binary) {
         await fs.copyFile(binarySetting, binary);
     }
     const tokenizerSource = path.join(repoRoot, 'upstream', 'tokenizers');
     if (!(await fs.stat(tokenizerSource).then(() => true, () => false))) {
         throw new Error(`tokenizer data missing at ${tokenizerSource}; a leg without it is not a release install`);
     }
-    await fs.cp(tokenizerSource, path.join(dataRoot, 'tokenizers'), { recursive: true });
+    await fs.cp(tokenizerSource, path.join(dataRoot, 'src', 'tokenizers'), { recursive: true });
     stagedLayout = { installRootIsDataRoot: true, stagedTokenizers: true, stagedPublic: false, source: binarySetting ? 'GOTAVERN_BINARY' : 'go build ./cmd/gotavern' };
     legConfig = await seedLegConfig(dataRoot);
     server = spawn(binary, ['start', '--port', String(port), '--dataRoot', dataRoot, '--configPath', path.join(dataRoot, 'config.yaml'), '--browserLaunchEnabled', 'false'], { cwd: repoRoot, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -241,7 +237,8 @@ const report = {
         },
         hostModules: { source: `dist/index.js static imports at ${extension.commit}`, count: HOST_MODULES.length },
         blockedExternal: [],
-        blockedExternalReason: 'the iframe heads load Vue/Vue-Router from testingcf.jsdelivr.net with blocking <script> tags and no onerror; the probe blocks the host so a network stall cannot become a page-load budget. The probe script uses only TavernHelper, so this does not weaken what is asserted; a user script that needs Vue is outside this leg.',
+        localLibraries: [],
+        blockedExternalReason: 'Only the pinned jQuery dependencies are supplied to the message frame. No live CDN or Vue behavior is asserted.',
     },
     steps: [],
     bridge: null,
@@ -334,8 +331,20 @@ try {
     const recorder = attachUrlRecorder(page);
 
     // The offline decision, recorded per URL rather than asserted in a comment.
+    const libraries = new Map([
+        ['/npm/jquery/dist/jquery.min.js', 'lib/jquery-3.5.1.min.js'],
+        ['/npm/jquery-ui/dist/jquery-ui.min.js', 'lib/jquery-ui.min.js'],
+        ['/npm/jquery-ui/themes/base/theme.min.css', 'css/jquery-ui.min.css'],
+        ['/npm/jquery-ui-touch-punch', 'lib/jquery.ui.touch-punch.min.js'],
+    ]);
     await page.route('**://testingcf.jsdelivr.net/**', route => {
-        report.provenance.blockedExternal.push(route.request().url());
+        const resource = new URL(route.request().url());
+        const file = resource.origin === 'https://testingcf.jsdelivr.net' && libraries.get(resource.pathname);
+        if (file && !resource.search) {
+            report.provenance.localLibraries.push(file);
+            return route.fulfill({ path: path.join(repoRoot, 'upstream/public', file) });
+        }
+        report.provenance.blockedExternal.push(resource.href);
         return route.abort();
     });
 
@@ -376,6 +385,7 @@ try {
         return { settingsReady: false };
     });
     step('settings-ready', report.reachedUserState?.settingsReady === true, 'script.js settingsReady');
+    await waitForHelperReady(page);
 
     // WHAT THE FRONTEND OFFERS THE PAGE. `saveMetadata` and `saveChatConditional` are module exports of
     // public/script.js (:9408, :9412) and therefore not on `window`; the reachable path is whatever the
@@ -555,6 +565,7 @@ try {
                 });
                 return {
                     images,
+                    jquery: frame.contentWindow?.jQuery?.fn?.jquery,
                     wrapPresent: true,
                     iframePresent: true,
                     hasSandboxAttribute: frame.hasAttribute('sandbox'),

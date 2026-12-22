@@ -29,12 +29,16 @@ export function selectedChatSaved(leg) {
 
 export function helperRequests(leg, enabled) {
     const rows = leg?.peerRequests;
+    const ready = leg?.connection?.ready;
+    if (ready?.model !== 'probe-model' || ready.unlocked !== true || ready.maxContext !== 2000000) return false;
     if (!Array.isArray(rows) || rows.length !== (enabled ? 3 : 1)) return false;
     return rows.every((request, i) => {
         const discovery = i === 0;
         if (request.method !== (discovery ? 'GET' : 'POST')
             || request.path !== (discovery ? '/v1/models' : '/v1/chat/completions')
             || !Array.isArray(request.fields) || !request.fields.some(([key, value]) => key === 'host' && value === '<peer-authority>')
+            || !request.fields.some(([key, value]) => key === 'authorization'
+                && value === 'sha256:c5c2be4b1bdf8dd40b3844e713e8bc6c402df5864a53f0febb6181d3c85ac58d')
             || typeof request.body !== 'string' || (!request.body) !== discovery
             || request.byteLength !== Buffer.byteLength(request.body)
             || request.sha256 !== createHash('sha256').update(request.body).digest('hex')) return false;

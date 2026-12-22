@@ -4,6 +4,17 @@
 // exist before a card is selected. It cannot establish a chat identity.
 import assert from 'node:assert/strict';
 
+// Settings readiness precedes extension initialization. The stock emitter
+// replays APP_READY to late listeners (lib/eventemitter.js:48-58).
+export async function waitForHelperReady(page) {
+    await page.evaluate(async () => {
+        const script = await import('./script.js');
+        script.eventSource.once(script.event_types.APP_READY, () => { window.__helperAppReady = true; });
+    });
+    await page.waitForFunction(() => window.__helperAppReady === true
+        && typeof window.TavernHelper?.replaceScriptTrees === 'function');
+}
+
 export async function openHelperChat(page, files = null) {
     const key = await page.evaluate(async () => {
         const script = await import('./script.js');

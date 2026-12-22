@@ -85,7 +85,8 @@ for (const subject of subjects) {
         variablePersisted: counter === 1 && leg?.variableState?.before?.helper_probe_counter === undefined
             && leg?.variableState?.after?.helper_probe_marker === 'HELPER_PROBE_WROTE_VARIABLE'
             && leg.iframe?.done?.after === counter && leg.variableState.changed === true,
-        renderPathProduced: leg?.render?.renderedText === 'HELPER_PROBE_RENDERED',
+        renderPathProduced: leg?.render?.renderedText === 'HELPER_PROBE_RENDERED'
+            && leg.render.jquery === '3.5.1' && leg.provenance?.localLibraries?.includes('lib/jquery-3.5.1.min.js'),
         domUrlsServed: Boolean(leg) && (leg.urls ?? []).length > 0 && urlProblems.length === 0,
         domUrlProblems: urlProblems,
         helperSeenWhenOn: Boolean(leg?.iframe?.id) || Boolean(leg?.bridge),
@@ -159,7 +160,7 @@ guards.negativeControlBites = Boolean(mutated.present && mutated.leg?.mutation =
 if (driveStepFailures.length > 0) guards.driveCompleted = false;
 
 const unprovenEntries = [
-    'a user script that loads Vue / Vue-Router inside the iframe: the probe blocks testingcf.jsdelivr.net (the iframe heads load Vue there with blocking tags and no onerror) and the probe script uses only TavernHelper.',
+    'a user script that loads Vue / Vue-Router inside the iframe: the probe blocks the external Vue scripts (the iframe heads load Vue with blocking tags and no onerror) and the probe script uses only TavernHelper.',
     'injection or generation through THIS surface: they are the generation surface (helper-generation-comparison.json).',
 ];
 // A FALSE GUARD IS DECLARED WITH ITS MEASURED MECHANISM, AND ONLY WHILE IT IS FALSE. A declaration that

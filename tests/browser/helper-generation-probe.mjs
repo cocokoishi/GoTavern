@@ -41,7 +41,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describeInstalledExtension, ensurePinnedExtensionInstalled } from './install-pinned-extension.mjs';
 import { pinnedExtension } from './pinned-extensions.mjs';
-import { openHelperChat } from './helper-chat.mjs';
+import { openHelperChat, waitForHelperReady } from './helper-chat.mjs';
 import { peerFields } from './peer-fields.mjs';
 import { seedLegConfig } from './seed-leg-config.mjs';
 import { allocatePort } from './port-lease.mjs';
@@ -191,18 +191,18 @@ let stagedLayout = null;
 let legConfig = process.env.PROBE_LEG_CONFIG_JSON ? JSON.parse(process.env.PROBE_LEG_CONFIG_JSON) : null;
 if (!external) {
     const binarySetting = process.env.GOTAVERN_BINARY ?? '';
-    const binary = binarySetting ? path.resolve(binarySetting) : path.join(dataRoot, process.platform === 'win32' ? 'gotavern.exe' : 'gotavern');
+    const binary = path.join(dataRoot, process.platform === 'win32' ? 'gotavern.exe' : 'gotavern');
     if (!binarySetting) {
         const build = spawn('go', ['build', '-trimpath', '-o', binary, './cmd/gotavern'], { cwd: repoRoot, stdio: 'inherit' });
         if (await new Promise(resolve => build.on('exit', resolve)) !== 0) {
             throw new Error('go build ./cmd/gotavern failed');
         }
     }
-    if (binarySetting) {
+    if (binarySetting && path.resolve(binarySetting) !== binary) {
         await fs.copyFile(binarySetting, binary);
     }
     const tokenizerSource = path.join(repoRoot, 'upstream', 'tokenizers');
-    await fs.cp(tokenizerSource, path.join(dataRoot, 'tokenizers'), { recursive: true });
+    await fs.cp(tokenizerSource, path.join(dataRoot, 'src', 'tokenizers'), { recursive: true });
     stagedLayout = { installRootIsDataRoot: true, stagedTokenizers: true, stagedPublic: false, source: binarySetting ? 'GOTAVERN_BINARY' : 'go build ./cmd/gotavern' };
     legConfig = await seedLegConfig(dataRoot);
     server = spawn(binary, ['start', '--port', String(port), '--dataRoot', dataRoot, '--configPath', path.join(dataRoot, 'config.yaml'), '--browserLaunchEnabled', 'false'], { cwd: repoRoot, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -293,11 +293,26 @@ try {
         return { settingsReady: false };
     });
     step('settings-ready', report.reachedUserState?.settingsReady === true, 'script.js settingsReady');
+    await waitForHelperReady(page);
 
     // THE CONNECTION, through the frontend's own controls. Each control is set and its binding is read
     // back from the page's own settings object, so "the request went to my peer" cannot be satisfied by
     // a control that silently refused the value.
     const peerBase = `http://127.0.0.1:${peer.port}/v1`;
+    // The Helper's maximize_preset_context_length runs on the first
+    // SETTINGS_UPDATED and triggers another source change (openai.js:6981).
+    // Let the user-selected source settle BEFORE typing the endpoint. Both
+    // model discovery and credential persistence then belong to Connect.
+    await page.evaluate(() => {
+        const source = document.querySelector('#chat_completion_source');
+        source.value = 'custom';
+        source.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await page.waitForFunction(async () => {
+        const { oai_settings: settings } = await import('./scripts/openai.js');
+        return settings.chat_completion_source === 'custom' && settings.max_context_unlocked === true
+            && settings.openai_max_context === 2000000;
+    });
     report.connection = await page.evaluate(async config => {
         const setControl = (selector, value, eventName) => {
             const element = document.querySelector(selector);
@@ -306,14 +321,12 @@ try {
             element.dispatchEvent(new Event(eventName, { bubbles: true }));
             return { selector, found: true, value: element.value };
         };
-        const applied = [];
-        applied.push(setControl('#chat_completion_source', 'custom', 'change'));
-        await new Promise(resolve => setTimeout(resolve, 150));
+        const applied = [{ selector: '#chat_completion_source', found: true,
+            value: document.querySelector('#chat_completion_source').value }];
         applied.push(setControl('#custom_api_url_text', config.url, 'input'));
         applied.push(setControl('#custom_model_id', config.model, 'input'));
         const key = document.querySelector('#api_key_custom');
         applied.push(setControl('#api_key_custom', 'probe-synthetic-key', 'input'));
-        await new Promise(resolve => setTimeout(resolve, 150));
         const { oai_settings: settings } = await import('./scripts/openai.js');
         return {
             applied,
@@ -339,6 +352,21 @@ try {
         observedUrl: redactLoopback(report.connection?.observedUrl),
         applied: (report.connection?.applied ?? []).map(item => ({ ...item, value: item.selector === '#api_key_custom' ? '<synthetic>' : redactLoopback(item?.value) })),
     };
+    const [status] = await Promise.all([
+        page.waitForResponse(response => response.request().method() === 'POST'
+            && response.url() === baseURL + '/api/backends/chat-completions/status'
+            && response.request().postDataJSON()?.custom_url === peerBase),
+        page.evaluate(() => document.querySelector('#api_button_openai').click()),
+    ]);
+    if (status.status() !== 200) throw Error('Connect returned HTTP ' + status.status());
+    await page.waitForFunction(() => document.querySelector('#model_custom_select')?.value === 'probe-model');
+    report.connection.ready = await page.evaluate(async () => {
+        const { oai_settings: settings } = await import('./scripts/openai.js');
+        return {
+            model: document.querySelector('#model_custom_select').value,
+            maxContext: settings.openai_max_context, unlocked: settings.max_context_unlocked,
+        };
+    });
     report.connectionOk = connectionOk;
     // The page's settings object is NOT the oracle: script.js does not export it under the name this
     // harness guessed, which is why 40217283368 read observedSource=null while the peer DID receive the
