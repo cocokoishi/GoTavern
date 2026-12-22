@@ -76,10 +76,29 @@ Both changes were removed in the isolated worktree. The uncached `go test -count
 
 The [raw benchmark output](../../tests/perf/bench-baseline-raw.txt) and
 [reference medians](../../tests/perf/bench-baseline.txt) come from the five-round benchmark
-job in run 51003432737. Its 190 observations cover all 32 previous benchmarks and six additions.
+job in [run 51006924849](https://github.com/cocokoishi/GoTavern/actions/runs/51006924849) at `586dce27`. Its 190 observations cover all 32 previous benchmarks and six additions.
 The preceding record at `5aef3db5` predates the single-buffer ordered JSON writer,
 the character card text change, the removal of repeated chat-history scans and the embedded
 response cache. The additions cover four ordered JSON cases, a public validator lookup and
 a browser offer that includes Brotli. The job keeps its existing two-sided comparison limits.
 These measurements use their own runs and durations. The table above compares two arms
 within a separate experiment in the same job.
+
+
+### Separate the first character list from later reads
+
+The first comparison at `e34afd34` failed on the 10,000-card row. The original
+baseline runner calibrated to two requests per round. The comparison runner calibrated to
+three. The cost of filling the card cache affected one half of the requests on the first runner
+and one third on the second. The allocation change of −16.0% correctly exceeded the 15% limit.
+
+The scale benchmark now starts its timer only after a complete authenticated response. It checks
+all generated avatar names and cache entries, then checks every timed response against that
+response's size. The cold benchmark clears the cache on every iteration. On the same runner the
+warm median was 369.54 ms and the cold median was 888.63 ms for 10,000 cards. These are separate
+costs for the same handler.
+
+[Fixed iteration checks](../../scripts/check-character-benchmark.sh) measured 239,345,640 and
+239,347,120 allocated bytes per request with two and three warm iterations, respectively. Both
+reported 1,540,250 allocations per request. Clearing the cache before the ready check failed with
+zero of 10,000 entries. The restored cases passed. The allocation and time budgets are unchanged.

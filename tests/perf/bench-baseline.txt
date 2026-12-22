@@ -8,8 +8,8 @@
 #
 # regenerate: node scripts/bench-profiles.mjs --update-baseline --out-dir tests/perf/out
 #             (from a CLEAN tree, on the same host facts as the comparison; commit both files)
-# recordedAt: 2026-12-22T07:48:50.350Z
-# commit: 39bd75890198e139b30e0e5f57e6fd4751d35c3b
+# recordedAt: 2026-12-22T08:08:06.205Z
+# commit: 586dce274622f6480cfa21b6aa9b78f9d7d6fd8b
 # workingTree: clean
 # go: go version go1.27.3 linux/amd64
 # goos: linux
@@ -24,45 +24,45 @@
 # runnerOs: Linux
 # runnerImage: ubuntu26
 # runnerImageVersion: 20261214.36.1
-# runnerName: GitHub Actions 1000025554
+# runnerName: GitHub Actions 1000025595
 #
 # benchmark	metric=value per column; medians over --rounds rounds of `go test -bench` on this host
 
-BenchmarkA20MarshalChat800KB	ns/op=2876934	B/op=2997266	allocs/op=16015
-BenchmarkA20MarshalChat800KBHinted	ns/op=2825243	B/op=2022630	allocs/op=16002
-BenchmarkA20MarshalWorld4MB	ns/op=10177424	B/op=18473047	allocs/op=28692
-BenchmarkA20MarshalWorld4MBHinted	ns/op=8348634	B/op=6684182	allocs/op=28678
-BenchmarkCharactersAllCold	ns/op=932883834	B/op=684300476	allocs/op=1960244
-BenchmarkCharactersAllScale/cards_10000_4KB_image	ns/op=637472450	B/op=462141596	allocs/op=1750244
-BenchmarkCharactersAllScale/cards_1000_32KB_image	ns/op=86260034	B/op=73084686	allocs/op=160232
-BenchmarkCharactersAllScale/cards_100_128KB_image	ns/op=7620644	B/op=5944483	allocs/op=15862
-BenchmarkCharactersAllScale/cards_100_640KB_image	ns/op=10257683	B/op=9146546	allocs/op=15971
-BenchmarkChatCompletionAssemble/largest_recorded	ns/op=18841	B/op=16400	allocs/op=167
-BenchmarkChatCompletionAssemble/scaled_1MB	ns/op=19715978	B/op=109969722	allocs/op=4350
-BenchmarkChatCompletionMarshal/largest_recorded	ns/op=2904	B/op=2209	allocs/op=9
-BenchmarkChatCompletionMarshal/scaled_1MB	ns/op=1418478	B/op=3146104	allocs/op=7
-BenchmarkChatSummary/chats_1000_x_16KB	ns/op=42316909	B/op=74744657	allocs/op=87279
-BenchmarkChatSummary/chats_100_x_256KB	ns/op=23650315	B/op=7904466	allocs/op=9056
-BenchmarkChatSummary/chats_10_x_2MB	ns/op=17309316	B/op=4903742	allocs/op=1101
-BenchmarkChatSummaryLargeCharacters	ns/op=3154127	B/op=4167184	allocs/op=61
-BenchmarkChatSummaryLargeCharactersMetadata	ns/op=3139010	B/op=4169888	allocs/op=107
-BenchmarkChatSummaryLargeRecent	ns/op=3115014	B/op=4171392	allocs/op=108
-BenchmarkChatSummaryLargeSearch	ns/op=26438850	B/op=24305834	allocs/op=152151
-BenchmarkChatsRecent/chats_1000_x_16KB	ns/op=48950011	B/op=75999993	allocs/op=96319
-BenchmarkChatsRecent/chats_100_x_256KB	ns/op=24538098	B/op=8034918	allocs/op=9989
-BenchmarkChatsRecent/chats_10_x_2MB	ns/op=17221940	B/op=4918784	allocs/op=1221
-BenchmarkEmbeddedPublicTagLookup	ns/op=14.23	B/op=0	allocs/op=0
-BenchmarkFrontendAsset	ns/op=37476	B/op=43177	allocs/op=86
-BenchmarkFrontendIndex	ns/op=79671	B/op=65936	allocs/op=222
-BenchmarkManyFrontendAssets	ns/op=266320	B/op=208516	allocs/op=916
-BenchmarkPageLoadBrotli	ns/op=5911899	B/op=8257448	allocs/op=22499
-BenchmarkPageLoadGzip	ns/op=6118253	B/op=8915850	allocs/op=22316
-BenchmarkPageLoadIdentity	ns/op=16532958	B/op=24906327	allocs/op=21551
-BenchmarkScriptJSCompressed	ns/op=43183	B/op=143812	allocs/op=97
-BenchmarkSettingsGetScale/files_per_dir_100	ns/op=5271324	B/op=3035803	allocs/op=6970
-BenchmarkSettingsGetScale/files_per_dir_20	ns/op=1158572	B/op=637429	allocs/op=1666
-BenchmarkStaticPageLoad	ns/op=176058303	B/op=8649400	allocs/op=42769
-BenchmarkVersion	ns/op=36076	B/op=23148	allocs/op=162
-BenchmarkWorldInfoList/worlds_1000_x_8KB	ns/op=3426232	B/op=912175	allocs/op=6666
-BenchmarkWorldInfoList/worlds_200_x_32KB	ns/op=710416	B/op=199768	allocs/op=1443
-BenchmarkWorldInfoList/worlds_50_x_128KB	ns/op=224636	B/op=72277	allocs/op=524
+BenchmarkA20MarshalChat800KB	ns/op=2862081	B/op=2997259	allocs/op=16015
+BenchmarkA20MarshalChat800KBHinted	ns/op=2783425	B/op=2022629	allocs/op=16002
+BenchmarkA20MarshalWorld4MB	ns/op=10362458	B/op=18473094	allocs/op=28692
+BenchmarkA20MarshalWorld4MBHinted	ns/op=8119490	B/op=6684171	allocs/op=28678
+BenchmarkCharactersAllCold	ns/op=888633804	B/op=684300532	allocs/op=1960245
+BenchmarkCharactersAllScale/cards_10000_4KB_image	ns/op=369541632	B/op=239187653	allocs/op=1540250
+BenchmarkCharactersAllScale/cards_1000_32KB_image	ns/op=73480126	B/op=55243007	allocs/op=156239
+BenchmarkCharactersAllScale/cards_100_128KB_image	ns/op=7523910	B/op=5563176	allocs/op=15827
+BenchmarkCharactersAllScale/cards_100_640KB_image	ns/op=9298781	B/op=7179291	allocs/op=15926
+BenchmarkChatCompletionAssemble/largest_recorded	ns/op=17728	B/op=16401	allocs/op=167
+BenchmarkChatCompletionAssemble/scaled_1MB	ns/op=18413289	B/op=109976512	allocs/op=4351
+BenchmarkChatCompletionMarshal/largest_recorded	ns/op=2820	B/op=2209	allocs/op=9
+BenchmarkChatCompletionMarshal/scaled_1MB	ns/op=1366890	B/op=3146103	allocs/op=7
+BenchmarkChatSummary/chats_1000_x_16KB	ns/op=40335507	B/op=74744709	allocs/op=87279
+BenchmarkChatSummary/chats_100_x_256KB	ns/op=23482031	B/op=7905185	allocs/op=9056
+BenchmarkChatSummary/chats_10_x_2MB	ns/op=17109303	B/op=4903598	allocs/op=1101
+BenchmarkChatSummaryLargeCharacters	ns/op=3024996	B/op=4167184	allocs/op=61
+BenchmarkChatSummaryLargeCharactersMetadata	ns/op=3062780	B/op=4169888	allocs/op=107
+BenchmarkChatSummaryLargeRecent	ns/op=3021984	B/op=4171392	allocs/op=108
+BenchmarkChatSummaryLargeSearch	ns/op=25380293	B/op=24305833	allocs/op=152151
+BenchmarkChatsRecent/chats_1000_x_16KB	ns/op=46541748	B/op=76000596	allocs/op=96320
+BenchmarkChatsRecent/chats_100_x_256KB	ns/op=23918431	B/op=8035679	allocs/op=9989
+BenchmarkChatsRecent/chats_10_x_2MB	ns/op=17245351	B/op=4918324	allocs/op=1220
+BenchmarkEmbeddedPublicTagLookup	ns/op=14.2	B/op=0	allocs/op=0
+BenchmarkFrontendAsset	ns/op=36438	B/op=43177	allocs/op=86
+BenchmarkFrontendIndex	ns/op=77538	B/op=65930	allocs/op=222
+BenchmarkManyFrontendAssets	ns/op=267302	B/op=208505	allocs/op=916
+BenchmarkPageLoadBrotli	ns/op=5658969	B/op=8247821	allocs/op=22498
+BenchmarkPageLoadGzip	ns/op=6539317	B/op=8915843	allocs/op=22315
+BenchmarkPageLoadIdentity	ns/op=15402396	B/op=24905946	allocs/op=21550
+BenchmarkScriptJSCompressed	ns/op=45333	B/op=143812	allocs/op=97
+BenchmarkSettingsGetScale/files_per_dir_100	ns/op=5033200	B/op=3035761	allocs/op=6969
+BenchmarkSettingsGetScale/files_per_dir_20	ns/op=1150492	B/op=639113	allocs/op=1666
+BenchmarkStaticPageLoad	ns/op=190621616	B/op=8650184	allocs/op=42768
+BenchmarkVersion	ns/op=35933	B/op=23146	allocs/op=162
+BenchmarkWorldInfoList/worlds_1000_x_8KB	ns/op=3393237	B/op=909972	allocs/op=6659
+BenchmarkWorldInfoList/worlds_200_x_32KB	ns/op=706872	B/op=199649	allocs/op=1443
+BenchmarkWorldInfoList/worlds_50_x_128KB	ns/op=222234	B/op=72209	allocs/op=524

@@ -2,210 +2,209 @@ goos: linux
 goarch: amd64
 pkg: github.com/cocokoishi/gotavern/internal/server
 cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkA20MarshalWorld4MB-4                   	     128	   9293784 ns/op	 476.08 MB/s	18473038 B/op	   28692 allocs/op
-BenchmarkA20MarshalWorld4MB-4                   	     124	  11254595 ns/op	 393.13 MB/s	18473127 B/op	   28692 allocs/op
-BenchmarkA20MarshalWorld4MB-4                   	      99	  11600060 ns/op	 381.43 MB/s	18473114 B/op	   28692 allocs/op
-BenchmarkA20MarshalWorld4MB-4                   	     126	  10177424 ns/op	 434.74 MB/s	18473047 B/op	   28692 allocs/op
-BenchmarkA20MarshalWorld4MB-4                   	     128	   9298584 ns/op	 475.83 MB/s	18472992 B/op	   28691 allocs/op
-BenchmarkA20MarshalChat800KB-4                  	     416	   2868238 ns/op	 346.90 MB/s	 2997262 B/op	   16015 allocs/op
-BenchmarkA20MarshalChat800KB-4                  	     396	   2872654 ns/op	 346.37 MB/s	 2997278 B/op	   16016 allocs/op
-BenchmarkA20MarshalChat800KB-4                  	     400	   2876934 ns/op	 345.85 MB/s	 2997266 B/op	   16015 allocs/op
-BenchmarkA20MarshalChat800KB-4                  	     399	   2882767 ns/op	 345.15 MB/s	 2997246 B/op	   16015 allocs/op
-BenchmarkA20MarshalChat800KB-4                  	     384	   2928314 ns/op	 339.79 MB/s	 2997291 B/op	   16016 allocs/op
-BenchmarkA20MarshalWorld4MBHinted-4             	     146	   8348634 ns/op	 529.97 MB/s	 6684194 B/op	   28678 allocs/op
-BenchmarkA20MarshalWorld4MBHinted-4             	     147	   8303353 ns/op	 532.86 MB/s	 6684209 B/op	   28678 allocs/op
-BenchmarkA20MarshalWorld4MBHinted-4             	     142	   8294864 ns/op	 533.41 MB/s	 6684176 B/op	   28678 allocs/op
-BenchmarkA20MarshalWorld4MBHinted-4             	     140	   8453783 ns/op	 523.38 MB/s	 6684178 B/op	   28678 allocs/op
-BenchmarkA20MarshalWorld4MBHinted-4             	     140	   8361699 ns/op	 529.15 MB/s	 6684182 B/op	   28678 allocs/op
-BenchmarkA20MarshalChat800KBHinted-4            	     427	   2825243 ns/op	 352.18 MB/s	 2022630 B/op	   16002 allocs/op
-BenchmarkA20MarshalChat800KBHinted-4            	     424	   2818824 ns/op	 352.98 MB/s	 2022628 B/op	   16002 allocs/op
-BenchmarkA20MarshalChat800KBHinted-4            	     421	   2813520 ns/op	 353.65 MB/s	 2022645 B/op	   16002 allocs/op
-BenchmarkA20MarshalChat800KBHinted-4            	     426	   2882349 ns/op	 345.20 MB/s	 2022632 B/op	   16002 allocs/op
-BenchmarkA20MarshalChat800KBHinted-4            	     423	   2904448 ns/op	 342.58 MB/s	 2022629 B/op	   16002 allocs/op
-BenchmarkPageLoadIdentity-4                     	      72	  16923532 ns/op	   8304250 wire-B/op	24906007 B/op	   21553 allocs/op
-BenchmarkPageLoadIdentity-4                     	      67	  16630147 ns/op	   8304250 wire-B/op	24905817 B/op	   21551 allocs/op
-BenchmarkPageLoadIdentity-4                     	      66	  16532958 ns/op	   8304250 wire-B/op	24906435 B/op	   21551 allocs/op
-BenchmarkPageLoadIdentity-4                     	      72	  15922518 ns/op	   8304250 wire-B/op	24906327 B/op	   21550 allocs/op
-BenchmarkPageLoadIdentity-4                     	      74	  15503791 ns/op	   8304250 wire-B/op	24906483 B/op	   21551 allocs/op
-BenchmarkPageLoadGzip-4                         	     176	   6093604 ns/op	   2855401 wire-B/op	 8916733 B/op	   22316 allocs/op
-BenchmarkPageLoadGzip-4                         	     193	   6118253 ns/op	   2855401 wire-B/op	 8915850 B/op	   22316 allocs/op
-BenchmarkPageLoadGzip-4                         	     174	   7453349 ns/op	   2855401 wire-B/op	 8854589 B/op	   22313 allocs/op
-BenchmarkPageLoadGzip-4                         	     182	   6099774 ns/op	   2855401 wire-B/op	 8916746 B/op	   22316 allocs/op
-BenchmarkPageLoadGzip-4                         	     199	   6173084 ns/op	   2855401 wire-B/op	 8911305 B/op	   22315 allocs/op
-BenchmarkPageLoadBrotli-4                       	     195	   5911899 ns/op	   2802038 wire-B/op	 8247560 B/op	   22499 allocs/op
-BenchmarkPageLoadBrotli-4                       	     198	   6138574 ns/op	   2802038 wire-B/op	 8258054 B/op	   22498 allocs/op
-BenchmarkPageLoadBrotli-4                       	     206	   5806579 ns/op	   2802038 wire-B/op	 8237113 B/op	   22498 allocs/op
-BenchmarkPageLoadBrotli-4                       	     204	   5945153 ns/op	   2802038 wire-B/op	 8269821 B/op	   22499 allocs/op
-BenchmarkPageLoadBrotli-4                       	     202	   5872190 ns/op	   2802038 wire-B/op	 8257448 B/op	   22499 allocs/op
-BenchmarkScriptJSCompressed-4                   	   29439	     41088 ns/op	  143811 B/op	      97 allocs/op
-BenchmarkScriptJSCompressed-4                   	   28282	     43183 ns/op	  143812 B/op	      97 allocs/op
-BenchmarkScriptJSCompressed-4                   	   25809	     42745 ns/op	  143812 B/op	      97 allocs/op
-BenchmarkScriptJSCompressed-4                   	   27079	     46988 ns/op	  143812 B/op	      97 allocs/op
-BenchmarkScriptJSCompressed-4                   	   24027	     50680 ns/op	  143813 B/op	      97 allocs/op
-BenchmarkVersion-4                              	   32432	     35706 ns/op	   23148 B/op	     162 allocs/op
-BenchmarkVersion-4                              	   33132	     36226 ns/op	   23148 B/op	     162 allocs/op
-BenchmarkVersion-4                              	   32736	     36076 ns/op	   23148 B/op	     162 allocs/op
-BenchmarkVersion-4                              	   32864	     36269 ns/op	   23145 B/op	     162 allocs/op
-BenchmarkVersion-4                              	   33265	     35885 ns/op	   23149 B/op	     162 allocs/op
-BenchmarkFrontendIndex-4                        	   15039	     80186 ns/op	   65935 B/op	     222 allocs/op
-BenchmarkFrontendIndex-4                        	   14991	     79671 ns/op	   65942 B/op	     222 allocs/op
-BenchmarkFrontendIndex-4                        	   15068	     80120 ns/op	   65936 B/op	     222 allocs/op
-BenchmarkFrontendIndex-4                        	   15240	     79326 ns/op	   65934 B/op	     222 allocs/op
-BenchmarkFrontendIndex-4                        	   15294	     79080 ns/op	   65936 B/op	     222 allocs/op
-BenchmarkFrontendAsset-4                        	   32378	     37476 ns/op	   43177 B/op	      86 allocs/op
-BenchmarkFrontendAsset-4                        	   31556	     37771 ns/op	   43177 B/op	      86 allocs/op
-BenchmarkFrontendAsset-4                        	   32563	     37629 ns/op	   43177 B/op	      86 allocs/op
-BenchmarkFrontendAsset-4                        	   32366	     37131 ns/op	   43177 B/op	      86 allocs/op
-BenchmarkFrontendAsset-4                        	   32184	     36962 ns/op	   43177 B/op	      86 allocs/op
-BenchmarkManyFrontendAssets-4                   	    4465	    264704 ns/op	  208521 B/op	     916 allocs/op
-BenchmarkManyFrontendAssets-4                   	    4233	    265617 ns/op	  208519 B/op	     916 allocs/op
-BenchmarkManyFrontendAssets-4                   	    4393	    269514 ns/op	  208512 B/op	     916 allocs/op
-BenchmarkManyFrontendAssets-4                   	    4318	    266320 ns/op	  208491 B/op	     916 allocs/op
-BenchmarkManyFrontendAssets-4                   	    4450	    269476 ns/op	  208516 B/op	     916 allocs/op
-BenchmarkCharactersAllScale/cards_100_128KB_image-4         	     144	   7620644 ns/op	 5944483 B/op	   15865 allocs/op
-BenchmarkCharactersAllScale/cards_100_128KB_image-4         	     139	   7430711 ns/op	 5955992 B/op	   15863 allocs/op
-BenchmarkCharactersAllScale/cards_100_128KB_image-4         	     148	   7676379 ns/op	 5933952 B/op	   15860 allocs/op
-BenchmarkCharactersAllScale/cards_100_128KB_image-4         	     138	   9025433 ns/op	 5960132 B/op	   15862 allocs/op
-BenchmarkCharactersAllScale/cards_100_128KB_image-4         	     150	   7240597 ns/op	 5927781 B/op	   15858 allocs/op
-BenchmarkCharactersAllScale/cards_1000_32KB_image-4         	      12	  89359962 ns/op	74558394 B/op	  160571 allocs/op
-BenchmarkCharactersAllScale/cards_1000_32KB_image-4         	      13	  86260034 ns/op	73084686 B/op	  160232 allocs/op
-BenchmarkCharactersAllScale/cards_1000_32KB_image-4         	      13	  85150278 ns/op	73084612 B/op	  160232 allocs/op
-BenchmarkCharactersAllScale/cards_1000_32KB_image-4         	      13	  86046943 ns/op	73083794 B/op	  160232 allocs/op
-BenchmarkCharactersAllScale/cards_1000_32KB_image-4         	      12	  89300214 ns/op	74570420 B/op	  160565 allocs/op
-BenchmarkCharactersAllScale/cards_10000_4KB_image-4         	       2	 674858355 ns/op	462141488 B/op	 1750243 allocs/op
-BenchmarkCharactersAllScale/cards_10000_4KB_image-4         	       2	 637472450 ns/op	462141376 B/op	 1750246 allocs/op
-BenchmarkCharactersAllScale/cards_10000_4KB_image-4         	       2	 635875078 ns/op	462141596 B/op	 1750245 allocs/op
-BenchmarkCharactersAllScale/cards_10000_4KB_image-4         	       2	 660298438 ns/op	462381004 B/op	 1750244 allocs/op
-BenchmarkCharactersAllScale/cards_10000_4KB_image-4         	       2	 637043860 ns/op	462141780 B/op	 1750244 allocs/op
-BenchmarkCharactersAllScale/cards_100_640KB_image-4         	     114	  10444601 ns/op	 9165356 B/op	   15972 allocs/op
-BenchmarkCharactersAllScale/cards_100_640KB_image-4         	     112	  10273499 ns/op	 9201250 B/op	   15973 allocs/op
-BenchmarkCharactersAllScale/cards_100_640KB_image-4         	     116	  10086588 ns/op	 9131470 B/op	   15971 allocs/op
-BenchmarkCharactersAllScale/cards_100_640KB_image-4         	     117	  10257683 ns/op	 9114441 B/op	   15970 allocs/op
-BenchmarkCharactersAllScale/cards_100_640KB_image-4         	     115	  10100792 ns/op	 9146546 B/op	   15971 allocs/op
-BenchmarkCharactersAllCold-4                                	       2	 930082134 ns/op	684300508 B/op	 1960245 allocs/op
-BenchmarkCharactersAllCold-4                                	       2	 931609072 ns/op	684300756 B/op	 1960244 allocs/op
-BenchmarkCharactersAllCold-4                                	       2	 980853440 ns/op	684300084 B/op	 1960243 allocs/op
-BenchmarkCharactersAllCold-4                                	       2	 932883834 ns/op	684140348 B/op	 1960243 allocs/op
-BenchmarkCharactersAllCold-4                                	       2	 934269202 ns/op	684300476 B/op	 1960245 allocs/op
-BenchmarkChatSummary/chats_10_x_2MB-4                       	      70	  17481891 ns/op	 4903579 B/op	    1101 allocs/op
-BenchmarkChatSummary/chats_10_x_2MB-4                       	      70	  17189710 ns/op	 4903742 B/op	    1101 allocs/op
-BenchmarkChatSummary/chats_10_x_2MB-4                       	      70	  17309316 ns/op	 4903962 B/op	    1101 allocs/op
-BenchmarkChatSummary/chats_10_x_2MB-4                       	      63	  17842533 ns/op	 4903974 B/op	    1101 allocs/op
-BenchmarkChatSummary/chats_10_x_2MB-4                       	      68	  17038470 ns/op	 4903399 B/op	    1101 allocs/op
-BenchmarkChatSummary/chats_100_x_256KB-4                    	      48	  23531959 ns/op	 7905346 B/op	    9056 allocs/op
-BenchmarkChatSummary/chats_100_x_256KB-4                    	      48	  23650315 ns/op	 7904466 B/op	    9056 allocs/op
-BenchmarkChatSummary/chats_100_x_256KB-4                    	      48	  23732113 ns/op	 7900168 B/op	    9056 allocs/op
-BenchmarkChatSummary/chats_100_x_256KB-4                    	      46	  23865406 ns/op	 7905219 B/op	    9056 allocs/op
-BenchmarkChatSummary/chats_100_x_256KB-4                    	      50	  23636160 ns/op	 7899459 B/op	    9055 allocs/op
-BenchmarkChatSummary/chats_1000_x_16KB-4                    	      26	  42849021 ns/op	74745114 B/op	   87281 allocs/op
-BenchmarkChatSummary/chats_1000_x_16KB-4                    	      25	  43088926 ns/op	74728641 B/op	   87279 allocs/op
-BenchmarkChatSummary/chats_1000_x_16KB-4                    	      26	  41235901 ns/op	74728628 B/op	   87279 allocs/op
-BenchmarkChatSummary/chats_1000_x_16KB-4                    	      26	  42262888 ns/op	74744657 B/op	   87279 allocs/op
-BenchmarkChatSummary/chats_1000_x_16KB-4                    	      26	  42316909 ns/op	74744743 B/op	   87280 allocs/op
-BenchmarkChatsRecent/chats_10_x_2MB-4                       	      69	  17406049 ns/op	 4918819 B/op	    1221 allocs/op
-BenchmarkChatsRecent/chats_10_x_2MB-4                       	      67	  17513919 ns/op	 4918784 B/op	    1221 allocs/op
-BenchmarkChatsRecent/chats_10_x_2MB-4                       	      70	  17208826 ns/op	 4918356 B/op	    1220 allocs/op
-BenchmarkChatsRecent/chats_10_x_2MB-4                       	      70	  17221940 ns/op	 4919235 B/op	    1221 allocs/op
-BenchmarkChatsRecent/chats_10_x_2MB-4                       	      72	  17203464 ns/op	 4917611 B/op	    1219 allocs/op
-BenchmarkChatsRecent/chats_100_x_256KB-4                    	      48	  24273916 ns/op	 8036070 B/op	    9989 allocs/op
-BenchmarkChatsRecent/chats_100_x_256KB-4                    	      46	  24538098 ns/op	 8033932 B/op	    9988 allocs/op
-BenchmarkChatsRecent/chats_100_x_256KB-4                    	      49	  24869600 ns/op	 8036036 B/op	    9989 allocs/op
-BenchmarkChatsRecent/chats_100_x_256KB-4                    	      46	  24992240 ns/op	 8034256 B/op	    9989 allocs/op
-BenchmarkChatsRecent/chats_100_x_256KB-4                    	      48	  24206539 ns/op	 8034918 B/op	    9989 allocs/op
-BenchmarkChatsRecent/chats_1000_x_16KB-4                    	      24	  48950011 ns/op	76000360 B/op	   96319 allocs/op
-BenchmarkChatsRecent/chats_1000_x_16KB-4                    	      22	  48434232 ns/op	75999993 B/op	   96319 allocs/op
-BenchmarkChatsRecent/chats_1000_x_16KB-4                    	      21	  48199934 ns/op	75999897 B/op	   96319 allocs/op
-BenchmarkChatsRecent/chats_1000_x_16KB-4                    	      21	  49082066 ns/op	76000325 B/op	   96319 allocs/op
-BenchmarkChatsRecent/chats_1000_x_16KB-4                    	      22	  49042385 ns/op	75984665 B/op	   96319 allocs/op
-BenchmarkSettingsGetScale/files_per_dir_20-4                	     974	   1153024 ns/op	  639181 B/op	    1666 allocs/op
-BenchmarkSettingsGetScale/files_per_dir_20-4                	     975	   1158572 ns/op	  637429 B/op	    1666 allocs/op
-BenchmarkSettingsGetScale/files_per_dir_20-4                	     973	   1161078 ns/op	  637420 B/op	    1666 allocs/op
-BenchmarkSettingsGetScale/files_per_dir_20-4                	     966	   1161784 ns/op	  639037 B/op	    1666 allocs/op
-BenchmarkSettingsGetScale/files_per_dir_20-4                	     968	   1151827 ns/op	  637380 B/op	    1666 allocs/op
-BenchmarkSettingsGetScale/files_per_dir_100-4               	     230	   5086151 ns/op	 3023084 B/op	    6970 allocs/op
-BenchmarkSettingsGetScale/files_per_dir_100-4               	     232	   5618635 ns/op	 3036178 B/op	    6970 allocs/op
-BenchmarkSettingsGetScale/files_per_dir_100-4               	     208	   5281112 ns/op	 3036009 B/op	    6970 allocs/op
-BenchmarkSettingsGetScale/files_per_dir_100-4               	     219	   5271324 ns/op	 3030688 B/op	    6971 allocs/op
-BenchmarkSettingsGetScale/files_per_dir_100-4               	     218	   5027121 ns/op	 3035803 B/op	    6969 allocs/op
-BenchmarkWorldInfoList/worlds_50_x_128KB-4                  	    4821	    228062 ns/op	   72768 B/op	     524 allocs/op
-BenchmarkWorldInfoList/worlds_50_x_128KB-4                  	    5293	    233293 ns/op	   72222 B/op	     524 allocs/op
-BenchmarkWorldInfoList/worlds_50_x_128KB-4                  	    5331	    220902 ns/op	   72193 B/op	     524 allocs/op
-BenchmarkWorldInfoList/worlds_50_x_128KB-4                  	    5299	    220627 ns/op	   72281 B/op	     524 allocs/op
-BenchmarkWorldInfoList/worlds_50_x_128KB-4                  	    5293	    224636 ns/op	   72277 B/op	     524 allocs/op
-BenchmarkWorldInfoList/worlds_200_x_32KB-4                  	    1675	    702496 ns/op	  199768 B/op	    1443 allocs/op
-BenchmarkWorldInfoList/worlds_200_x_32KB-4                  	    1668	    706197 ns/op	  199813 B/op	    1443 allocs/op
-BenchmarkWorldInfoList/worlds_200_x_32KB-4                  	    1674	    713064 ns/op	  199749 B/op	    1443 allocs/op
-BenchmarkWorldInfoList/worlds_200_x_32KB-4                  	    1678	    710416 ns/op	  199665 B/op	    1443 allocs/op
-BenchmarkWorldInfoList/worlds_200_x_32KB-4                  	    1653	    716390 ns/op	  199978 B/op	    1443 allocs/op
-BenchmarkWorldInfoList/worlds_1000_x_8KB-4                  	     339	   3431600 ns/op	  912175 B/op	    6666 allocs/op
-BenchmarkWorldInfoList/worlds_1000_x_8KB-4                  	     339	   3423258 ns/op	  912307 B/op	    6666 allocs/op
-BenchmarkWorldInfoList/worlds_1000_x_8KB-4                  	     339	   3426232 ns/op	  912300 B/op	    6666 allocs/op
-BenchmarkWorldInfoList/worlds_1000_x_8KB-4                  	     339	   3412853 ns/op	  912159 B/op	    6666 allocs/op
-BenchmarkWorldInfoList/worlds_1000_x_8KB-4                  	     339	   3474420 ns/op	  912149 B/op	    6666 allocs/op
-BenchmarkStaticPageLoad-4                                   	       6	 180190438 ns/op	  50.46 MB/s	 8652290 B/op	   42771 allocs/op
+BenchmarkA20MarshalWorld4MB-4                   	     134	   8870506 ns/op	 498.79 MB/s	18473071 B/op	   28692 allocs/op
+BenchmarkA20MarshalWorld4MB-4                   	     134	   8882429 ns/op	 498.13 MB/s	18472997 B/op	   28691 allocs/op
+BenchmarkA20MarshalWorld4MB-4                   	     132	  10362458 ns/op	 426.98 MB/s	18473094 B/op	   28692 allocs/op
+BenchmarkA20MarshalWorld4MB-4                   	     100	  12009652 ns/op	 368.42 MB/s	18473196 B/op	   28693 allocs/op
+BenchmarkA20MarshalWorld4MB-4                   	     100	  11276714 ns/op	 392.36 MB/s	18473149 B/op	   28692 allocs/op
+BenchmarkA20MarshalChat800KB-4                  	     421	   2890546 ns/op	 344.23 MB/s	 2997259 B/op	   16015 allocs/op
+BenchmarkA20MarshalChat800KB-4                  	     399	   2862081 ns/op	 347.65 MB/s	 2997259 B/op	   16015 allocs/op
+BenchmarkA20MarshalChat800KB-4                  	     392	   2855483 ns/op	 348.45 MB/s	 2997261 B/op	   16015 allocs/op
+BenchmarkA20MarshalChat800KB-4                  	     415	   2863118 ns/op	 347.52 MB/s	 2997252 B/op	   16015 allocs/op
+BenchmarkA20MarshalChat800KB-4                  	     421	   2823129 ns/op	 352.45 MB/s	 2997229 B/op	   16015 allocs/op
+BenchmarkA20MarshalWorld4MBHinted-4             	     145	   8181705 ns/op	 540.79 MB/s	 6684178 B/op	   28678 allocs/op
+BenchmarkA20MarshalWorld4MBHinted-4             	     148	   8006248 ns/op	 552.64 MB/s	 6684189 B/op	   28678 allocs/op
+BenchmarkA20MarshalWorld4MBHinted-4             	     148	   8119490 ns/op	 544.93 MB/s	 6684171 B/op	   28678 allocs/op
+BenchmarkA20MarshalWorld4MBHinted-4             	     148	   8052685 ns/op	 549.45 MB/s	 6684167 B/op	   28678 allocs/op
+BenchmarkA20MarshalWorld4MBHinted-4             	     147	   8155296 ns/op	 542.54 MB/s	 6684149 B/op	   28678 allocs/op
+BenchmarkA20MarshalChat800KBHinted-4            	     433	   2798342 ns/op	 355.57 MB/s	 2022623 B/op	   16002 allocs/op
+BenchmarkA20MarshalChat800KBHinted-4            	     424	   2782177 ns/op	 357.63 MB/s	 2022632 B/op	   16002 allocs/op
+BenchmarkA20MarshalChat800KBHinted-4            	     432	   2768262 ns/op	 359.43 MB/s	 2022629 B/op	   16002 allocs/op
+BenchmarkA20MarshalChat800KBHinted-4            	     433	   2783425 ns/op	 357.47 MB/s	 2022640 B/op	   16002 allocs/op
+BenchmarkA20MarshalChat800KBHinted-4            	     432	   2797883 ns/op	 355.63 MB/s	 2022618 B/op	   16002 allocs/op
+BenchmarkPageLoadIdentity-4                     	      75	  15046272 ns/op	   8304250 wire-B/op	24905557 B/op	   21550 allocs/op
+BenchmarkPageLoadIdentity-4                     	      78	  15402396 ns/op	   8304250 wire-B/op	24905594 B/op	   21550 allocs/op
+BenchmarkPageLoadIdentity-4                     	      68	  15220528 ns/op	   8304250 wire-B/op	24906429 B/op	   21552 allocs/op
+BenchmarkPageLoadIdentity-4                     	      69	  15490528 ns/op	   8304250 wire-B/op	24906552 B/op	   21553 allocs/op
+BenchmarkPageLoadIdentity-4                     	      70	  15699582 ns/op	   8304250 wire-B/op	24905946 B/op	   21548 allocs/op
+BenchmarkPageLoadGzip-4                         	     184	   6438350 ns/op	   2855401 wire-B/op	 8916744 B/op	   22316 allocs/op
+BenchmarkPageLoadGzip-4                         	     186	   6534901 ns/op	   2855401 wire-B/op	 8905112 B/op	   22315 allocs/op
+BenchmarkPageLoadGzip-4                         	     183	   6698053 ns/op	   2855401 wire-B/op	 8915843 B/op	   22315 allocs/op
+BenchmarkPageLoadGzip-4                         	     178	   6632846 ns/op	   2855401 wire-B/op	 8910704 B/op	   22316 allocs/op
+BenchmarkPageLoadGzip-4                         	     184	   6539317 ns/op	   2855401 wire-B/op	 8916697 B/op	   22315 allocs/op
+BenchmarkPageLoadBrotli-4                       	     198	   5722315 ns/op	   2802038 wire-B/op	 8252259 B/op	   22498 allocs/op
+BenchmarkPageLoadBrotli-4                       	     208	   5658969 ns/op	   2802038 wire-B/op	 8224257 B/op	   22496 allocs/op
+BenchmarkPageLoadBrotli-4                       	     213	   5655013 ns/op	   2802038 wire-B/op	 8260328 B/op	   22498 allocs/op
+BenchmarkPageLoadBrotli-4                       	     210	   5672022 ns/op	   2802038 wire-B/op	 8247821 B/op	   22498 allocs/op
+BenchmarkPageLoadBrotli-4                       	     212	   5640184 ns/op	   2802038 wire-B/op	 8240721 B/op	   22497 allocs/op
+BenchmarkScriptJSCompressed-4                   	   30909	     41840 ns/op	  143811 B/op	      97 allocs/op
+BenchmarkScriptJSCompressed-4                   	   25479	     44064 ns/op	  143812 B/op	      97 allocs/op
+BenchmarkScriptJSCompressed-4                   	   25826	     45333 ns/op	  143813 B/op	      97 allocs/op
+BenchmarkScriptJSCompressed-4                   	   25276	     53409 ns/op	  143811 B/op	      97 allocs/op
+BenchmarkScriptJSCompressed-4                   	   24196	     47771 ns/op	  143813 B/op	      97 allocs/op
+BenchmarkVersion-4                              	   33358	     36040 ns/op	   23146 B/op	     162 allocs/op
+BenchmarkVersion-4                              	   32884	     35836 ns/op	   23147 B/op	     162 allocs/op
+BenchmarkVersion-4                              	   33751	     35933 ns/op	   23143 B/op	     162 allocs/op
+BenchmarkVersion-4                              	   32931	     35831 ns/op	   23147 B/op	     162 allocs/op
+BenchmarkVersion-4                              	   33022	     36551 ns/op	   23145 B/op	     162 allocs/op
+BenchmarkFrontendIndex-4                        	   15358	     77750 ns/op	   65930 B/op	     222 allocs/op
+BenchmarkFrontendIndex-4                        	   15447	     77072 ns/op	   65928 B/op	     222 allocs/op
+BenchmarkFrontendIndex-4                        	   15486	     77125 ns/op	   65924 B/op	     222 allocs/op
+BenchmarkFrontendIndex-4                        	   15482	     78318 ns/op	   65931 B/op	     222 allocs/op
+BenchmarkFrontendIndex-4                        	   15399	     77538 ns/op	   65933 B/op	     222 allocs/op
+BenchmarkFrontendAsset-4                        	   32584	     36379 ns/op	   43176 B/op	      86 allocs/op
+BenchmarkFrontendAsset-4                        	   32908	     36399 ns/op	   43176 B/op	      86 allocs/op
+BenchmarkFrontendAsset-4                        	   32686	     36438 ns/op	   43177 B/op	      86 allocs/op
+BenchmarkFrontendAsset-4                        	   32725	     36680 ns/op	   43177 B/op	      86 allocs/op
+BenchmarkFrontendAsset-4                        	   32577	     36439 ns/op	   43177 B/op	      86 allocs/op
+BenchmarkManyFrontendAssets-4                   	    4431	    264901 ns/op	  208473 B/op	     916 allocs/op
+BenchmarkManyFrontendAssets-4                   	    4494	    267302 ns/op	  208505 B/op	     916 allocs/op
+BenchmarkManyFrontendAssets-4                   	    4422	    265440 ns/op	  208526 B/op	     916 allocs/op
+BenchmarkManyFrontendAssets-4                   	    4274	    269249 ns/op	  208482 B/op	     916 allocs/op
+BenchmarkManyFrontendAssets-4                   	    4104	    277503 ns/op	  208509 B/op	     916 allocs/op
+BenchmarkCharactersAllScale/cards_100_128KB_image-4         	     157	   7281821 ns/op	   2329971 wire-B/op	 5563176 B/op	   15827 allocs/op
+BenchmarkCharactersAllScale/cards_100_128KB_image-4         	     165	   7722110 ns/op	   2329971 wire-B/op	 5563810 B/op	   15827 allocs/op
+BenchmarkCharactersAllScale/cards_100_128KB_image-4         	     158	   7523910 ns/op	   2329975 wire-B/op	 5562497 B/op	   15826 allocs/op
+BenchmarkCharactersAllScale/cards_100_128KB_image-4         	     157	   7404457 ns/op	   2329969 wire-B/op	 5563757 B/op	   15829 allocs/op
+BenchmarkCharactersAllScale/cards_100_128KB_image-4         	     165	   7609118 ns/op	   2329971 wire-B/op	 5561624 B/op	   15827 allocs/op
+BenchmarkCharactersAllScale/cards_1000_32KB_image-4         	      15	  74822251 ns/op	  23299716 wire-B/op	55223284 B/op	  156237 allocs/op
+BenchmarkCharactersAllScale/cards_1000_32KB_image-4         	      15	  73674119 ns/op	  23299701 wire-B/op	55242145 B/op	  156239 allocs/op
+BenchmarkCharactersAllScale/cards_1000_32KB_image-4         	      15	  73480126 ns/op	  23299754 wire-B/op	55243007 B/op	  156239 allocs/op
+BenchmarkCharactersAllScale/cards_1000_32KB_image-4         	      15	  73309118 ns/op	  23299730 wire-B/op	55243210 B/op	  156240 allocs/op
+BenchmarkCharactersAllScale/cards_1000_32KB_image-4         	      15	  72445913 ns/op	  23299726 wire-B/op	55243154 B/op	  156241 allocs/op
+BenchmarkCharactersAllScale/cards_10000_4KB_image-4         	       3	 362543993 ns/op	  58917275 wire-B/op	239189056 B/op	 1540252 allocs/op
+BenchmarkCharactersAllScale/cards_10000_4KB_image-4         	       3	 377077643 ns/op	  58917218 wire-B/op	239347306 B/op	 1540250 allocs/op
+BenchmarkCharactersAllScale/cards_10000_4KB_image-4         	       3	 375221863 ns/op	  58917316 wire-B/op	239187653 B/op	 1540251 allocs/op
+BenchmarkCharactersAllScale/cards_10000_4KB_image-4         	       3	 369541632 ns/op	  58917299 wire-B/op	239187338 B/op	 1540250 allocs/op
+BenchmarkCharactersAllScale/cards_10000_4KB_image-4         	       3	 365605359 ns/op	  58917333 wire-B/op	239187437 B/op	 1540250 allocs/op
+BenchmarkCharactersAllScale/cards_100_640KB_image-4         	     127	   9298781 ns/op	   3490761 wire-B/op	 7179291 B/op	   15926 allocs/op
+BenchmarkCharactersAllScale/cards_100_640KB_image-4         	     128	   9198139 ns/op	   3490775 wire-B/op	 7179875 B/op	   15927 allocs/op
+BenchmarkCharactersAllScale/cards_100_640KB_image-4         	     127	   9294119 ns/op	   3490769 wire-B/op	 7179995 B/op	   15927 allocs/op
+BenchmarkCharactersAllScale/cards_100_640KB_image-4         	     127	   9410526 ns/op	   3490775 wire-B/op	 7177698 B/op	   15926 allocs/op
+BenchmarkCharactersAllScale/cards_100_640KB_image-4         	     127	   9333173 ns/op	   3490778 wire-B/op	 7176931 B/op	   15925 allocs/op
+BenchmarkCharactersAllCold-4                                	       2	 888633804 ns/op	684300404 B/op	 1960245 allocs/op
+BenchmarkCharactersAllCold-4                                	       2	 891251170 ns/op	684300884 B/op	 1960246 allocs/op
+BenchmarkCharactersAllCold-4                                	       2	 887732936 ns/op	684300484 B/op	 1960245 allocs/op
+BenchmarkCharactersAllCold-4                                	       2	 915763804 ns/op	684301008 B/op	 1960247 allocs/op
+BenchmarkCharactersAllCold-4                                	       2	 877737663 ns/op	684300532 B/op	 1960245 allocs/op
+BenchmarkChatSummary/chats_10_x_2MB-4                       	      69	  17260160 ns/op	 4903987 B/op	    1101 allocs/op
+BenchmarkChatSummary/chats_10_x_2MB-4                       	      61	  16996748 ns/op	 4903598 B/op	    1101 allocs/op
+BenchmarkChatSummary/chats_10_x_2MB-4                       	      72	  17109303 ns/op	 4903512 B/op	    1101 allocs/op
+BenchmarkChatSummary/chats_10_x_2MB-4                       	      64	  16969088 ns/op	 4903707 B/op	    1101 allocs/op
+BenchmarkChatSummary/chats_10_x_2MB-4                       	      72	  18108576 ns/op	 4903060 B/op	    1100 allocs/op
+BenchmarkChatSummary/chats_100_x_256KB-4                    	      51	  23527177 ns/op	 7905185 B/op	    9056 allocs/op
+BenchmarkChatSummary/chats_100_x_256KB-4                    	      50	  23365171 ns/op	 7903343 B/op	    9056 allocs/op
+BenchmarkChatSummary/chats_100_x_256KB-4                    	      51	  23381501 ns/op	 7905466 B/op	    9057 allocs/op
+BenchmarkChatSummary/chats_100_x_256KB-4                    	      45	  23833520 ns/op	 7905001 B/op	    9056 allocs/op
+BenchmarkChatSummary/chats_100_x_256KB-4                    	      51	  23482031 ns/op	 7906029 B/op	    9057 allocs/op
+BenchmarkChatSummary/chats_1000_x_16KB-4                    	      27	  40431336 ns/op	74744900 B/op	   87279 allocs/op
+BenchmarkChatSummary/chats_1000_x_16KB-4                    	      28	  40335507 ns/op	74728656 B/op	   87279 allocs/op
+BenchmarkChatSummary/chats_1000_x_16KB-4                    	      27	  41279111 ns/op	74744725 B/op	   87279 allocs/op
+BenchmarkChatSummary/chats_1000_x_16KB-4                    	      26	  40295373 ns/op	74744639 B/op	   87279 allocs/op
+BenchmarkChatSummary/chats_1000_x_16KB-4                    	      27	  40152924 ns/op	74744709 B/op	   87279 allocs/op
+BenchmarkChatsRecent/chats_10_x_2MB-4                       	      62	  18168115 ns/op	 4918324 B/op	    1220 allocs/op
+BenchmarkChatsRecent/chats_10_x_2MB-4                       	      70	  17389719 ns/op	 4918092 B/op	    1220 allocs/op
+BenchmarkChatsRecent/chats_10_x_2MB-4                       	      72	  17000907 ns/op	 4918968 B/op	    1221 allocs/op
+BenchmarkChatsRecent/chats_10_x_2MB-4                       	      68	  17245351 ns/op	 4918234 B/op	    1220 allocs/op
+BenchmarkChatsRecent/chats_10_x_2MB-4                       	      68	  16929382 ns/op	 4918347 B/op	    1220 allocs/op
+BenchmarkChatsRecent/chats_100_x_256KB-4                    	      50	  24376324 ns/op	 8034760 B/op	    9987 allocs/op
+BenchmarkChatsRecent/chats_100_x_256KB-4                    	      50	  23724068 ns/op	 8036542 B/op	    9990 allocs/op
+BenchmarkChatsRecent/chats_100_x_256KB-4                    	      50	  24081000 ns/op	 8036090 B/op	    9989 allocs/op
+BenchmarkChatsRecent/chats_100_x_256KB-4                    	      46	  23918431 ns/op	 8033068 B/op	    9987 allocs/op
+BenchmarkChatsRecent/chats_100_x_256KB-4                    	      50	  23883871 ns/op	 8035679 B/op	    9989 allocs/op
+BenchmarkChatsRecent/chats_1000_x_16KB-4                    	      22	  46696951 ns/op	76000384 B/op	   96319 allocs/op
+BenchmarkChatsRecent/chats_1000_x_16KB-4                    	      22	  46266826 ns/op	76000596 B/op	   96319 allocs/op
+BenchmarkChatsRecent/chats_1000_x_16KB-4                    	      24	  46541748 ns/op	76001250 B/op	   96320 allocs/op
+BenchmarkChatsRecent/chats_1000_x_16KB-4                    	      24	  46937159 ns/op	76000357 B/op	   96320 allocs/op
+BenchmarkChatsRecent/chats_1000_x_16KB-4                    	      24	  46453721 ns/op	76001097 B/op	   96320 allocs/op
+BenchmarkSettingsGetScale/files_per_dir_20-4                	     982	   1157928 ns/op	  637538 B/op	    1666 allocs/op
+BenchmarkSettingsGetScale/files_per_dir_20-4                	     997	   1150692 ns/op	  639113 B/op	    1666 allocs/op
+BenchmarkSettingsGetScale/files_per_dir_20-4                	    1008	   1147267 ns/op	  639150 B/op	    1666 allocs/op
+BenchmarkSettingsGetScale/files_per_dir_20-4                	     963	   1150492 ns/op	  639218 B/op	    1666 allocs/op
+BenchmarkSettingsGetScale/files_per_dir_20-4                	     993	   1145769 ns/op	  639048 B/op	    1666 allocs/op
+BenchmarkSettingsGetScale/files_per_dir_100-4               	     234	   5041091 ns/op	 3035798 B/op	    6969 allocs/op
+BenchmarkSettingsGetScale/files_per_dir_100-4               	     235	   5029570 ns/op	 3036293 B/op	    6970 allocs/op
+BenchmarkSettingsGetScale/files_per_dir_100-4               	     234	   5024287 ns/op	 3035750 B/op	    6969 allocs/op
+BenchmarkSettingsGetScale/files_per_dir_100-4               	     232	   5216354 ns/op	 3031022 B/op	    6969 allocs/op
+BenchmarkSettingsGetScale/files_per_dir_100-4               	     231	   5033200 ns/op	 3035761 B/op	    6969 allocs/op
+BenchmarkWorldInfoList/worlds_50_x_128KB-4                  	    5346	    222062 ns/op	   72207 B/op	     524 allocs/op
+BenchmarkWorldInfoList/worlds_50_x_128KB-4                  	    5391	    222234 ns/op	   72134 B/op	     524 allocs/op
+BenchmarkWorldInfoList/worlds_50_x_128KB-4                  	    5324	    220362 ns/op	   72229 B/op	     524 allocs/op
+BenchmarkWorldInfoList/worlds_50_x_128KB-4                  	    5349	    223410 ns/op	   72209 B/op	     524 allocs/op
+BenchmarkWorldInfoList/worlds_50_x_128KB-4                  	    5310	    222312 ns/op	   72232 B/op	     524 allocs/op
+BenchmarkWorldInfoList/worlds_200_x_32KB-4                  	    1681	    707394 ns/op	  199717 B/op	    1443 allocs/op
+BenchmarkWorldInfoList/worlds_200_x_32KB-4                  	    1680	    706872 ns/op	  199647 B/op	    1443 allocs/op
+BenchmarkWorldInfoList/worlds_200_x_32KB-4                  	    1687	    705684 ns/op	  199649 B/op	    1443 allocs/op
+BenchmarkWorldInfoList/worlds_200_x_32KB-4                  	    1677	    703923 ns/op	  199753 B/op	    1443 allocs/op
+BenchmarkWorldInfoList/worlds_200_x_32KB-4                  	    1696	    707703 ns/op	  199549 B/op	    1443 allocs/op
+BenchmarkWorldInfoList/worlds_1000_x_8KB-4                  	     342	   3422078 ns/op	  910890 B/op	    6662 allocs/op
+BenchmarkWorldInfoList/worlds_1000_x_8KB-4                  	     344	   3389980 ns/op	  910095 B/op	    6659 allocs/op
+BenchmarkWorldInfoList/worlds_1000_x_8KB-4                  	     344	   3377412 ns/op	  909972 B/op	    6659 allocs/op
+BenchmarkWorldInfoList/worlds_1000_x_8KB-4                  	     345	   3393237 ns/op	  909697 B/op	    6658 allocs/op
+BenchmarkWorldInfoList/worlds_1000_x_8KB-4                  	     346	   3418702 ns/op	  909228 B/op	    6657 allocs/op
+BenchmarkStaticPageLoad-4                                   	       6	 210477522 ns/op	  43.20 MB/s	 8650385 B/op	   42768 allocs/op
 --- BENCH: BenchmarkStaticPageLoad-4
-    bench_test.go:825: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
-    bench_test.go:825: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
-BenchmarkStaticPageLoad-4                                   	       6	 176058303 ns/op	  51.64 MB/s	 8649400 B/op	   42767 allocs/op
+    bench_test.go:869: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
+    bench_test.go:869: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
+BenchmarkStaticPageLoad-4                                   	       6	 198715490 ns/op	  45.76 MB/s	 8653101 B/op	   42768 allocs/op
 --- BENCH: BenchmarkStaticPageLoad-4
-    bench_test.go:825: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
-    bench_test.go:825: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
-BenchmarkStaticPageLoad-4                                   	       6	 171993965 ns/op	  52.86 MB/s	 8652636 B/op	   42772 allocs/op
+    bench_test.go:869: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
+    bench_test.go:869: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
+BenchmarkStaticPageLoad-4                                   	       6	 187157806 ns/op	  48.59 MB/s	 8649537 B/op	   42766 allocs/op
 --- BENCH: BenchmarkStaticPageLoad-4
-    bench_test.go:825: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
-    bench_test.go:825: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
-BenchmarkStaticPageLoad-4                                   	       6	 175108108 ns/op	  51.92 MB/s	 8649016 B/op	   42769 allocs/op
+    bench_test.go:869: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
+    bench_test.go:869: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
+BenchmarkStaticPageLoad-4                                   	       6	 190621616 ns/op	  47.70 MB/s	 8650184 B/op	   42768 allocs/op
 --- BENCH: BenchmarkStaticPageLoad-4
-    bench_test.go:825: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
-    bench_test.go:825: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
-BenchmarkStaticPageLoad-4                                   	       6	 178247959 ns/op	  51.01 MB/s	 8647074 B/op	   42763 allocs/op
+    bench_test.go:869: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
+    bench_test.go:869: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
+BenchmarkStaticPageLoad-4                                   	       6	 190068393 ns/op	  47.84 MB/s	 8649502 B/op	   42768 allocs/op
 --- BENCH: BenchmarkStaticPageLoad-4
-    bench_test.go:825: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
-    bench_test.go:825: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
-    bench_test.go:825: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
-BenchmarkChatCompletionAssemble/largest_recorded-4          	   59672	     18927 ns/op	  31.17 MB/s	   16400 B/op	     167 allocs/op
-BenchmarkChatCompletionAssemble/largest_recorded-4          	   62623	     19031 ns/op	  31.00 MB/s	   16401 B/op	     167 allocs/op
-BenchmarkChatCompletionAssemble/largest_recorded-4          	   63133	     18841 ns/op	  31.31 MB/s	   16400 B/op	     167 allocs/op
-BenchmarkChatCompletionAssemble/largest_recorded-4          	   62181	     18732 ns/op	  31.50 MB/s	   16403 B/op	     167 allocs/op
-BenchmarkChatCompletionAssemble/largest_recorded-4          	   62936	     18746 ns/op	  31.47 MB/s	   16400 B/op	     167 allocs/op
-BenchmarkChatCompletionAssemble/scaled_1MB-4                	      60	  19648436 ns/op	  53.80 MB/s	109967971 B/op	    4350 allocs/op
-BenchmarkChatCompletionAssemble/scaled_1MB-4                	      58	  18551911 ns/op	  56.97 MB/s	109966099 B/op	    4349 allocs/op
-BenchmarkChatCompletionAssemble/scaled_1MB-4                	      61	  19715978 ns/op	  53.61 MB/s	109975793 B/op	    4350 allocs/op
-BenchmarkChatCompletionAssemble/scaled_1MB-4                	      46	  22472879 ns/op	  47.03 MB/s	109969722 B/op	    4350 allocs/op
-BenchmarkChatCompletionAssemble/scaled_1MB-4                	      56	  20132766 ns/op	  52.50 MB/s	109970817 B/op	    4350 allocs/op
-BenchmarkChatCompletionMarshal/largest_recorded-4           	  378979	      2931 ns/op	 309.75 MB/s	    2209 B/op	       9 allocs/op
-BenchmarkChatCompletionMarshal/largest_recorded-4           	  435464	      2904 ns/op	 312.65 MB/s	    2209 B/op	       9 allocs/op
-BenchmarkChatCompletionMarshal/largest_recorded-4           	  432102	      2904 ns/op	 312.66 MB/s	    2209 B/op	       9 allocs/op
-BenchmarkChatCompletionMarshal/largest_recorded-4           	  427700	      2884 ns/op	 314.85 MB/s	    2209 B/op	       9 allocs/op
-BenchmarkChatCompletionMarshal/largest_recorded-4           	  383509	      2880 ns/op	 315.30 MB/s	    2209 B/op	       9 allocs/op
-BenchmarkChatCompletionMarshal/scaled_1MB-4                 	     758	   1418478 ns/op	 741.97 MB/s	 3146104 B/op	       7 allocs/op
-BenchmarkChatCompletionMarshal/scaled_1MB-4                 	     826	   1410220 ns/op	 746.31 MB/s	 3146102 B/op	       7 allocs/op
-BenchmarkChatCompletionMarshal/scaled_1MB-4                 	     828	   1404150 ns/op	 749.54 MB/s	 3146107 B/op	       7 allocs/op
-BenchmarkChatCompletionMarshal/scaled_1MB-4                 	     812	   1422440 ns/op	 739.90 MB/s	 3146101 B/op	       7 allocs/op
-BenchmarkChatCompletionMarshal/scaled_1MB-4                 	     775	   1431313 ns/op	 735.31 MB/s	 3146106 B/op	       7 allocs/op
-BenchmarkChatSummaryLargeCharactersMetadata-4               	     367	   3270678 ns/op	1041.52 MB/s	 4169889 B/op	     107 allocs/op
-BenchmarkChatSummaryLargeCharactersMetadata-4               	     376	   3107142 ns/op	1096.33 MB/s	 4169888 B/op	     107 allocs/op
-BenchmarkChatSummaryLargeCharactersMetadata-4               	     385	   3143031 ns/op	1083.82 MB/s	 4169856 B/op	     107 allocs/op
-BenchmarkChatSummaryLargeCharactersMetadata-4               	     376	   3139010 ns/op	1085.20 MB/s	 4169888 B/op	     107 allocs/op
-BenchmarkChatSummaryLargeCharactersMetadata-4               	     382	   3129937 ns/op	1088.35 MB/s	 4169888 B/op	     107 allocs/op
-BenchmarkChatSummaryLargeCharacters-4                       	     373	   3158889 ns/op	1078.38 MB/s	 4167184 B/op	      61 allocs/op
-BenchmarkChatSummaryLargeCharacters-4                       	     370	   3155687 ns/op	1079.47 MB/s	 4167184 B/op	      61 allocs/op
-BenchmarkChatSummaryLargeCharacters-4                       	     363	   3154127 ns/op	1080.00 MB/s	 4167184 B/op	      61 allocs/op
-BenchmarkChatSummaryLargeCharacters-4                       	     382	   3111680 ns/op	1094.74 MB/s	 4167184 B/op	      61 allocs/op
-BenchmarkChatSummaryLargeCharacters-4                       	     366	   3119152 ns/op	1092.11 MB/s	 4167184 B/op	      61 allocs/op
-BenchmarkChatSummaryLargeRecent-4                           	     375	   3155214 ns/op	1079.63 MB/s	 4171392 B/op	     108 allocs/op
-BenchmarkChatSummaryLargeRecent-4                           	     382	   3260142 ns/op	1044.88 MB/s	 4171392 B/op	     108 allocs/op
-BenchmarkChatSummaryLargeRecent-4                           	     374	   3098895 ns/op	1099.25 MB/s	 4171392 B/op	     108 allocs/op
-BenchmarkChatSummaryLargeRecent-4                           	     384	   3115014 ns/op	1093.56 MB/s	 4171392 B/op	     108 allocs/op
-BenchmarkChatSummaryLargeRecent-4                           	     375	   3082233 ns/op	1105.19 MB/s	 4171392 B/op	     108 allocs/op
-BenchmarkChatSummaryLargeSearch-4                           	      42	  26140477 ns/op	 130.31 MB/s	24305837 B/op	  152151 allocs/op
-BenchmarkChatSummaryLargeSearch-4                           	      40	  26641306 ns/op	 127.86 MB/s	24305834 B/op	  152151 allocs/op
-BenchmarkChatSummaryLargeSearch-4                           	      42	  27265211 ns/op	 124.94 MB/s	24305834 B/op	  152151 allocs/op
-BenchmarkChatSummaryLargeSearch-4                           	      40	  26438850 ns/op	 128.84 MB/s	24305842 B/op	  152151 allocs/op
-BenchmarkChatSummaryLargeSearch-4                           	      40	  26153444 ns/op	 130.25 MB/s	24305832 B/op	  152151 allocs/op
-BenchmarkEmbeddedPublicTagLookup-4                          	83662666	        14.27 ns/op	       0 B/op	       0 allocs/op
-BenchmarkEmbeddedPublicTagLookup-4                          	78076257	        14.23 ns/op	       0 B/op	       0 allocs/op
-BenchmarkEmbeddedPublicTagLookup-4                          	84632446	        14.20 ns/op	       0 B/op	       0 allocs/op
-BenchmarkEmbeddedPublicTagLookup-4                          	83526726	        14.22 ns/op	       0 B/op	       0 allocs/op
-BenchmarkEmbeddedPublicTagLookup-4                          	83949822	        14.31 ns/op	       0 B/op	       0 allocs/op
+    bench_test.go:869: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
+    bench_test.go:869: page-load manifest: 229 paths, 225 answered 2xx, non-2xx: [GET /backgrounds/__transparent.png -> 404 GET /css/user.css -> 404 GET /thumbnail?type=persona&file=user-default.png -> 404 POST /api/settings/get -> 500]
+BenchmarkChatCompletionAssemble/largest_recorded-4          	   63476	     17531 ns/op	  33.66 MB/s	   16400 B/op	     167 allocs/op
+BenchmarkChatCompletionAssemble/largest_recorded-4          	   66644	     17645 ns/op	  33.44 MB/s	   16407 B/op	     167 allocs/op
+BenchmarkChatCompletionAssemble/largest_recorded-4          	   64821	     17733 ns/op	  33.27 MB/s	   16403 B/op	     167 allocs/op
+BenchmarkChatCompletionAssemble/largest_recorded-4          	   64980	     17728 ns/op	  33.28 MB/s	   16401 B/op	     167 allocs/op
+BenchmarkChatCompletionAssemble/largest_recorded-4          	   64982	     17743 ns/op	  33.25 MB/s	   16399 B/op	     167 allocs/op
+BenchmarkChatCompletionAssemble/scaled_1MB-4                	      63	  18413289 ns/op	  57.40 MB/s	109976143 B/op	    4351 allocs/op
+BenchmarkChatCompletionAssemble/scaled_1MB-4                	      61	  18857561 ns/op	  56.05 MB/s	109976512 B/op	    4351 allocs/op
+BenchmarkChatCompletionAssemble/scaled_1MB-4                	      67	  18092851 ns/op	  58.42 MB/s	109978768 B/op	    4351 allocs/op
+BenchmarkChatCompletionAssemble/scaled_1MB-4                	      66	  17849301 ns/op	  59.22 MB/s	109976726 B/op	    4351 allocs/op
+BenchmarkChatCompletionAssemble/scaled_1MB-4                	      58	  18623044 ns/op	  56.76 MB/s	109968118 B/op	    4350 allocs/op
+BenchmarkChatCompletionMarshal/largest_recorded-4           	  382262	      2954 ns/op	 307.40 MB/s	    2209 B/op	       9 allocs/op
+BenchmarkChatCompletionMarshal/largest_recorded-4           	  442951	      2797 ns/op	 324.65 MB/s	    2209 B/op	       9 allocs/op
+BenchmarkChatCompletionMarshal/largest_recorded-4           	  445466	      2820 ns/op	 321.97 MB/s	    2209 B/op	       9 allocs/op
+BenchmarkChatCompletionMarshal/largest_recorded-4           	  445891	      2799 ns/op	 324.42 MB/s	    2209 B/op	       9 allocs/op
+BenchmarkChatCompletionMarshal/largest_recorded-4           	  443652	      2828 ns/op	 321.09 MB/s	    2209 B/op	       9 allocs/op
+BenchmarkChatCompletionMarshal/scaled_1MB-4                 	     783	   1385004 ns/op	 759.90 MB/s	 3146099 B/op	       7 allocs/op
+BenchmarkChatCompletionMarshal/scaled_1MB-4                 	     823	   1371621 ns/op	 767.31 MB/s	 3146108 B/op	       7 allocs/op
+BenchmarkChatCompletionMarshal/scaled_1MB-4                 	     818	   1366890 ns/op	 769.97 MB/s	 3146103 B/op	       7 allocs/op
+BenchmarkChatCompletionMarshal/scaled_1MB-4                 	     812	   1354240 ns/op	 777.16 MB/s	 3146100 B/op	       7 allocs/op
+BenchmarkChatCompletionMarshal/scaled_1MB-4                 	     836	   1359089 ns/op	 774.39 MB/s	 3146104 B/op	       7 allocs/op
+BenchmarkChatSummaryLargeCharactersMetadata-4               	     394	   3144857 ns/op	1083.19 MB/s	 4169888 B/op	     107 allocs/op
+BenchmarkChatSummaryLargeCharactersMetadata-4               	     382	   3025843 ns/op	1125.79 MB/s	 4169888 B/op	     107 allocs/op
+BenchmarkChatSummaryLargeCharactersMetadata-4               	     376	   3141594 ns/op	1084.31 MB/s	 4169888 B/op	     107 allocs/op
+BenchmarkChatSummaryLargeCharactersMetadata-4               	     397	   3019514 ns/op	1128.15 MB/s	 4169888 B/op	     107 allocs/op
+BenchmarkChatSummaryLargeCharactersMetadata-4               	     356	   3062780 ns/op	1112.21 MB/s	 4169888 B/op	     107 allocs/op
+BenchmarkChatSummaryLargeCharacters-4                       	     381	   2972957 ns/op	1145.82 MB/s	 4167184 B/op	      61 allocs/op
+BenchmarkChatSummaryLargeCharacters-4                       	     397	   3011627 ns/op	1131.11 MB/s	 4167184 B/op	      61 allocs/op
+BenchmarkChatSummaryLargeCharacters-4                       	     398	   3131230 ns/op	1087.90 MB/s	 4167184 B/op	      61 allocs/op
+BenchmarkChatSummaryLargeCharacters-4                       	     392	   3132560 ns/op	1087.44 MB/s	 4167184 B/op	      61 allocs/op
+BenchmarkChatSummaryLargeCharacters-4                       	     385	   3024996 ns/op	1126.11 MB/s	 4167184 B/op	      61 allocs/op
+BenchmarkChatSummaryLargeRecent-4                           	     385	   3056495 ns/op	1114.50 MB/s	 4171392 B/op	     108 allocs/op
+BenchmarkChatSummaryLargeRecent-4                           	     387	   2986649 ns/op	1140.57 MB/s	 4171392 B/op	     108 allocs/op
+BenchmarkChatSummaryLargeRecent-4                           	     396	   3021984 ns/op	1127.23 MB/s	 4171392 B/op	     108 allocs/op
+BenchmarkChatSummaryLargeRecent-4                           	     385	   2990618 ns/op	1139.05 MB/s	 4171392 B/op	     108 allocs/op
+BenchmarkChatSummaryLargeRecent-4                           	     396	   3063721 ns/op	1111.87 MB/s	 4171392 B/op	     108 allocs/op
+BenchmarkChatSummaryLargeSearch-4                           	      42	  25643535 ns/op	 132.84 MB/s	24305833 B/op	  152151 allocs/op
+BenchmarkChatSummaryLargeSearch-4                           	      40	  25701552 ns/op	 132.54 MB/s	24305836 B/op	  152151 allocs/op
+BenchmarkChatSummaryLargeSearch-4                           	      40	  25165197 ns/op	 135.36 MB/s	24305834 B/op	  152151 allocs/op
+BenchmarkChatSummaryLargeSearch-4                           	      42	  25362157 ns/op	 134.31 MB/s	24305831 B/op	  152151 allocs/op
+BenchmarkChatSummaryLargeSearch-4                           	      44	  25380293 ns/op	 134.22 MB/s	24305832 B/op	  152151 allocs/op
+BenchmarkEmbeddedPublicTagLookup-4                          	83891660	        14.23 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEmbeddedPublicTagLookup-4                          	72108831	        14.15 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEmbeddedPublicTagLookup-4                          	84903775	        14.20 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEmbeddedPublicTagLookup-4                          	85196073	        14.12 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEmbeddedPublicTagLookup-4                          	84595240	        14.25 ns/op	       0 B/op	       0 allocs/op
 PASS
