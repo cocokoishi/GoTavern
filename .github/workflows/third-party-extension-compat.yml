@@ -88,7 +88,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: third-party-extension-compat-${{ github.ref }}-${{ inputs.mode == 'desktop' && 'desktop' || 'suite' }}
+  # A short preview can run alongside a push without replacing its
+  # pending lifecycle check in GitHub's single-slot queue.
+  group: third-party-extension-compat-${{ github.ref }}-${{ (inputs.mode == 'desktop' || inputs.mode == 'soak-preview') && inputs.mode || 'suite' }}
   cancel-in-progress: false
 
 env:

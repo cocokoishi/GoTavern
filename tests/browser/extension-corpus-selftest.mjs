@@ -126,11 +126,11 @@ function check(label, condition, detail) {
 
 function soakLeg(subject, { rssKb, p95, apiFailures = 0 } = {}) {
     const leg = baseLeg({ subject, mode: 'soak' });
-    // Five responses, including one outside the two iterations. Neither
+    // Five responses, including one outside the three iterations. Neither
     // an unanswered request nor a response from another origin counts.
     const response = { method: 'POST', path: '/api/settings/get', sameOrigin: true, status: 200, latencyMs: p95 };
     leg.rows = [
-        ...[0, 1, 1, 2, 2].map((apiIteration, i) => ({ ...response, apiIteration, status: i < apiFailures ? 400 : 200 })),
+        ...[0, 1, 1, 2, 3].map((apiIteration, i) => ({ ...response, apiIteration, status: i < apiFailures ? 400 : 200 })),
         { ...response, status: null, latencyMs: null },
         { ...response, method: 'GET', path: '/thumbnail' },
         { ...response, sameOrigin: false },
@@ -140,13 +140,18 @@ function soakLeg(subject, { rssKb, p95, apiFailures = 0 } = {}) {
         latencyMs: { samples: count, p50: p95, p95, p99: p95, max: p95 },
     });
     leg.soak = {
-        requestedMinutes: 1, minutes: 1, iterations: 2, sendRetries: 1,
+        requestedMinutes: 1, minutes: 1, iterations: 3, sendRetries: 1,
         samples: [
             { iteration: 1, sendOk: true, steps: [{ name: 'send', ok: true }], ...responses(2, apiFailures ? 2 : 0) },
-            { iteration: 2, sendOk: true, steps: [{ name: 'send', ok: false }, { name: 'send-retry', ok: true }], ...responses(2, 0) },
+            { iteration: 2, sendOk: true, steps: [{ name: 'send', ok: false }, { name: 'send-retry', ok: true }], ...responses(1, 0) },
+            {
+                iteration: 3, sendOk: true, steps: [{ name: 'send', ok: true }, { name: 'cancel', ok: true }],
+                cancelled: { attempted: true, stopPresent: true, visibleAtClick: true, generatingAtClick: true, stopped: true, idleAfter: true },
+                ...responses(1, 0),
+            },
         ],
         outsideIterations: responses(1, apiFailures ? 1 : 0),
-        rssKb: { first: rssKb, last: rssKb, max: rssKb, samples: [rssKb, rssKb] },
+        rssKb: { first: rssKb, last: rssKb, max: rssKb, samples: [rssKb, rssKb, rssKb] },
         goroutines: { value: null, reason: 'no pprof endpoint' },
         ...responses(5, apiFailures),
         browserErrorCount: 0,
@@ -167,7 +172,7 @@ function soakLeg(subject, { rssKb, p95, apiFailures = 0 } = {}) {
     check('ten responses and two retries across restart', baseline.result.status === 0
         && baseline.parsed.soak.gotavern.apiResponses === 10 && baseline.parsed.soak.stock.sendRetries === 2, baseline.result.stderr);
     for (const [label, alter] of [
-        ['sum of cumulative samples', l => { l.soak.apiResponses = 3 + 5; }],
+        ['sum of cumulative samples', l => { l.soak.apiResponses = 3 + 4 + 5; }],
         ['recovered sample missing all counts', l => { delete l.soak.samples[1].apiResponses; }],
         ['response assigned to another iteration', l => { l.rows[1].apiIteration = 2; }],
         ['omitted startup response', l => { delete l.soak.outsideIterations; }],
@@ -181,6 +186,21 @@ function soakLeg(subject, { rssKb, p95, apiFailures = 0 } = {}) {
         alter(after.pinAfter);
         const { result, parsed } = await runPair(go, pin, ['--mode', 'soak'], after);
         check('soak rejects ' + label, result.status === 1 && parsed?.guards?.['soak-api-accounting'] === false
+            && parsed.soak.verdict === 'FAIL', JSON.stringify(parsed?.failedGuards));
+    }
+    for (const field of ['visibleAtClick', 'generatingAtClick', 'stopped', 'idleAfter', 'missing']) {
+        const after = structuredClone(restart);
+        for (const leg of Object.values(after)) {
+            const sample = leg.soak.samples[2];
+            if (field === 'missing') {
+                delete sample.cancelled;
+                sample.steps.pop();
+            } else {
+                sample.cancelled[field] = false;
+            }
+        }
+        const { result, parsed } = await runPair(go, pin, ['--mode', 'soak'], after);
+        check('Stop evidence required for ' + field, result.status === 1 && parsed?.guards?.['soak-stop-observed'] === false
             && parsed.soak.verdict === 'FAIL', JSON.stringify(parsed?.failedGuards));
     }
 }
