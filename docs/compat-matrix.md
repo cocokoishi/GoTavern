@@ -2,6 +2,10 @@
 
 For Beta 2 use the [1.19.1 evidence ledger](compatibility-matrix-1.19.1.md) and [cross-version observations](beta2/oracle.md). The route notes below include earlier observations with their original pin.
 
+[OpenAI preset export](beta2/oracle.md#export-after-rename) can return an
+incomplete file while the final rename write is pending on either runtime.
+Wait for the update notification before downloading.
+
 [Individual extension requests](beta2/oracle.md#checking-the-first-completion)
 check the first completion and the streaming disconnect in the two separate
 modes. [Follow-up generations](beta2/oracle.md#follow-up-generations) remain
