@@ -348,4 +348,5 @@ process.stdout.write(text);
 
 // The exit status is the verdict: 0 only for PASS. UPSTREAM_FAIL is not a pass -- it is evidence that
 // the pair cannot support a compatibility claim, which is exactly what the runner must not count.
-process.exit(overall === 'PASS' ? 0 : 1);
+// Pipe consumers need the entire document, including when the verdict fails.
+process.exitCode = overall === 'PASS' ? 0 : 1;

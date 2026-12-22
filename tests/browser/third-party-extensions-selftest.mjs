@@ -236,6 +236,24 @@ for (const [label, mutate, slots] of [
 }
 
 const healthyRows = [row('/api/extensions/discover', 200, 'GET'), row('/api/settings/get'), row('/scripts/extensions/third-party/probe-extension/index.js', 200, 'GET')];
+// The native aggregator replays the full report via a pipe. Run 51032441547
+// returned status 0 with a truncated JSON document at character 146176.
+for (const status of [200, 409]) {
+    const rows = Array.from({ length: 512 }, (_, i) => row('/api/extension/case-' + i));
+    const last = rows.at(-1).path;
+    const result = await runComparator([
+        report({ subject: 'gotavern', phase: 'before', rows: [...rows.slice(0, -1), row(last, status)] }),
+        report({ subject: 'pinned', phase: 'before', rows }),
+        report({ subject: 'gotavern', phase: 'after', rows: healthyRows }),
+        report({ subject: 'pinned', phase: 'after', rows: healthyRows }),
+    ]);
+    const observed = result.parsed?.phases?.before?.rows;
+    check('large lifecycle report drains before exit, last status ' + status,
+        result.status === (status === 200 ? 0 : 1) && result.stdout.length > 256 * 1024
+        && result.parsed?.verdict === (status === 200 ? 'PASS' : 'FAIL')
+        && observed?.length === rows.length && observed.find(r => r.path === last)?.status.gotavern[0] === status,
+        'exit=' + result.status + ' chars=' + result.stdout.length + ' rows=' + observed?.length);
+}
 {
     const result = await runComparator([
         report({ subject: 'gotavern', phase: 'before', rows: healthyRows }),

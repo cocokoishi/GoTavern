@@ -399,4 +399,5 @@ if (flags.out) {
 } else {
     process.stdout.write(text);
 }
-process.exit(verdict === 'PASS' ? 0 : 1);
+// Pipe consumers need the entire document, including when the verdict fails.
+process.exitCode = verdict === 'PASS' ? 0 : 1;
