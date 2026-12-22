@@ -122,9 +122,22 @@ const stripOwnOrigin = text => {
 // -----------------------------------------------------------------------------------------------------------------
 const httpRequests = [];
 const pendingBodies = [];
+const externalResponses = [];
+const externalAttempts = new Set();
+function externalHost(request) {
+    const { protocol, hostname } = new URL(request.url());
+    if (!['http:', 'https:'].includes(protocol) || ['127.0.0.1', '[::1]', 'localhost'].includes(hostname)) return null;
+    return hostname;
+}
 
 function startHttpCapture(page) {
+    page.on('request', request => {
+        const host = externalHost(request);
+        if (host) externalAttempts.add(host);
+    });
     page.on('response', response => {
+        const host = externalHost(response.request());
+        if (host) externalResponses.push({ host, status: response.status() });
         const request = response.request();
         let url;
         try {
@@ -132,7 +145,7 @@ function startHttpCapture(page) {
         } catch {
             return;
         }
-        const origin = url.origin === new URL(baseURL).origin ? 'subject' : (url.origin === new URL(peerURL).origin ? 'external' : 'external');
+        const origin = url.origin === new URL(baseURL).origin ? 'subject' : 'external';
         if (origin === 'subject' && !url.pathname.startsWith('/api/')) return;
         if (origin === 'subject' && url.pathname === '/api/ping') return;
         const record = {
@@ -1048,6 +1061,9 @@ try {
 
     // FAIL A STEP IF THE LAYERS IT CLAIMS ARE ABSENT: absence is reported, never treated as a pass.
     step('browser-layer-recorded', Array.isArray(leg.layers.browser.images) && leg.layers.browser.images.length > 0, { images: leg.layers.browser.images.length, roster: leg.layers.browser.roster?.count ?? 0 });
+    step('no-external-responses', externalResponses.length === 0, {
+        attemptedHosts: [...externalAttempts].sort(), externalResponses,
+    });
     step('http-layer-recorded', httpRequests.length > 0, { requests: httpRequests.length });
     step('persistence-layer-recorded', tree.fileCount > 0 && leg.layers.persistence.chatMessages.length > 0, { files: tree.fileCount, chats: leg.layers.persistence.chatMessages.length });
 } catch (error) {

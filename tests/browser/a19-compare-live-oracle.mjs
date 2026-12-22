@@ -220,7 +220,7 @@ const NORMALISATIONS = [
         id: 'static-frontend-validator-headers',
         reason: 'a release install serves `public/**` from the EMBEDDED tree (the archive ships no physical public/ directory), so a static response has no modification time: it carries no ETag/Last-Modified, cannot answer 304/412, and the browser revalidates by re-fetching where pinned gets a conditional 304. The 200-body surface, media type and the resolved status are still compared',
         pinnedEvidence: 'docs/compat-matrix.md "Frontend static middleware" row: "GoTavern reads <InstallRoot>/public first and falls back to the embedded vendored tree, so a release must ship public/** on disk to keep validator parity; for a file served from the embedded copy there is no modification time, so it carries no ETag or Last-Modified and answers 200 where pinned answers 304 and can never answer 412 -- the divergence ARCHITECTURE.md:458 permits by allowing a runtime with no physical public/ tree"',
-        field: 'static (non-/api, non-third-party-extension) response headers etag, last-modified, vary, content-encoding, accept-ranges; static request headers if-none-match, if-modified-since, if-match, if-range; and a 200-vs-304 status pair for the same static path',
+        field: 'static (non-/api, non-third-party-extension) response headers etag, last-modified, vary, accept-ranges; static request headers if-none-match, if-modified-since, if-match, if-range; and a 200-vs-304 status pair for the same static path',
         test: 'http-bodies-equal treats a static 200/304 pair as "the stored resource resolved", skips the validator/conditional headers for static paths only, and records this entry; a 200/404 or a different body still reds',
         negativeCase: 'a19-oracle-teeth.mjs changes a compared static response BODY on one leg and requires http-bodies-equal red; static-asset status pairs are the only status difference normalised',
     },
@@ -231,14 +231,6 @@ const NORMALISATIONS = [
         field: 'HTTP response header x-response-time VALUE only',
         test: 'comparableHeaders() excludes this one value and records this entry; presence is recorded in detail',
         negativeCase: 'a19-oracle-teeth.mjs mutates a compared response header (content-type) and requires http-bodies-equal red',
-    },
-    {
-        id: 'response-content-encoding',
-        reason: 'pinned prefers brotli when the browser offers br; GoTavern has no brotli encoder in the standard library, so it answers gzip. This is the recorded response-compression deviation; the DECODED body is what the comparison asserts',
-        pinnedEvidence: 'docs/compatibility-matrix.md: "ONE RECORDED DEVIATION: pinned prefers br when the client offers it (Node 24 has brotli) while GoTavern answers gzip, and a br-only client receives identity"; docs/audit-v0.1.0-alpha.15.md C-13',
-        field: 'HTTP response header content-encoding VALUE for compressible bodies',
-        test: 'comparableHeaders() records this entry and excludes only this header; status/content-type/decoded body remain compared',
-        negativeCase: 'a19-oracle-teeth.mjs changes a compared response header (content-type) and requires http-bodies-equal red',
     },
     {
         id: 'http-readonly-multiplicity',
@@ -279,14 +271,6 @@ const NORMALISATIONS = [
         field: 'HTTP JSON response member enable_extensions_auto_update in /api/settings/get (recursively projected)',
         test: 'projectJsonForComparison() omits this member and records this entry; every other settings member is still compared',
         negativeCase: 'a19-oracle-teeth.mjs changes a DIFFERENT settings/get member on one leg and requires http-bodies-equal red; changing this member alone must survive',
-    },
-    {
-        id: 'live-egress-body',
-        reason: 'a route that PASSES THROUGH a live third-party service returns data owned by that service, not by the subject; comparing bodies would compare two live responses. Its STATUS is still compared, so a broken passthrough is visible',
-        pinnedEvidence: 'AGENTS rule 14 ("A probe must not be able to reach the live network ... live third-party data") and the extension-corpus probe\'s liveEgress flag for /api/horde/; measured in self-check run5: /api/horde/text-models bodies differed between legs while status and content-type agreed',
-        field: 'HTTP response BODY of /api/horde/* only',
-        test: 'http-bodies-equal skips the response body for /api/horde/* and records this entry; status/content-type/headers are still compared',
-        negativeCase: 'a19-oracle-teeth.mjs changes a NON-horde response body and requires http-bodies-equal red',
     },
     {
         id: 'etag-derived-from-projected-body',
@@ -672,7 +656,7 @@ const multiplicityNormalisation = (request, key) => {
 // answer 304/412 -- a divergence ARCHITECTURE.md 458 permits and compat-matrix.md's "Frontend static middleware"
 // row records in full. The 200-body surface is still compared. API routes are NOT exempted: their ETag semantics
 // are part of the route contracts.
-const STATIC_VALIDATOR_HEADERS = new Set(['etag', 'last-modified', 'vary', 'content-encoding', 'accept-ranges']);
+const STATIC_VALIDATOR_HEADERS = new Set(['etag', 'last-modified', 'vary', 'accept-ranges']);
 const isStaticAssetRequest = request => typeof request.path === 'string' && request.path.startsWith('/') && !request.path.startsWith('/api/') && !request.path.startsWith('/scripts/extensions/third-party/');
 const STATIC_CONDITIONAL_REQUEST_HEADERS = new Set(['if-none-match', 'if-modified-since', 'if-match', 'if-range']);
 const SESSION_HEADERS = new Set(['cookie', 'set-cookie', 'x-csrf-token']);
@@ -685,7 +669,6 @@ const normaliseHeaderValue = key => value => {
         return value.replace(/boundary=([^;]+)/i, 'boundary=<MULTIPART-BOUNDARY>');
     }
     if (SESSION_HEADERS.has(key)) { appliedNormalisations.add('independent-session-cookie'); return '<SESSION>'; }
-    if (key === 'content-encoding') { appliedNormalisations.add('response-content-encoding'); return '<ENCODING>'; }
     if (typeof value === 'string' && /127\.0\.0\.1:\d+/.test(value)) {
         appliedNormalisations.add('harness-random-port-in-recorded-strings');
         return value.replace(LOOPBACK_ORIGIN, '<BASE>');
@@ -703,7 +686,6 @@ const comparableHeaders = (headers, { staticAsset = false } = {}) => {
         out[key] = normaliseHeaderValue(key)(headers[key]);
     }
     if (headers && Object.prototype.hasOwnProperty.call(headers, 'x-response-time')) appliedNormalisations.add('x-response-time-value');
-    if (headers && Object.prototype.hasOwnProperty.call(headers, 'content-encoding')) appliedNormalisations.add('response-content-encoding');
     return out;
 };
 
@@ -1120,24 +1102,19 @@ guard('http-bodies-equal', 'http', () => {
                 const other = rightEntries[index];
                 const staticAsset = isStaticAssetRequest(entry);
                 // THE RECORDED STATIC-ASSET DIVERGENCE: the release install has no physical public/ tree, so it
-                // carries no ETag/Last-Modified and answers 200 where pinned answers a conditional 304. Both mean
+                // has no Last-Modified and can answer 200 where pinned answers a conditional 304. Both mean
                 // "the stored resource resolved"; the 200-body surface is what is compared.
                 const statusPairIsStaticRevalidation = staticAsset && entry.status !== other.status && [200, 304].includes(entry.status) && [200, 304].includes(other.status);
                 if (statusPairIsStaticRevalidation) appliedNormalisations.add('static-frontend-validator-headers');
                 else if (entry.status !== other.status) problems.push(`${phase} ${key}: status ${entry.status} vs ${other.status}`);
                 if (!statusPairIsStaticRevalidation && (entry.contentType ?? '') !== (other.contentType ?? '')) problems.push(`${phase} ${key}: content-type ${JSON.stringify(entry.contentType)} vs ${JSON.stringify(other.contentType)}`);
-                // A LIVE THIRD-PARTY PASSTHROUGH is not a subject observation: the body comes from the live service
-                // (AGENTS rule 14: live egress is recorded with its status, and its body is never asserted). The
-                // recorded decision covers /api/horde/* only; every other route's body is compared.
-                const liveEgress = typeof entry.path === 'string' && entry.path.startsWith('/api/horde/');
-                if (liveEgress) appliedNormalisations.add('live-egress-body');
                 const autosaveRequest = key === 'POST /api/settings/save';
                 if (autosaveRequest) appliedNormalisations.add('autosave-request-bodies');
                 if (!autosaveRequest) {
                     const requestProblem = compareHTTPBody(`${phase} ${key}: request`, entry.requestBodyText, entry.requestBodySha256, other.requestBodyText, other.requestBodySha256, { routeKey: key });
                     if (requestProblem !== null) problems.push(requestProblem);
                 }
-                if (!statusPairIsStaticRevalidation && !liveEgress) {
+                if (!statusPairIsStaticRevalidation) {
                     // ONE UNREADABLE TOKEN-COUNT BODY IS A RECORDING FACT, NOT A COUNT DIFFERENCE: the recorder catches
                     // a body read that races a navigation and records null while status/content-type stay set. Measured
                     // corpus-v2 run 2: 2/152 GoTavern and 3/121 pinned tokenizer responses were unread like this, all
@@ -1168,6 +1145,12 @@ guard('http-bodies-equal', 'http', () => {
                 const rawBodiesEqual = entry.responseBodySha256 === other.responseBodySha256;
                 const leftResponseHeaders = comparableHeaders(entry.responseHeaders, { staticAsset });
                 const rightResponseHeaders = comparableHeaders(other.responseHeaders, { staticAsset });
+                // 304 carries no body. Only the documented 200/304 pair
+                // lacks a second representation whose encoding can match.
+                if (statusPairIsStaticRevalidation) {
+                    delete leftResponseHeaders['content-encoding'];
+                    delete rightResponseHeaders['content-encoding'];
+                }
                 // EXACTLY TWO RECORDED GoTavern-only response headers (see the registry entry). A pinned-side
                 // appearance is a product difference and reds; any other GoTavern-only header still reds below.
                 for (const name of ['x-gotavern-tokenizer-exact', 'x-gotavern-tokenizer-layout']) {
@@ -1359,7 +1342,7 @@ const comparison = {
     failedGuards,
     normalisations: applied,
     notCompared: [
-        { surface: 'third-party external egress (non-subject origins)', reason: 'page-originated requests to third-party hosts are not the subject backend; their timing is runner network weather (measured in the 2026-11-08 soak/published-smoke reds) and their bodies are not compared' },
+        { surface: 'external extension services', reason: 'the CI browser and both servers have only a loopback interface. The extension update service and its public CDN are outside this test.' },
         { surface: 'real provider completion', reason: 'the peer records and answers with deterministic markers (AGENTS 22); no real model completion is claimed' },
         { surface: 'image codec bytes (thumbnail/avatar re-encode)', reason: 'recorded codec decision: decodability/dimensions are compared, Jimp byte equality is not claimed (ARCHITECTURE §35.2)' },
         { surface: 'wall-clock timestamps inside compared files', reason: 'each subject stamps its own clock; the field is omitted from the compared tuple by the named normalisation, not ignored globally' },

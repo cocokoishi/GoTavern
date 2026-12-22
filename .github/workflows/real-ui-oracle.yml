@@ -185,7 +185,7 @@ jobs:
           run_phase() {
             label="$1"; shift
             echo "::group::corpus ${label}"
-            node tests/browser/run-against-pinned.mjs a19-corpus-builder.mjs \
+            bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs a19-corpus-builder.mjs \
               --data-root "$A19_DATA_ROOT" -- "$@" \
               2>&1 | tee "$A19_SCRATCH/rounds/${label}.log"
             echo "::endgroup::"
@@ -215,7 +215,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$A19_SCRATCH/round11"
-          node tests/browser/run-against-pinned.mjs a19-corpus-gapfill.mjs \
+          bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs a19-corpus-gapfill.mjs \
             --data-root "$A19_DATA_ROOT" -- \
             --report "$A19_SCRATCH/round11/gapfill.json" \
             --actions "$A19_SCRATCH/round11/actions-gapfill.jsonl" \
@@ -231,7 +231,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$A19_SCRATCH/round9"
-          node tests/browser/run-against-pinned.mjs a19-message-topup.mjs \
+          bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs a19-message-topup.mjs \
             --data-root "$A19_DATA_ROOT" -- \
             --report "$A19_SCRATCH/round9/message-topup.json" \
             --actions "$A19_SCRATCH/round9/actions-message-topup.jsonl" \
@@ -271,7 +271,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/a19-evidence"
-          node tests/browser/a19-live-oracle.mjs \
+          bash scripts/run-loopback-only.sh node tests/browser/a19-live-oracle.mjs \
             --corpus "$A19_SCRATCH/corpus" \
             --corpus-manifest "$RUNNER_TEMP/a19-evidence/corpus-manifest.json" \
             --journey tests/browser/a19-journey-probe.mjs \

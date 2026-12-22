@@ -369,6 +369,17 @@ record('http-request-body', ['http-bodies-equal'], dir => {
     }
     writeLeg(dir, 'a19-drive-gotavern.json', leg);
 });
+record('http-response-encoding', ['http-bodies-equal'], dir => {
+    const { leg, entry } = pairedEntry(dir, { path: '/api/settings/get', requireResponseText: true });
+    const pinned = readLeg(dir, 'a19-drive-pinned.json').layers.http.requests;
+    if (entry.responseHeaders?.['content-encoding'] !== 'br' || !pinned.some(row =>
+        row.origin === 'subject' && row.path === entry.path && row.method === entry.method &&
+        row.requestBodySha256 === entry.requestBodySha256 && row.responseHeaders?.['content-encoding'] === 'br')) {
+        throw Error('an encoding mutation requires paired Brotli settings responses');
+    }
+    entry.responseHeaders['content-encoding'] = 'gzip';
+    writeLeg(dir, 'a19-drive-gotavern.json', leg);
+});
 record('http-compared-header', ['http-bodies-equal'], dir => {
     const leg = readLeg(dir, 'a19-drive-gotavern.json');
     const sameOrigin = (leg.layers.http.requests ?? []).filter(request => request.origin === 'subject');
