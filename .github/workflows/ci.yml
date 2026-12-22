@@ -81,7 +81,7 @@ jobs:
         run: |
           set -euo pipefail
           node --test tests/oracle/release-scoped-replay.test.mjs
-          node tools/oracle/release-scoped-replay.mjs .reference/SillyTavern "$GITHUB_SHA" "$RUNNER_TEMP/active-scoped-oracle-replay.json"
+          bash scripts/run-loopback-only.sh node tools/oracle/release-scoped-replay.mjs .reference/SillyTavern "$GITHUB_SHA" "$RUNNER_TEMP/active-scoped-oracle-replay.json"
       - uses: actions/upload-artifact@v4
         with:
           name: active-scoped-oracle-replay
@@ -331,6 +331,8 @@ jobs:
           set -eu
           go build -trimpath -o .oracle-bin/gotavern ./cmd/gotavern
           echo "GOTAVERN_BINARY=${PWD}/.oracle-bin/gotavern" >> "$GITHUB_ENV"
+          go build -trimpath -o .oracle-bin/mock-provider ./tools/mock-provider
+          echo "GOTAVERN_MOCK_PROVIDER_BINARY=${PWD}/.oracle-bin/mock-provider" >> "$GITHUB_ENV"
       - name: Rebuild pinned assets, inventories, and Node oracle
         # GOTAVERN_ORACLE_PROBES narrows WHICH probes re-record; empty means every probe, which is
         # what a schedule/dispatch run and any shared-input or unresolved-path change does. The choice is

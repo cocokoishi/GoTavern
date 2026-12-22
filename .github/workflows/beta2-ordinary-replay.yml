@@ -57,7 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           node --test tools/oracle/profile-runner.test.mjs tests/oracle/group-membership-profile.test.mjs tests/oracle/custom-404-profile.test.mjs tests/oracle/sprites-list-profile.test.mjs tests/oracle/world-import-edit-profile.test.mjs tests/oracle/chats-static-profile.test.mjs tests/oracle/preset-isolation-profile.test.mjs tests/oracle/chat-rename-reopen-profile.test.mjs tests/oracle/background-folder-edit-profile.test.mjs tests/oracle/settings-snapshots-profile.test.mjs tests/oracle/moving-ui-profile.test.mjs tests/oracle/chat-backup-retrieval-profile.test.mjs tests/oracle/compression-ordinary-profile.test.mjs tests/perf/soak-static.test.mjs tests/perf/soak-resource-headroom.test.mjs
-          node tools/oracle/profile-runner.mjs "$STOCK_VERSION" "$RUNNER_TEMP/upstream-stock" \
+          bash scripts/run-loopback-only.sh node tools/oracle/profile-runner.mjs "$STOCK_VERSION" "$RUNNER_TEMP/upstream-stock" \
             backgrounds-upload settings-save image-metadata-set-thumbnails \
             sprites-delete-ordinary character-duplicate-ordinary reasoning-recreate \
             background-rename-conflict theme-selection lib-method-validators admin-delete-lifecycle \
@@ -107,7 +107,7 @@ jobs:
       - name: Compare active-only stock observations with the committed evidence
         run: |
           set -euo pipefail
-          node tools/oracle/profile-runner.mjs "$STOCK_VERSION" "$RUNNER_TEMP/upstream-stock" \
+          bash scripts/run-loopback-only.sh node tools/oracle/profile-runner.mjs "$STOCK_VERSION" "$RUNNER_TEMP/upstream-stock" \
             localized-settings-en_US localized-settings-sv_SE localized-settings-zh_CN localized-settings-zh_CN-mixed fresh-config-notice path-flag-aliases chat-backup-boot repeat-chat-upload extension-config-restart character-tag-rename custom-404 group-chat-export commandline-paths settings-get heartbeat stats-init access-log-migration system-prompt-migration group-metadata-migration
 
       - name: Replay ordinary backup and local extension restarts on the Go binary

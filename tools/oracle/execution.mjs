@@ -25,6 +25,7 @@
 
 import { execFileSync, spawn } from 'node:child_process';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
 // ---------------------------------------------------------------------------------------------------
 // The double-run policy
@@ -274,11 +275,23 @@ export function describeSharedWrite(label, output) {
 // implementations OWN THE SPAWN; what differs between the two scheduling shapes is only how the child's
 // output is handled, which is why the shape is a parameter and not a second implementation of the loop.
 //
+// Install dependencies outside the probe. Give each real Linux CI invocation
+// its own loopback network, including every Node, Go, CLI and SDK descendant.
+// Both execution paths must fail if the namespace cannot be created.
+function probeCommand(argv) {
+    if (process.env.GITHUB_ACTIONS === 'true' && process.platform === 'linux') {
+        const guard = fileURLToPath(new URL('../../scripts/run-loopback-only.sh', import.meta.url));
+        return ['bash', [guard, process.execPath, ...argv]];
+    }
+    return [process.execPath, argv];
+}
+
 // POOLED: buffered, because concurrent probes would otherwise interleave their output into an unreadable
 // log, and because the shared-write diagnostic needs the child's text to name the path it tried to write.
 export function runProbeBuffered({ argv, cwd, env }) {
     return new Promise((resolve, reject) => {
-        const child = spawn(process.execPath, argv, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
+        const [command, args] = probeCommand(argv);
+        const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
         const output = [];
         child.stdout.setEncoding('utf8');
         child.stderr.setEncoding('utf8');
@@ -304,7 +317,8 @@ export function runProbeBuffered({ argv, cwd, env }) {
 export function runProbeInherited({ argv, cwd, env }) {
     return new Promise((resolve, reject) => {
         try {
-            execFileSync(process.execPath, argv, { cwd, env, encoding: 'utf8', stdio: 'inherit' });
+            const [command, args] = probeCommand(argv);
+            execFileSync(command, args, { cwd, env, encoding: 'utf8', stdio: 'inherit' });
             resolve({ output: '' });
         } catch (error) {
             reject(error);

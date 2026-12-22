@@ -139,7 +139,7 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in 1 2; do
-            node tools/scoped/record-compression-preferences.mjs .reference/SillyTavern \
+            bash scripts/run-loopback-only.sh node tools/scoped/record-compression-preferences.mjs .reference/SillyTavern \
               "$RUNNER_TEMP/compression-brotli-$attempt.json" "$(cat upstream/SILLYTAVERN_VERSION)" brotli
           done
           cmp "$RUNNER_TEMP/compression-brotli-1.json" "$RUNNER_TEMP/compression-brotli-2.json"
