@@ -14,6 +14,7 @@
         "css-edit-validators.json",
         "custom-404.json",
         "compression-ordinary.json",
+        "compression-brotli.json",
         "compression-preferences.json",
         "ui-read-aliases.json",
         "chats-static-validators.json",
