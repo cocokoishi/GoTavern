@@ -161,7 +161,7 @@ const metrics = [
     },
     {
         key: 'rss',
-        label: 'Steady-state memory (RSS)',
+        label: 'Resident memory (RSS)',
         unit: 'MB',
         verdict: VERDICT_LIGHTER,
         pinnedValue: requireField(pinned, 'rssBytesMedian', 'summary.pinned') / BYTES_PER_MEGABYTE,
@@ -171,7 +171,7 @@ const metrics = [
             pinned: requireField(pinned, 'rssBytesMedian', 'summary.pinned'),
             go: requireField(gotavern, 'rssBytesMedian', 'summary.gotavern'),
         },
-        note: [`median of ${pinned.samples?.rss ?? '?'} samples after ${requestsPerRound} requests/path;`, 'decimal MB (1e6 B); exact bytes:'],
+        note: [`at readiness and after ${2 * requestsPerRound} calls`, `median of ${pinned.samples?.rss ?? '?'}, decimal MB (1e6 B)`],
     },
     {
         key: 'version',

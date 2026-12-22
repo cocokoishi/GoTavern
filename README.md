@@ -106,7 +106,7 @@ On a Beta 2 development build, the median time for a repeated 229-request worklo
 | Metric | Pinned Node SillyTavern | GoTavern | How it was measured |
 |---|---|---|---|
 | Cold start to first `/version` 200 | 14,515 ms | **165 ms** | median of 3 alternating rounds with a fresh data root each round and no `config.yaml` |
-| Steady-state RSS (`VmRSS` from `/proc`) | 915 MB | **40.5 MB** | median of 6 samples across 3 rounds, at readiness and after 30 requests per path (60 per round) |
+| Resident memory (`VmRSS` from `/proc`) | 915 MB | **40.5 MB** | median of 6 samples across 3 rounds, at readiness and after 30 requests per path (60 per round) |
 | `GET /version` latency | 65.55 ms | **0.429 ms** | median of 90 sequential requests (p95: 70.33 / 0.596) |
 | `GET /` latency (HTML shell) | 13.78 ms | **8.59 ms** | median of 90 sequential requests including gzip CPU |
 

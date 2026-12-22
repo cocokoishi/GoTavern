@@ -33,7 +33,7 @@ Same-machine, same-commit medians. The figure and the README table restate these
 | Metric | Pinned Node SillyTavern | GoTavern | How it was measured |
 |---|---|---|---|
 | Cold start to first `/version` 200 | 14,515 ms | **165 ms** | median of 3 alternating rounds on ONE shared runner, fresh data root each round, no `config.yaml` |
-| Steady-state RSS (`VmRSS` from `/proc`) | 915 MB | **40.5 MB** | median of 6 samples across 3 rounds: one at readiness and one after 30 requests per path (60 per round) in each round; not peak RSS or minimum host RAM |
+| Resident memory (`VmRSS` from `/proc`) | 915 MB | **40.5 MB** | median of 6 samples across 3 rounds: one at readiness and one after 30 requests per path (60 per round) in each round; not peak RSS or minimum host RAM |
 | `GET /version` latency | 65.55 ms | **0.429 ms** | median of 90 sequential requests (p95: 70.33 / 0.596) |
 | `GET /` latency (HTML shell) | 13.78 ms | **8.59 ms** | median of 90 sequential requests; GoTavern's number includes gzip CPU |
 
@@ -53,7 +53,7 @@ Memory is decimal MB (1 MB = 1,000,000 bytes); every other number is millisecond
 | Metric | Previous record (run `41777492725`, commit `4fd8ed7`) | This record (run `42012475880`, commit `f1396ce`) | Delta |
 |---|---|---|---|
 | Cold start to first `/version` 200 | 163 ms | **165 ms** | +1.2% |
-| Steady-state RSS | 39.8 MB | **40.5 MB** | +1.8% |
+| Resident memory | 39.8 MB | **40.5 MB** | +1.8% |
 | `GET /version` median | 0.403 ms | **0.429 ms** | +6.5% |
 | `GET /` median | 8.28 ms | **8.59 ms** | +3.7% |
 
@@ -77,7 +77,7 @@ Both halves are reported: the cache wins on repeats and allocations and loses on
 | metric | state | evidence / limit |
 |---|---|---|
 | Cold start | measured | paired artifact boot samples ×3, fresh data root |
-| Steady-state RSS | measured | `VmRSS` median of 6 samples per subject |
+| Resident memory | measured | `VmRSS` median of 6 samples per subject |
 | Peak RSS (`VmHWM`) | partial | one-off manual record in [`data-safety.md`](data-safety.md) §8.4.1; no script captures it in CI |
 | CPU time | missing (in the paired artifact) | wall clock only; the runner CPU count is recorded, no process CPU time |
 | p50 | measured | the median in both latency rows |

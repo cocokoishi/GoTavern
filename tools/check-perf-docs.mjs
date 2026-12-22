@@ -558,7 +558,7 @@ const expectedRows = [
         measured: `median of ${rounds} alternating rounds`,
     },
     {
-        label: 'Steady-state RSS (`VmRSS` from `/proc`)',
+        label: 'Resident memory (`VmRSS` from `/proc`)',
         pinned: formatMB(summary.pinned.rssBytesMedian),
         gotavern: formatMB(summary.gotavern.rssBytesMedian),
         source: `report.summary.*.rssBytesMedian (${summary.pinned.rssBytesMedian} / ${summary.gotavern.rssBytesMedian} B; decimal MB = 1e6 B)`,

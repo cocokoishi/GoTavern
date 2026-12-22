@@ -98,7 +98,7 @@ different harness or not recorded; `missing` = no measurement.
 |---|---|---|
 | cold start | exists | `q22` boot L123-154; `smoke-metrics.mjs` boot L212-266; baseline |
 | ready latency (listen → first 200) | partial | `smoke-metrics.mjs` `startToListenMs` L225,265 (not in the paired artifact or README) |
-| RSS (steady) | exists | `q22` L69-77,137,140; `smoke-metrics.mjs` L175-183 |
+| RSS at readiness and after both request batches | exists | `q22` L69-77,137,140; `smoke-metrics.mjs` L175-183 |
 | peak RSS | partial | one-off manual before/after, `docs/data-safety.md` §8.4.1 L481-497 (552.0 → 37.7 MB peak working set); no script/CI, no `VmHWM` anywhere |
 | CPU time | missing | wall-clock only; the runner CPU count is recorded but no process CPU time |
 | p50 | exists | median in `q22` L108-113,262; `smoke-metrics.mjs` L300-310 |
