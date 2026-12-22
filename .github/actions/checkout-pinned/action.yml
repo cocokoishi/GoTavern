@@ -96,4 +96,19 @@ runs:
 
         git checkout --quiet --detach "$PINNED_COMMIT"
         test "$(git rev-parse HEAD)" = "$PINNED_COMMIT"
+
+    # Start in the caller's workspace. A successful checkout in a nested
+    # directory is useless to every consumer of inputs.path.
+    - name: Verify the oracle at the caller's path
+      shell: bash
+      env:
+        PINNED_COMMIT: ${{ inputs.commit }}
+        DEST: ${{ inputs.path }}
+      run: |
+        set -euo pipefail
+        actual="$(git -C "$DEST" rev-parse --verify HEAD 2>/dev/null || true)"
+        if [ "$actual" != "$PINNED_COMMIT" ] || [ ! -s "$DEST/package.json" ] || [ ! -s "$DEST/package-lock.json" ]; then
+          echo "::error::oracle destination $DEST requires HEAD=$PINNED_COMMIT and both package files (HEAD=${actual:-missing})"
+          exit 1
+        fi
         echo "oracle: checked out ${PINNED_COMMIT} (asserted; ${DEST})"
