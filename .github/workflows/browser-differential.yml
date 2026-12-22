@@ -493,13 +493,13 @@ jobs:
             local src="$1" tag="$2" mode="$3"
             local gv="$work/legs/$tag-gotavern.json" pn="$work/legs/$tag-pinned.json"
             if [ -n "$mode" ]; then
-              PROBE_MODE="$mode" PROBE_SOURCE="$src" bash scripts/run-loopback-only.sh node tests/browser/generation-probe.mjs --report "$gv" || return 1
+              PROBE_MODE="$mode" PROBE_SOURCE="$src" bash scripts/run-loopback-only.sh node tests/browser/generation-probe.mjs --chat-settings --report "$gv" || return 1
               PROBE_MODE="$mode" PROBE_SOURCE="$src" PROBE_PINNED_REDIRECT_FILE="$work/legs/redirect-$tag.json" \
-                bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs generation-probe.mjs -- --report "$pn" || return 1
+                bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs generation-probe.mjs -- --chat-settings --report "$pn" || return 1
             else
-              PROBE_SOURCE="$src" bash scripts/run-loopback-only.sh node tests/browser/generation-probe.mjs --report "$gv" || return 1
+              PROBE_SOURCE="$src" bash scripts/run-loopback-only.sh node tests/browser/generation-probe.mjs --chat-settings --report "$gv" || return 1
               PROBE_SOURCE="$src" PROBE_PINNED_REDIRECT_FILE="$work/legs/redirect-$tag.json" \
-                bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs generation-probe.mjs -- --report "$pn" || return 1
+                bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs generation-probe.mjs -- --chat-settings --report "$pn" || return 1
             fi
           }
           save_committed() {

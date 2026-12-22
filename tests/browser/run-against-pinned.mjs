@@ -102,6 +102,11 @@ const dataRoot = suppliedDataRoot ? path.resolve(suppliedDataRoot) : await fs.mk
 if (suppliedDataRoot) {
     await fs.mkdir(dataRoot, { recursive: true });
 }
+if (forwarded.includes('--chat-settings')) {
+    if (suppliedDataRoot || script !== 'generation-probe.mjs') throw new Error('--chat-settings needs a private generation root');
+    const { seedGenerationSettings } = await import('./seed-generation-settings.mjs');
+    await seedGenerationSettings(dataRoot);
+}
 const baseURL = `http://127.0.0.1:${port}`;
 console.log(`[pinned] checkout   ${reference}`);
 console.log(`[pinned] dataRoot   ${dataRoot}`);

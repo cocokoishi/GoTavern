@@ -193,6 +193,8 @@ const port = await freePort();
 const suppliedDataRoot = process.argv.includes('--data-root')
     ? path.resolve(process.argv[process.argv.indexOf('--data-root') + 1])
     : null;
+const chatSettings = process.argv.includes('--chat-settings');
+if (chatSettings && suppliedDataRoot) throw new Error('--chat-settings needs a private generation root');
 const dataRoot = suppliedDataRoot ?? await fs.mkdtemp(path.join(process.env.TEMP ?? '/tmp', 'gotavern-probe-'));
 const scriptPath = path.join(dataRoot, 'mock-script.json');
 await fs.writeFile(scriptPath, JSON.stringify(mockScript));
@@ -676,7 +678,13 @@ if (external && redirectFile && source.probe.redirectFrom.length > 0) {
 // A SUPPLIED ROOT CARRIES ITS OWN CONFIG: the caller seeded it from the pinned default and the two legs of
 // an extension comparison must read the same bytes. Without --configPath the server would resolve config.yaml
 // against this repository, which is a different file deciding accounts/CORS/extensions.
-const suppliedConfigArgs = suppliedDataRoot ? ['--configPath', path.join(dataRoot, 'config.yaml')] : [];
+if (chatSettings && !external) {
+    const { seedLegConfig } = await import('./seed-leg-config.mjs');
+    const { seedGenerationSettings } = await import('./seed-generation-settings.mjs');
+    await seedLegConfig(dataRoot);
+    await seedGenerationSettings(dataRoot);
+}
+const suppliedConfigArgs = (suppliedDataRoot || chatSettings) ? ['--configPath', path.join(dataRoot, 'config.yaml')] : [];
 const server = external ? null : spawn(binary, ['start', '--port', String(port), '--dataRoot', dataRoot, ...suppliedConfigArgs, '--browserLaunchEnabled', 'false'], { cwd: repoRoot, stdio: ['ignore', 'pipe', 'pipe'] });
 const serverLog = [];
 if (server) {
@@ -1188,6 +1196,7 @@ try {
         if (!mainApiSelect) {
             return { preconditions: { charactersLoaded: true }, error: '#main_api is not present, so the API cannot be selected the way a user selects it' };
         }
+        globalThis.__initialChatApi = { setting: script.main_api, selection: mainApiSelect.value };
         mainApiSelect.value = 'openai';
         mainApiSelect.dispatchEvent(new Event('change', { bubbles: true }));
         await new Promise(resolve => setTimeout(resolve, 1000));
@@ -1978,6 +1987,7 @@ try {
         presetAnchor: presetMode ? presetFixture.capture.tokenizerAnchor : null,
         presetContextOverride: Number.isInteger(Number(process.env.PROBE_PRESET_CONTEXT ?? '')) ? Number(process.env.PROBE_PRESET_CONTEXT) : null });
 
+    if (chatSettings) report.initialChatApi = await page.evaluate(() => globalThis.__initialChatApi);
     report.htmlIntoJson = await page.evaluate(() => (window.__probeFetchLog ?? []).filter(entry => entry.looksLikeMarkup));
     report.fetchFailures = await page.evaluate(() => (window.__probeFetchLog ?? []).filter(entry => entry.status >= 400));
     // The reported window is [click, end]. A dry generation the drive's own setup started cannot
@@ -2303,7 +2313,14 @@ try {
     }
 }
 
+if (chatSettings) {
+    const init = report.initialChatApi;
+    const horde = report.requests?.filter(r => r.url.startsWith('/api/horde/')) ?? [];
+    if (init?.setting !== 'openai' || init.selection !== 'openai' || horde.length || report.pageErrors.length) {
+        console.error('Invalid isolated provider drive', { init, horde, pageErrors: report.pageErrors });
+        process.exitCode = 1;
+    }
+}
 const reportPath = path.resolve(process.argv.includes('--report') ? process.argv[process.argv.indexOf('--report') + 1] : path.join(repoRoot, 'tests', 'browser', 'generation-probe-report.json'));
 await fs.writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report, null, 2));
-process.exit(0);
