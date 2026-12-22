@@ -386,23 +386,32 @@ jobs:
         with:
           name: a19-real-ui-oracle-scratch
           path: |
-            .a19-scratch/rounds/*.log
+            .a19-scratch/round*/*.log
             .a19-scratch/round*/*.json
             .a19-scratch/round*/actions-*.jsonl
             .a19-scratch/round*/*.png
             .a19-scratch/corpus-summary*.log
-            ${{ runner.temp }}/a19-evidence/**
           if-no-files-found: warn
           retention-days: 14
           include-hidden-files: true
 
-      # FIXED NAME + MEMBER AT THE ARTIFACT ROOT. `scripts/release-governance/artifact-evidence.mjs` reads exactly
-      # `release-evidence.json`; uploading `dir/*` makes that file the root member. `error`, not `warn`: a green job
-      # with no artifact would mean the evidence this workflow exists to produce was never written.
+      # Keep release-evidence.json at the root and all six replay inputs under legs/.
+      # A recursive upload also collected four running profiles, including
+      # generated cookies, settings, character caches and extension checkouts.
+      # Keep those trees on the runner even when the comparison fails.
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: a19-real-ui-oracle-evidence
-          path: ${{ runner.temp }}/a19-evidence/*
+          path: |
+            ${{ runner.temp }}/a19-evidence/release-evidence.json
+            ${{ runner.temp }}/a19-evidence/corpus-manifest.json
+            ${{ runner.temp }}/a19-evidence/corpus-summary.json
+            ${{ runner.temp }}/a19-evidence/a19-live-oracle-comparison.json
+            ${{ runner.temp }}/a19-evidence/a19-live-oracle-teeth.json
+            ${{ runner.temp }}/a19-evidence/legs/a19-*.json
+            ${{ runner.temp }}/a19-evidence/live-oracle.log
+            ${{ runner.temp }}/a19-evidence/verifier-selftest.json
+            ${{ runner.temp }}/a19-evidence/verifier-verdict.json
           retention-days: 30
           if-no-files-found: error
