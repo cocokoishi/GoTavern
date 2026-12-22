@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -11,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/cocokoishi/gotavern/upstream"
 )
 
 // In addition to the Node captures in compression_ordinary_test.go and
@@ -111,4 +114,57 @@ func TestEmbeddedGzipRepresentations(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Walk the assets independently of the manifest. A missing or aliased
+// module must be visible even when the four large files above are correct.
+func TestEmbeddedGzipManifest(t *testing.T) {
+	seen := make(map[string]bool)
+	count, retained := 0, 0
+	check := func(name string) {
+		seen[name] = true
+		raw, err := upstream.Assets.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(raw) < pinnedCompressionThresholdBytes {
+			return
+		}
+		slot := embeddedGzip()[name]
+		if slot == nil {
+			t.Fatalf("%s has no gzip variant", name)
+		}
+		body := slot()
+		if !bytes.Equal(decodeCompressedBody(t, "gzip", body), raw) {
+			t.Fatalf("%s variant changed the decoded asset", name)
+		}
+		if again := slot(); len(again) != len(body) || &again[0] != &body[0] {
+			t.Fatalf("%s was recompressed on a second read", name)
+		}
+		count++
+		retained += len(body)
+	}
+	check("generated/lib.js")
+	err := fs.WalkDir(upstream.Assets, "public", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !entry.IsDir() && name != "public/lib.js" &&
+			(strings.HasSuffix(name, ".js") || strings.HasSuffix(name, ".css") || strings.HasSuffix(name, ".html")) {
+			check(name)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name := range embeddedGzip() {
+		if !seen[name] {
+			t.Fatalf("unexpected gzip slot %q outside the immutable asset selection", name)
+		}
+	}
+	if count <= 4 {
+		t.Fatal("module assets were not exercised")
+	}
+	t.Logf("%d compressible embedded files, %d retained gzip payload bytes if all are requested", count, retained)
 }

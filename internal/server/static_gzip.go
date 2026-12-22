@@ -5,19 +5,28 @@ import (
 	"compress/gzip"
 	"io"
 	"net/http"
+	"path"
 	"sync"
 )
 
-// Only the embedded resolver can select a variant. The key is an exact
-// embed.FS name, never a URL or a validator supplied by a client. The four
-// slots live as long as their immutable bytes in this executable. The next
-// request still checks disk overrides first. Nothing user-owned is retained.
-var embeddedGzip = map[string]func() []byte{
-	"public/index.html": cachedGzip("public/index.html"),
-	"public/script.js":  cachedGzip("public/script.js"),
-	"public/style.css":  cachedGzip("public/style.css"),
-	"generated/lib.js":  cachedGzip("generated/lib.js"),
-}
+// The manifest fixes the entire key space. Only a resolved embedded file
+// can select a slot, never a user path, disk override or query string. Each
+// slot fills once, on the first full gzip GET. The next executable owns a
+// new manifest and new slots. HEAD serves the public lib.js placeholder,
+// so only the generated GET representation needs a slot.
+var embeddedGzip = sync.OnceValue(func() map[string]func() []byte {
+	variants := map[string]func() []byte{"generated/lib.js": cachedGzip("generated/lib.js")}
+	for name := range embeddedPublicTags() {
+		if name == "lib.js" {
+			continue
+		}
+		switch path.Ext(name) {
+		case ".js", ".css", ".html":
+			variants["public/"+name] = cachedGzip("public/" + name)
+		}
+	}
+	return variants
+})
 
 func cachedGzip(name string) func() []byte {
 	return sync.OnceValue(func() []byte {

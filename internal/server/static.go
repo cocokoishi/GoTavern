@@ -321,7 +321,7 @@ func readPinnedFrontendStaticFile(options HTTPHandlerOptions, method, clean stri
 			return frontendStaticFile{
 				size: info.Size(),
 				etag: generatedLibETag(),
-				gzip: embeddedGzip["generated/lib.js"],
+				gzip: embeddedGzip()["generated/lib.js"],
 				open: func() (io.ReadSeekCloser, error) { return openEmbeddedAsset("generated/lib.js") },
 				read: func() ([]byte, error) { return upstream.Assets.ReadFile("generated/lib.js") },
 			}, true
@@ -359,7 +359,7 @@ func readPinnedFrontendStaticFile(options HTTPHandlerOptions, method, clean stri
 	return frontendStaticFile{
 		size: info.Size(),
 		etag: etag,
-		gzip: embeddedGzip[embedded],
+		gzip: embeddedGzip()[embedded],
 		open: func() (io.ReadSeekCloser, error) { return openEmbeddedAsset(embedded) },
 		read: func() ([]byte, error) { return upstream.Assets.ReadFile(embedded) },
 	}, true

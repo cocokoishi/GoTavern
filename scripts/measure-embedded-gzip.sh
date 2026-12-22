@@ -29,11 +29,11 @@ export GOMAXPROCS=4
 echo "GOMAXPROCS=$GOMAXPROCS GOFLAGS=$(go env GOFLAGS) CGO_ENABLED=$(go env CGO_ENABLED)"
 echo 'Single client, 229 requests per page or one GET /script.js. Default benchmark duration 1s.'
 check() {
-    go test -count=1 -v -run '^TestEmbeddedGzipRepresentations$' ./internal/server
+    go test -count=1 -v -run '^TestEmbeddedGzip(Representations|Manifest)$' ./internal/server
 }
 # An incorrect cache key must lose byte identity even when size/status/encoding
 # are plausible. Require the exact failed test and exact diagnostic.
-printf '%s\n' 'package server' 'func init() { embeddedGzip["public/script.js"] = embeddedGzip["public/style.css"] }' > "$control"
+printf '%s\n' 'package server' 'func init() { embeddedGzip()["public/script.js"] = embeddedGzip()["public/style.css"] }' > "$control"
 go list -f '{{range .TestGoFiles}}{{println .}}{{end}}' ./internal/server | grep -Fx "$(basename "$control")"
 if check > "$scratch/mutation.log" 2>&1; then
     echo 'unexpected pass with the style.css slot substituted for script.js'
@@ -50,7 +50,7 @@ rm -- "$scratch/restored.log"
 for arm in control candidate candidate control candidate control control candidate; do
     echo "arm=$arm"
     if [[ $arm == control ]]; then
-        printf '%s\n' 'package server' 'func init() { embeddedGzip = nil }' > "$control"
+        printf '%s\n' 'package server' 'func init() { clear(embeddedGzip()) }' > "$control"
     fi
     go test -run '^$' -bench '^Benchmark(PageLoadGzip|PageLoadIdentity|ScriptJSCompressed)$' \
         -count=1 -benchmem ./internal/server | tee "$scratch/last.log"
