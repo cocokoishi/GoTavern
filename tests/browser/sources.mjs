@@ -59,7 +59,7 @@ const peerKeyingNote = 'the mock script is POSITIONAL and fails in BOTH directio
  *   secretKey       SECRET_KEYS member written before the drive (null = the source needs no key)
  *   keySelector     the DOM field the CONNECT handler reads, typed by the drive; null = not typed
  *   modelSetting    the oai_settings member that names the model (null = the drive leaves it alone)
- *   modelControl    a <select> a user sets (driven to its own default and RECORDED, never invented)
+ *   modelControl    a real select or text input. Record the selected option or the text read back after input
  *   reverseProxy    put the peer in oai_settings.reverse_proxy (a path a user can take)
  *   customUrl       put the peer in oai_settings.custom_url
  *   expectsModelsCall  whether CONNECT is expected to ask the provider for a model list
@@ -544,35 +544,31 @@ export const SOURCES = [
         browserSource: 'workers_ai',
         probe: {
             secretKey: 'WORKERS_AI',
-            keySelector: null,
+            keySelector: '#api_key_workers_ai',
             modelSetting: 'workers_ai_model',
-            modelControl: { selector: '#workers_ai_account_id', record: '__workersAiAccountId' },
+            modelControl: {
+                selector: '#workers_ai_account_id', record: '__workersAiAccountId',
+                input: '  edge/a?x=1&y=2#u%20 + 雪  ', setting: 'workers_ai_account_id', models: '#model_workers_ai_select',
+            },
             reverseProxy: false,
             customUrl: false,
             expectsModelsCall: true,
             noValidate: false,
-            peer: { protocol: 'openai', circuit: PEER_CIRCUIT.REQUEST_KEYED, scriptedModelsAnswers: 1 },
-            seams: [{ env: 'GOTAVERN_WORKERS_AI_CHAT_URL', suffix: '' }],
+            peer: { protocol: 'openai', circuit: PEER_CIRCUIT.REQUEST_KEYED, scriptedModelsAnswers: 1, modelsField: 'result', captureRoute: true },
+            seams: [{ env: 'GOTAVERN_WORKERS_AI_CHAT_URL', suffix: '/accounts' }],
             redirectFrom: ['https://api.cloudflare.com/client/v4'],
         },
         pinnedRoute: PINNED_ROUTE.BODY_DERIVED,
         proxy: 'unsupported',
         capabilities: { generation: true, streaming: true, cancellation: true },
         evidence: { generation: 'generation-workersai-comparison.json', streaming: 'streaming-workersai-comparison.json' },
-        // THE DRIVE IS A PROPOSAL, NOT A MEASUREMENT, AND SAYS SO. The committed artefacts were
-        // produced by a probe revision that could select workers_ai; the revision in this tree cannot
-        // (no workers_ai in the allowlist the catalog replaces it with). The rows below are the
-        // mechanics that revision would need -- an account-id control driven and recorded -- and they
-        // are listed so the gap is visible, not so a gate can pass on them.
-        driveSupported: false,
-        unproven: 'the current probe cannot select workers_ai; its two committed artefacts predate that and stay gate-checked but cannot be re-recorded until the account-id drive is exercised',
         driveParameters: leg => ({
             seamEnvVar: 'GOTAVERN_WORKERS_AI_CHAT_URL',
             pinnedRedirectRequired: pinnedRedirectRequiredNote,
             peerKeying: peerKeyingNote,
-            accountIdMode: leg?.accountId?.mode ?? null,
-            accountIdControl: leg?.accountId?.control ?? null,
-            accountIdValue: leg?.accountId?.value ?? null,
+            accountIdMode: leg?.controls?.__workersAiAccountId?.mode ?? null,
+            accountIdControl: leg?.controls?.__workersAiAccountId?.control ?? null,
+            accountIdValue: leg?.controls?.__workersAiAccountId?.value ?? null,
             peerPathShape: 'the peer saw accounts-prefix + the account id + /ai/v1/chat/completions, and the model list at /<account>/ai/models/search?task=Text+Generation&per_page=1000, because the seam replaces the PREFIX only and the id stays in the path where the product puts it',
         }),
     }),
@@ -651,7 +647,7 @@ export function validateCatalog(sources = SOURCES) {
         // request carries it, or a seam plus a redirect exists. Anything else is a drive that would
         // reach the real provider.
         const carriesPeer = probe.customUrl === true || probe.reverseProxy === true;
-        if (source.pinnedRoute === PINNED_ROUTE.DIRECT_LITERAL && !carriesPeer) {
+        if ([PINNED_ROUTE.DIRECT_LITERAL, PINNED_ROUTE.BODY_DERIVED].includes(source.pinnedRoute) && !carriesPeer) {
             if ((probe.seams ?? []).length === 0 || (probe.redirectFrom ?? []).length === 0) {
                 problems.push(`${where}: pinned literal with no request member must name both a seam and a redirect, or the leg can reach the real provider`);
             }

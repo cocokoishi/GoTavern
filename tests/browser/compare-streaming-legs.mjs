@@ -225,6 +225,13 @@ const main = async () => {
         streaming,
         cancellation,
         nonstream,
+        ...(BY_ID.get(process.env.PROBE_SOURCE)?.probe.peer.captureRoute ? {
+            providerRoutes: {
+                streaming: { gotavern: streamGotavern.providerRoute, pinned: streamPinned.providerRoute },
+                cancellation: { gotavern: cancelGotavern.providerRoute, pinned: cancelPinned.providerRoute },
+                nonstream: { gotavern: nonstreamGotavern.providerRoute, pinned: nonstreamPinned.providerRoute },
+            },
+        } : {}),
         compatibleReady: streaming.proven && cancellation.proven && nonstream.proven,
     // DID THE CREDENTIAL TRAVEL, measured rather than asserted in prose. With a reverse proxy set the
     // server reads body.proxy_password and NOT the source secret, so a source the frontend marks

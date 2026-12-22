@@ -382,6 +382,9 @@ const main = async () => {
             ...sourceDriveParameters(gotavern),
         },
         guards: guards(gotavern, pinned),
+        ...(currentSource().probe.peer.captureRoute ? {
+            providerRoutes: { generation: { gotavern: gotavern.providerRoute, pinned: pinned.providerRoute } },
+        } : {}),
         // One line, in the artifact itself, so the next reader does not assume this is the old window
         // rule: it is an INVOCATION-level assertion, and independent counting invocations are recorded
         // rather than attributed.

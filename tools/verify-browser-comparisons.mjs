@@ -162,11 +162,8 @@ function runHooks(ctx, source, artifact, surface) {
 /**
  * The catalogue row's requirements against this artefact.
  *
- * A source the probe CANNOT drive (workers_ai: its drive was removed from the probe and its two
- * artefacts predate that removal) is exempt from the recorder-schema requirements and NOT from the
- * generic invariants above. The exemption is printed every run, with the reason, so it is a stated
- * gap rather than a silent pass: the alternative would be deleting evidence that still passes every
- * source-independent check, or inventing a drive to refresh it.
+ * A disabled drive requires an explicit exemption. Its older records are
+ * still checked against every source-independent invariant.
  */
 function catalogChecks(ctx, source, artifact) {
     if (source.driveSupported === false) {
@@ -228,9 +225,7 @@ function checkPinnedBaseline(ctx) {
  * catalogue checks, so the flag is a decided exclusion that must be listed here with the reviewed reason
  * (a substring of the source's own `unproven` text, so the justification cannot move unnoticed).
  */
-const DRIVE_EXEMPTIONS = new Map([
-    ['workers_ai', 'the current probe cannot select workers_ai; its two committed artefacts predate that and stay gate-checked but cannot be re-recorded until the account-id drive is exercised'],
-]);
+const DRIVE_EXEMPTIONS = new Map();
 
 const main = () => {
     const findings = [];

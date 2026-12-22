@@ -382,6 +382,29 @@ async function tokenizerRootEvidence() {
 }
 const tokenizerRoot = await tokenizerRootEvidence();
 
+// For account-scoped routes keep the actual method, raw target, bytes and
+// every HTTP field on every request, including the model lookup. Replace
+// only the checked ephemeral authority and hash the synthetic credential.
+function capturePeerRequest(request, entry) {
+    const fields = [];
+    for (let i = 0; i < request.rawHeaders.length; i += 2) {
+        const name = request.rawHeaders[i].toLowerCase();
+        let value = request.rawHeaders[i + 1];
+        if (name === 'host') {
+            if (value !== '127.0.0.1:' + request.socket.localPort) throw Error('unexpected recording host');
+            value = '<peer-authority>';
+        }
+        if (name === 'cookie' || name === 'x-csrf-token') throw Error('browser credential at provider');
+        if (name === 'authorization') value = 'sha256:' + createHash('sha256').update(value).digest('hex');
+        fields.push([name, value]);
+    }
+    entry.fields = fields.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+    const hash = createHash('sha256');
+    let length = 0;
+    request.on('data', chunk => { length += chunk.length; hash.update(chunk); });
+    request.on('end', () => { entry.bodyLength = length; entry.bodySha256 = hash.digest('hex'); });
+}
+
 function startStreamingPeer(mode, protocol) {
     // EVERY request the peer answered, with the status it gave: without this a drive that never
     // reaches a connected status cannot be told apart from one whose status call the peer answered, and
@@ -390,6 +413,7 @@ function startStreamingPeer(mode, protocol) {
     const server = http.createServer((request, response) => {
         const pathEntry = { method: request.method, path: request.url, status: null };
         state.paths.push(pathEntry);
+        if (source.probe.peer.captureRoute) capturePeerRequest(request, pathEntry);
         // `includes`, NOT `startsWith`, FOR THE MODEL LIST: cohere's status arm asks the /v1 base for
         // `/v1/models`, and a prefix test answered 404 -- the frontend never reached a connected
         // online_status and the send was silently refused, on a source whose Go arm is not in question.
@@ -405,8 +429,8 @@ function startStreamingPeer(mode, protocol) {
             // non-streaming OpenRouter artifact was recorded with.
             response.writeHead(200, { 'Content-Type': 'application/json' });
             response.end(JSON.stringify({
-                data: [{
-                    id: 'probe-model',
+                [source.probe.peer.modelsField ?? 'data']: [{
+                    id: source.probe.peer.modelsField ? 'peer-model-id' : 'probe-model',
                     name: 'probe-model',
                     context_length: 4096,
                     pricing: { prompt: '0.000001', completion: '0.000002' },
@@ -1068,7 +1092,7 @@ try {
         // endpoint would and BOTH legs follow it); a `proxy: false` source has that control at all, so its
         // peer arrives by seam + transport redirect instead and proxyPasswordPresent stays false.
         if (plan.modelSetting) {
-            oai_settings[plan.modelSetting] = 'probe-model';
+            oai_settings[plan.modelSetting] = plan.modelControl?.models ? 'before-model-discovery' : 'probe-model';
         }
         if (plan.reverseProxy) {
             oai_settings.reverse_proxy = mockUrl;
@@ -1084,16 +1108,29 @@ try {
             if (!control) {
                 return { status: 'not-driven', reason: `no ${plan.modelControl.selector} control in the served frontend` };
             }
-            const options = [...control.options].map(option => option.value);
-            const selected = control.options[control.selectedIndex]?.value ?? null;
-            control.value = selected ?? options[0] ?? '';
-            control.dispatchEvent(new Event('input', { bubbles: true }));
-            globalThis[plan.modelControl.record] = {
-                mode: selected ?? options[0] ?? null,
-                available: options,
-                control: plan.modelControl.selector,
-                via: 'input event',
-            };
+            if (typeof plan.modelControl.input === 'string') {
+                if (!(control instanceof HTMLInputElement)) throw Error('the selected control is not a text input');
+                control.value = plan.modelControl.input;
+                control.dispatchEvent(new Event('input', { bubbles: true }));
+                globalThis[plan.modelControl.record] = {
+                    mode: 'typed', control: plan.modelControl.selector, value: control.value,
+                    setting: oai_settings[plan.modelControl.setting],
+                };
+                if (control.value !== plan.modelControl.input || oai_settings[plan.modelControl.setting] !== control.value) {
+                    throw Error('the selected control did not update the page settings');
+                }
+            } else {
+                const options = [...control.options].map(option => option.value);
+                const selected = control.options[control.selectedIndex]?.value ?? null;
+                control.value = selected ?? options[0] ?? '';
+                control.dispatchEvent(new Event('input', { bubbles: true }));
+                globalThis[plan.modelControl.record] = {
+                    mode: selected ?? options[0] ?? null,
+                    available: options,
+                    control: plan.modelControl.selector,
+                    via: 'input event',
+                };
+            }
         }
 
         // The API dispatch flag is NOT part of oai_settings, and `main_api` is an exported `let` that
@@ -1388,6 +1425,14 @@ try {
         // WHICH MODELS THE PAGE ACCEPTED for the openrouter source: an empty or fallback-only list
         // means the page never accepted the peer's model, which is a different failure from a populated
         // list whose connect path needs a call the peer does not answer.
+        if (plan.modelControl?.models) {
+            const control = document.querySelector(plan.modelControl.models);
+            if (!(control instanceof HTMLSelectElement)) throw Error('missing model selection after Connect');
+            Object.assign(globalThis[plan.modelControl.record], {
+                available: [...control.options].map(option => option.value),
+                selected: control.value, model: oai_settings[plan.modelSetting],
+            });
+        }
         const modelOptionValues = [...document.querySelectorAll('#model_openrouter_select option')].map(option => String(option.value)).slice(0, 25);
         const modelOptionCount = document.querySelectorAll('#model_openrouter_select option').length;
         // THE PROXY CONFIRMATION DIALOG (openai.js:2849 -> validateReverseProxy :537-563). `proxySupportedSources`
@@ -2133,6 +2178,9 @@ try {
     // the plan declared is copied out here by name.
     report.controls = await page.evaluate(names => Object.fromEntries(names.map(name => [name, globalThis[name] ?? null])), modelControlRecords);
     report.endpoint = report.controls[modelControlRecords[0]] ?? null;
+    if (source.probe.peer.captureRoute) {
+        report.providerRoute = { control: report.endpoint, requests: streamingPeer?.state.paths };
+    }
     if (streamingModeOrAbort) {
         // The in-process peer recorded the request, its body digest, whether the caller closed the
         // stream before it finished (cancellation), and how many frames it wrote.
