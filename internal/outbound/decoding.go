@@ -3,7 +3,6 @@ package outbound
 import (
 	"bufio"
 	"compress/flate"
-	"compress/gzip"
 	"compress/zlib"
 	"errors"
 	"fmt"
@@ -61,7 +60,7 @@ func (b *decodedBody) open() (io.Reader, error) {
 	case "br":
 		return brotli.NewReader(b.source), nil
 	case "gzip", "x-gzip":
-		return gzip.NewReader(b.source)
+		return openGzip(b.source)
 	default:
 		// Peek without consuming anything. A failed zlib.NewReader has
 		// already consumed the beginning of a raw DEFLATE stream.
@@ -90,7 +89,7 @@ func (b *decodedBody) Read(p []byte) (int, error) {
 	if b.reader == nil {
 		b.reader, b.err = b.open()
 		if b.err != nil {
-			// gzip.NewReader may return a typed nil with its header error.
+			// A failed decoder can return a typed nil with its header error.
 			b.reader = nil
 		}
 	}
