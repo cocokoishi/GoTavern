@@ -52,7 +52,10 @@ function baseLeg({ subject, phase = 'before', mode = 'load', names = ['alpha-ext
         consoleErrors: [],
         failedRequests: [],
         finalState: { settingsReady: true, extensionContainerCount: names.length, extensionSettingsPresent: true, characterListPresent: true, sendButtonPresent: true },
-        chat: { opened: true, chatLength: 3, lastText: 'CORPUS_REPLY_1', lastIsUser: false },
+        chat: {
+            opened: true, avatar: 'Real Structure Card.png', chatId: subject + '-chat',
+            marker: subject + '-turn', markerPresent: true, chatLength: 3, lastText: 'CORPUS_REPLY_1', lastIsUser: false,
+        },
         soak,
         failure: null,
     };
@@ -142,10 +145,10 @@ function soakLeg(subject, { rssKb, p95, apiFailures = 0 } = {}) {
     leg.soak = {
         requestedMinutes: 1, minutes: 1, iterations: 3, sendRetries: 1,
         samples: [
-            { iteration: 1, sendOk: true, steps: [{ name: 'send', ok: true }], ...responses(2, apiFailures ? 2 : 0) },
-            { iteration: 2, sendOk: true, steps: [{ name: 'send', ok: false }, { name: 'send-retry', ok: true }], ...responses(1, 0) },
+            { iteration: 1, sendOk: true, steps: [{ name: 'send', ok: true, providerRequests: 1 }], ...responses(2, apiFailures ? 2 : 0) },
+            { iteration: 2, sendOk: true, steps: [{ name: 'send', ok: false }, { name: 'send-retry', ok: true, providerRequests: 1 }], ...responses(1, 0) },
             {
-                iteration: 3, sendOk: true, steps: [{ name: 'send', ok: true }, { name: 'cancel', ok: true }],
+                iteration: 3, sendOk: true, steps: [{ name: 'send', ok: true, providerRequests: 1 }, { name: 'cancel', ok: true }],
                 cancelled: { attempted: true, stopPresent: true, visibleAtClick: true, generatingAtClick: true, stopped: true, idleAfter: true },
                 ...responses(1, 0),
             },
@@ -167,7 +170,14 @@ function soakLeg(subject, { rssKb, p95, apiFailures = 0 } = {}) {
     const make = subject => soakLeg(subject, { rssKb: 1000, p95: 10 });
     const go = make('gotavern');
     const pin = make('pinned');
-    const restart = { goAfter: { ...make('gotavern'), phase: 'after' }, pinAfter: { ...make('pinned'), phase: 'after' } };
+    const restart = {
+        goAfter: { ...make('gotavern'), phase: 'after', reopened: structuredClone(go.chat) },
+        pinAfter: { ...make('pinned'), phase: 'after', reopened: structuredClone(pin.chat) },
+    };
+    for (const leg of Object.values(restart)) {
+        leg.chat.marker += '-next';
+        leg.chat.chatLength += 2;
+    }
     const baseline = await runPair(go, pin, ['--mode', 'soak'], restart);
     check('ten responses and two retries across restart', baseline.result.status === 0
         && baseline.parsed.soak.gotavern.apiResponses === 10 && baseline.parsed.soak.stock.sendRetries === 2, baseline.result.stderr);
@@ -180,6 +190,8 @@ function soakLeg(subject, { rssKb, p95, apiFailures = 0 } = {}) {
         ['unreported server error', l => { l.rows[4].status = 503; }],
         ['empty successful run', l => { l.rows = []; }],
         ['latency from a different row', l => { l.rows[1].latencyMs += 100; }],
+        ['a background lookup credited as a send', l => { l.soak.samples[0].steps[0].providerRequests = 0; }],
+        ['a retry with no provider request', l => { delete l.soak.samples[1].steps[1].providerRequests; }],
     ]) {
         const after = structuredClone(restart);
         alter(after.goAfter);
@@ -202,6 +214,25 @@ function soakLeg(subject, { rssKb, p95, apiFailures = 0 } = {}) {
         const { result, parsed } = await runPair(go, pin, ['--mode', 'soak'], after);
         check('Stop evidence required for ' + field, result.status === 1 && parsed?.guards?.['soak-stop-observed'] === false
             && parsed.soak.verdict === 'FAIL', JSON.stringify(parsed?.failedGuards));
+    }
+    for (const [mode, guard] of [['soak', 'restart-chat-present'], ['load', 'restart-reopened-the-chat']]) {
+        const before = [go, pin].map(leg => ({ ...leg, mode }));
+        const valid = structuredClone(restart);
+        for (const leg of Object.values(valid)) leg.mode = mode;
+        const original = await runPair(...before, ['--mode', mode], valid);
+        check(mode + ' opens each subject’s own saved chat', original.result.status === 0, original.result.stderr);
+        for (const [label, change] of [
+            ['new greeting under another ID', leg => { leg.reopened.chatId += '-other'; }],
+            ['other character', leg => { leg.reopened.avatar = 'other.png'; }],
+            ['missing saved turn', leg => { leg.reopened.markerPresent = false; }],
+            ['unrelated turn', leg => { leg.reopened.marker += '-other'; }],
+            ['left the chat after reload', leg => { leg.chat.chatId = 'Assistant'; }],
+        ]) {
+            const after = structuredClone(valid);
+            for (const leg of Object.values(after)) change(leg);
+            const { result, parsed } = await runPair(...before, ['--mode', mode], after);
+            check(mode + ' rejects ' + label, result.status === 1 && parsed?.guards?.[guard] === false, JSON.stringify(parsed?.failedGuards));
+        }
     }
 }
 
