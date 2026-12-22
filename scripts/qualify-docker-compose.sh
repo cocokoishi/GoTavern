@@ -41,23 +41,38 @@ boot() {
     get -D "$work/headers" "$base/version" -o "$work/version"
     node tools/scoped/check-docker-runtime-pin.mjs image-version.json "$work/headers" "$work/version"
     token=$(get "$base/csrf-token" | jq -er '.token | strings | select(length > 0)')
-    post get "$work/empty" | jq -eS '.settings | fromjson | objects' > "$work/settings"
+    post get "$work/empty" | jq -ej '.settings | strings | select(length > 0)' > "$work/settings"
 }
 echo '{}' > "$work/empty"
 boot
 original=$container
 cp "$work/settings" "$work/fresh"
-jq -e 'has("composeCheck") | not' "$work/settings" >/dev/null
-jq -eS --arg nonce "$project" '.composeCheck = { nonce: $nonce, text: "更换容器 / café" }' \
-    "$work/settings" > "$work/changed"
+# src/endpoints/settings.js:206-225 formats the submitted object with
+# JSON.stringify(body, null, 4). jq -S retains numeric tokens such as 1.0,
+# which differ from the stock serializer. Compare the actual raw file and
+# settings response bytes against stock formatting, including member order.
+node - "$work" "$project" <<'JS'
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const [dir, nonce] = process.argv.slice(2);
+const doc = JSON.parse(fs.readFileSync(dir + '/fresh', 'utf8'));
+assert.ok(!Object.hasOwn(doc, 'composeCheck'));
+doc.composeCheck = { nonce, text: '更换容器 / café' };
+fs.writeFileSync(dir + '/changed', JSON.stringify(doc));
+fs.writeFileSync(dir + '/expected', JSON.stringify(doc, null, 4));
+JS
 post save "$work/changed" | jq -e '.result == "ok"' >/dev/null
 docker exec "$container" sh -ec 'test -s /data/config.yaml; test -s /data/data/cookie-secret.txt; test -s /data/data/default-user/settings.json'
 docker exec "$container" sh -ec 'printf "\n# %s\n" "$1" >> /data/config.yaml' _ "$project"
+docker exec "$container" cat /data/data/default-user/settings.json > "$work/saved"
+cmp "$work/expected" "$work/saved"
 compose down --timeout 20
 boot
 test "$container" != "$original"
 docker exec "$container" grep -Fqx "# $project" /data/config.yaml
 # A fresh replacement with the right image identity could still be empty.
-if cmp -s "$work/changed" "$work/fresh"; then echo "The write must change the fresh settings"; exit 1; fi
-cmp "$work/changed" "$work/settings"
+if cmp -s "$work/expected" "$work/fresh"; then echo "The write must change the fresh settings"; exit 1; fi
+docker exec "$container" cat /data/data/default-user/settings.json > "$work/reopened"
+cmp "$work/saved" "$work/reopened"
+cmp "$work/expected" "$work/settings"
 echo 'Host HTTP, authenticated settings save and full readback on a new container passed. The configuration survived.'
