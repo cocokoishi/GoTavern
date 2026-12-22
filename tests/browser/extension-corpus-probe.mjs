@@ -417,6 +417,14 @@ try {
         if (await wizard.locator(':focus').count()) await closeWizard();
         await finishStockStartup(page, ready, 'Probe User');
         if (!ready.wizardClosed && names.includes('sillytavern-character-memory')) await closeWizard();
+        // ST-Copilot 1480960 opens a separate overlay, outside dialog,
+        // once per announced version (index.js:15712-15732).
+        const changes = page.locator('#scp-changelog-modal');
+        if (await changes.isVisible() || (ready.onboardingCompleted && names.includes('ST-Copilot'))) {
+            await changes.locator('#scp-changelog-close').click({ timeout: 15000 });
+            await changes.waitFor({ state: 'hidden' });
+            ready.changelogClosed = true;
+        }
         ready.title = await page.title();
         ready.waitedMs = Date.now() - started;
         record(`${label}-page-reached`, ready.settingsReady && ready.appReady, ready);
@@ -476,7 +484,17 @@ try {
     }
 
     async function connectPeer() {
-        await configureConnection(page, { url: peerURL, model: 'corpus-probe-model' });
+        const config = await configureConnection(page, { url: peerURL, model: 'corpus-probe-model' });
+        if (config.source !== 'custom' || config.url !== peerURL) throw Error('Missing local Custom connection');
+        // RossAscends-mods.js:324-350 hides Send until connected. Require
+        // the status response for this peer, and an actionable button.
+        const [status] = await Promise.all([
+            page.waitForResponse(r => r.url() === subjectOrigin + '/api/backends/chat-completions/status'
+                && r.request().method() === 'POST' && r.request().postDataJSON()?.custom_url === peerURL),
+            page.evaluate(() => document.querySelector('#api_button_openai').click()),
+        ]);
+        if (status.status() !== 200) throw Error('Custom connection returned HTTP ' + status.status());
+        await page.waitForFunction(() => document.querySelector('#model_custom_select')?.value === 'corpus-probe-model');
         await page.evaluate(async () => {
             const openai = await import('./scripts/openai.js');
             openai.oai_settings.stream_openai = true;
@@ -516,6 +534,7 @@ try {
         if (current.avatar !== avatar || current.chatId !== checkpoint.chatId || current.dialogs.length) {
             throw Error('Send would target another chat or a blocked page ' + JSON.stringify(current));
         }
+        await page.locator('#send_but').click({ trial: true, timeout: 10000 });
         const before = peer.requests.length;
         const sent = await sendTurn(page, marker);
         if (!sent?.clicked) return { ok: false, marker, reason: 'send control did not click', sent };
@@ -525,9 +544,19 @@ try {
         // lookup or an earlier reply cannot satisfy either observation.
         const state = await readChat(marker);
         const fresh = peer.requests.slice(before);
-        const calls = fresh.filter(row =>
-            row.method === 'POST' && row.path === '/v1/chat/completions' && row.body.includes(marker)
-            && row.served.terminal && row.reply === state.lastText);
+        // narrative-agent 29a86d7 (bridge.js:99-101) replaces the
+        // messages at CHAT_COMPLETION_PROMPT_READY. Keep it enabled.
+        // Require both relay strings in that profile and the actual user
+        // marker in every profile without the relay. Other extensions may
+        // append prompts. Keep the digest over the entire original body.
+        const relay = names.includes('narrative-agent');
+        const calls = fresh.filter(row => {
+            if (row.method !== 'POST' || row.path !== '/v1/chat/completions'
+                || !row.served.terminal || row.reply !== state.lastText) return false;
+            return relay
+                ? row.body.includes('__NA_PLACEHOLDER__') && row.body.includes('Relay the designated text now.')
+                : row.body.includes(marker);
+        });
         const ok = replied.ok === true && calls.length === 1 && state.markerPresent && !state.lastIsUser
             && state.avatar === avatar && state.chatId === checkpoint.chatId && !state.dialogs.length;
         if (!ok) {
@@ -546,11 +575,25 @@ try {
             });
             (report.failedSends ??= []).push({ marker, state, reading: replied.reading, requests });
         }
-        return { ok, marker, sent, replied, providerRequests: calls.length, reply: calls[0]?.reply, wire: calls[0]?.sha256 };
+        const call = calls[0];
+        const completion = call && {
+            marker, reply: call.reply, wire: call.sha256, bytes: call.byteLength, transport: call.served.wire,
+            relay: call.body.includes('__NA_PLACEHOLDER__'), inputAtPeer: call.body.includes(marker),
+        };
+        return { ok, marker, sent, replied, providerRequests: calls.length, ...completion };
+    }
+
+    function sendStep(name, send) {
+        const { marker, reply, wire, bytes, transport, relay, inputAtPeer } = send;
+        return {
+            name, ok: send.ok === true, providerRequests: send.providerRequests ?? 0,
+            marker, reply, wire, bytes, transport, relay, inputAtPeer,
+        };
     }
 
     async function cancelStreamingReply(marker) {
         if (!(await waitForIdle()).idle) return { attempted: false, marker, reason: 'page still generating' };
+        await page.locator('#send_but').click({ trial: true, timeout: 10000 });
         const cancelled = await page.evaluate(async text => {
             const script = await import('./script.js');
             const textarea = document.querySelector('#send_textarea');
@@ -680,7 +723,7 @@ try {
                 const sample = { iteration, at: new Date(startedAt).toISOString(), rssKb: rssNow.kb, rssReason: rssNow.reason, goroutines: goroutinesNow.value, goroutinesReason: goroutinesNow.reason, steps: [] };
                 const sendMarker = `CORPUS_${subject.toUpperCase()}_${phase.toUpperCase()}_SOAK_${iteration}`;
                 const send = await sendAndWait(sendMarker);
-                sample.steps.push({ name: 'send', ok: send.ok === true, providerRequests: send.providerRequests ?? 0, reply: send.reply, wire: send.wire });
+                sample.steps.push(sendStep('send', send));
                 sample.sendOk = send.ok === true;
                 // A FAILED SEND ENDS THE ITERATION. Running cancel/toggle/reload on a page whose send was
                 // refused compounds the failure and makes the sample unreadable; the loop below retries the
@@ -726,7 +769,7 @@ try {
                 await reloadChat(`${phase}-soak-${iteration}-send-recover`);
                 await waitForIdle(20000);
                 const retrySend = await sendAndWait(`CORPUS_${subject.toUpperCase()}_${phase.toUpperCase()}_SOAK_${iteration}_RETRY`);
-                sample.steps.push({ name: 'send-retry', ok: retrySend.ok === true, providerRequests: retrySend.providerRequests ?? 0, reply: retrySend.reply, wire: retrySend.wire });
+                sample.steps.push(sendStep('send-retry', retrySend));
                 sample.sendOk = retrySend.ok === true;
                 if (sample.sendOk) checkpoint = { chatId: chatBefore.chatId, marker: retrySend.marker };
             }
