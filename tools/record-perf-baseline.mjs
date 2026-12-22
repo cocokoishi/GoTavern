@@ -86,6 +86,18 @@ if (beta2) {
     if (report.rounds !== 3 || report.requestsPerRound !== 30 || !Array.isArray(report.soak) || report.soak.length !== 2
         || !report.soak.every(s => s?.windowMs === 600000 && s?.sampleEveryMs === 30000))
         throw Error('Beta 2 Q22 must contain the full 3x30 comparison and both ten-minute arms');
+    // The package comparison used these exact config bytes in run
+    // 51033840193. A different seed changes the startup workload even if
+    // its digest is well formed and the two sets of medians coincide.
+    if (report.seedConfigSha256 !== '1e62592d24062e2badd3207e419e5bff5a0b469541ec97edbb8c691ee22e2b2f')
+        throw Error('Beta 2 Q22 configuration differs from the measured startup profile');
+    // Check the original order before assessEvidence groups by subject.
+    // Each round has one cold start per subject, with Go first in round 2.
+    const order = ['pinned', 'gotavern', 'gotavern', 'pinned', 'pinned', 'gotavern'];
+    if (!Array.isArray(report.samples) || report.samples.length !== order.length
+        || !report.samples.every((sample, index) =>
+            sample?.subject === order[index] && sample.round === Math.floor(index / 2)))
+        throw Error('Beta 2 Q22 subject order differs from the alternating three-round comparison');
 }
 if (!archived) {
     const m = report.measurement, host = m?.host;
