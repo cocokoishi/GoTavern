@@ -309,6 +309,60 @@ if (goAfter && pinAfter) {
 }
 
 // ---- SOAK METRICS -----------------------------------------------------------------------------------
+// Reconstruct the counts from individual responses. Adding snapshots of
+// all requests seen so far inflated both successful and failed responses
+// in run 51092270365. A matching pair of inflated totals must still fail.
+function accountingErrors(leg) {
+    const m = leg.soak;
+    if (!Array.isArray(m?.samples) || !m.samples.length || m.samples.length !== m.iterations) {
+        return ['missing iterations'];
+    }
+    const groups = Array.from({ length: m.iterations + 1 }, () => []);
+    const completed = [];
+    for (const row of leg.rows ?? []) {
+        if (row.status === null || !row.path.startsWith('/api/') || row.sameOrigin === false) continue;
+        if (row.sameOrigin !== true || !Number.isInteger(row.apiIteration) || !groups[row.apiIteration]
+            || !Number.isInteger(row.status) || row.status < 100 || row.status > 599
+            || !Number.isFinite(row.latencyMs) || row.latencyMs < 0) {
+            return ['invalid response or iteration for ' + row.path];
+        }
+        groups[row.apiIteration].push(row);
+        completed.push(row);
+    }
+    const problems = [];
+    function check(bucket, rows, label) {
+        const total = rows.length;
+        const failed = rows.filter(r => r.status >= 400).length;
+        const server = rows.filter(r => r.status >= 500).length;
+        if (bucket?.apiResponses !== total || bucket.apiFailures !== failed || bucket.serverErrors !== server
+            || bucket.failureRate !== (total ? failed / total : null)) {
+            problems.push(label + ' counts or failure rate');
+        }
+        const times = rows.map(r => r.latencyMs).sort((a, b) => a - b);
+        const observed = bucket?.latencyMs;
+        if (observed?.samples !== total || observed.max !== (times.at(-1) ?? null)
+            || [50, 95, 99].some(p => observed['p' + p] !== (times[Math.floor(p / 100 * total)] ?? null))) {
+            problems.push(label + ' latency distribution');
+        }
+    }
+    if (completed.length === groups[0].length) problems.push('no API responses during the soak');
+    check(m, completed, 'phase');
+    check(m.outsideIterations, groups[0], 'outside iterations');
+    let retries = 0;
+    for (const [i, sample] of m.samples.entries()) {
+        const label = 'iteration ' + (i + 1);
+        const [send, retry] = sample.steps ?? [];
+        if (send?.ok === false) retries++;
+        if (sample.iteration !== i + 1 || sample.sendOk !== true || send?.name !== 'send'
+            || !(send.ok === true || (send.ok === false && retry?.name === 'send-retry' && retry.ok === true))) {
+            problems.push(label + ' missing send or successful retry');
+        }
+        check(sample, groups[i + 1], label);
+    }
+    if (retries !== m.sendRetries) problems.push('send retry count');
+    return problems;
+}
+
 // THE PROBE RECORDS THE SOAK'S RSS AS AN OBJECT (`{first,last,max,samples}`) AND ITS LATENCY AS A
 // DISTRIBUTION, because a 30-minute window has a series rather than one sample. A comparator that read
 // `entry.rssKb` as a number therefore saw nothing and failed `soak-metrics-measured` on a run that had
@@ -331,6 +385,7 @@ function soakOf(...legs) {
         requested: true,
         minutes: measured.reduce((sum, entry) => sum + (entry.minutes ?? 0), 0),
         iterations, apiResponses, apiFailures: failures, serverErrors,
+        sendRetries: measured.reduce((sum, entry) => sum + (entry.sendRetries ?? 0), 0),
         failureRate: apiResponses > 0 ? failures / apiResponses : null,
         rssKb: rss.length > 0 ? Math.max(...rss) : null,
         p50: measured.map(entry => percentileOf(entry, 'p50')).filter(value => typeof value === 'number').sort((a, b) => a - b)[0] ?? null,
@@ -342,6 +397,9 @@ const goSoak = soakOf(goBefore, goAfter);
 const pinSoak = soakOf(pinBefore, pinAfter);
 let soakVerdict = 'N/A';
 if (mode === 'soak') {
+    const accounting = [goBefore, pinBefore, goAfter, pinAfter].filter(Boolean)
+        .flatMap(leg => accountingErrors(leg).map(error => [leg.subject, leg.phase, error]));
+    const counted = add('soak-api-accounting', accounting.length === 0, { errors: accounting });
     const goMeasured = typeof goSoak.rssKb === 'number' && typeof goSoak.p95 === 'number';
     const pinMeasured = typeof pinSoak.rssKb === 'number' && typeof pinSoak.p95 === 'number';
     const rssGuard = goMeasured && pinMeasured ? goSoak.rssKb <= 3 * pinSoak.rssKb : false;
@@ -351,7 +409,7 @@ if (mode === 'soak') {
     add('soak-rss-not-regressed-3x', rssGuard, { gotavernMaxRssKb: goSoak.rssKb, stockMaxRssKb: pinSoak.rssKb });
     add('soak-p95-not-regressed-3x', p95Guard, { gotavernP95: goSoak.p95, stockP95: pinSoak.p95 });
     add('soak-no-gotavern-only-5xx', serverErrorGuard, { gotavernServerErrors: goSoak.serverErrors, stockServerErrors: pinSoak.serverErrors });
-    soakVerdict = rssGuard && p95Guard && serverErrorGuard && goMeasured && pinMeasured ? 'PASS' : 'FAIL';
+    soakVerdict = counted && rssGuard && p95Guard && serverErrorGuard && goMeasured && pinMeasured ? 'PASS' : 'FAIL';
 }
 
 // ---- VERDICT ----------------------------------------------------------------------------------------

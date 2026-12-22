@@ -287,16 +287,42 @@ const latencyOf = list => {
     return { samples: sorted.length, p50: at(0.5), p95: at(0.95), p99: at(0.99), max: sorted.length ? sorted[sorted.length - 1] : null };
 };
 
+function apiMetrics(responses) {
+    const apiFailures = responses.filter(row => row.status >= 400).length;
+    return {
+        apiResponses: responses.length,
+        apiFailures,
+        serverErrors: responses.filter(row => row.status >= 500).length,
+        failureRate: responses.length ? apiFailures / responses.length : null,
+        latencyMs: latencyOf(responses.map(row => row.latencyMs)),
+    };
+}
+
+async function readFinalState() {
+    return page.evaluate(async () => {
+        const script = await import('./script.js');
+        return {
+            settingsReady: script.settingsReady === true,
+            extensionContainerCount: document.querySelectorAll('#extensions_settings2 .extension_container, #extensions_settings .extension_container').length,
+            extensionSettingsPresent: Boolean(document.querySelector('#extensions_settings, #extensions_settings2')),
+            characterListPresent: Boolean(document.querySelector('#rm_print_characters_block')),
+            sendButtonPresent: Boolean(document.querySelector('#send_but')),
+        };
+    });
+}
+
 let browser = null;
 let peer = null;
 let page = null;
+const requests = [];
+const apiResponses = [];
+let apiIteration = 0;
 try {
     peer = await startCorpusPeer({ delayMs: 400, replyText: ordinal => `CORPUS_REPLY_${ordinal}` });
     const peerURL = `http://127.0.0.1:${peer.port}/v1`;
     browser = await chromium.launch({ headless: true });
     const context = await browser.newContext();
     page = await context.newPage();
-    const requests = [];
     const pending = new Map();
     page.on('pageerror', error => report.pageErrors.push(String(error.message ?? error).slice(0, 300)));
     page.on('console', message => { if (message.type() === 'error') report.consoleErrors.push(String(message.text()).slice(0, 400)); });
@@ -319,9 +345,16 @@ try {
     page.on('response', async response => {
         const entry = pending.get(response.request());
         if (!entry) return;
+        pending.delete(response.request());
         entry.status = response.status();
         entry.contentType = response.headers()['content-type'] ?? '';
         entry.latencyMs = Date.now() - entry.startedAt;
+        // Assign a response when its headers arrive, even if the request
+        // began during an earlier iteration or its body is later cancelled.
+        if (mode === 'soak' && entry.sameOrigin && entry.path.startsWith('/api/')) {
+            entry.apiIteration = apiIteration;
+            apiResponses.push(entry);
+        }
         try {
             const bytes = await response.body();
             entry.bodyLength = bytes.length;
@@ -331,7 +364,10 @@ try {
             }
         } catch { /* redirects / aborted streams have no readable body */ }
     });
-    page.on('requestfailed', request => report.failedRequests.push(`FAILED ${request.method()} ${new URL(request.url()).pathname}: ${request.failure()?.errorText ?? ''}`));
+    page.on('requestfailed', request => {
+        pending.delete(request);
+        report.failedRequests.push(`FAILED ${request.method()} ${new URL(request.url()).pathname}: ${request.failure()?.errorText ?? ''}`);
+    });
     page.on('response', response => { if (response.status() >= 400) report.failedRequests.push(`${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}`); });
 
     const extensionPrefix = name => `/scripts/extensions/third-party/${name}/`;
@@ -390,19 +426,6 @@ try {
         ready.waitedMs = Date.now() - started;
         record(`${label}-page-reached`, ready.settingsReady === true, ready);
         return ready;
-    }
-
-    async function readFinalState() {
-        return page.evaluate(async () => {
-            const script = await import('./script.js');
-            return {
-                settingsReady: script.settingsReady === true,
-                extensionContainerCount: document.querySelectorAll('#extensions_settings2 .extension_container, #extensions_settings .extension_container').length,
-                extensionSettingsPresent: Boolean(document.querySelector('#extensions_settings, #extensions_settings2')),
-                characterListPresent: Boolean(document.querySelector('#rm_print_characters_block')),
-                sendButtonPresent: Boolean(document.querySelector('#send_but')),
-            };
-        });
     }
 
     async function readChat() {
@@ -560,6 +583,8 @@ try {
         let iteration = 0;
         while (Date.now() < deadline) {
             iteration += 1;
+            apiIteration = iteration;
+            const firstResponse = apiResponses.length;
             const startedAt = Date.now();
             // AN EXTENSION MAY RELOAD THE PAGE WHEN A SETTING IS SAVED. The soak toggles a setting every
             // other iteration, and a frontend that reloads (or navigates) destroys the execution context of
@@ -595,13 +620,6 @@ try {
                     await connectPeer();
                     sample.steps.push({ name: 'reload', ok: true });
                 }
-                const apiEntries = requests.filter(entry => entry.path.startsWith('/api/') && entry.status !== null);
-                sample.apiResponses = apiEntries.length;
-                sample.apiFailures = apiEntries.filter(entry => entry.status >= 400).length;
-                sample.serverErrors = apiEntries.filter(entry => entry.status >= 500).length;
-                sample.latencyMs = latencyOf(apiEntries.map(entry => entry.latencyMs).filter(value => typeof value === 'number'));
-                sample.pageErrorCount = report.pageErrors.length;
-                sample.durationMs = Date.now() - startedAt;
                 return sample;
             };
             let sample;
@@ -621,7 +639,7 @@ try {
             // read as a failed soak. The recovery is bounded and recorded; a second refusal is the
             // iteration's failure.
             if (sample.sendOk !== true) {
-                record(`soak-iteration-${iteration}-send-recovered`, true, { firstAttempt: sample });
+                record(`soak-iteration-${iteration}-send-recovered`, true, { firstAttempt: structuredClone(sample) });
                 await reachPage(`${phase}-soak-${iteration}-send-recover`).catch(() => {});
                 await connectPeer().catch(() => {});
                 await waitForIdle(20000);
@@ -629,15 +647,18 @@ try {
                 sample.steps.push({ name: 'send-retry', ok: retrySend.ok === true });
                 sample.sendOk = retrySend.ok === true;
             }
+            // Include recovery traffic in the same interval as the first
+            // attempt. Run 51092270365 omitted it and summed growing prefixes.
+            Object.assign(sample, apiMetrics(apiResponses.slice(firstResponse)));
+            sample.pageErrorCount = report.pageErrors.length;
+            sample.durationMs = Date.now() - startedAt;
             soakSamples.push(sample);
             record(`soak-iteration-${iteration}`, sample.sendOk === true, { sendOk: sample.sendOk, apiFailures: sample.apiFailures, rssKb: sample.rssKb });
             if (!sample.sendOk) break;
         }
+        apiIteration = 0;
         chatAfter = await readChat();
         const rssValues = soakSamples.map(sample => sample.rssKb).filter(value => typeof value === 'number');
-        const iterationApi = soakSamples.reduce((sum, sample) => sum + (sample.apiFailures ?? 0), 0);
-        const iterationApiTotal = soakSamples.reduce((sum, sample) => sum + (sample.apiResponses ?? 0), 0);
-        const allApiLatencies = requests.filter(entry => entry.path.startsWith('/api/') && entry.status !== null && typeof entry.latencyMs === 'number').map(entry => entry.latencyMs);
         const unmeasured = [];
         const rssSample = readVmRss(serverPid);
         const goroutineSample = await readGoroutines();
@@ -648,14 +669,10 @@ try {
             requestedMinutes: minutes,
             minutes: (Date.now() - soakStarted) / 60000,
             iterations: soakSamples.length,
+            sendRetries: soakSamples.filter(sample => sample.steps.some(step => step.name === 'send-retry')).length,
             samples: soakSamples,
             rssKb: { first: soakSamples[0]?.rssKb ?? null, last: soakSamples[soakSamples.length - 1]?.rssKb ?? null, max: rssValues.length ? Math.max(...rssValues) : null, samples: rssValues },
             goroutines: goroutineSample,
-            apiResponses: iterationApiTotal,
-            apiFailures: iterationApi,
-            serverErrors: soakSamples.reduce((sum, sample) => sum + (sample.serverErrors ?? 0), 0),
-            failureRate: iterationApiTotal > 0 ? iterationApi / iterationApiTotal : null,
-            latencyMs: latencyOf(allApiLatencies),
             browserErrorCount: report.pageErrors.length + report.consoleErrors.length,
             unmeasured,
             orphanCheck: { ...orphans, subjectPid: serverPid, subjectPidAlive: (() => { try { process.kill(serverPid, 0); return true; } catch { return false; } })() },
@@ -665,11 +682,6 @@ try {
 
     report.finalState = await readFinalState();
     record('final-state-read', report.finalState !== null, report.finalState);
-    report.rows = requests.map(entry => ({
-        method: entry.method, origin: entry.origin, sameOrigin: entry.sameOrigin === true, path: entry.path.split('?')[0], status: entry.status, contentType: entry.contentType,
-        bodyLength: entry.bodyLength, bodySha256: entry.bodySha256, bodyShape: entry.bodyShape, liveEgress: entry.liveEgress,
-        latencyMs: entry.latencyMs,
-    }));
     // REQUEST COUNT IS A FACT OF THE LEG, not a guess: the comparator can see whether both drives reached
     // the same surface, and a leg that recorded no extension asset at all is visible here.
     record('requests-recorded', requests.length > 0, { requests: requests.length });
@@ -680,15 +692,26 @@ try {
     // Record what the leg had observed when the drive failed: rows + unresolved requests + a best-effort final
     // state. Without this a preloader timeout is a bare string and the next fix starts from a guess.
     try {
-        const requestsSeen = typeof requests !== 'undefined' ? requests : [];
-        report.rows = requestsSeen.map(entry => ({ method: entry.method, origin: entry.origin, sameOrigin: entry.sameOrigin === true, path: entry.path.split('?')[0], status: entry.status, contentType: entry.contentType, bodyLength: entry.bodyLength, bodySha256: entry.bodySha256, bodyShape: entry.bodyShape, liveEgress: entry.liveEgress, latencyMs: entry.latencyMs }));
-        report.unresolvedRequests = requestsSeen.filter(entry => entry.status === null).map(entry => ({ method: entry.method, path: entry.path, startedAt: entry.startedAt }));
+        report.unresolvedRequests = requests.filter(entry => entry.status === null)
+            .map(entry => ({ method: entry.method, path: entry.path, startedAt: entry.startedAt }));
         report.finalState = await readFinalState().catch(() => null);
     } catch (secondary) {
         report.failureDiagnostics = String(secondary.message ?? secondary);
     }
     console.error(`[${subject}/${phase}] FAILURE: ${report.failure}`);
 } finally {
+    // Take the totals and raw rows in the same synchronous snapshot.
+    // Zero denotes traffic before the first or after the last iteration.
+    if (report.soak) {
+        Object.assign(report.soak, apiMetrics(apiResponses));
+        report.soak.outsideIterations = apiMetrics(apiResponses.filter(row => row.apiIteration === 0));
+    }
+    report.rows = requests.map(entry => ({
+        method: entry.method, origin: entry.origin, sameOrigin: entry.sameOrigin, path: entry.path.split('?')[0],
+        status: entry.status, contentType: entry.contentType, apiIteration: entry.apiIteration,
+        bodyLength: entry.bodyLength, bodySha256: entry.bodySha256, bodyShape: entry.bodyShape,
+        liveEgress: entry.liveEgress, latencyMs: entry.latencyMs,
+    }));
     if (browser) await browser.close().catch(() => {});
     if (peer) await peer.close().catch(() => {});
 }
