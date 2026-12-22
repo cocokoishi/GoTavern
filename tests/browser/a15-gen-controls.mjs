@@ -48,6 +48,11 @@ const cases = [
     ['chat file identity', ([, pin]) => { pin.snapshots.edit.chatFiles = []; }],
     ['history selection', ([go]) => { go.steps.find(s => s.name === 'reload-reads-the-edited-history').detail.chatPicker.picked.clicked = false; }],
     ['history selection', copyBoth(leg => { delete leg.reopened.value.loaded; })],
+    ['history inventory', copyBoth(leg => {
+        const picker = leg.steps.find(s => s.name === 'reload-reads-the-edited-history').detail.chatPicker;
+        picker.picked.candidateCount = 1;
+    })],
+    ['reload transaction', ([go]) => { go.reloadTrace.at(-1).error = 'net::ERR_ABORTED'; }],
     ['chat inventory changed', ([go]) => { go.beforePicker = go.beforePicker.filter(item => item.messageCount !== 1); }],
     ['chat inventory changed', copyBoth(leg => { leg.afterPicker[0].sha256 = '0'.repeat(64); })],
     ['reload transaction', ([go]) => { go.reloadTrace.push({ event: 'navigation' }); }],
