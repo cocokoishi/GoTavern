@@ -39,6 +39,7 @@ on:
       - 'tests/browser/extension-corpus-probe.mjs'
       - 'tests/browser/asset-page.mjs'
       - 'tests/browser/peer-fields.mjs'
+      - 'tests/browser/extension-relay-order.mjs'
       - 'tests/browser/stock-ui.mjs'
       - 'tests/browser/q20-persistence-drive.mjs'
       - 'tests/browser/extension-corpus-netquiet.mjs'
@@ -69,6 +70,7 @@ on:
       - 'tests/browser/extension-corpus-probe.mjs'
       - 'tests/browser/asset-page.mjs'
       - 'tests/browser/peer-fields.mjs'
+      - 'tests/browser/extension-relay-order.mjs'
       - 'tests/browser/stock-ui.mjs'
       - 'tests/browser/q20-persistence-drive.mjs'
       - 'tests/browser/extension-corpus-netquiet.mjs'
@@ -638,6 +640,8 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/run-loopback-only.sh node tests/browser/extension-corpus-run.mjs --mode all20 --hold-horae-prompt --work-root "$RUNNER_TEMP/ext-relay-order"
+      - name: Compare the delivered requests and challenge the timing evidence
+        run: node tests/browser/extension-relay-order.mjs "$RUNNER_TEMP/ext-relay-order"
       - name: Upload the separate extension timing observations
         if: always()
         uses: actions/upload-artifact@v4

@@ -791,7 +791,9 @@ try {
 
     const soakSamples = [];
     if (mode === 'load') {
-        const marker = `CORPUS_${subject.toUpperCase()}_${phase.toUpperCase()}_TURN_${Date.now()}`;
+        const marker = report.orderProbe
+            ? 'CORPUS_RELAY_' + phase.toUpperCase()
+            : `CORPUS_${subject.toUpperCase()}_${phase.toUpperCase()}_TURN_${Date.now()}`;
         const send = await sendAndWait(marker);
         record('load-turn-sent', send.ok === true, send);
         report.chat = { ...await saveTurn(marker), phase };
