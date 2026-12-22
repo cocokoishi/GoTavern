@@ -575,6 +575,13 @@ the peer. Both profiles shared the same digests for the two smaller bodies.
 | Horae | 5 | 14 | 329 | 330 | system, user |
 | Narrative Agent | 10 | 0 | 12,223 | 12,224 | system, user, system |
 
+In a [second observation with no imposed delay](https://github.com/cocokoishi/GoTavern/actions/runs/51135713475/job/157918294327),
+the sixth send on stock before restart also ran the relay first. Its 12,223-byte
+request matched the six Go requests in that order. The seven shorter streaming
+requests on stock matched the two on Go. Each comparison includes the method,
+target, eight headers, length and SHA-256. The two servers had no shared order
+for the non-streaming requests in this run.
+
 The 20-extension profile at default settings has a **timing-dependent prompt difference**.
 A successful restart test establishes which saved chat got the answer.
 It cannot establish that all extension combinations send identical prompts.
@@ -590,6 +597,12 @@ All eight headers agreed under the [peer comparison](../../tests/browser/peer-fi
 which verifies the temporary loopback authority and hashes the synthetic
 authorization value. This test reproduces the order on stock. It does not
 measure how often either order occurs.
+
+The [repeat with identical inputs](https://github.com/cocokoishi/GoTavern/actions/runs/51135705354/job/157924704325)
+reproduced that digest on both sides of the restart. The
+[verifier](../../tests/browser/extension-relay-order.mjs) rejected 14 changes
+in each phase, including a changed header, swapped handler order and wrong
+reply number. It accepted the original captures after each set of changes.
 
 ### Combined session with 22 extensions
 
