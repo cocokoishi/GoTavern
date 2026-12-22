@@ -3304,12 +3304,12 @@
     "perUrlStatusEqual": true,
     "perUrlContentTypeEqual": true,
     "nonThumbnailBytesEqual": true,
-    "thumbnailDivergenceIsBytesOnly": true,
     "thumbnailResponsesAreImages": true,
     "noExtraConsoleLoadFailuresOnGotavern": true,
     "noPageErrors": true,
     "noFailedImageRequestsRecordedAsFailures": true,
-    "bothLegsCompleted": true
+    "bothLegsCompleted": true,
+    "thumbnailDivergenceIsBytesOnly": true
   },
   "failedGuards": [],
   "divergences": [

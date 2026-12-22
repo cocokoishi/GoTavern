@@ -4,7 +4,7 @@ For Beta 2 use the [1.19.1 evidence ledger](compatibility-matrix-1.19.1.md) and 
 
 [Offline extension checks](beta2/oracle.md#checking-extensions-offline) cover the 20-extension corpus, six pairs, the combined session and Helper state across restart. The combined drive observed a shared scroll-handler error on both subjects.
 
-[Display and selection](beta2/oracle.md#displaying-a-card-and-changing-the-background) now covers a loaded chat, a persona change by row click and a decoded system background after the transition. Encoded thumbnail bytes differ. Locked and per-chat backgrounds remain outside this check.
+[Display and selection](beta2/oracle.md#displaying-a-card-and-changing-the-background) covers a loaded chat, a persona change by row click and a decoded system background after the transition. The [29 thumbnail pairs](beta2/oracle.md#decoding-the-thumbnail-responses) match in status, MIME type and decoded dimensions. Encoded bytes differ. Locked and per-chat backgrounds remain outside this check.
 
 [Token counts at the preset boundary](beta2/oracle.md#counting-the-same-request) match for shared requests in both tested contexts. The browser made different numbers of calls. Frequency and unpaired requests are reported separately.
 

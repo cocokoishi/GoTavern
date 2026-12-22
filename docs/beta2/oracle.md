@@ -371,7 +371,7 @@ the embedded regex and lorebook. It waits for the gallery transition to finish
 before decoding the image named by the computed style.
 
 [Run 51062370011](https://github.com/cocokoishi/GoTavern/actions/runs/51062370011)
-at `559aeb05` produced the [35 display checks](../../tests/browser/asset-comparison.json).
+at `559aeb05` passed 35 display checks.
 Both browsers loaded the same 147 distinct URLs with no failures. Each decoded
 three roster avatars and one message avatar, switched persona by clicking a
 non-current row and selected the 2 × 2 test background from 24 gallery tiles.
@@ -383,6 +383,35 @@ Across four viewport sizes, the browsers agreed on reachability in all
 or image. These observations do not prove usability. This test covers one
 unlocked system background. Locked and per-chat backgrounds, pagination and
 pixel-level rendering remain outside the claim.
+
+### Decoding the thumbnail responses
+
+[Run 51110945593](https://github.com/cocokoishi/GoTavern/actions/runs/51110945593)
+added a [browser measurement](../../tests/browser/asset-comparison.json) for each
+thumbnail, including the CSS backgrounds. Chromium decoded the bytes captured by
+Playwright without a second fetch. Its byte count and SHA-256 matched the recorded
+HTTP response in each of the 58 observations. Every earlier request, digest and
+DOM observation stayed the same.
+
+| Image on the page | Pairs | Width × height on each server |
+|---|---:|---|
+| Character avatar | 3 | 96 × 144 |
+| Persona | 2 | 96 × 144 |
+| Background | 16 | 160 × 90 |
+| Background | 6 | 159 × 90 |
+| Background | 2 | 120 × 120 |
+
+[Stock SillyTavern](https://github.com/SillyTavern/SillyTavern/blob/82b64a45c34facbc98ff4b9f33c067d3ccab6a17/src/endpoints/thumbnails.js#L206-L236)
+crops avatars and personas to fixed dimensions. It resizes backgrounds using
+the source aspect ratio and the target pixel area. The checks compare dimensions
+with the stock response for each file. They cover the [default settings](../../upstream/default/config.yaml#L232-L243).
+
+Two earlier checks missed real gaps. The [stored-report verifier](https://github.com/cocokoishi/GoTavern/actions/runs/51110945553/job/157830813150)
+accepted a different digest and two missing requests. The [live comparison](https://github.com/cocokoishi/GoTavern/actions/runs/51111857672/job/157834015491)
+also accepted a changed height and an absent decoder result. The [revised check](../../tools/browser-evidence/thumbnail-display.mjs)
+uses the roster, persona rows and gallery as its inventory. The [Linux controls](https://github.com/cocokoishi/GoTavern/actions/runs/51112710055/job/157837021765)
+rejected the altered evidence. The [repeat capture](https://github.com/cocokoishi/GoTavern/actions/runs/51112707323)
+reproduced every dimension and response digest.
 
 ## Checking extensions offline
 
