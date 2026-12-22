@@ -20,7 +20,9 @@ import (
 // lines 279-364. Preserve the proxy's idle reader underneath the decoder.
 func DecodeResponseBody(reply *http.Response, method string) (io.ReadCloser, error) {
 	source := reply.Body
-	encoding := strings.ToLower(strings.TrimSpace(reply.Header.Get("Content-Encoding")))
+	// node-fetch headers.js joins repeated fields before index.js selects a
+	// single decoder. Taking only the first line can strip the wrong layer.
+	encoding := strings.ToLower(strings.Join(reply.Header.Values("Content-Encoding"), ", "))
 	if method == http.MethodHead || reply.StatusCode == http.StatusNoContent ||
 		reply.StatusCode == http.StatusNotModified || encoding == "" || encoding == "identity" {
 		return source, nil
@@ -35,8 +37,9 @@ func DecodeResponseBody(reply *http.Response, method string) (io.ReadCloser, err
 		reply.Uncompressed = true
 		return &decodedBody{source: source, encoding: encoding}, nil
 	default:
-		_ = source.Close()
-		return nil, fmt.Errorf("unsupported content-encoding %q", encoding)
+		// index.js:363-365 passes unrecognized codings and coding lists
+		// through untouched. Keep the original stream, fields and ownership.
+		return source, nil
 	}
 }
 

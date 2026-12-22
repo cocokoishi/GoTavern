@@ -1,0 +1,438 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "rows": [
+    {
+      "id": "json-private",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "204"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 204,
+          "bodySha256": "04f1ded58c11a0bebce837784a495a73646a61fdaaa07ca8e7c22827e3c15999"
+        }
+      ],
+      "fields": [
+        "x-private"
+      ],
+      "encoded": "eyJpZCI6ImFiYyIsImNob2ljZXMiOlt7ImluZGV4IjowLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJjb250ZW50Ijoi6ZuqIC8gY2Fmw6kifX1dfQ==",
+      "browser": {
+        "status": 200,
+        "type": "application/json; charset=utf-8",
+        "encoding": null,
+        "bodyBase64": "eyJpZCI6ImFiYyIsImNob2ljZXMiOlt7ImluZGV4IjowLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJjb250ZW50Ijoi6ZuqIC8gY2Fmw6kifX1dfQ==",
+        "bodyLength": 91,
+        "bodySha256": "bc884c6ca0498a03bf6e4f9b9d1eb6c798bb3d320649216e8f3569f342adaafa"
+      }
+    },
+    {
+      "id": "stream-private",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "203"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 203,
+          "bodySha256": "f8b9c5a604f421216494154ab3474b103aa025bfd2c779a8c21a782dfb37727d"
+        }
+      ],
+      "fields": [
+        "x-private"
+      ],
+      "encoded": "ZGF0YTogeyJjaG9pY2VzIjpbeyJkZWx0YSI6eyJjb250ZW50Ijoi5LiAIC8gY2Fmw6kifX1dfQoKZGF0YTogeyJjaG9pY2VzIjpbeyJkZWx0YSI6eyJjb250ZW50Ijoi5LqMIn19XX0KCmRhdGE6IFtET05FXQoK",
+      "browser": {
+        "status": 200,
+        "type": null,
+        "encoding": null,
+        "bodyBase64": "ZGF0YTogeyJjaG9pY2VzIjpbeyJkZWx0YSI6eyJjb250ZW50Ijoi5LiAIC8gY2Fmw6kifX1dfQoKZGF0YTogeyJjaG9pY2VzIjpbeyJkZWx0YSI6eyJjb250ZW50Ijoi5LqMIn19XX0KCmRhdGE6IFtET05FXQoK",
+        "bodyLength": 120,
+        "bodySha256": "f76cae20afb34cba61222cd131afbbe952e845afad407cf94f8a792f81a35f16"
+      }
+    },
+    {
+      "id": "proxy-private",
+      "requests": [
+        {
+          "method": "GET",
+          "rawTarget": "/v1/proxy?q=a%2Fb%3Fc%23d",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "accept-language",
+              "*"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "compression-fixture"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ]
+          ],
+          "bodyLength": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "fields": [
+        "x-private"
+      ],
+      "encoded": "AP+AJisNCiAA",
+      "browser": {
+        "status": 200,
+        "type": null,
+        "encoding": null,
+        "bodyBase64": "AP+AJisNCiAA",
+        "bodyLength": 9,
+        "bodySha256": "46ea581243d41b2f24bbd4cdea79b87b6630b4cc56efded17dde81287412581d"
+      }
+    },
+    {
+      "id": "proxy-zstd",
+      "requests": [
+        {
+          "method": "GET",
+          "rawTarget": "/v1/proxy?q=a%2Fb%3Fc%23d",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "accept-language",
+              "*"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "compression-fixture"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ]
+          ],
+          "bodyLength": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "fields": [
+        "zstd"
+      ],
+      "encoded": "KLUv/SAJSQAAAP+AJisNCiAA",
+      "browser": {
+        "status": 200,
+        "type": null,
+        "encoding": null,
+        "bodyBase64": "KLUv/SAJSQAAAP+AJisNCiAA",
+        "bodyLength": 18,
+        "bodySha256": "eeb36471c1d7b284ad38dc98a2ddb77df023eee4b3fc9e6f038be324c49f3553"
+      }
+    },
+    {
+      "id": "proxy-list",
+      "requests": [
+        {
+          "method": "GET",
+          "rawTarget": "/v1/proxy?q=a%2Fb%3Fc%23d",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "accept-language",
+              "*"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "compression-fixture"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ]
+          ],
+          "bodyLength": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "fields": [
+        "gzip, br"
+      ],
+      "encoded": "Cw6AH4sIAAAAAAAAA2P436CmzculwAAALXnJRQkAAAAD",
+      "browser": {
+        "status": 200,
+        "type": null,
+        "encoding": null,
+        "bodyBase64": "Cw6AH4sIAAAAAAAAA2P436CmzculwAAALXnJRQkAAAAD",
+        "bodyLength": 33,
+        "bodySha256": "3c98b7c67d104ada33cc197a11d15338360d308cb16db1038897c3d42a94c02f"
+      }
+    },
+    {
+      "id": "proxy-repeated",
+      "requests": [
+        {
+          "method": "GET",
+          "rawTarget": "/v1/proxy?q=a%2Fb%3Fc%23d",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "accept-language",
+              "*"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "compression-fixture"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ]
+          ],
+          "bodyLength": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "fields": [
+        "gzip",
+        "br"
+      ],
+      "encoded": "Cw6AH4sIAAAAAAAAA2P436CmzculwAAALXnJRQkAAAAD",
+      "browser": {
+        "status": 200,
+        "type": null,
+        "encoding": null,
+        "bodyBase64": "Cw6AH4sIAAAAAAAAA2P436CmzculwAAALXnJRQkAAAAD",
+        "bodyLength": 33,
+        "bodySha256": "3c98b7c67d104ada33cc197a11d15338360d308cb16db1038897c3d42a94c02f"
+      }
+    },
+    {
+      "id": "proxy-mixed-case",
+      "requests": [
+        {
+          "method": "GET",
+          "rawTarget": "/v1/proxy?q=a%2Fb%3Fc%23d",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "accept-language",
+              "*"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "compression-fixture"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ]
+          ],
+          "bodyLength": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "fields": [
+        "GZiP"
+      ],
+      "encoded": "H4sIAAAAAAAAA2P436CmzculwAAALXnJRQkAAAA=",
+      "browser": {
+        "status": 200,
+        "type": null,
+        "encoding": null,
+        "bodyBase64": "AP+AJisNCiAA",
+        "bodyLength": 9,
+        "bodySha256": "46ea581243d41b2f24bbd4cdea79b87b6630b4cc56efded17dde81287412581d"
+      }
+    },
+    {
+      "id": "json-repeated",
+      "requests": [
+        {
+          "method": "POST",
+          "rawTarget": "/v1/chat/completions",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, deflate, br"
+            ],
+            [
+              "authorization",
+              "Bearer"
+            ],
+            [
+              "content-length",
+              "204"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "user-agent",
+              "node-fetch"
+            ],
+            [
+              "x-synthetic",
+              "route/test"
+            ],
+            [
+              "Host",
+              "<loopback-authority>"
+            ],
+            [
+              "Connection",
+              "close"
+            ]
+          ],
+          "bodyLength": 204,
+          "bodySha256": "04f1ded58c11a0bebce837784a495a73646a61fdaaa07ca8e7c22827e3c15999"
+        }
+      ],
+      "fields": [
+        "gzip",
+        "identity"
+      ],
+      "encoded": "eyJpZCI6ImFiYyIsImNob2ljZXMiOlt7ImluZGV4IjowLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJjb250ZW50Ijoi6ZuqIC8gY2Fmw6kifX1dfQ==",
+      "browser": {
+        "status": 200,
+        "type": "application/json; charset=utf-8",
+        "encoding": null,
+        "bodyBase64": "eyJpZCI6ImFiYyIsImNob2ljZXMiOlt7ImluZGV4IjowLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJjb250ZW50Ijoi6ZuqIC8gY2Fmw6kifX1dfQ==",
+        "bodyLength": 91,
+        "bodySha256": "bc884c6ca0498a03bf6e4f9b9d1eb6c798bb3d320649216e8f3569f342adaafa"
+      }
+    }
+  ]
+}

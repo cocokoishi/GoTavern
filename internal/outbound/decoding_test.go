@@ -2,11 +2,14 @@ package outbound
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -164,12 +167,20 @@ func TestCompressedBodyErrorsAndBodylessReplies(t *testing.T) {
 			}
 			reply, source := bad()
 			s, err := DecodeResponseBody(reply, http.MethodGet)
-			if err == nil {
-				_, err = io.ReadAll(s)
-				_ = s.Close()
+			if err != nil {
+				t.Fatal(err)
 			}
-			if err == nil || !strings.Contains(err.Error(), "content-encoding") || source.closes.Load() != 1 {
-				t.Fatalf("corrupt reply = %v, underlying closes = %d", err, source.closes.Load())
+			payload, readErr := io.ReadAll(s)
+			_ = s.Close()
+			if coding == "unrecognized" {
+				if readErr != nil || !bytes.Equal(payload, bytes.Repeat([]byte{0xff}, 16)) {
+					t.Fatalf("opaque reply changed: %x, %v", payload, readErr)
+				}
+			} else if readErr == nil || !strings.Contains(readErr.Error(), "content-encoding") {
+				t.Fatalf("corrupt %s stream = %v", coding, readErr)
+			}
+			if source.closes.Load() != 1 {
+				t.Fatalf("underlying closes = %d", source.closes.Load())
 			}
 			for _, status := range []int{200, 204, 304} {
 				reply, source := bad()
@@ -183,6 +194,76 @@ func TestCompressedBodyErrorsAndBodylessReplies(t *testing.T) {
 					t.Fatalf("attempted to decode a %s %d response", method, status)
 				}
 				_ = body.Close()
+			}
+		})
+	}
+}
+
+// TestStockProviderCodingFields checks the raw browser bytes from the pinned
+// custom and proxy paths. An unknown coding and a corrupt known stream take
+// different paths in node-fetch. Only the latter asks a decoder to run.
+func TestStockProviderCodingFields(t *testing.T) {
+	var stock struct {
+		Baseline struct{ Version, Commit string }
+		Rows     []struct {
+			ID       string
+			Fields   []string
+			Encoded  []byte
+			Requests []struct{ Method string }
+			Browser  struct {
+				Status     int
+				BodyLength int
+				BodyBase64 []byte
+				BodySHA256 string
+			}
+		}
+	}
+	raw, err := os.ReadFile(filepath.Join("..", "..", "tests", "compat", "provider-codings", "stock-fields.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &stock); err != nil {
+		t.Fatal(err)
+	}
+	// Require both a comma-separated field and separate header lines.
+	fields := map[string][]string{
+		"json-private":     {"x-private"},
+		"stream-private":   {"x-private"},
+		"proxy-private":    {"x-private"},
+		"proxy-zstd":       {"zstd"},
+		"proxy-list":       {"gzip, br"},
+		"proxy-repeated":   {"gzip", "br"},
+		"proxy-mixed-case": {"GZiP"},
+		"json-repeated":    {"gzip", "identity"},
+	}
+	if stock.Baseline.Version != upstream.SillyTavernVersion || stock.Baseline.Commit != upstream.SillyTavernCommit || len(stock.Rows) != len(fields) {
+		t.Fatal("incomplete stock content coding observations")
+	}
+	for _, row := range stock.Rows {
+		if len(row.Fields) == 0 || !slices.Equal(row.Fields, fields[row.ID]) || len(row.Requests) != 1 || row.Browser.Status != http.StatusOK {
+			t.Fatalf("wrong stock inputs for %s", row.ID)
+		}
+		delete(fields, row.ID)
+		t.Run(row.ID, func(t *testing.T) {
+			want := row.Browser.BodyBase64
+			decoded := row.ID == "proxy-mixed-case"
+			if len(row.Encoded) == 0 || len(want) == 0 || row.Browser.BodyLength != len(want) ||
+				row.Browser.BodySHA256 != fmt.Sprintf("%x", sha256.Sum256(want)) || bytes.Equal(row.Encoded, want) == decoded {
+				t.Fatal("empty, inconsistent or non-discriminating stock field observation")
+			}
+			reply, source := codingReply(io.NopCloser(bytes.NewReader(row.Encoded)), row.Fields[0])
+			reply.Header["Content-Encoding"] = slices.Clone(row.Fields)
+			body, err := DecodeResponseBody(reply, row.Requests[0].Method)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := io.ReadAll(body)
+			closeErr := body.Close()
+			if err != nil || !bytes.Equal(got, want) || closeErr != nil || source.closes.Load() != 1 {
+				t.Fatalf("coding fields %q gave %x, stock %x, read %v, close %v, closes %d", row.Fields, got, want, err, closeErr, source.closes.Load())
+			}
+			if reply.Uncompressed != decoded || (!decoded && (body != source || !slices.Equal(reply.Header.Values("Content-Encoding"), row.Fields))) {
+				t.Fatal("wrong decoder or lost passthrough fields")
 			}
 		})
 	}

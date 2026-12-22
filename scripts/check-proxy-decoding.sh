@@ -17,7 +17,7 @@ target=internal/outbound/decoding.go
 cp "$target" "$scratch/original.go"
 sed -i 's/return brotli.NewReader(b.source), nil/return b.source, nil/; /"github.com\/andybalholm\/brotli"/d' "$target"
 check() {
-    go test -count=1 -v -run '^Test(CorsProxy(StockBrotliResponses|CorruptBrotliClosesSource)|StockProviderResponseCodings|CompressedBodyErrorsAndBodylessReplies|CloseInterruptsFirstCompressedRead)$' ./internal/server ./internal/outbound
+    go test -count=1 -v -run '^Test(CorsProxy(StockBrotliResponses|CorruptBrotliClosesSource)|StockProviderResponseCodings|StockProviderCodingFields|CompressedBodyErrorsAndBodylessReplies|CloseInterruptsFirstCompressedRead)$' ./internal/server ./internal/outbound
 }
 if check >"$scratch/red" 2>&1; then
     echo 'Forwarding encoded bytes without decoding must fail.'
@@ -44,10 +44,24 @@ grep -F -- '--- FAIL: TestStockProviderResponseCodings/proxy-raw' "$scratch/red"
 grep -F -- '--- PASS: TestStockProviderResponseCodings/json-deflate' "$scratch/red"
 cp "$scratch/original.go" "$target"
 git diff --exit-code -- "$target"
+# Seeing only the first coding field must fail on the two multi-line
+# cases. The equivalent comma-separated field stays a positive control.
+sed -i 's/strings.Join(reply.Header.Values("Content-Encoding"), ", ")/reply.Header.Get("Content-Encoding")/' "$target"
+if go test -count=1 -v -run '^TestStockProviderCodingFields$' ./internal/outbound >"$scratch/red" 2>&1; then
+    echo 'Reading only the first coding field must fail.'
+    exit 1
+fi
+for name in proxy-repeated json-repeated; do
+    grep -F -- "--- FAIL: TestStockProviderCodingFields/$name (" "$scratch/red"
+done
+grep -F -- '--- PASS: TestStockProviderCodingFields/proxy-list (' "$scratch/red"
+cp "$scratch/original.go" "$target"
+git diff --exit-code -- "$target"
 check | tee "$scratch/green"
-for test in StockProviderResponseCodings CloseInterruptsFirstCompressedRead CompressedBodyErrorsAndBodylessReplies; do
+for test in StockProviderResponseCodings StockProviderCodingFields CloseInterruptsFirstCompressedRead CompressedBodyErrorsAndBodylessReplies; do
     grep -F -- "--- PASS: Test$test (" "$scratch/green"
 done
 grep -F -- '--- PASS: TestCorsProxyStockBrotliResponses/GET-200' "$scratch/green"
 grep -F -- '--- PASS: TestCorsProxyStockBrotliResponses/POST-201' "$scratch/green"
 grep -F -- '--- PASS: TestCorsProxyCorruptBrotliClosesSource' "$scratch/green"
+test "$(grep -cF -- '--- PASS: TestStockProviderCodingFields/' "$scratch/green")" = 8
