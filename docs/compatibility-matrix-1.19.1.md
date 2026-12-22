@@ -15,6 +15,8 @@ These are preview results on the linked commits, not final-package mixed-workloa
 
 ## Capability ledger
 
+The [two-pin comparison](beta2/oracle.md) accounts for 123 full recordings and 82 additional 1.19.1 observations. The counts below include both groups.
+
 | Capability | Status | Pinned stock captures | Selected Go receipts and remaining gap |
 |---|---|---:|---|
 | Core HTTP surface, pinned frontend and static assets | SCOPED | 17 | [`5458a437f`](../tests/compat/evidence/native-arm64-preview-5458.json) [`3ff359d8d`](../tests/compat/evidence/native-macos-arm64-preview-3ff359.json) [`148b1042a`](../tests/compat/evidence/disk-chat-validators-148b-linux.json) Stock assets and recorded disk caching agree for the scoped routes. Embedded-only assets with a manifest digest have weak content ETags, so repeated conditional GET/HEAD can return 304 without a body; they still have no modification date. Disk validators are separate and take precedence. This does not establish complete header parity. |

@@ -1,6 +1,6 @@
 # Compatibility matrix
 
-For Beta 2 use the [1.19.1 evidence ledger](compatibility-matrix-1.19.1.md). The route notes below include earlier observations with their original pin.
+For Beta 2 use the [1.19.1 evidence ledger](compatibility-matrix-1.19.1.md) and [cross-version observations](beta2/oracle.md). The route notes below include earlier observations with their original pin.
 
 Pinned oracle: SillyTavern `1.19.0`, commit `06bde939fb1e9c4c8d8641d810f0a916b5bce127`.
 
