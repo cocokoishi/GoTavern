@@ -48,8 +48,9 @@ function verify() {
     }
     assert.equal(entries.size, lock.selected.length);
     const pairs = [];
+    const decisions = [];
     const missing = [];
-    let withLookup;
+    let withLookup, withCancel;
     for (const extension of lock.selected) {
         const { name, commit } = extension;
         const row = entries.get(name);
@@ -71,25 +72,67 @@ function verify() {
             };
             const { parsed, decision } = compare(capture);
             assert.deepEqual(parsed, load('comparison-' + mode), name + ' ' + mode + ' fresh comparison');
-            assert.deepEqual(decision, result, name + ' ' + mode + ' replay verdict');
+            decisions.push({ decision, result, label: name + ' ' + mode });
             assert.ok(decision.pass, name + ' ' + mode + ' refused');
-            pairs.push({ name, mode, equalList: parsed.providerRequestEqual });
+            pairs.push({
+                name, mode, primary: decision.primary,
+                list: parsed.providerRequestEqual ? 'match' : 'mismatch',
+                window: decision.windowBoundaryException?.reason ?? null,
+                settled: parsed.guards.bothLegsSettledAfterSend,
+            });
             if (mode === 'nonstream' && capture.gotavern.recording[0]?.method === 'GET') withLookup ??= capture;
+            if (mode === 'cancel') withCancel ??= capture;
         }
     }
-    console.log('Reproduced ' + pairs.length + ' complete comparison files and decisions. Missing generation coverage', missing);
+    console.log('Reproduced ' + pairs.length + ' comparison files from raw captures. Missing generation coverage', missing);
     assert.ok(withLookup, 'need a model lookup before a completion');
-    const changed = structuredClone(withLookup);
-    const firstPost = changed.gotavern.recording.find(req => req.method === 'POST');
-    assert.ok(firstPost?.body && changed.gotavern.recording.indexOf(firstPost) > 0);
-    firstPost.body += ' ';
-    firstPost.bodyLength = Buffer.byteLength(firstPost.body);
-    firstPost.bodySha256 = sha256(firstPost.body);
-    const altered = compare(changed);
-    assert.equal(altered.parsed.providerRequestEqual, false, 'control did not alter the wire');
-    assert.deepEqual(altered.parsed.bodyDifferences, [], 'control must preserve JSON semantics');
-    assert.equal(altered.decision.pass, false, 'refuse changed first POST bytes after a matching model lookup');
+    assert.ok(withCancel, 'need an observed cancellation');
+    const refused = [];
+    function refuse(label, capture, change, reason) {
+        const changed = structuredClone(capture);
+        const post = changed.gotavern.recording.find(req => req.method === 'POST');
+        assert.ok(post?.body);
+        change(post, changed.gotavern);
+        const { parsed, decision } = compare(changed);
+        if (label === 'first POST bytes after a matching model lookup') {
+            assert.equal(parsed.providerRequestEqual, false, 'control did not alter the wire');
+            assert.deepEqual(parsed.bodyDifferences, [], 'control must preserve JSON semantics');
+        }
+        assert.equal(decision.pass, false, 'refuse changed ' + label);
+        assert.match(decision.primary.error, reason, label + ' refused for the wrong reason');
+        refused.push(label);
+        console.log('Refused changed ' + label);
+    }
+
+    refuse('first POST bytes after a matching model lookup', withLookup, post => {
+        post.body += ' ';
+        post.bodyLength = Buffer.byteLength(post.body);
+        post.bodySha256 = sha256(post.body);
+    }, /different first completion/);
+    refuse('raw bytes under a stale digest', withLookup, post => {
+        post.body = ' ' + post.body.slice(1);
+    }, /length or digest/);
+    refuse('recorded length', withLookup, post => { post.bodyLength++; }, /length or digest/);
+    refuse('request method', withLookup, post => { post.method = 'PUT'; }, /missing first|unexpected method/);
+    refuse('raw target', withLookup, post => { post.path += '?extra'; }, /unexpected method, target/);
+    refuse('missing completion', withLookup, (_, leg) => { leg.recording = leg.recording.slice(0, 1); }, /missing first/);
+    refuse('Stop click', withCancel, (_, leg) => { leg.streamState.stopClickedAt = null; }, /Stop/);
+    refuse('Stop event', withCancel, (_, leg) => {
+        leg.events = leg.events.filter(e => e.name !== 'GENERATION_STOPPED');
+    }, /Stop/);
+    refuse('peer disconnection', withCancel, post => { post.clientDisconnected = false; }, /disconnection/);
+    refuse('written frames', withCancel, post => { post.framesWritten = 0; }, /disconnection/);
+    for (const original of [withLookup, withCancel]) {
+        assert.equal(compare(original).decision.pass, true, 'original ' + original.mode + ' after controls');
+    }
+    console.log('Accepted both original pairs after ' + refused.length + ' rejected changes');
     assert.deepEqual(missing, [], 'all generation-capable extensions need both modes');
+    for (const { decision, result, label } of decisions) assert.deepEqual(decision, result, label + ' replay verdict');
+    const report = { schemaVersion: 1, headSha, runId, runAttempt, lockDigest, pairs, refused };
+    writeFileSync(path.join(root, 'evidence/generation.json'), JSON.stringify(report, null, 2) + '\n', { flag: 'wx' });
+    console.log('Verified ' + pairs.length + ' measured extension completions, including '
+        + pairs.filter(p => p.primary.stopAndDisconnect).length + ' cancellations');
+    for (const pair of pairs.filter(p => p.window)) console.log('Window limit', pair);
 }
 
 try {

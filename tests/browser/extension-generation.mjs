@@ -131,12 +131,13 @@ export function judgeGeneration({ name, mode, gotavern, pinned, parsed, status, 
         && realTrailEqual
         && noUnmatched
         && (parsed?.bodyDifferences?.length ?? 1) === 0;
-    const verified = !primary.error && legsProduced.every(code => code === 0)
-        && Array.isArray(failedGuards) && Object.keys(parsed.guards).length > 0;
+    const verified = !primary.error && legsProduced.length === 2 && legsProduced.every(code => code === 0)
+        && (status === 0 || status === 1) && anyRealAssembled && noUnmatched
+        && parsed?.guards?.finalTextNonEmpty === true && parsed.guards.bothLegsQuiescedBeforeSend === true;
     const benignWindow = verified && (benignWindowBoundary || benignExtensionWindow || benignDryBoundary
         || extensionExtraGeneration || extensionFollowUpBodyDiffers);
     const decision = {
-        status,
+        status, primary,
         providerRequestEqual: parsed?.providerRequestEqual ?? null,
         bodyDifferences: parsed?.bodyDifferences?.length ?? null,
         guardsPass: parsed?.guards ? Object.values(parsed.guards).every(Boolean) : null,
