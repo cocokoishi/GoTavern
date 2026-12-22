@@ -56,7 +56,7 @@ HISTORY, because it is the measurement that made the split happen and because de
 | # | Contract property | Status now | Gate that would go red |
 |---|---|---|---|
 | D1 | Bounded connect / handshake / header / idle timeouts | **closed** — `transport.go` bounds each stage and attributes a timeout to the stage it happened in | `TestProductionTransportAttributesATimeoutToTheHeaderStage` |
-| D2 | Response decompression (gzip, deflate, chunked) | **closed** — the transport decompresses and refuses an encoding it cannot decode causally | `TestProductionTransportDecompressesGzipJSON`, `…DeflateJSON`, `…DecodesGzipOverChunkedFraming`, `…ReportsAnUndecodableEncodingCausally` |
+| D2 | Negotiated response decoding | The Go transport and CORS proxy share an incremental decoder for gzip, x-gzip, deflate (zlib-wrapped or raw), x-deflate and Brotli. Unknown content codings return an error. Multiple stacked encodings and malformed input remain outside the stock parity claim. | `TestStockProviderResponseCodings`, `TestCorsProxyStockBrotliResponses`, `TestCloseInterruptsFirstCompressedRead` and [paired server cases](../tools/scoped/check-provider-codings.mjs) |
 | D3 | Proxy support (`requestProxy.*` and the environment, never merged) | **closed** — explicit config wins over the environment, bypass is honoured, and a proxy that REFUSES is named as the proxy | `TestConfigureRequestProxyValidatesItsInput`, `TestProviderProxyUsesTheConfiguredProxyAndHonoursBypass`, `TestProductionTransportNamesAProxyRefusal` |
 | D4 | Redirect following | **closed** — a bounded hop policy | `TestProductionTransportFollowsARedirect` |
 | D5 | Connection reuse / keep-alive | **closed** — follows `enableKeepAlive` (pinned's default is false) | `TestProductionTransportKeepAliveFollowsTheConfigKey` |
@@ -164,12 +164,18 @@ stores a synthetic key through `POST /api/secrets/write` — the route the front
 | provider error | a provider that ANSWERS with 429 produces the capture's 500 + the provider's own message | the transport-failure shape (`200 {"error":true}`) being returned for an answered request |
 | unreachable provider | a closed peer produces `200 {"error":true}` and the peer records nothing further | a kept-alive socket being reused, or the two failure shapes collapsing into one |
 
-The leg that makes "the production transport carried this" measurable is asserted at the peer, on headers that
-neither client chooses freely: `accept-encoding` arrives as exactly `gzip` (the production client drops the
-planner's `gzip, deflate, br` so net/http can decode), there is **no** `Connection` header (the plans' `close` is
-the wire-exact client's value), and header names arrive canonicalised (`Content-Type`, not `content-type`). Any one
-of these failing means the request was not on the production transport, so the test cannot pass for the wrong
-reason. The harness also refuses to run at all when `GOTAVERN_OUTBOUND_WIRE_EXACT=1` is in its environment.
+The [subprocess check](../tests/e2e/deepseek_generate_test.go) records HTTP/1.1 at the provider.
+Both clients send `gzip, deflate, br` and, with the default `enableKeepAlive: false`, `Connection: close`.
+Go's production client uses the canonical spellings `Accept-Encoding` and `Content-Type`. The test checks
+both spellings and refuses `GOTAVERN_OUTBOUND_WIRE_EXACT=1`. A separate connection-count test checks
+reuse when keep-alive is enabled.
+
+[Linux run 51019086182](https://github.com/cocokoishi/GoTavern/actions/runs/51019086182) compares the
+stock 1.19.1 server with the production binary against a loopback provider. The [15 stock observations](../tests/compat/provider-codings/stock.json)
+cover the custom endpoint and CORS proxy, explicit coding overrides, compressed errors, the first event
+before a Brotli stream finishes, and a downstream disconnect observed at the peer. Bypassing Brotli
+breaks the JSON and proxy checks. Dropping the first raw DEFLATE byte breaks both raw cases while the
+zlib case still passes. All three formats pass after restoration.
 
 The provider peer is **plain HTTP, deliberately**. The claim being made is about the route, the stored key, the
 plan, the response mapping and the client that carries them; TLS, proxy CONNECT, redirect and timeout bounds are
