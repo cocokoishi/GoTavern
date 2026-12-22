@@ -182,3 +182,33 @@ Both servers ran on loopback. The driver fulfilled four jQuery dependencies with
 pinned public tree and checked jQuery 3.5.1 inside the message frame. Other CDN requests stayed
 blocked. This exercise covers the selected workflows only. Scripts requiring Vue, a live CDN,
 or an arbitrary Node server plugin remain outside this result.
+
+## Editing file presets
+
+[Run 51054505763](https://github.com/cocokoishi/GoTavern/actions/runs/51054505763)
+loaded two public fixtures through the response settings drawer on a fresh profile.
+The [driver](../../tests/browser/file-preset.mjs) read the active order from the stock
+prompt manager. SillyTavern uses [global order 100001](https://github.com/SillyTavern/SillyTavern/blob/82b64a45c34facbc98ff4b9f33c067d3ccab6a17/public/scripts/openai.js#L695-L699).
+File A also contains an inactive 11-row order. File B prompted separately for embedded
+regex and Helper scripts. The driver declined both and checked the resulting state.
+
+| Preset | Prompts in file | Active order | Enabled rows | Before insertion | After insertion |
+|---|---:|---:|---:|---:|---:|
+| [A](../../tests/browser/fixtures/real/preset-a.json) | 105 | 98 | 56 | 21,200 bytes | 21,257 bytes |
+| [B](../../tests/browser/fixtures/real/preset-b.json) | 119 | 115 | 39 | 31,086 bytes | 31,143 bytes |
+
+On the same Seraphina chat, each server first listed models and then made two generation
+requests. The intervening [Helper edit](../../tests/browser/real-preset-probe.mjs)
+appended one prompt to the in-use preset and retained every prior identifier in order.
+For each preset, the three request targets, methods, 22 field values, body bytes, lengths
+and SHA-256 digests agreed across servers. Both generations returned the recording peer's
+reply. Twenty-four marked prompts in A contributed through enabled rows even though the
+prompt entries were disabled. Neither distinguishable unreferenced marker in B reached
+the original request. The other two unused entries had empty bodies.
+
+The [24 checks](../../tests/browser/compare-real-preset-legs.mjs) rejected
+[16 altered inputs](../../tests/browser/file-preset-controls.mjs) and accepted the
+originals again. One case changed the first completion and recomputed its length and digest
+while leaving the second completion untouched. Use the `preset-files` browser mode to
+repeat this subset. The fixtures use synthetic markers. This does not qualify private
+presets, embedded scripts or live provider behavior.
