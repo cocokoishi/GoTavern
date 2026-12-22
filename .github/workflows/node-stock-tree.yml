@@ -137,6 +137,18 @@ jobs:
           path: ${{ runner.temp }}/provider-codings
           if-no-files-found: error
 
+      - name: Compare the actual DeepL form, stock headers and configuration lifetime
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          bash scripts/run-loopback-only.sh node tools/scoped/check-deepl-formality.mjs \
+            .reference/SillyTavern "$RUNNER_TEMP/node-stock-tree/subject/gotavern" "$RUNNER_TEMP/deepl-formality"
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'workflow_dispatch'
+        with:
+          name: deepl-formality
+          path: ${{ runner.temp }}/deepl-formality
+          if-no-files-found: error
+
       - name: Reproduce the original global Basic Auth capture on both stock settings
         if: github.event_name == 'workflow_dispatch'
         run: |
