@@ -425,6 +425,32 @@ try {
             await changes.waitFor({ state: 'hidden' });
             ready.changelogClosed = true;
         }
+        // RPG Companion checks localStorage, so a fresh browser profile
+        // gets the deprecation notice even on a persisted server. Its
+        // welcome screen can appear on the following page load instead
+        // (9c48009 index.js:1517-1520, src/systems/ui/modals.js:599-731).
+        if (names.includes('rpg-companion-sillytavern')) {
+            const notice = await page.evaluate(() => {
+                if (localStorage.getItem('rpg_companion_deprecation_notice_seen') !== '3.7.4') return 'deprecation';
+                if (localStorage.getItem('rpg_companion_welcome_seen') !== '3.0.1') return 'welcome';
+                return null;
+            });
+            if (notice) {
+                const modal = page.locator('#rpg-' + notice + '-modal');
+                await modal.locator('#rpg-' + notice + '-close').click({ timeout: 15000 });
+                await modal.waitFor({ state: 'hidden' });
+                ready.rpgClosed = notice;
+            }
+        }
+        // Doom's release notes open at idle. Closing through its own
+        // button saves the seen version on the server (893b1e1,
+        // index.js:4370-4385, src/systems/ui/whatsNew.js:147).
+        const notes = page.locator('#dooms-whats-new');
+        if (await notes.isVisible() || (ready.onboardingCompleted && names.includes('Dooms-Enhancement-Suite'))) {
+            await notes.locator('.dooms-wn-close').click({ timeout: 15000 });
+            await notes.waitFor({ state: 'hidden' });
+            ready.notesClosed = true;
+        }
         ready.title = await page.title();
         ready.waitedMs = Date.now() - started;
         record(`${label}-page-reached`, ready.settingsReady && ready.appReady, ready);
