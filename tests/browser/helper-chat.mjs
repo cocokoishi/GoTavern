@@ -94,6 +94,14 @@ export async function connectHelperPeer(page, baseURL, port) {
             && settings.openai_max_context === 2000000;
     });
     let connection = await page.evaluate(async config => {
+        const { oai_settings: settings } = await import('./scripts/openai.js');
+        // Sample in the same browser task that enters the URL. A later
+        // SETTINGS_UPDATED can unlock the context and reconnect by itself.
+        const beforeEndpoint = {
+            source: settings.chat_completion_source,
+            maxContext: settings.openai_max_context,
+            unlocked: settings.max_context_unlocked,
+        };
         const setControl = (selector, value, eventName) => {
             const element = document.querySelector(selector);
             if (!element) return { selector, found: false };
@@ -107,8 +115,8 @@ export async function connectHelperPeer(page, baseURL, port) {
         applied.push(setControl('#custom_model_id', config.model, 'input'));
         const key = document.querySelector('#api_key_custom');
         applied.push(setControl('#api_key_custom', 'probe-synthetic-key', 'input'));
-        const { oai_settings: settings } = await import('./scripts/openai.js');
         return {
+            beforeEndpoint,
             applied,
             apiKeyControlPresent: key !== null,
             observedSource: settings?.chat_completion_source ?? null,

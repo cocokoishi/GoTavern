@@ -54,6 +54,19 @@ const cases = [
             for (const key of ['pinned-on', 'gotavern-on']) delete legs[key].connection.ready.maxContext;
         }],
         ['completeTranscript', legs => {
+            // Run 51092262517 connected before Helper's first settings update.
+            // Keep the later ready state intact to distinguish the two reads.
+            for (const key of ['pinned-on', 'gotavern-on']) {
+                Object.assign(legs[key].connection.beforeEndpoint, { unlocked: false, maxContext: 4095 });
+            }
+        }],
+        ['completeTranscript', legs => {
+            for (const key of ['pinned-off', 'gotavern-off']) {
+                legs[key].peerRequests.push(legs[key].peerRequests[0]);
+            }
+        }],
+        ['completeTranscript', legs => { delete legs['gotavern-off'].connection.beforeEndpoint; }],
+        ['completeTranscript', legs => {
             for (const key of ['pinned-on', 'gotavern-on']) {
                 legs[key].peerRequests[0].fields.find(([name]) => name === 'authorization')[1] = 'sha256:wrong';
             }

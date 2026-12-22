@@ -40,6 +40,8 @@ const controls = [
     ['A-gotavern-appended-prompt', x => { delete x['gotavern-a'].generation.outcome.second; }],
     ['transcriptA', x => { x['pinned-a'].peerRequests[1].fields.push(['x-extra', '1']); }],
     ['transcriptB', x => { x['gotavern-b'].peerRequests.push(x['gotavern-b'].peerRequests[2]); }],
+    ['transcriptA', x => { for (const key of keys.slice(0, 2)) x[key].connection.beforeEndpoint.maxContext = 4095; }],
+    ['transcriptB', x => { x['pinned-b'].connection.beforeEndpoint.source = 'openai'; }],
     ['transcriptA', x => {
         for (const key of keys.slice(0, 2)) x[key].peerRequests[1].body += ' ';
     }],
