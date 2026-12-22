@@ -255,6 +255,7 @@ jobs:
           # AND THE TOKENIZER COMPARISON, whose positional pairing produced a wrong diagnosis in committed
           # evidence (docs/verifier-audit.md F2).
           node tests/browser/tokenizer-comparator-selftest.mjs
+          node tests/browser/combination-journey-gate-selftest.mjs
           # AND THE COMMITTED FIXTURES MUST STILL BE THE ONES THE MANIFEST DESCRIBES, which needs neither the
           # originals nor a rebuild: `--check` re-derives every digest from the tree.
           node tools/build-real-fixtures.mjs --check --out tests/browser/fixtures/real

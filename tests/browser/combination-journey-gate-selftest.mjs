@@ -1141,6 +1141,30 @@ stagedPresetShapeCases();
 // The baseline itself must be green for the target guards, or every planted red above would be vacuous. The legacy
 // guards are allowed to be red here: the synthetic pair is not a full journey, and each planted case only claims its
 // OWN target guard was green first (the per-guard precondition below is the same discipline the live suite uses).
+// Runs 51001206155 and 51066140847 each observed four identical
+// recast-post-processing exceptions on both subjects. Keep the class of
+// error fixed and change only its multiplicity. The two origins are local.
+{
+    const pair = clone(synthetic.legs);
+    const observed = port => "ReferenceError: Cannot access 'onScroll' before initialization\n"
+        + '    at releaseScrollPin (http://127.0.0.1:' + port + '/scripts/extensions/third-party/recast-post-processing/index.js:163:46)';
+    pair.go.pageErrors = Array(4).fill(observed(18100));
+    pair.pinned.pageErrors = Array(4).fill(observed(18200));
+    const name = 'page-errors-are-not-gotavern-specific';
+    const accepts = legs => judge(legs).guards[name] === true;
+    const baseline = accepts(pair);
+    const counts = () => ({ baseline, go: pair.go.pageErrors?.length, pinned: pair.pinned.pageErrors?.length });
+    pair.go.pageErrors.push(observed(18100));
+    record('A FIFTH IDENTICAL GO ERROR must fail ' + name, baseline && !accepts(pair), counts());
+    pair.go.pageErrors.pop();
+    record('Four inherited page errors pass after restoring the recorded counts', accepts(pair), counts());
+    pair.pinned.pageErrors.pop();
+    record('One fewer stock error must fail ' + name, baseline && !accepts(pair), counts());
+    pair.pinned.pageErrors.push(observed(18200));
+    delete pair.go.pageErrors;
+    record('A missing Go error list must fail ' + name, baseline && !accepts(pair), counts());
+}
+
 const syntheticBaseline = judge(synthetic.legs);
 const requiredGreen = [
     'outgoing-prompt-integrity',
@@ -1204,6 +1228,13 @@ function liveMutations(goPath, pinnedPath) {
             failedGuards: (mutated.failedGuards ?? []).slice(0, 10),
         });
     };
+    mutation('EXTRA-REPEATED-PAGE-ERROR goes RED by page-errors-are-not-gotavern-specific',
+        'page-errors-are-not-gotavern-specific',
+        legs => {
+            const marker = 'ReferenceError: repeated error control';
+            legs.pinned.pageErrors.push(marker);
+            legs.go.pageErrors.push(marker, marker);
+        });
     mutation('THE-LIVE-ORDER-IS-MISSING goes RED by ordered-message-ids',
         'ordered-message-ids',
         legs => { delete legs.go.browser.orderedMessageIds; });
