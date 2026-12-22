@@ -386,6 +386,8 @@ export function compare({ gotavern, pinned }) {
         : value);
     const projectImages = report => (dom(report)?.characterList ?? []).map(image => ({ ...image, resolvedSrc: stripOrigin(image.resolvedSrc) }));
     const projectMessages = report => (dom(report)?.messages ?? []).map(image => ({ ...image, resolvedSrc: stripOrigin(image.resolvedSrc) }));
+    const projectRequests = report => images(report).map(({ pathAndQuery: url, kind, status, contentType, byteLength, sha256, decoded }) =>
+        ({ url, kind, status, contentType, byteLength, sha256, decoded }));
     const projectBackground = leg => ({
         ...backgrounds[leg],
         url: stripOrigin(backgrounds[leg].url),
@@ -463,7 +465,7 @@ export function compare({ gotavern, pinned }) {
     };
 
     const unprovenEntries = [
-        'image dimensions equal to the configured thumbnail size: this drive observes decoded pixels only',
+        'non-default thumbnail dimensions: this drive uses the stock configuration',
         'character pagination with a large user library: this drive uses a small staged roster',
         'per-chat and locked backgrounds: this drive selects an unlocked system background',
     ];
@@ -493,7 +495,7 @@ export function compare({ gotavern, pinned }) {
                     appReady: gotavern?.appReady,
                 },
                 selectedAvatar: dom(gotavern)?.clickTarget?.avatar ?? null,
-                imageRequests: images(gotavern).map(entry => ({ url: entry.pathAndQuery, kind: entry.kind, status: entry.status, contentType: entry.contentType, byteLength: entry.byteLength, sha256: entry.sha256 })),
+                imageRequests: projectRequests(gotavern),
                 consoleFailedToLoad: gotavernFails,
                 pageErrors: gotavern?.pageErrors ?? [],
                 background: projectBackground('gotavern'),
@@ -514,7 +516,7 @@ export function compare({ gotavern, pinned }) {
                     appReady: pinned?.appReady,
                 },
                 selectedAvatar: dom(pinned)?.clickTarget?.avatar ?? null,
-                imageRequests: images(pinned).map(entry => ({ url: entry.pathAndQuery, kind: entry.kind, status: entry.status, contentType: entry.contentType, byteLength: entry.byteLength, sha256: entry.sha256 })),
+                imageRequests: projectRequests(pinned),
                 consoleFailedToLoad: pinnedFails,
                 pageErrors: pinned?.pageErrors ?? [],
                 background: projectBackground('pinned'),

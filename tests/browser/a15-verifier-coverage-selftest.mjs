@@ -247,6 +247,14 @@ function changeDisplay(description, needle, mutate) {
 }
 
 const mutations = [
+    changeDisplay('a thumbnail exception names different bytes', 'thumbnail digest', a => {
+        a.divergences[0].gotavern.sha256 = '0'.repeat(64);
+    }),
+    changeDisplay('a gallery tile is dropped on both legs', 'missing thumbnail', a => {
+        for (const leg of Object.values(a.legs)) {
+            leg.imageRequests = leg.imageRequests.filter(r => !r.url.includes('file=probe-asset-background.png'));
+        }
+    }),
     changeDisplay('an old schema cannot excuse the gallery click', 'guards.stagedBackgroundDrivenOnBothLegs', a => {
         a.schemaVersion = 1;
         delete a.guards.stagedBackgroundDrivenOnBothLegs;

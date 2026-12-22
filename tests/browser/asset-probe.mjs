@@ -393,11 +393,11 @@ try {
         if (classified) report.httpFailures.push({ ...classified, error: String(request.failure()?.errorText ?? 'request failed').slice(0, 120) });
     });
 
-    // IMAGE RESPONSES, captured as they arrive. The body is read inside the handler because a response
-    // object is not guaranteed to hold its body after the page settles, and `byteLength` is the field
-    // that distinguishes "200 with an error page" from "200 with a picture".
+    // Save the browser response immediately. A second request could hit
+    // a different cache entry, and a 200 with bytes need not be decodable.
     const pending = [];
-    page.on('response', response => {
+    const thumbnails = [];
+    const recordResponse = response => {
         const classified = classifyUrl(response.url());
         if (!classified) return;
         const entry = { ...classified, status: response.status(), contentType: response.headers()['content-type'] ?? null, byteLength: null, sha256: null };
@@ -410,9 +410,11 @@ try {
                 // pure-Go codec), so the comparator records that difference as a declared divergence
                 // instead of silently ignoring bytes.
                 entry.sha256 = createHash('sha256').update(body).digest('hex');
+                if (entry.kind === 'thumbnail') thumbnails.push({ entry, base64: body.toString('base64') });
             }, error => { entry.bodyError = String(error?.message ?? error).slice(0, 120); }));
         }
-    });
+    };
+    page.on('response', recordResponse);
 
     await page.goto(baseURL + '/', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !document.getElementById('preloader'), null, { timeout: 120000 });
@@ -817,13 +819,36 @@ try {
     }, PERSONA_FILE).catch(error => ({ status: 'not-driven', reason: String(error?.message ?? error).slice(0, 160) }));
 
     await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => null);
+    page.off('response', recordResponse);
     await Promise.all(pending);
+
+    // CSS thumbnails have no naturalWidth. Decode their exact response
+    // bytes in Chromium and bind each observation to the HTTP capture.
+    // Neither encoded data nor object URLs go into the report.
+    for (const { entry, base64 } of thumbnails) {
+        entry.decoded = await page.evaluate(async encoded => {
+            const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+            const digest = await crypto.subtle.digest('SHA-256', bytes);
+            const sha256 = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+            const bitmap = await createImageBitmap(new Blob([bytes]));
+            try {
+                return { width: bitmap.width, height: bitmap.height, byteLength: bytes.length, sha256 };
+            } finally {
+                bitmap.close();
+            }
+        }, base64).catch(error => ({ error: String(error?.message ?? error).slice(0, 180) }));
+    }
 
     // Retain an HTTP failure even when the page later retries the same URL.
     const seen = new Map();
     for (const entry of report.imageRequests) {
         const key = entry.pathAndQuery;
         const previous = seen.get(key);
+        if (previous && entry.kind === 'thumbnail' && previous.status === 200 && entry.status === 200
+            && (previous.sha256 !== entry.sha256 || previous.contentType !== entry.contentType
+                || JSON.stringify(previous.decoded) !== JSON.stringify(entry.decoded))) {
+            throw Error('Inconsistent repeated thumbnail response for ' + key);
+        }
         if (!previous || (previous.status < 400 && entry.status >= 400)) seen.set(key, entry);
     }
     report.imageRequests = [...seen.values()].sort((left, right) => left.pathAndQuery.localeCompare(right.pathAndQuery));
