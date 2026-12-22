@@ -12,6 +12,7 @@
 import { test } from 'node:test';
 import { loadLock } from '../tests/browser/third-party-extensions.mjs';
 import { activePin } from './release-governance/active-pin.mjs';
+import { publishedChannel, publishedImages } from './release-governance/published-channel.mjs';
 import { verifyMediumInputs } from './release-governance/longlived-evidence.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -786,6 +787,32 @@ test('Docker publication depends on the event, not just a tag ref', {skip:proces
         const expected = ['tag','publish','channel','latest'].map((k,i)=>k+'='+want[i]).join('\n')+'\n';
         assert.equal(values,expected,[evt,ref,tag,opt,label].join('/'));
     }
+});
+
+test('post-publication checks require the correct GitHub and image channels', () => {
+    const stable = 'v0.1.0-alpha.20';
+    const preview = 'v0.1.0-beta.2';
+    const url = 'https://github.com/cocokoishi/GoTavern/releases/tag/' + stable;
+    const image = 'ghcr.io/cocokoishi/gotavern@sha256:';
+    const current = image + 'a'.repeat(64), candidate = image + 'b'.repeat(64);
+    const asset = { name: 'gotavern-linux-amd64.tar.gz', state: 'uploaded', digest: 'sha256:' + 'c'.repeat(64) };
+    const latest = { tag_name: stable, draft: false, prerelease: false, assets: [asset] };
+    const beta = { ...latest, tag_name: preview, prerelease: true };
+    for (const release of [latest, beta]) {
+        assert.deepEqual(publishedChannel(release.tag_name, release, latest, url), { stable, digest: asset.digest });
+    }
+    assert.throws(() => publishedChannel(preview, { ...beta, draft: true }, latest, url), /draft release/);
+    assert.throws(() => publishedChannel(preview, { ...beta, prerelease: false }, latest, url), /release channel/);
+    assert.throws(() => publishedChannel(preview, beta, beta, url), /prerelease at latest/);
+    assert.throws(() => publishedChannel(preview, beta, latest, url + '-other'), /public redirect/);
+    assert.throws(() => publishedChannel(preview, { ...beta, assets: [asset, asset] }, latest, url), /unique Linux archive/);
+    assert.throws(() => publishedChannel(preview, { ...beta, assets: [{ ...asset, digest: 'sha256:' }] }, latest, url), /archive digest/);
+    publishedImages(stable, stable, current, current, current);
+    publishedImages(preview, stable, candidate, current, current);
+    assert.throws(() => publishedImages(preview, stable, candidate, current, candidate), /latest image/);
+    assert.throws(() => publishedImages(preview, stable, current, current, current), /wrong channel/);
+    assert.throws(() => publishedImages(stable, stable, candidate, current, current), /wrong channel/);
+    assert.throws(() => publishedImages(preview, stable, '', current, current), /image digest/);
 });
 
 test('body: a curated note plus green same-SHA runs assembles a publishable body with the evidence table', () => {

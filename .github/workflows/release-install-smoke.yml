@@ -543,7 +543,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          channel=$(sh scripts/classify-version-tag.sh "${VERSION}") || {
+          channel=$(bash scripts/classify-version-tag.sh "${VERSION}") || {
             echo "::error::the release channel classifier refused ${VERSION}" >&2
             exit 1
           }

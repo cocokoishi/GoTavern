@@ -1,32 +1,13 @@
-# THE POST-PUBLICATION CHECK: does the artifact a user downloads from the public internet actually
-# carry the extension compatibility this release claims?
-#
-# WHY THIS IS A SEPARATE WORKFLOW. Every other extension gate runs against a binary built from the release
-# commit in the workspace. That is necessary and not sufficient: the release asset is a different object
-# (packed, checksummed, uploaded, served over HTTPS), and the only way to prove the shipped thing works is
-# to download it from the public URL, verify its checksum, unpack it, and drive the corpus against it. This
-# workflow runs AFTER the release exists, by dispatch, and its green is the post-publication evidence.
-#
-# WHAT IT DOES:
-#   1. resolves `releases/latest` over public HTTPS and requires it to point at the requested tag;
-#   2. downloads `checksums.txt` and `gotavern-linux-amd64.tar.gz` from the public release URL and verifies
-#      the archive's SHA-256 against the published checksum;
-#   3. unpacks the archive into a clean directory, runs `gotavern version` (must name the tag) and the
-#      all-20 corpus differential against the unpacked binary with the pinned stock checkout as the oracle
-#      (boot, all 20 loaded, settings page, character load, new chat, send, cancel, reload, restart);
-#   4. pulls the published container image by its version tag AND `:latest`, proves both manifests resolve
-#      to the same image, boots it, and asserts `/version` and `gotavern version` inside it.
-#
-# A failure here does not change history: the release exists. It means the release is NOT complete, and the
-# report says so instead of calling the release done.
-
+# Compare the public Linux binary with stock and boot the published image.
+# The public redirect and :latest image must stay on the stable channel.
+# Test a prerelease by its version tag without moving either default.
 name: GoTavern published-extension smoke
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Published tag to verify (for example v0.1.0-alpha.13)'
+        description: 'Published tag to verify (for example v0.1.0-beta.2)'
         required: true
         type: string
 
@@ -42,11 +23,47 @@ env:
   PINNED_BASELINE_COMMIT: 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
 
 jobs:
+  channel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      stable: ${{ steps.check.outputs.stable }}
+      digest: ${{ steps.check.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - name: Verify the release metadata and the public latest redirect
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          bash scripts/classify-version-tag.sh "$TAG"
+          gh api "repos/cocokoishi/GoTavern/releases/tags/$TAG" > "$RUNNER_TEMP/target.json"
+          gh api repos/cocokoishi/GoTavern/releases/latest > "$RUNNER_TEMP/latest.json"
+          redirect="$(curl -fsS -o /dev/null -w '%{redirect_url}' https://github.com/cocokoishi/GoTavern/releases/latest)"
+          node --input-type=module - "$redirect" <<'JS' | tee -a "$GITHUB_OUTPUT"
+          import { readFileSync } from 'node:fs';
+          import { publishedChannel } from './scripts/release-governance/published-channel.mjs';
+          const get = name => JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/' + name + '.json', 'utf8'));
+          const result = publishedChannel(process.env.TAG, get('target'), get('latest'), process.argv[2]);
+          console.log('stable=' + result.stable);
+          console.log('digest=' + result.digest);
+          JS
+
   published-linux-artifact:
+    needs: channel
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/checkout-pinned
         with:
           commit: ${{ env.PINNED_BASELINE_COMMIT }}
@@ -96,21 +113,13 @@ jobs:
           else
             (cd tests/browser && npx playwright install --with-deps chromium)
           fi
-      - name: Resolve releases/latest and download the PUBLISHED assets over HTTPS
+      - name: Verify the public archive by tag, checksum and asset digest
         env:
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/published"
           mkdir -p "$work"
-          # releases/latest MUST resolve to the tag this run verifies; a redirect to another tag means the
-          # stable channel is not the release being claimed.
-          latest_location="$(curl -sS -o /dev/null -w '%{redirect_url}' https://github.com/cocokoishi/GoTavern/releases/latest)"
-          echo "releases/latest -> ${latest_location}"
-          case "$latest_location" in
-            */tag/"${TAG}") echo "releases/latest resolves to ${TAG}" ;;
-            *) echo "::error::releases/latest resolves to '${latest_location}', not ${TAG}"; exit 1 ;;
-          esac
           base="https://github.com/cocokoishi/GoTavern/releases/download/${TAG}"
           curl -fsSL -o "$work/checksums.txt" "${base}/checksums.txt"
           curl -fsSL -o "$work/gotavern-linux-amd64.tar.gz" "${base}/gotavern-linux-amd64.tar.gz"
@@ -121,17 +130,15 @@ jobs:
             exit 1
           fi
           echo "published linux-amd64 sha256 ${actual} matches checksums.txt"
+          [[ "sha256:$actual" == "${{ needs.channel.outputs.digest }}" ]]
           mkdir -p "$work/unpacked"
           tar -xzf "$work/gotavern-linux-amd64.tar.gz" -C "$work/unpacked"
-          binary="$(find "$work/unpacked" -maxdepth 2 -type f -name gotavern | head -1)"
-          if [ -z "$binary" ]; then echo "::error::the published archive contains no gotavern binary"; exit 1; fi
-          chmod +x "$binary"
-          version="$("$binary" version | head -1)"
-          echo "published binary: ${version}"
-          case "$version" in
-            "GoTavern ${TAG}") echo "published binary reports the requested tag" ;;
-            *) echo "::error::published binary reports '${version}', expected 'GoTavern ${TAG}'"; exit 1 ;;
-          esac
+          binary="$work/unpacked/gotavern"
+          test -x "$binary"
+          "$binary" version --json | jq -e --arg tag "$TAG" --arg pin "$PINNED_BASELINE_COMMIT" '
+            .gotavern_version == $tag and .sillytavern_commit == $pin'
+          "$binary" assets verify
+          test -s "$work/unpacked/src/tokenizers/tiktoken/model_to_encoding.json"
           echo "PUBLISHED_BINARY=${binary}" >> "$GITHUB_ENV"
           echo "PUBLISHED_WORK=${work}" >> "$GITHUB_ENV"
       - name: Prepare locked extension checkouts before the measurement
@@ -158,42 +165,47 @@ jobs:
           retention-days: 90
 
   published-container:
+    needs: channel
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Pull the published image by version tag and by latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - name: Verify the published image and stable alias
         env:
           TAG: ${{ inputs.tag }}
+          STABLE: ${{ needs.channel.outputs.stable }}
         run: |
           set -euo pipefail
           image="ghcr.io/cocokoishi/gotavern"
-          docker pull "${image}:${TAG}"
-          docker pull "${image}:latest"
-          version_digest="$(docker inspect --format '{{index .RepoDigests 0}}' "${image}:${TAG}")"
-          latest_digest="$(docker inspect --format '{{index .RepoDigests 0}}' "${image}:latest")"
-          echo "version tag digest: ${version_digest}"
-          echo "latest digest:      ${latest_digest}"
-          if [ "$version_digest" != "$latest_digest" ]; then
-            echo "::error::the published version tag and :latest do not resolve to the same image"
-            exit 1
-          fi
-          echo "the version tag and :latest resolve to the same image"
+          for tag in "$TAG" "$STABLE" latest; do docker pull "$image:$tag"; done
+          docker image inspect "$image:$TAG" "$image:$STABLE" "$image:latest" > "$RUNNER_TEMP/images.json"
+          node --input-type=module - "$RUNNER_TEMP/images.json" <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { publishedImages } from './scripts/release-governance/published-channel.mjs';
+          const rows = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+          const digests = rows.map(row => {
+              const list = row.RepoDigests.filter(d => d.startsWith('ghcr.io/cocokoishi/gotavern@'));
+              if (list.length !== 1) throw Error('Ambiguous published image digest');
+              return list[0];
+          });
+          publishedImages(process.env.TAG, process.env.STABLE, ...digests);
+          console.log('Verified version tag, stable tag, latest', digests);
+          JS
       - name: Boot the published container and assert identity
         env:
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           image="ghcr.io/cocokoishi/gotavern:${TAG}"
-          docker rm --force gotavern-published-smoke >/dev/null 2>&1 || true
-          docker run -d --name gotavern-published-smoke "${image}"
-          # ASK FROM INSIDE THE CONTAINER. The image's default config binds the server to its own
-          # loopback, so a host-side `-p` mapping does not reach it -- measured on run 41673532034: the
-          # published digest pair was equal, then the host curl timed out and the step read an empty JSON
-          # file. The Docker workflow's own smoke polls `127.0.0.1:8000` with wget INSIDE the container;
-          # this job does the same and prints the container logs when it cannot.
+          docker run -d --network none --name gotavern-published-smoke "$image"
+          trap 'docker rm -fv gotavern-published-smoke >/dev/null' EXIT
+          # Check this exact registry image without contacting a provider.
+          # The separate Docker gate tests the published port and data volume.
           ready=0
           for _ in $(seq 1 180); do
             state="$(docker inspect --format '{{.State.Status}}' gotavern-published-smoke 2>/dev/null || echo missing)"
@@ -229,5 +241,6 @@ jobs:
           assert.match(version.gitRevision, /^[0-9a-f]{7,40}$/);
           assert.ok(pin.commit.startsWith(version.gitRevision));
           EOF
-          docker exec gotavern-published-smoke /app/gotavern version | head -1
-          docker rm --force gotavern-published-smoke
+          docker exec gotavern-published-smoke /app/gotavern version --json \
+            | jq -e --arg tag "$TAG" --arg pin "$PINNED_BASELINE_COMMIT" '
+              .gotavern_version == $tag and .sillytavern_commit == $pin'
