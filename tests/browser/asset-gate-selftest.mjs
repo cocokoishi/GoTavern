@@ -36,6 +36,15 @@ const FIXTURE_FILES = [
     { relative: 'default-user/User Avatars/probe-asset-persona.png', byteLength: 130, sha256: 'd' },
 ];
 
+function thumbnail(type, file, byteLength, char, width, height) {
+    const sha256 = char.repeat(64);
+    return {
+        path: '/thumbnail', pathAndQuery: '/thumbnail?type=' + type + '&file=' + encodeURIComponent(file),
+        kind: 'thumbnail', status: 200, contentType: 'image/png', byteLength, sha256,
+        decoded: { width, height, sha256, byteLength },
+    };
+}
+
 /** A leg in which every guard the comparator requires is TRUE. Cases below break exactly one thing. */
 function faithfulLeg(subject) {
     return {
@@ -47,8 +56,12 @@ function faithfulLeg(subject) {
         imageRequests: [
             { pathAndQuery: '/backgrounds/__transparent.png', path: '/backgrounds/__transparent.png', kind: 'background', status: 200, contentType: 'image/png', byteLength: 68, sha256: 'aa' },
             { pathAndQuery: '/backgrounds/probe-asset-background.png', path: '/backgrounds/probe-asset-background.png', kind: 'background', status: 200, contentType: 'image/png', byteLength: 124, sha256: 'bb' },
-            { pathAndQuery: '/thumbnail?type=avatar&file=Probe%20Asset%20Card.png', path: '/thumbnail', kind: 'thumbnail', status: 200, contentType: 'image/png', byteLength: 911, sha256: 'cc' },
-            { pathAndQuery: '/thumbnail?type=persona&file=probe-asset-persona.png', path: '/thumbnail', kind: 'thumbnail', status: 200, contentType: 'image/png', byteLength: 912, sha256: 'dd' },
+            thumbnail('avatar', 'Probe Asset Card.png', 911, 'c', 96, 96),
+            thumbnail('persona', 'probe-asset-persona.png', 912, 'd', 96, 144),
+            thumbnail('avatar', 'Real Structure Card.png', 913, 'a', 96, 96),
+            thumbnail('persona', 'user-default.png', 914, 'b', 96, 144),
+            thumbnail('bg', '__transparent.png', 915, 'e', 120, 120),
+            thumbnail('bg', 'probe-asset-background.png', 916, 'f', 120, 120),
         ],
         dom: {
             characterListPresent: true,
@@ -138,6 +151,25 @@ function expects(name, guardName, mutate) {
     const fired = artifact.guards[guardName] !== true;
     const reported = artifact.failedGuards.includes(guardName);
     record(name, fired && reported, fired ? (reported ? undefined : `guard ${guardName} is false but failedGuards=${JSON.stringify(artifact.failedGuards)} and declaredUnproven=${JSON.stringify(artifact.declaredUnproven)}`) : `guard ${guardName} stayed ${JSON.stringify(artifact.guards[guardName])}`);
+}
+
+// The same missing or corrupted observation on both sides cannot prove a match.
+const codec = 'thumbnailDivergenceIsBytesOnly';
+expects('both legs lost the same gallery response', codec, leg => { leg.imageRequests.pop(); });
+expects('neither leg decoded the response', codec, leg => { delete leg.imageRequests[2].decoded; });
+expects('a failed decoder reports zero pixels', codec, leg => { leg.imageRequests[3].decoded.width = 0; });
+expects('the decoder saw a different body', codec, leg => { leg.imageRequests[4].decoded.sha256 = '7'.repeat(64); });
+expects('the decoder saw a truncated body', codec, leg => { leg.imageRequests[5].decoded.byteLength--; });
+expects('a successful retry hides an earlier response', codec, leg => { leg.imageRequests.push(leg.imageRequests[5]); });
+expects('a background changed aspect ratio', codec, leg => {
+    if (leg.subject === 'gotavern') leg.imageRequests[6].decoded.height++;
+});
+{
+    const gotavern = faithfulLeg('gotavern');
+    gotavern.imageRequests[2] = thumbnail('avatar', 'Probe Asset Card.png', 876, '9', 96, 96);
+    const result = compare({ gotavern, pinned: faithfulLeg('pinned') });
+    record('different thumbnail bytes with matching dimensions are allowed',
+        result.failedGuards.length === 0 && result.divergences.length === 1);
 }
 
 // ---- the gallery paint ---------------------------------------------------------------------------
