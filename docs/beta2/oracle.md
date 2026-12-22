@@ -186,10 +186,43 @@ selected JSONL file, including the seven messages after reload. The four complet
 requests carried 712, 712, 835 and 930 bytes. All four digests matched, as did the model
 lookup and the 38 HTTP field values across the five requests.
 
-[Eleven controls](../../tests/browser/a15-gen-controls.mjs) failed as intended, including
+The eleven [controls](../../tests/browser/a15-gen-controls.mjs) in that run failed as intended, including
 duplicating the same row on both legs and altering a request body without its digest.
 The unmodified pair passed again. Run the Browser differential with `mode=editing` for
 this check alone. The release requires `mode=all` with no source filter.
+
+### Choosing the saved conversation after a reload
+
+[Browser differential 51075693539](https://github.com/cocokoishi/GoTavern/actions/runs/51075693539)
+failed on the stock leg. The page displayed seven messages but the final
+disk scan found no transcript with the first turn. That report did not
+record which files remained. It cannot establish whether a file was
+replaced or removed.
+
+[The diagnostic run](https://github.com/cocokoishi/GoTavern/actions/runs/51088474228)
+recorded two page navigations. Both engines showed only the original
+history in the picker. The disk scan found a separate greeting after
+selection. The old judge also accepted a different file with identical
+messages in both reports.
+
+The [stock chat loader](../../upstream/public/script.js#L7634-L7707)
+saves a fresh greeting before it emits `CHAT_LOADED`. The
+[history handler](../../upstream/public/scripts/bookmarks.js#L688-L721)
+closes the popup after it reopens a chat. The driver now waits for both
+actions. It reloads once, checks that the menu lists the two exact file
+names, and selects the edited history by its `file_name` attribute.
+Within each leg, both SHA-256 digests must stay unchanged across selection.
+File names contain timestamps, so we compare the messages and swipe
+state between servers and verify file identity separately on each one.
+
+[The first fix](https://github.com/cocokoishi/GoTavern/actions/runs/51089587112)
+matched both files, but [a reduced menu](https://github.com/cocokoishi/GoTavern/actions/runs/51090452767)
+still passed the judge. In [the corrected check](https://github.com/cocokoishi/GoTavern/actions/runs/51091095412)
+both menus showed two entries. The 3,460-byte edited chat and the 294-byte
+greeting kept their original digests on each server. All four completion
+requests matched byte for byte. The judge rejected 22 alterations, including
+a duplicate picker entry, a missing sibling, a changed digest and a failed
+request after response headers. It accepted the original pair again.
 
 ## Tavern Helper in a selected chat
 
