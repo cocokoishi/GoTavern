@@ -87,8 +87,9 @@ function checkLegs(extension, legs) {
             assert.equal(provenance.extension.lockSha256, lockSha256);
             assert.equal(provenance.configFile.sha256, configSha256);
             assert.ok(Number.isSafeInteger(provenance.serverPid) && provenance.serverPid > 0, 'missing server PID');
-            const states = phase === 'before' ? ['activation'] : ['activation-after-restart', 'disabled', 're-enable', 'uninstalled'];
+            const states = phase === 'before' ? ['activation'] : ['activation-after-restart', 'disabled', 're-enable', 'uninstall', 'uninstalled'];
             assert.deepEqual(Object.keys(leg.externalBlocks).sort(), states.sort(), 'browser contexts');
+            for (const label of states) assert.equal(leg.externalBlocks[label].horde, 0, 'unexpected Horde request');
         }
         const before = legs[subject + '-before'], after = legs[subject + '-after'];
         assert.notEqual(before.provenance.serverPid, after.provenance.serverPid, 'restart PID');
@@ -141,6 +142,8 @@ for (const [platform, [os, arch]] of Object.entries(platforms)) {
         for (const key of capabilities) assert.equal(actual.capabilities[key].verdict, 'PASS', key);
         if (platform === 'macos-arm64' && extension === selected[0]) {
             const verify = copy => checkLegs(extension, copy);
+            refuse('browser contexts', legs, c => { delete c['pinned-after'].externalBlocks.uninstall; }, verify);
+            refuse('unexpected Horde request', legs, c => { c['gotavern-before'].externalBlocks.activation.horde = 1; }, verify);
             refuse('restart PID', legs, c => { c['gotavern-after'].provenance.serverPid = c['gotavern-before'].provenance.serverPid; }, verify);
             refuse('uninstall on disk', legs, c => { c['pinned-after'].phases.uninstalledDirectoryGone = false; }, verify);
             refuse('persisted setting', legs, c => {
@@ -168,7 +171,7 @@ for (const [platform, [os, arch]] of Object.entries(platforms)) {
     native[platform] = { ok: true, os, arch, shardSha256: digest(shardFile), pairs };
     console.log('Verified native extension lifecycles:', platform, pairs.map(pair => pair.name));
 }
-assert.equal(controls.length, 9);
+assert.equal(controls.length, 11);
 const evidence = {
     schemaVersion: 1, kind: 'extension-lifecycle-evidence', headSha, pinnedSha: pin.commit,
     runId, runAttempt, tier: 'full', ok: true, lockSha256, configSha256,

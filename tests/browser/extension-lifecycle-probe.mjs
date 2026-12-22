@@ -132,7 +132,7 @@ const marker = `alpha13-${subject}-${phase}-${Date.now()}`;
 // and then "the extension did not load while disabled" would be indistinguishable from "the cache served
 // it". A new context has an empty cache, so a disabled extension produces NO request, which is the
 // observable this probe asserts.
-async function drive(browser, { label, expectExtensionLoaded, extraWaitMs = 0 }) {
+async function isolatedContext(browser, label) {
     const subjectURL = new URL(baseURL);
     if (subjectURL.protocol !== 'http:' || subjectURL.hostname !== '127.0.0.1') {
         throw new Error('the extension lifecycle requires the local subject');
@@ -141,9 +141,18 @@ async function drive(browser, { label, expectExtensionLoaded, extraWaitMs = 0 })
     // Both subjects use a local bare extension mirror. A page may also try a
     // CDN or a service configured by the extension. Block those requests in
     // every fresh context, including after restart, disable and uninstall.
-    const blocked = { requests: 0, sockets: 0 };
+    const blocked = { requests: 0, sockets: 0, horde: 0 };
     await context.route('**/*', route => {
-        if (new URL(route.request().url()).origin === subjectURL.origin) return route.continue();
+        const url = new URL(route.request().url());
+        if (url.origin === subjectURL.origin) {
+            // A same-origin Horde call would reach a live provider through
+            // the subject. No lifecycle in this suite uses that provider.
+            if (url.pathname.toLowerCase().startsWith('/api/horde/')) {
+                blocked.horde++;
+                return route.abort('internetdisconnected');
+            }
+            return route.continue();
+        }
         blocked.requests++;
         return route.abort('internetdisconnected');
     });
@@ -158,6 +167,11 @@ async function drive(browser, { label, expectExtensionLoaded, extraWaitMs = 0 })
     });
     report.externalBlocks ??= {};
     report.externalBlocks[label] = blocked;
+    return context;
+}
+
+async function drive(browser, { label, expectExtensionLoaded, extraWaitMs = 0 }) {
+    const context = await isolatedContext(browser, label);
     const page = await context.newPage();
     const requests = [];
     const consoleEntries = [];
@@ -413,7 +427,8 @@ try {
         // 403. Measured locally on Windows: the same step answered 403 on one subject and 200 on the other
         // purely because of that race, which reads exactly like a product difference. Fetching the token in
         // the page and setting the header explicitly removes the race.
-        const uninstallPage = await browser.newPage();
+        const uninstallContext = await isolatedContext(browser, 'uninstall');
+        const uninstallPage = await uninstallContext.newPage();
         await uninstallPage.goto(`${baseURL}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
         await uninstallPage.waitForFunction('document.getElementById("preloader") === null', null, { timeout: 120000 }).catch(() => {});
         const uninstall = await uninstallPage.evaluate(async ({ extensionName }) => {
@@ -433,7 +448,7 @@ try {
         const directoryAfter = await fs.stat(extensionDirectory).then(() => true, () => false);
         report.phases.uninstalledDirectoryGone = !directoryAfter;
         recordStep('uninstall', { status: uninstall.status, directoryGone: !directoryAfter });
-        await uninstallPage.close().catch(() => {});
+        await uninstallContext.close();
 
         const uninstalledDrive = await drive(browser, { label: 'uninstalled', expectExtensionLoaded: false });
         report.phases.uninstalledDrive = summarizeStep(uninstalledDrive);
@@ -450,6 +465,8 @@ try {
 // the step required it, is a leg failure (the runner must not compare it as a product difference).
 if (report.failure === null) {
     const required = [];
+    const attempts = Object.entries(report.externalBlocks ?? {}).filter(([, row]) => row.horde !== 0);
+    required.push(['isolated-profile', attempts.length === 0, 'unexpected Horde request in ' + attempts.map(([label]) => label).join(', ')]);
     if (phase === 'before') {
         required.push(['activation', report.phases.activation?.extensionLoaded === true, 'the extension did not load in the activation step']);
         required.push(['settings-ready', report.phases.activation?.reachedUserState?.settingsReady === true, 'the page never reached settingsReady']);
