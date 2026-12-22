@@ -112,3 +112,29 @@ changes ten observations per mode, including a decoded slash on both legs, an ex
 field and a missing model lookup. The [same checks](../../tools/browser-evidence/account-route.mjs)
 run before the [matrix](../surface-coverage.md) credits either surface. This tests the request
 to a controlled peer. Live Cloudflare credentials, quotas and model availability remain outside it.
+
+## Editing a conversation
+
+The previous judge compared message counts across engines. In [run 50997673174](https://github.com/cocokoishi/GoTavern/actions/runs/50997673174)
+both pages showed IDs `0, 1, 1, 2` after the first turn and both files held three messages.
+At the time the driver reported success opening the card, no character was selected. The
+welcome chat still contained two messages.
+
+The [stock regex handler](https://github.com/SillyTavern/SillyTavern/blob/82b64a45c34facbc98ff4b9f33c067d3ccab6a17/public/scripts/extensions/regex/index.js#L1606-L1632)
+waits for permission to use the card's embedded script. [Run 51041461614](https://github.com/cocokoishi/GoTavern/actions/runs/51041461614)
+stopped before the first send with the permission still pending. The driver now confirms
+that specific prompt on the synthetic card, observes the applied permission, and waits
+for the corresponding `CHAT_LOADED` event. It also checks `isSwipingAllowed()` on the live page.
+
+[Run 51044746552](https://github.com/cocokoishi/GoTavern/actions/runs/51044746552) recorded
+33 ordered steps per engine. The first turn, right swipe, left swipe and edit each showed
+three messages. The second turn, delete, `/sys` and third turn showed five, four, five
+and seven messages respectively. At each point the rendered IDs and text matched the
+selected JSONL file, including the seven messages after reload. The four completion
+requests carried 712, 712, 835 and 930 bytes. All four digests matched, as did the model
+lookup and the 38 HTTP field values across the five requests.
+
+[Eleven controls](../../tests/browser/a15-gen-controls.mjs) failed as intended, including
+duplicating the same row on both legs and altering a request body without its digest.
+The unmodified pair passed again. Run the Browser differential with `mode=editing` for
+this check alone. The release requires `mode=all` with no source filter.
