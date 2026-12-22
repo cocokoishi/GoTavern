@@ -40,6 +40,9 @@ const FIXTURE_FILES = [
 function faithfulLeg(subject) {
     return {
         subject,
+        settingsReady: true,
+        appReady: true,
+        onboardingCompleted: true,
         provenance: { fixture: { userHandle: 'default-user', files: FIXTURE_FILES, realCard: REAL_CARD } },
         imageRequests: [
             { pathAndQuery: '/backgrounds/__transparent.png', path: '/backgrounds/__transparent.png', kind: 'background', status: 200, contentType: 'image/png', byteLength: 68, sha256: 'aa' },
@@ -54,6 +57,11 @@ function faithfulLeg(subject) {
                 { src: '/thumbnail?type=avatar&file=Probe%20Asset%20Card.png', resolvedSrc: 'http://127.0.0.1:1/thumbnail?type=avatar&file=Probe%20Asset%20Card.png', complete: true, naturalWidth: 96, naturalHeight: 96 },
                 { src: '/thumbnail?type=avatar&file=Real%20Structure%20Card.png', resolvedSrc: 'http://127.0.0.1:1/thumbnail?type=avatar&file=Real%20Structure%20Card.png', complete: true, naturalWidth: 96, naturalHeight: 96 },
             ],
+            clickTarget: {
+                clicked: true, id: '2', avatar: 'Real Structure Card.png', chat: 'selected',
+                loaded: { id: '2', avatar: 'Real Structure Card.png', chat: 'selected' },
+                length: 1, rendered: ['0'],
+            },
             messageCount: 1,
             messages: [{ src: '/thumbnail?type=avatar&file=Real%20Structure%20Card.png', resolvedSrc: 'http://127.0.0.1:1/x', complete: true, naturalWidth: 96, naturalHeight: 96 }],
             background: { computedBackgroundImage: 'url("http://127.0.0.1:1/backgrounds/probe-asset-background.png")' },
@@ -62,6 +70,13 @@ function faithfulLeg(subject) {
             backgroundDriven: {
                 status: 'observed',
                 tileBgFile: 'probe-asset-background.png',
+                selectedTileBeforeClick: ['__transparent.png'],
+                selectedTileAfterClick: 'probe-asset-background.png',
+                delegatedBgClickBound: true,
+                backgroundSettingsName: 'probe-asset-background.png',
+                chatBackgroundLocked: false,
+                startupEvidence: { addBgButtonBound: true },
+                decoded: { width: 1, height: 1 },
                 tileThumbnailBeforeLoad: 'url(""/img/placeholder.png"")',
                 tileThumbnailAfterLoad: 'url("http://127.0.0.1:1/thumbnail?type=bg&file=probe-asset-background.png")',
                 appliedBackgroundImage: 'url("http://127.0.0.1:1/backgrounds/probe-asset-background.png")',
@@ -121,11 +136,7 @@ function expects(name, guardName, mutate) {
     mutate(pinned);
     const artifact = compare({ gotavern, pinned });
     const fired = artifact.guards[guardName] !== true;
-    // A GUARD IS "REPORTED" IF IT IS IN failedGuards **OR** DECLARED in unproven[]. The second form is the
-    // artefact's mechanism for a known-unproven half with a measured cause; a test that only accepted the first
-    // would force a declared guard to be either silently green or an undeclared failure, which are the two shapes
-    // the declaration exists to prevent. `fired` is still required, so a decoration cannot hide behind either.
-    const reported = artifact.failedGuards.includes(guardName) || (artifact.declaredUnproven ?? []).includes(guardName);
+    const reported = artifact.failedGuards.includes(guardName);
     record(name, fired && reported, fired ? (reported ? undefined : `guard ${guardName} is false but failedGuards=${JSON.stringify(artifact.failedGuards)} and declaredUnproven=${JSON.stringify(artifact.declaredUnproven)}`) : `guard ${guardName} stayed ${JSON.stringify(artifact.guards[guardName])}`);
 }
 
@@ -299,35 +310,41 @@ expects('an undecoded character-list avatar -> everyCharacterListAvatarDecoded f
     leg.dom.characterList[0].complete = false;
 });
 
-// ---- the unproven list must not name a guard that now passes --------------------------------------
-// The artefact's `unproven[]` is what lets a false guard live honestly. An entry naming a guard that is TRUE is
-// stale documentation, so it is checked here: every entry whose text starts with a guard name must be a FALSE
-// guard in a leg pair that reproduces the REAL state, and every FALSE guard must be named (the verifier enforces
-// the second half).
-//
-// THE BASELINE FOR THIS CHECK IS THE MEASURED ONE, NOT THE IDEAL ONE. Two guards -- the gallery PAINT and the
-// click that drives it -- are declared unproven with a cause that is identical on BOTH subjects (the pinned
-// frontend's `initBackgrounds()` bindings are absent in this tree). A baseline where those guards pass would make
-// the declaration look stale, but it would also be a baseline that contradicts five measured runs. So the leg
-// pair below reproduces exactly that state, and the two cases then say what they are meant to say: nothing is
-// declared that passes, and nothing that fails is undeclared.
+// A matching pair from two sessions stuck at onboarding cannot qualify.
+expects('startup never finished', 'bothLegsOpenedAChat', leg => { leg.appReady = false; });
+expects('welcome messages without a selected card', 'bothLegsOpenedAChat', leg => { delete leg.dom.clickTarget; });
+expects('another card fired CHAT_LOADED', 'bothLegsOpenedAChat', leg => { leg.dom.clickTarget.loaded.id = '5'; });
+expects('placeholder CSS still has a url()', 'galleryTileThumbnailPaintedOnBothLegs', leg => {
+    leg.dom.backgroundDriven.tileThumbnailAfterLoad = 'url("data:image/png;base64,iVBORw0=")';
+});
+expects('default tile remained selected', 'stagedBackgroundDrivenOnBothLegs', leg => {
+    leg.dom.backgroundDriven.selectedTileAfterClick = '__transparent.png';
+});
+expects('selection did not update stock settings', 'stagedBackgroundDrivenOnBothLegs', leg => {
+    leg.dom.backgroundDriven.backgroundSettingsName = '__transparent.png';
+});
+expects('CSS URL points at an undecodable image', 'stagedBackgroundPaintedOnBothLegs', leg => {
+    leg.dom.backgroundDriven.decoded.width = 0;
+});
+expects('persona changed only by direct call', 'personaPickerChangedThePersonaOnBothLegs', leg => {
+    leg.dom.personaPicker.directCall = { invoked: true };
+    leg.dom.personaPicker.clickAloneChangedPersona = false;
+});
 {
-    const measuredLeg = () => {
-        const leg = faithfulLeg('gotavern');
+    const legs = [faithfulLeg('gotavern'), faithfulLeg('pinned')];
+    for (const leg of legs) {
         leg.dom.stagedBackgroundDriven = false;
-        leg.dom.backgroundDriven.appliedBackgroundImage = 'url("http://127.0.0.1:1/backgrounds/__transparent.png")';
+        leg.dom.backgroundDriven.appliedBackgroundImage = 'url("/backgrounds/__transparent.png")';
         leg.dom.backgroundDriven.selectedTileAfterClick = '__transparent.png';
         leg.dom.backgroundDriven.delegatedBgClickBound = false;
-        leg.dom.backgroundDriven.handlerSelectors = ['[data-displayHelp]', '.character_select'];
         leg.dom.backgroundDriven.startupEvidence = { addBgButtonBound: false, bgTabHandlers: false };
-        return leg;
-    };
-    const measured = compare({ gotavern: measuredLeg(), pinned: measuredLeg() });
-    const declared = new Set(measured.declaredUnproven);
-    const stale = [...declared].filter(name => measured.guards[name] === true);
-    record('no unproven[] entry names a guard that passes', stale.length === 0, stale.join(', '));
-    const undeclared = Object.entries(measured.guards).filter(([name, value]) => value !== true && !declared.has(name)).map(([name]) => name);
-    record('every false guard is declared in unproven[]', undeclared.length === 0, undeclared.join(', '));
+    }
+    const measured = compare({ gotavern: legs[0], pinned: legs[1] });
+    for (const key of ['stagedBackgroundDrivenOnBothLegs', 'stagedBackgroundPaintedOnBothLegs']) {
+        record('require the pre-onboarding pair to fail ' + key,
+            measured.guards[key] === false && measured.failedGuards.includes(key)
+                && !measured.declaredUnproven.includes(key));
+    }
 }
 
 // ---- the probe's fixture path must not depend on the process's cwd --------------------------------
