@@ -197,16 +197,23 @@ async function main() {
         });
         const elapsed = Date.now() - started;
 
-        if (response.status !== 200) {
-            fail(`LIVE CANARY FAILED: the route answered HTTP ${response.status}: ${response.text.slice(0, 400)}`);
-            return;
-        }
-
         let parsed = null;
         try {
             parsed = JSON.parse(response.text);
         } catch {
             parsed = null;
+        }
+
+        // Unlike the non-streaming route, a streamed upstream rejection
+        // retains its HTTP status and response envelope (util.js:732).
+        if (response.status !== 200) {
+            if (WANT_STREAM && isStreamRefusal(response.status, parsed)) {
+                log(`LIVE CANARY PROVIDER-REFUSED (stream): ${elapsed} ms, HTTP ${response.status}, ` +
+                    `${parsed.error.code}. Provider reached, no completion observed.`);
+                return;
+            }
+            fail(`LIVE CANARY FAILED: the route answered HTTP ${response.status}: ${response.text.slice(0, 400)}`);
+            return;
         }
 
         // The pinned catch for a thrown fetch on this source family: 200 with the flag.
@@ -218,7 +225,7 @@ async function main() {
         }
 
         if (WANT_STREAM) {
-            const frames = response.text.split('\n\n').filter(frame => frame.trim().length > 0);
+            const frames = response.text.split(/\r?\n\r?\n/).filter(frame => frame.trim().length > 0);
             const terminated = /data:\s*\[DONE\]\s*$/.test(response.text.trimEnd());
             if (frames.length === 0) {
                 fail(`LIVE CANARY FAILED (empty stream): HTTP 200 with no SSE frames: ${response.text.slice(0, 300)}`);
@@ -226,6 +233,10 @@ async function main() {
             }
             if (!terminated) {
                 fail(`LIVE CANARY FAILED (unterminated stream): ${frames.length} frame(s) but no clean [DONE] terminator`);
+                return;
+            }
+            if (!hasStreamContent(frames)) {
+                fail('LIVE CANARY FAILED (empty stream): a terminator without completion content');
                 return;
             }
             log(`LIVE CANARY OK (stream): ${elapsed} ms, ${frames.length} SSE frame(s), clean [DONE] terminator, ` +
@@ -260,4 +271,24 @@ async function main() {
     }
 }
 
-await main();
+// Only recognize the provider's explicit JSON refusal. A route error, proxy
+// HTML page or pinned transport error does not establish reachability.
+export function isStreamRefusal(status, value) {
+    return status >= 400 && status < 600 && value?.success === false && value.status === status
+        && typeof value.error?.code === 'string' && /^[A-Z][A-Z0-9_]+$/.test(value.error.code)
+        && typeof value.error.message === 'string' && value.error.message.trim().length > 0;
+}
+
+export function hasStreamContent(frames) {
+    return frames.some(frame => frame.split(/\r?\n/).some(line => {
+        if (!line.startsWith('data:')) return false;
+        try {
+            const content = JSON.parse(line.slice(5))?.choices?.[0]?.delta?.content;
+            return typeof content === 'string' && content.trim().length > 0;
+        } catch {
+            return false;
+        }
+    }));
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

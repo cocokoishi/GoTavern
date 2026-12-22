@@ -216,6 +216,7 @@ jobs:
         env:
           GOTAVERN_BINARY: ${{ github.workspace }}/lane-binaries/gotavern-linux-amd64
         run: |
+          node --test scripts/live-canary.test.mjs
           node scripts/live-canary.mjs
           node scripts/live-canary.mjs --stream
 
