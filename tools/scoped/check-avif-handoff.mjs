@@ -29,6 +29,8 @@ assert.equal(version.sillytavern_version, pin.version);
 const req = createRequire(path.join(stock, 'package.json'));
 const { PNG } = req('pngjs');
 const card = await import(pathToFileURL(path.join(stock, 'src/character-card-parser.js')));
+// server-main.js:22 enables file: loading for the bundled WASM only.
+await import(pathToFileURL(path.join(stock, 'src/fetch-patch.js')));
 const { default: avif } = await import(pathToFileURL(path.join(stock, 'node_modules/@jimp/wasm-avif/dist/esm/index.js')));
 const width = 32, height = 24;
 const data = Buffer.alloc(width * height * 4);
@@ -170,8 +172,9 @@ try {
     report.go = actual;
     for (const [key, wanted] of Object.entries(expected.pictures)) {
         const got = actual.pictures[key];
+        const referenceBytes = Buffer.from(wanted.rgba, 'base64');
         const diff = got && got.width === wanted.width && got.height === wanted.height
-            ? Buffer.from(got.rgba, 'base64').map((x, i) => Math.abs(x - Buffer.from(wanted.rgba, 'base64')[i])) : null;
+            ? Buffer.from(got.rgba, 'base64').map((x, i) => Math.abs(x - referenceBytes[i])) : null;
         console.log(key, JSON.stringify({ present: !!got, width: got?.width, height: got?.height, maxDifference: diff && Math.max(...diff) }));
     }
     console.log('AVIF route status', expected.calls.map(r => r.status), actual.calls.map(r => r.status));
