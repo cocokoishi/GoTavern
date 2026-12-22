@@ -61,6 +61,7 @@ async function drivePinned(fixture, context) {
         path.join(here, 'run-against-pinned.mjs'),
         'generation-probe.mjs',
         '--',
+        '--chat-settings',
         '--report',
         reportPath,
     ], {

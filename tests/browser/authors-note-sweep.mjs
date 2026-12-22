@@ -133,8 +133,8 @@ if (phase === 'legs') {
                 PROBE_AUTHORS_NOTE_CASE: caseId,
             };
             const code = subject === 'gotavern'
-                ? await run('generation-probe.mjs', ['--report', paths.report], env)
-                : await run('run-against-pinned.mjs', ['generation-probe.mjs', '--', '--report', paths.report], { ...env, PROBE_PINNED_REDIRECT_FILE: paths.redirect });
+                ? await run('generation-probe.mjs', ['--chat-settings', '--report', paths.report], env)
+                : await run('run-against-pinned.mjs', ['generation-probe.mjs', '--', '--chat-settings', '--report', paths.report], { ...env, PROBE_PINNED_REDIRECT_FILE: paths.redirect });
             console.log(`[q17] ${subject}/${caseId}: drive exited ${code}`);
             if (code !== 0) failures.push(`${subject}/${caseId}`);
         }

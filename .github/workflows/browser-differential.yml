@@ -263,6 +263,7 @@ jobs:
           node --test scripts/release-governance.test.mjs
           node --test tests/browser/catalog.test.mjs
           node tools/verify-browser-comparisons.mjs
+          node tools/generate-coverage-matrix.mjs --check
           echo "Static catalogue only: no live browser or release qualification." >> "$GITHUB_STEP_SUMMARY"
 
   differential:
@@ -436,6 +437,17 @@ jobs:
           echo "GOTAVERN_MOCK_PROVIDER_BINARY=${PWD}/.browser-bin/mock-provider" >> "$GITHUB_ENV"
           echo "GOTAVERN_REFERENCE=${PWD}/.reference/SillyTavern" >> "$GITHUB_ENV"
 
+      # Dependency setup is the only step allowed to contact the repository.
+      # Each leg copies this fixed revision into its own tree and freezes its
+      # origin. Installation and auto-update during the drive stay offline.
+      - name: Prepare the locked Tavern Helper before isolating browsers
+        if: ${{ contains(fromJSON('["helper","preset","all"]'), env.MODE_HELPER) }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/browser-helper-seed"
+          node tests/browser/install-pinned-extension.mjs --extension tavern-helper --data-root "$root"
+          echo "GOTAVERN_EXTENSION_SEED_ROOT=$root/default-user/extensions" >> "$GITHUB_ENV"
+
       # THE DRIVES. Each source is run on BOTH legs with the SAME drive (PROBE_SOURCE selects the
       # catalogue row), then the two legs are compared. The comparison is written straight into
       # tests/browser so the verifier below judges the FRESH artefact, not the committed one; the
@@ -597,12 +609,13 @@ jobs:
           rm -rf "$work"
           mkdir -p "$work"
           # Seed ONCE, then give each subject its own copy, so a divergence cannot come from the fixture.
+          node tests/browser/seed-generation-settings.mjs "$work/seed" || exit 1
           node tests/browser/a15-gen-conversation-probe.mjs --seed-only "$work/seed"
           cp -a "$work/seed" "$work/tree-go"
           cp -a "$work/seed" "$work/tree-pinned"
           GOTAVERN_BINARY="$GOTAVERN_BINARY" \
-            node tests/browser/a15-gen-conversation-probe.mjs --data-root "$work/tree-go" --report "$work/report-go.json"
-          node tests/browser/run-against-pinned.mjs a15-gen-conversation-probe.mjs -- \
+            bash scripts/run-loopback-only.sh node tests/browser/a15-gen-conversation-probe.mjs --data-root "$work/tree-go" --report "$work/report-go.json"
+          bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs a15-gen-conversation-probe.mjs -- \
             --data-root "$work/tree-pinned" --report "$work/report-pinned.json"
           node tests/browser/a15-gen-compare.mjs \
             --gotavern "$work/report-go.json" --pinned "$work/report-pinned.json" | tee "$work/compare.txt"
@@ -672,13 +685,13 @@ jobs:
             local tag="$1" mode="$2" hop="$3"
             local gv="$work/legs/framing-$tag-gotavern.json" pn="$work/legs/framing-$tag-pinned.json"
             if ! PROBE_MODE="$mode" PROBE_SOURCE="$src" PROBE_NETWORK_HOP="$hop" \
-              node tests/browser/generation-probe.mjs --report "$gv"; then
+              bash scripts/run-loopback-only.sh node tests/browser/generation-probe.mjs --chat-settings --report "$gv"; then
               echo "::error::framing $tag: the GoTavern leg failed to drive"
               return 1
             fi
             if ! PROBE_MODE="$mode" PROBE_SOURCE="$src" PROBE_NETWORK_HOP="$hop" \
               PROBE_PINNED_REDIRECT_FILE="$work/legs/redirect-framing-$tag.json" \
-              node tests/browser/run-against-pinned.mjs generation-probe.mjs -- --report "$pn"; then
+              bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs generation-probe.mjs -- --chat-settings --report "$pn"; then
               echo "::error::framing $tag: the pinned leg failed to drive"
               return 1
             fi
@@ -799,14 +812,15 @@ jobs:
           tree_pinned="$work/asset-tree-pinned"
           rm -rf "$tree_gotavern" "$tree_pinned"
           mkdir -p "$tree_gotavern" "$tree_pinned"
-          if node tests/browser/asset-probe.mjs --data-root "$tree_gotavern" --report "$work/legs/asset-gotavern-leg.json"; then
+          node tests/browser/seed-generation-settings.mjs "$tree_gotavern" "$tree_pinned" || exit 1
+          if bash scripts/run-loopback-only.sh node tests/browser/asset-probe.mjs --data-root "$tree_gotavern" --report "$work/legs/asset-gotavern-leg.json"; then
             echo "recorded the GoTavern asset leg"
           else
             echo "::error::the GoTavern asset leg failed to drive"
             failures=$((failures + 1))
             echo "failures=$failures" >> "$GITHUB_OUTPUT"
           fi
-          if node tests/browser/run-against-pinned.mjs asset-probe.mjs -- --data-root "$tree_pinned" --report "$work/legs/asset-pinned-leg.json"; then
+          if bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs asset-probe.mjs -- --data-root "$tree_pinned" --report "$work/legs/asset-pinned-leg.json"; then
             echo "recorded the pinned asset leg"
           else
             echo "::error::the pinned asset leg failed to drive"
@@ -1000,9 +1014,10 @@ jobs:
               tree="$work/helper-tree-$subject-$variant"
               rm -rf "$tree"
               mkdir -p "$tree"
+              node tests/browser/seed-generation-settings.mjs "$tree" || exit 1
               report="$work/legs/helper-$subject-$variant.json"
               if [ "$subject" = "gotavern" ]; then
-                if node tests/browser/helper-probe.mjs --data-root "$tree" --variant "$variant" --report "$report"; then
+                if bash scripts/run-loopback-only.sh node tests/browser/helper-probe.mjs --data-root "$tree" --variant "$variant" --report "$report"; then
                   echo "recorded the $subject/$variant helper leg"
                 else
                   echo "::error::the $subject/$variant helper leg failed to drive"
@@ -1010,7 +1025,7 @@ jobs:
                   echo "failures=$failures" >> "$GITHUB_OUTPUT"
                 fi
               else
-                if node tests/browser/run-against-pinned.mjs helper-probe.mjs -- --data-root "$tree" --variant "$variant" --report "$report"; then
+                if bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs helper-probe.mjs -- --data-root "$tree" --variant "$variant" --report "$report"; then
                   echo "recorded the $subject/$variant helper leg"
                 else
                   echo "::error::the $subject/$variant helper leg failed to drive"
@@ -1026,7 +1041,8 @@ jobs:
           control_tree="$work/helper-tree-gotavern-no-variable-write"
           rm -rf "$control_tree"
           mkdir -p "$control_tree"
-          if node tests/browser/helper-probe.mjs --data-root "$control_tree" --variant on --mutation no-variable-write --report "$work/legs/helper-gotavern-mutated.json"; then
+          node tests/browser/seed-generation-settings.mjs "$control_tree" || exit 1
+          if bash scripts/run-loopback-only.sh node tests/browser/helper-probe.mjs --data-root "$control_tree" --variant on --mutation no-variable-write --report "$work/legs/helper-gotavern-mutated.json"; then
             echo "recorded the gotavern/no-variable-write control leg"
           else
             echo "::error::the gotavern/no-variable-write control leg failed to drive"
@@ -1082,9 +1098,10 @@ jobs:
               tree="$work/helper-gen-tree-$subject-$variant"
               rm -rf "$tree"
               mkdir -p "$tree"
+              node tests/browser/seed-generation-settings.mjs "$tree" || exit 1
               report="$work/legs/helper-generation-$subject-$variant.json"
               if [ "$subject" = "gotavern" ]; then
-                if node tests/browser/helper-generation-probe.mjs --data-root "$tree" --variant "$variant" --report "$report"; then
+                if bash scripts/run-loopback-only.sh node tests/browser/helper-generation-probe.mjs --data-root "$tree" --variant "$variant" --report "$report"; then
                   echo "recorded the $subject/$variant helper generation leg"
                 else
                   echo "::error::the $subject/$variant helper generation leg failed to drive"
@@ -1092,7 +1109,7 @@ jobs:
                   echo "failures=$failures" >> "$GITHUB_OUTPUT"
                 fi
               else
-                if node tests/browser/run-against-pinned.mjs helper-generation-probe.mjs -- --data-root "$tree" --variant "$variant" --report "$report"; then
+                if bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs helper-generation-probe.mjs -- --data-root "$tree" --variant "$variant" --report "$report"; then
                   echo "recorded the $subject/$variant helper generation leg"
                 else
                   echo "::error::the $subject/$variant helper generation leg failed to drive"
@@ -1182,11 +1199,12 @@ jobs:
               trees["$subject-$variant"]="$tree"
               rm -rf "$tree"
               mkdir -p "$tree"
+              node tests/browser/seed-generation-settings.mjs "$tree" || exit 1
               report="$work/legs/helper-vars-$subject-$variant.json"
               if [ "$subject" = "gotavern" ]; then
-                runner=(node tests/browser/helper-vars-generate-probe.mjs)
+                runner=(bash scripts/run-loopback-only.sh node tests/browser/helper-vars-generate-probe.mjs)
               else
-                runner=(node tests/browser/run-against-pinned.mjs helper-vars-generate-probe.mjs --)
+                runner=(bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs helper-vars-generate-probe.mjs --)
               fi
               if "${runner[@]}" --data-root "$tree" --variant "$variant" --report "$report"; then
                 echo "recorded the $subject/$variant helper variable leg (narrow vehicle)"
@@ -1203,9 +1221,9 @@ jobs:
             tree="${trees["$subject-on"]}"
             report="$work/legs/helper-vars-$subject-on-restart.json"
             if [ "$subject" = "gotavern" ]; then
-              runner=(node tests/browser/helper-vars-generate-probe.mjs)
+              runner=(bash scripts/run-loopback-only.sh node tests/browser/helper-vars-generate-probe.mjs)
             else
-              runner=(node tests/browser/run-against-pinned.mjs helper-vars-generate-probe.mjs --)
+              runner=(bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs helper-vars-generate-probe.mjs --)
             fi
             if "${runner[@]}" --data-root "$tree" --variant on --after-restart --report "$report"; then
               echo "recorded the $subject restart helper variable leg (narrow vehicle)"
@@ -1287,7 +1305,7 @@ jobs:
           # module's top-level constants and exits, so a reference error fails here in under a second
           # instead of after the pinned server has booted.
           node tests/browser/capture-preset.mjs --self-check
-          node tests/browser/run-against-pinned.mjs capture-preset.mjs -- \
+          bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs capture-preset.mjs -- --chat-settings \
             --out "$PWD/tests/browser/fixtures/preset-complex-settings.json"
 
       # THE PAIR IS MEASURED BY THE PINNED LEG THAT PRODUCES THE COMPARED REQUEST, not by the capture.
@@ -1304,7 +1322,7 @@ jobs:
           work="$RUNNER_TEMP/browser-differential"
           mkdir -p "$work/legs" "$work/committed"
           node tests/browser/preset-boundary-search.mjs --self-check
-          node tests/browser/preset-boundary-search.mjs --legs "$work/legs" --out "$work/preset-boundary.json"
+          bash scripts/run-loopback-only.sh node tests/browser/preset-boundary-search.mjs --legs "$work/legs" --out "$work/preset-boundary.json"
 
       - name: Record the preset boundary pair (both legs)
         id: preset
@@ -1330,14 +1348,14 @@ jobs:
             # source is `custom` because its peer travels in `custom_url` on BOTH legs, so neither leg can
             # reach a real provider (rule 14) and no transport redirect is needed.
             if ! PROBE_MODE=preset PROBE_SOURCE=custom PROBE_PRESET_VARIANT="$variant" PROBE_PRESET_CONTEXT="$context" \
-              node tests/browser/generation-probe.mjs --report "$work/legs/preset-$variant-gotavern.json"; then
+              bash scripts/run-loopback-only.sh node tests/browser/generation-probe.mjs --chat-settings --report "$work/legs/preset-$variant-gotavern.json"; then
               echo "::error::preset $variant: the GoTavern leg failed to drive"
               failures=$((failures + 1))
               echo "failures=$failures" >> "$GITHUB_OUTPUT"
             fi
             if ! PROBE_MODE=preset PROBE_SOURCE=custom PROBE_PRESET_VARIANT="$variant" PROBE_PRESET_CONTEXT="$context" \
               PROBE_PINNED_REDIRECT_FILE="$work/legs/redirect-preset-$variant.json" \
-              node tests/browser/run-against-pinned.mjs generation-probe.mjs -- --report "$work/legs/preset-$variant-pinned.json"; then
+              bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs generation-probe.mjs -- --chat-settings --report "$work/legs/preset-$variant-pinned.json"; then
               echo "::error::preset $variant: the pinned leg failed to drive"
               failures=$((failures + 1))
               echo "failures=$failures" >> "$GITHUB_OUTPUT"
@@ -1469,7 +1487,7 @@ jobs:
           # THE GOLDEN IS WRITTEN WHERE THE JUDGE READS IT, and it is COMMITTED, so a moved expectation is a
           # reviewable diff. It is re-recorded on every preset run; the freshness report compares it with the
           # committed bytes so a silent drift is visible.
-          node tests/browser/authors-note-sweep.mjs --phase prepare \
+          bash scripts/run-loopback-only.sh node tests/browser/authors-note-sweep.mjs --phase prepare \
             --context "$keep" --out-dir "$work/legs" \
             --expectations "$PWD/tests/browser/fixtures/authors-note-pinned.json"
 
@@ -1482,7 +1500,7 @@ jobs:
           keep=$(node -e 'console.log(require(process.argv[1]).keepContext)' "$work/preset-boundary.json")
           # `set -o pipefail` is deliberately OFF and the exit status is captured: the JUDGE below is what
           # decides, and a failed drive is reported by the marker this step writes.
-          node tests/browser/authors-note-sweep.mjs --phase legs \
+          bash scripts/run-loopback-only.sh node tests/browser/authors-note-sweep.mjs --phase legs \
             --context "$keep" --out-dir "$work/legs" \
             --report "$work/legs"
           echo "authors_note_legs=$?" >> "$GITHUB_OUTPUT"
@@ -1547,9 +1565,10 @@ jobs:
             for subject in gotavern pinned; do
               tree="$work/real-preset-tree-$subject-$preset"
               rm -rf "$tree"; mkdir -p "$tree"
+              node tests/browser/seed-generation-settings.mjs "$tree" || exit 1
               report="$work/legs/real-preset-$subject-$preset.json"
               if [ "$subject" = "gotavern" ]; then
-                if node tests/browser/real-preset-probe.mjs --data-root "$tree" --preset "$fixture" \
+                if bash scripts/run-loopback-only.sh node tests/browser/real-preset-probe.mjs --data-root "$tree" --preset "$fixture" \
                     --preset-name "real-preset-$preset" --expect-prompts "$prompts" --expect-rows "$rows" \
                     --expect-enabled "$enabled" --report "$report"; then
                   echo "recorded the $subject/$preset real-preset leg"
@@ -1559,7 +1578,7 @@ jobs:
                   echo "failures=$failures" >> "$GITHUB_OUTPUT"
                 fi
               else
-                if node tests/browser/run-against-pinned.mjs real-preset-probe.mjs -- --data-root "$tree" \
+                if bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs real-preset-probe.mjs -- --data-root "$tree" \
                     --preset "$fixture" --preset-name "real-preset-$preset" --expect-prompts "$prompts" \
                     --expect-rows "$rows" --expect-enabled "$enabled" --report "$report"; then
                   echo "recorded the $subject/$preset real-preset leg"
@@ -1600,6 +1619,7 @@ jobs:
           for subject in gotavern pinned; do
             tree="$work/q20-tree-$subject"
             rm -rf "$tree"; mkdir -p "$tree"
+            node tests/browser/seed-generation-settings.mjs "$tree" || exit 1
             report="$work/legs/q20-$subject.json"
             # THE PER-SUBJECT DISCRIMINATOR (AGENTS rule 50; docs/verifier-audit.md F3). Without it both subjects are
             # fed byte-identical user turns AND byte-identical peer replies, so the comparator's
@@ -1616,7 +1636,7 @@ jobs:
             # the failure mode q20-leg-runtime.mjs:143-147 records for the regenerate lane.
             if [ "$subject" = "gotavern" ]; then q20_reply_prefix="Q20G_"; else q20_reply_prefix="Q20P_"; fi
             if [ "$subject" = "gotavern" ]; then
-              if Q20_REPLY_PREFIX="$q20_reply_prefix" node tests/browser/q20-persistence-probe.mjs --data-root "$tree" --report "$report"; then
+              if Q20_REPLY_PREFIX="$q20_reply_prefix" bash scripts/run-loopback-only.sh node tests/browser/q20-persistence-probe.mjs --data-root "$tree" --report "$report"; then
                 echo "recorded the $subject Q20 leg (discriminator $q20_reply_prefix)"
               else
                 echo "::error::the $subject Q20 leg failed to drive"
@@ -1624,7 +1644,7 @@ jobs:
                 echo "failures=$failures" >> "$GITHUB_OUTPUT"
               fi
             else
-              if Q20_REPLY_PREFIX="$q20_reply_prefix" node tests/browser/run-against-pinned.mjs q20-persistence-probe.mjs -- --data-root "$tree" --report "$report"; then
+              if Q20_REPLY_PREFIX="$q20_reply_prefix" bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs q20-persistence-probe.mjs -- --data-root "$tree" --report "$report"; then
                 echo "recorded the $subject Q20 leg (discriminator $q20_reply_prefix)"
               else
                 echo "::error::the $subject Q20 leg failed to drive"
@@ -1673,6 +1693,7 @@ jobs:
           failures=0
           tree="$work/q20-regen-tree-gotavern"
           rm -rf "$tree"; mkdir -p "$tree"
+          node tests/browser/seed-generation-settings.mjs "$tree" || exit 1
           # THE LEG DETERMINES ITS OWN CARD, and this is the second correction of this step -- both measured.
           # (i) run 40452820868: `--character` was passed to the PINNED leg only, so the GoTavern leg's `openCharacter`
           #     REFUSED by design and every later step ran with no chat open;
@@ -1692,7 +1713,7 @@ jobs:
           # comparator's own `artefactsDifferPerSubject` guard refused -- correctly. The probe already supports
           # overriding it; the workflow simply never did.
           if Q20_REGEN_SECOND_MARKER="Q20_REGEN_SECOND_TURN_MARKER_GOTAVERN" Q20_REPLY_PREFIX="Q20G_" \
-            node tests/browser/q20-regenerate-probe.mjs --data-root "$tree" --character auto \
+            bash scripts/run-loopback-only.sh node tests/browser/q20-regenerate-probe.mjs --data-root "$tree" --character auto \
               --report "$work/legs/q20-regen-gotavern.json"; then
             echo "recorded the gotavern Q20 regenerate leg"
           else
@@ -1716,8 +1737,9 @@ jobs:
             echo "the pinned leg will open the card the product opened: $name (chat: $chatid)"
             ptree="$work/q20-regen-tree-pinned"
             rm -rf "$ptree"; mkdir -p "$ptree"
+            node tests/browser/seed-generation-settings.mjs "$ptree" || exit 1
             if Q20_REGEN_SECOND_MARKER="Q20_REGEN_SECOND_TURN_MARKER_PINNED" Q20_REPLY_PREFIX="Q20P_" \
-              node tests/browser/run-against-pinned.mjs q20-regenerate-probe.mjs -- --data-root "$ptree" \
+              bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs q20-regenerate-probe.mjs -- --data-root "$ptree" \
                 --data-chat "$tree" --character "$name" --chat-id "$chatid" --report "$work/legs/q20-regen-pinned.json"; then
               echo "recorded the pinned Q20 regenerate leg"
             else
@@ -1779,6 +1801,7 @@ jobs:
           tree="$work/q20-continue-tree-gotavern"
           handoff="$work/q20-continue-tree-handoff"
           rm -rf "$tree"; mkdir -p "$tree"
+          node tests/browser/seed-generation-settings.mjs "$tree" || exit 1
           rm -rf "$handoff"
           # THE SAME CORRECTION AS THE REGENERATE STEP, and for the same measured reason: the card is seeded by the
           # SERVER at boot, so reading `<dataRoot>/default-user/characters` before the leg runs finds nothing (run
@@ -1791,7 +1814,7 @@ jobs:
           # its reply, so the pinned subject opened a seven-message chat where GoTavern had continued a five-message
           # one -- `sameChat` "message indices: 4 vs 6", `sameMessageGrown` "counts: 5 vs 7" -- with both subjects
           # correct on the same chat id and the same file path.
-          if node tests/browser/q20-continue-probe.mjs --data-root "$tree" --character auto \
+          if bash scripts/run-loopback-only.sh node tests/browser/q20-continue-probe.mjs --data-root "$tree" --character auto \
               --handoff-tree "$handoff" \
               --report "$work/legs/q20-continue-gotavern.json"; then
             echo "recorded the gotavern Q20 continue leg"
@@ -1828,6 +1851,7 @@ jobs:
               echo "the pinned leg will open the card the product opened: $name (chat: $chatid)"
               ptree="$work/q20-continue-tree-pinned"
               rm -rf "$ptree"; mkdir -p "$ptree"
+              node tests/browser/seed-generation-settings.mjs "$ptree" || exit 1
               # `--data-chat` IS THE HANDOFF SNAPSHOT, NOT THE LIVE ROOT. The live root also holds the GoTavern probe's
               # own residual-state turn, which is a HARNESS probe, not the state a user continues from -- copying it made
               # the two subjects continue different messages. The handoff is taken by the probe after the continuation
@@ -1839,7 +1863,7 @@ jobs:
                 failures=$((failures + 1))
                 source_tree=""
               fi
-              if [ -n "$source_tree" ] && node tests/browser/run-against-pinned.mjs q20-continue-probe.mjs -- --data-root "$ptree" \
+              if [ -n "$source_tree" ] && bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs q20-continue-probe.mjs -- --data-root "$ptree" \
                   --data-chat "$source_tree" --character "$name" --chat-id "$chatid" \
                   --report "$work/legs/q20-continue-pinned.json"; then
                 echo "recorded the pinned Q20 continue leg"
@@ -1959,8 +1983,9 @@ jobs:
           mkdir -p "$work/legs"
           tree="$work/q21-tree"
           rm -rf "$tree"; mkdir -p "$tree"
+          node tests/browser/seed-generation-settings.mjs "$tree" || exit 1
           failures=0
-          if node tests/browser/q21-data-handback.mjs --data-root "$tree" --report "$work/legs/q21-gotavern.json"; then
+          if bash scripts/run-loopback-only.sh node tests/browser/q21-data-handback.mjs --data-root "$tree" --report "$work/legs/q21-gotavern.json"; then
             echo "the GoTavern half wrote its tree"
           else
             echo "::error::the GoTavern half of the hand-back failed"
@@ -1975,7 +2000,7 @@ jobs:
           # the process is healthy -- which presents as "the pinned server did not answer /version" and reads as
           # a product or harness defect. 300 s is ~3x the worst measured cold boot here; it bounds a real hang
           # rather than masking one, because the probe still fails loudly when the server never answers.
-          if PINNED_READY_MS="${PINNED_READY_MS:-300000}" Q21_CHARACTER_NAME="$Q21_NAME" Q21_EXPECTED_TREE="$work/legs/q21-tree.json" node tests/browser/run-against-pinned.mjs q21-data-handback.mjs -- --data-root "$tree" --report "$work/legs/q21-pinned.json"; then
+          if PINNED_READY_MS="${PINNED_READY_MS:-300000}" Q21_CHARACTER_NAME="$Q21_NAME" Q21_EXPECTED_TREE="$work/legs/q21-tree.json" bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs q21-data-handback.mjs -- --data-root "$tree" --report "$work/legs/q21-pinned.json"; then
             echo "pinned half asked to open: $Q21_NAME"
             echo "the pinned half read the tree the product wrote"
           else
@@ -2094,18 +2119,19 @@ jobs:
             for subject in gotavern pinned; do
               tree="$work/regex-tree-$subject-$variant"
               rm -rf "$tree"; mkdir -p "$tree"
+              node tests/browser/seed-generation-settings.mjs "$tree" || exit 1
               report="$work/legs/regex-$variant-$subject-leg.json"
               # THE PROBE'S EXIT CODE IS CAPTURED, NOT TESTED IN A COMPOUND. A `if cmd; then` guard hides the
               # status from `set -o pipefail`, and a bare `cmd` with `set -e` would abort the whole step on
               # the first failure, losing the other five legs' evidence. Capturing into a variable keeps both
               # properties: every leg is attempted, and every failure is recorded.
               if [ "$subject" = "gotavern" ]; then
-                node tests/browser/regex-probe.mjs --data-root "$tree" --variant "$variant" --report "$report"
+                bash scripts/run-loopback-only.sh node tests/browser/regex-probe.mjs --data-root "$tree" --variant "$variant" --report "$report"
                 status=$?
               else
                 # run-against-pinned.mjs boots pinned Node and supplies --base-url; --data-root is the
                 # only supported way to point it at a caller's tree.
-                node tests/browser/run-against-pinned.mjs regex-probe.mjs -- --data-root "$tree" \
+                bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs regex-probe.mjs -- --data-root "$tree" \
                   --variant "$variant" --report "$report"
                 status=$?
               fi
@@ -2214,7 +2240,7 @@ jobs:
           mkdir -p "$work/extension-assets"
           # `if cmd; then` rather than `cmd; status=$?`: GitHub runs this under `bash -e`, so an unguarded failing
           # command would end the step before the error line below could name the stage that failed.
-          if node tests/browser/extension-assets-run.mjs --work-root "$work/extension-assets" --keep; then
+          if bash scripts/run-loopback-only.sh node tests/browser/extension-assets-run.mjs --work-root "$work/extension-assets" --keep; then
             echo "the installed extension's manifest, module, stylesheet, locale and nested scripts served identically on both subjects"
           else
             echo "::error::extension asset serving: a stage failed (stages are named in the output above; leg reports in $work/extension-assets/reports)"
@@ -2508,12 +2534,13 @@ jobs:
             mkdir -p "$dir"
             tree="$dir/tree"
             rm -rf "$tree"; mkdir -p "$tree"
+            node tests/browser/seed-generation-settings.mjs "$tree" || exit 1
             started=$(date +%s)
             verdict="match"
             failed_rows=""
             failed_condition=""
             go_code=0; pinned_code=0; judge_code=0
-            node tests/browser/q21-data-handback.mjs --data-root "$tree" --report "$dir/q21-gotavern.json" > "$dir/gotavern.log" 2>&1 || go_code=$?
+            bash scripts/run-loopback-only.sh node tests/browser/q21-data-handback.mjs --data-root "$tree" --report "$dir/q21-gotavern.json" > "$dir/gotavern.log" 2>&1 || go_code=$?
             if [ "$go_code" -ne 0 ]; then
               verdict="gotavern-error"
             else
@@ -2521,7 +2548,7 @@ jobs:
             fi
             if [ "$verdict" = "match" ]; then
               PINNED_READY_MS="${PINNED_READY_MS:-300000}" Q21_CHARACTER_NAME="$(cat "$dir/name.txt")" Q21_EXPECTED_TREE="$dir/q21-tree.json" \
-                node tests/browser/run-against-pinned.mjs q21-data-handback.mjs -- --data-root "$tree" --report "$dir/q21-pinned.json" > "$dir/pinned.log" 2>&1 || pinned_code=$?
+                bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs q21-data-handback.mjs -- --data-root "$tree" --report "$dir/q21-pinned.json" > "$dir/pinned.log" 2>&1 || pinned_code=$?
               if [ "$pinned_code" -ne 0 ]; then verdict="pinned-error"; fi
             fi
             if [ "$verdict" = "match" ]; then

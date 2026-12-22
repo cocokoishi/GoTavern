@@ -105,6 +105,7 @@ async function drivePinned(caseId, resolved) {
         path.join(here, 'run-against-pinned.mjs'),
         'generation-probe.mjs',
         '--',
+        '--chat-settings',
         '--report',
         reportPath,
     ], {

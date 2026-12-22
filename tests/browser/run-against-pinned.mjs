@@ -103,7 +103,7 @@ if (suppliedDataRoot) {
     await fs.mkdir(dataRoot, { recursive: true });
 }
 if (forwarded.includes('--chat-settings')) {
-    if (suppliedDataRoot || script !== 'generation-probe.mjs') throw new Error('--chat-settings needs a private generation root');
+    if (suppliedDataRoot || !['generation-probe.mjs', 'capture-preset.mjs'].includes(script)) throw new Error('--chat-settings needs a private provider root');
     const { seedGenerationSettings } = await import('./seed-generation-settings.mjs');
     await seedGenerationSettings(dataRoot);
 }
