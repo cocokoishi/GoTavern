@@ -47,6 +47,9 @@ import (
 	_ "image/jpeg"
 	"image/png"
 
+	// Stock src/jimp.js accepts AVIF. Detect the content even when the
+	// uploaded filename ends in .png, before the PNG card writer runs.
+	_ "github.com/gen2brain/gav1d/avif"
 	_ "golang.org/x/image/bmp"
 	_ "golang.org/x/image/tiff"
 	_ "golang.org/x/image/webp"

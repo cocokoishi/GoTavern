@@ -2,6 +2,8 @@
 
 For Beta 2 use the [1.19.1 evidence ledger](compatibility-matrix-1.19.1.md) and [cross-version observations](beta2/oracle.md). The route notes below include earlier observations with their original pin.
 
+The [active AVIF handoff](../tools/scoped/check-avif-handoff.mjs) checks character creation, cropped replacement and persona upload against [stock 1.19.1](../tests/compat/avif/stock.json). It checks the stored PNG and card metadata across restart and Node handback. Animation, HDR and arbitrary image metadata remain outside this sample.
+
 Pinned oracle: SillyTavern `1.19.0`, commit `06bde939fb1e9c4c8d8641d810f0a916b5bce127`.
 
 Status meanings follow `ARCHITECTURE.md`: `compatible` means no known material difference across tested surfaces; `partial` means a specific known gap; `unsupported` is a deliberate exclusion; `not implemented` means absent. An inventoried contract or matching asset does not establish runtime compatibility.
