@@ -205,6 +205,9 @@ function buildSyntheticProfileLegs() {
         browser: {
             profileChain: { readbackCarriesWrite: true, chain: { intendedOrder: ['qr-script-writes-chat-var', 'helper-reads-scopes', 'helper-injects-readback', 'qr-injects-prompt'] } },
             orderedMessageIds: {
+                domMesIds: ['0', '1', '2', '3', '4', '5'],
+                chatLength: 6,
+                domCount: 6,
                 domIdsUnique: true,
                 domIdsCoverChat: true,
                 userMarkers: [{ index: 1, marker: 'COMB_TURN_1' }, { index: 3, marker: 'COMB_TURN_2' }, { index: 5, marker: 'COMB_FINAL_TURN' }],
@@ -1201,6 +1204,24 @@ function liveMutations(goPath, pinnedPath) {
             failedGuards: (mutated.failedGuards ?? []).slice(0, 10),
         });
     };
+    mutation('THE-LIVE-ORDER-IS-MISSING goes RED by ordered-message-ids',
+        'ordered-message-ids',
+        legs => { delete legs.go.browser.orderedMessageIds; });
+    mutation('THE-LIVE-DOM-IDS-ARE-REORDERED goes RED by ordered-message-ids',
+        'ordered-message-ids',
+        legs => {
+            const ids = legs.pinned.browser.orderedMessageIds.domMesIds;
+            if (ids.length < 2 || ids[0] === ids[1]) throw new Error('need two distinct rendered messages');
+            [ids[0], ids[1]] = [ids[1], ids[0]];
+        });
+    mutation('THE-LIVE-USER-TURNS-ARE-REORDERED goes RED by ordered-message-ids',
+        'ordered-message-ids',
+        legs => {
+            const turns = legs.go.browser.orderedMessageIds.userMarkers;
+            const second = turns.findIndex(turn => turn.marker !== turns[0].marker);
+            if (second < 1) throw new Error('need two distinct user turns');
+            [turns[0], turns[second]] = [turns[second], turns[0]];
+        });
     mutation('THE-QUICK-REPLY-INJECTION-IS-DROPPED goes RED by turn-1-quick-reply-in-request',
         'turn-1-quick-reply-in-request',
         legs => setStep(legs.go, 'turn-1-quick-reply-in-request', false));

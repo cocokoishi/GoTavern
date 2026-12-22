@@ -298,7 +298,7 @@ function addE03E04Guards({ add, goDrive, pinnedDrive, goRestart, pinnedRestart, 
         if (refusal) refusals.push(`${subject}: ${refusal}`);
     }
     add('e03e04-profile-recorded', refusals.length === 0, refusals.length === 0, { refused: refusals.length > 0, refusals });
-    if (refusals.length > 0) return { requested: true, refused: true, refusals, guardCount: 1 };
+    if (refusals.length > 0) return { requested: true, refused: true, refusals };
 
     const goExpected = goDrive.e03e04.record.expectedOrder;
     const pinExpected = pinnedDrive.e03e04.record.expectedOrder;
@@ -450,24 +450,6 @@ function addE03E04Guards({ add, goDrive, pinnedDrive, goRestart, pinnedRestart, 
         add(`extension-effect-${name}`, effectOk(goEffect), effectOk(pinEffect), { gotavern: goEffect, pinned: pinEffect });
     }
 
-    // ordered-message-ids: the rendered ids are unique and cover the chat array on both subjects, and the ordered
-    // user-message markers are IDENTICAL (a duplicated user message would break the sequence).
-    const messageIdsFor = leg => {
-        const record = leg?.browser?.orderedMessageIds ?? null;
-        return {
-            present: Boolean(record),
-            domIdsUnique: record?.domIdsUnique === true,
-            domIdsCoverChat: record?.domIdsCoverChat === true,
-            userMarkers: (record?.userMarkers ?? []).map(item => item.marker),
-        };
-    };
-    const goIds = messageIdsFor(goDrive);
-    const pinIds = messageIdsFor(pinnedDrive);
-    add('ordered-message-ids',
-        goIds.present && goIds.domIdsUnique && goIds.domIdsCoverChat && goIds.userMarkers.length > 0 && JSON.stringify(goIds.userMarkers) === JSON.stringify(pinIds.userMarkers),
-        pinIds.present && pinIds.domIdsUnique && pinIds.domIdsCoverChat && pinIds.userMarkers.length > 0 && JSON.stringify(goIds.userMarkers) === JSON.stringify(pinIds.userMarkers),
-        { gotavern: goIds, pinned: pinIds });
-
     // HARNESS-NON-DISCRIMINATING (AGENTS 50): the harness's capture must MOVE when the knobs move. With every knob
     // off both subjects producing the armed body is the exact failure this guard names.
     //
@@ -548,7 +530,7 @@ function addE03E04Guards({ add, goDrive, pinnedDrive, goRestart, pinnedRestart, 
     }
     add('artifact-identity-parity', parityProblems.length === 0, parityProblems.length === 0, { problems: parityProblems });
 
-    return { requested: true, refused: false, guardCount: names.length + 22 };
+    return { requested: true, refused: false };
 }
 
 function extensionTierOf(leg) {
@@ -1002,8 +984,32 @@ export function compareCombinationJourney({ goDrive, pinnedDrive, goRestart = nu
         add('handback-leg-supplied', false, false, { reason: 'no hand-back leg supplied: the Node -> Go -> Node claim is NOT-OBSERVED' });
     }
 
+    // ordered-message-ids: the rendered ids are unique and cover the chat array on both subjects, and the ordered
+    // user-message markers are IDENTICAL (a duplicated user message would break the sequence).
+    const messageIdsFor = leg => {
+        const record = leg?.browser?.orderedMessageIds ?? null;
+        const ids = record?.domMesIds;
+        const covers = Array.isArray(ids) && ids.length === record.chatLength && ids.length === record.domCount
+            && ids.every((id, index) => id === String(index));
+        return {
+            present: Boolean(record),
+            domIdsUnique: record?.domIdsUnique === true,
+            domIdsCoverChat: covers && record.domIdsCoverChat === true,
+            userMarkers: (record?.userMarkers ?? []).map(item => item.marker),
+        };
+    };
+    const goIds = messageIdsFor(goDrive);
+    const pinIds = messageIdsFor(pinnedDrive);
+    add('ordered-message-ids',
+        goIds.present && goIds.domIdsUnique && goIds.domIdsCoverChat && goIds.userMarkers.length > 0 && JSON.stringify(goIds.userMarkers) === JSON.stringify(pinIds.userMarkers),
+        pinIds.present && pinIds.domIdsUnique && pinIds.domIdsCoverChat && pinIds.userMarkers.length > 0 && JSON.stringify(goIds.userMarkers) === JSON.stringify(pinIds.userMarkers),
+        { gotavern: goIds, pinned: pinIds });
+
     // ---- THE E03+E04 PROFILE CONTRACT (only when a leg carries a profile record) ----------------------
+    const profileStart = guards.length;
     const profileResult = addE03E04Guards({ add, goDrive, pinnedDrive, goRestart, pinnedRestart, handback, expectProfile });
+
+    if (profileResult.requested) profileResult.guardCount = guards.length - profileStart;
 
     // ---- the durable chat -----------------------------------------------------------------------------
     // THE DURABLE CHAT, NORMALISED ONLY FOR THE FILENAME AND THE BRANCH *NAMES*:

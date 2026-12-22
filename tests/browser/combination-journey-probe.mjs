@@ -1686,7 +1686,7 @@ async function recordOrderedMessageIds(page) {
         const userMarkers = [];
         const messages = chat.map((message, index) => {
             const text = String(message?.mes ?? '');
-            const marker = (text.match(/COMB_[A-Z_]+/) ?? [null])[0];
+            const marker = (text.match(/COMB_[A-Z0-9_]+/) ?? [null])[0];
             if (message?.is_user === true && marker) userMarkers.push({ index, marker });
             return { index, role: message?.is_user === true ? 'user' : 'assistant', marker, textLength: text.length };
         });
@@ -1700,7 +1700,7 @@ async function recordOrderedMessageIds(page) {
             // The two facts the comparator needs: the rendered ids are unique, and the rendered count matches the
             // chat array (the conversation-editing race the design requires be resolved before this lane gates).
             domIdsUnique: new Set(domMesIds).size === domMesIds.length,
-            domIdsCoverChat: domMesIds.length === chat.length,
+            domIdsCoverChat: domMesIds.length === chat.length && domMesIds.every((id, index) => id === String(index)),
         };
     });
 }
@@ -4051,21 +4051,17 @@ async function main() {
             step('disk-chat-carries-regex-rewritten-reply', chatCarrying(report.disk.chats, CARD.regexReplace).length > 0, { carrying: chatCarrying(report.disk.chats, CARD.regexReplace) });
             step('disk-chat-carries-branch-metadata', Object.values(report.disk.chats).some(file => file.messages.some(message => Array.isArray(message.branches) && message.branches.length > 0)) || (branch.created === true), { branch });
             report.disk.projection = chatProjection(report.disk.chats);
-            if (profileMode) {
-                // THE ORDERED MESSAGE IDS (design section 6/9.2): the persisted/rendered order the duplicate-message
-                // control reads, plus the two DOM facts that make a duplicate visible (unique mes ids, count equal to
-                // the chat array). Recorded, not asserted against a golden: the comparator compares both subjects and
-                // the planted case mutates this record.
-                report.browser.orderedMessageIds = await recordOrderedMessageIds(page);
-                const ordered = report.browser.orderedMessageIds;
-                step('e03e04-ordered-message-ids-recorded', ordered.domIdsUnique === true && ordered.domIdsCoverChat === true && ordered.userMarkers.length > 0, {
-                    chatLength: ordered.chatLength,
-                    domCount: ordered.domCount,
-                    domIdsUnique: ordered.domIdsUnique,
-                    domIdsCoverChat: ordered.domIdsCoverChat,
-                    userMarkers: ordered.userMarkers.slice(0, 8),
-                });
-            }
+            // Both journeys declare the rendered order as a completion landmark. Sample the live chat
+            // before navigating away, while its DOM can still be compared with the in-memory messages.
+            report.browser.orderedMessageIds = await recordOrderedMessageIds(page);
+            const ordered = report.browser.orderedMessageIds;
+            step(profileMode ? 'e03e04-ordered-message-ids-recorded' : 'ordered-message-ids-recorded', ordered.domIdsUnique === true && ordered.domIdsCoverChat === true && ordered.userMarkers.length > 0, {
+                chatLength: ordered.chatLength,
+                domCount: ordered.domCount,
+                domIdsUnique: ordered.domIdsUnique,
+                domIdsCoverChat: ordered.domIdsCoverChat,
+                userMarkers: ordered.userMarkers.slice(0, 8),
+            });
         }
 
         // THE PRESET SIGNATURES ARE CLASSIFIER INPUT, NOT DRIVE-ONLY DATA. They were computed inside the drive
