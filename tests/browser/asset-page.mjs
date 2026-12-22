@@ -27,6 +27,16 @@ export async function openAssetChat(page, avatar) {
     });
     if (selected !== avatar) throw Error('Unexpected card at the regex prompt: ' + selected);
     await dialog.locator('.popup-button-cancel').click();
+    await dialog.waitFor({ state: 'hidden' });
+    // select_selected_character opens the card's lorebook prompt before
+    // CHAT_CHANGED (script.js:7698,8822). checkEmbeddedWorld starts it
+    // without awaiting the answer (scripts/world-info.js:5707-5716), so
+    // it is still underneath the regex dialog even after CHAT_LOADED.
+    const lore = page.locator('dialog.popup[open]').filter({
+        has: page.getByRole('heading', { name: 'This character has an embedded World/Lorebook.', exact: true }),
+    });
+    await lore.locator('.popup-button-cancel').click({ timeout: 10000 });
+    await lore.waitFor({ state: 'hidden' });
     await page.waitForFunction(({ id, avatar }) => {
         const last = window.__assetChats.at(-1);
         return last?.id === id && last.avatar === avatar;
