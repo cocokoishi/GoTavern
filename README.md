@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Download Beta 2](https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.2) · [Installation guide](docs/INSTALLATION.md) · [Compatibility](#compatibility)
 
-Run the **SillyTavern 1.19.1** browser UI with a Go server. Open your existing characters, chats, worlds and presets in place. GoTavern reads and writes SillyTavern files directly. The native packages include the frontend and tokenizer data and run without Node.js, npm or a Go toolchain.
+Run **SillyTavern 1.19.1** with a single Go process. GoTavern serves the original web interface and reads your characters, chats, worlds and presets directly. Native packages include the tokenizer data. You need no Go, Node.js or npm installation.
 
 ## Install
 
@@ -13,6 +13,8 @@ Run the **SillyTavern 1.19.1** browser UI with a Go server. Open your existing c
 | Windows | `gotavern-windows-amd64.zip` | `gotavern-windows-arm64.zip` |
 | macOS | `gotavern-darwin-amd64.tar.gz` | `gotavern-darwin-arm64.tar.gz` (Apple silicon) |
 | Linux | `gotavern-linux-amd64.tar.gz` | `gotavern-linux-arm64.tar.gz` |
+
+Already using SillyTavern? [Test the switch on a copy](#switch-an-existing-sillytavern-installation) before opening the original data.
 
 ### Try it in a new folder
 
@@ -33,12 +35,12 @@ Invoke-WebRequest https://raw.githubusercontent.com/cocokoishi/GoTavern/v0.1.0-b
 
 1. **Stop Node and back up every data root**, including external paths, `config.yaml` and custom tokenizers. Try a separate copy first. Check that its paths point to the copy. Startup can modify files.
 2. [Check the upstream version](docs/INSTALLATION.md#verify-the-upstream-pin). Unpack separately. Copy just the executable and `src/tokenizers/` into the stopped installation. Keep your original launcher, dependencies and `public/`.
-3. Run the commands below from the download directory. Replace the example path and archive name for your platform.
+3. From the download directory, set the target to your **test copy** and use the archive for your platform.
 
 ```sh
 (
   set -eu
-  st="/path/to/SillyTavern"
+  st="/path/to/SillyTavern-copy"
   test -f "$st/server.js"
   stage=$(mktemp -d)
   trap 'rm -rf -- "$stage"' EXIT
@@ -54,7 +56,7 @@ Invoke-WebRequest https://raw.githubusercontent.com/cocokoishi/GoTavern/v0.1.0-b
 ```
 
 ```powershell
-$st = 'C:\path\to\SillyTavern'
+$st = 'C:\path\to\SillyTavern-copy'
 if (-not (Test-Path -LiteralPath "$st\server.js" -PathType Leaf)) { throw 'Check the installation path' }
 $stage = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 Expand-Archive -LiteralPath gotavern-windows-amd64.zip -DestinationPath $stage -ErrorAction Stop

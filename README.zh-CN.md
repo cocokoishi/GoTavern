@@ -2,7 +2,7 @@
 
 [English](README.md) · [下载 Beta 2](https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.2) · [安装手册](docs/INSTALLATION.md) · [兼容性清单](docs/compatibility-matrix-1.19.1.md)
 
-**用 Go 运行 SillyTavern 1.19.1 的服务端，保留原来的网页界面和数据。** 角色卡、聊天记录、世界书和预设沿用 SillyTavern 的目录与文件格式。下载对应平台的完整发行包即可启动，无需安装 Go、Node.js 或 npm。
+**GoTavern 是 SillyTavern 1.19.1 的 Go 服务端。** 它保留原版网页界面，直接读写原有的角色卡、聊天记录、世界书和预设。完整发行包内含网页资源与分词器数据，无需安装 Go、Node.js 或 npm。
 
 ## 选一个安装方式
 
@@ -67,11 +67,12 @@ docker run -d --name gotavern --restart unless-stopped \
   --publish 127.0.0.1:8000:8000 \
   --add-host host.docker.internal:host-gateway \
   --mount type=volume,src=gotavern-data,dst=/data \
-  ghcr.io/cocokoishi/gotavern:v0.1.0-beta.2
-curl -fsS http://127.0.0.1:8000/version
+  ghcr.io/cocokoishi/gotavern:v0.1.0-beta.2 &&
+curl --noproxy '*' -fsS --max-time 5 --retry 10 --retry-delay 1 --retry-all-errors \
+  http://127.0.0.1:8000/version
 ```
 
-如果容器健康检查通过但浏览器收到 403，请对照[容器部署说明](docs/INSTALLATION.md#10-docker)检查网关地址和白名单。更换镜像时沿用同一数据卷。全局扩展目录需要另行挂载。
+检查命令使用 [curl 7.71 或更高版本](https://curl.se/docs/manpage.html#--retry-all-errors)，会在服务启动期间重试。若容器健康但浏览器收到 403，请对照[容器部署说明](docs/INSTALLATION.md#10-docker)检查网关地址和白名单。更换镜像时沿用同一数据卷。全局扩展目录需要另行挂载。
 
 ## 兼容性与性能
 

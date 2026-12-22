@@ -515,10 +515,12 @@ docker run -d --name gotavern --restart unless-stopped \
   --publish 127.0.0.1:8000:8000 \
   --add-host host.docker.internal:host-gateway \
   --mount type=volume,src=gotavern-data,dst=/data \
-  ghcr.io/cocokoishi/gotavern:v0.1.0-beta.2
-curl -fsS http://127.0.0.1:8000/version
+  ghcr.io/cocokoishi/gotavern:v0.1.0-beta.2 &&
+curl --noproxy '*' -fsS --max-time 5 --retry 10 --retry-delay 1 --retry-all-errors \
+  http://127.0.0.1:8000/version
 ```
 
+The readiness check uses [curl 7.71 or newer](https://curl.se/docs/manpage.html#--retry-all-errors) and retries while the container starts.
 Open [the web UI](http://127.0.0.1:8000/) on the Docker host. A healthy container can still
 refuse the host with HTTP 403. On Linux the [host gateway mapping](https://docs.docker.com/reference/cli/docker/container/run/#add-host)
 lets the original `whitelistDockerHosts` check resolve the default bridge. On a custom network,
