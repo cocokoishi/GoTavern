@@ -115,7 +115,8 @@ jobs:
       - name: Prepare the pinned Helper and first-run profiles
         run: |
           set -euo pipefail
-          mkdir -p .tmp-artifacts
+          mkdir -p "$RUNNER_TEMP/helper-state-reports"
+          echo "REPORT_DIR=$RUNNER_TEMP/helper-state-reports" >> "$GITHUB_ENV"
           root="$RUNNER_TEMP/helper-state-seed"
           node tests/browser/install-pinned-extension.mjs --extension tavern-helper --data-root "$root"
           echo "GOTAVERN_EXTENSION_SEED_ROOT=$root/default-user/extensions" >> "$GITHUB_ENV"
@@ -125,7 +126,7 @@ jobs:
         run: |
           bash scripts/run-loopback-only.sh node tests/browser/helper-state-probe.mjs \
             --data-root "$RUNNER_TEMP/helper-state-go-on" \
-            --report .tmp-artifacts/helper-state-go-on.json --variant on --nonce "$HSE_NONCE"
+            --report "$REPORT_DIR/helper-state-go-on.json" --variant on --nonce "$HSE_NONCE"
 
       - name: Run pinned leg (on)
         # BOTH THE SERVER AND THE PROBE MUST USE THE SAME DATA ROOT. run-against-pinned boots pinned with the
@@ -142,13 +143,13 @@ jobs:
           bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs helper-state-probe.mjs \
             --data-root "$RUNNER_TEMP/helper-state-pinned-on" -- \
             --data-root "$RUNNER_TEMP/helper-state-pinned-on" \
-            --report "$PWD/.tmp-artifacts/helper-state-pinned-on.json" --variant on --nonce "$HSE_NONCE"
+            --report "$REPORT_DIR/helper-state-pinned-on.json" --variant on --nonce "$HSE_NONCE"
 
       - name: Run GoTavern leg (restart, same tree)
         run: |
           bash scripts/run-loopback-only.sh node tests/browser/helper-state-probe.mjs \
             --data-root "$RUNNER_TEMP/helper-state-go-on" \
-            --report .tmp-artifacts/helper-state-go-on-restart.json --variant on --after-restart --nonce "$HSE_NONCE"
+            --report "$REPORT_DIR/helper-state-go-on-restart.json" --variant on --after-restart --nonce "$HSE_NONCE"
 
       - name: Run pinned leg (restart, same tree)
         run: |
@@ -159,21 +160,29 @@ jobs:
           bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs helper-state-probe.mjs \
             --data-root "$RUNNER_TEMP/helper-state-pinned-on" -- \
             --data-root "$RUNNER_TEMP/helper-state-pinned-on" \
-            --report "$PWD/.tmp-artifacts/helper-state-pinned-on-restart.json" --variant on --after-restart --nonce "$HSE_NONCE"
+            --report "$REPORT_DIR/helper-state-pinned-on-restart.json" --variant on --after-restart --nonce "$HSE_NONCE"
 
       - name: Compare the subjects
         run: |
+          set -euo pipefail
+          for subject in go pinned; do
+            test -s "$REPORT_DIR/helper-state-$subject-on.json"
+            test -s "$REPORT_DIR/helper-state-$subject-on-restart.json"
+          done
           node tests/browser/compare-helper-state-legs.mjs \
-            .tmp-artifacts/helper-state-go-on.json \
-            .tmp-artifacts/helper-state-pinned-on.json \
-            --restart .tmp-artifacts/helper-state-go-on-restart.json .tmp-artifacts/helper-state-pinned-on-restart.json \
-            --out .tmp-artifacts/helper-state-comparison.json 2>&1 | tee .tmp-artifacts/compare.log
+            "$REPORT_DIR/helper-state-go-on.json" \
+            "$REPORT_DIR/helper-state-pinned-on.json" \
+            --restart "$REPORT_DIR/helper-state-go-on-restart.json" "$REPORT_DIR/helper-state-pinned-on-restart.json" \
+            --out "$REPORT_DIR/helper-state-comparison.json" 2>&1 | tee "$REPORT_DIR/compare.log"
+          test -s "$REPORT_DIR/helper-state-comparison.json"
 
       - name: Prove the gate has teeth
         run: |
+          set -euo pipefail
           node tests/browser/helper-state-gate-selftest.mjs \
-            .tmp-artifacts/helper-state-go-on.json \
-            .tmp-artifacts/helper-state-pinned-on.json 2>&1 | tee .tmp-artifacts/selftest.log
+            "$REPORT_DIR/helper-state-go-on.json" \
+            "$REPORT_DIR/helper-state-pinned-on.json" 2>&1 | tee "$REPORT_DIR/selftest.log"
+          test -s "$REPORT_DIR/selftest.log"
 
       - name: Upload reports and comparison
         if: always()
@@ -181,8 +190,8 @@ jobs:
         with:
           name: helper-state-differential
           path: |
-            .tmp-artifacts/helper-state-*.json
-            .tmp-artifacts/compare.log
-            .tmp-artifacts/selftest.log
-          if-no-files-found: warn
+            ${{ runner.temp }}/helper-state-reports/helper-state-*.json
+            ${{ runner.temp }}/helper-state-reports/compare.log
+            ${{ runner.temp }}/helper-state-reports/selftest.log
+          if-no-files-found: error
           retention-days: 14
