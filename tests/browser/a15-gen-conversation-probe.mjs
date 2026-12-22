@@ -64,6 +64,7 @@
 //   * the request-history guards fail if the edit/delete/sys message does not reach the next body.
 
 import fs from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import path from 'node:path';
 import process from 'node:process';
 
@@ -208,6 +209,48 @@ async function waitFor(page, predicate, label, timeoutMs = 90000) {
         await page.waitForTimeout(200);
     }
     return { ok: false, label, last, timeoutMs };
+}
+
+// Diagnostic timeline. The UI can still display all seven rows after a save
+// replaced the file. Record the target and the submitted message count as well
+// as the HTTP result, without intercepting requests or sending another save.
+function traceReload(page) {
+    const log = [];
+    const pending = new WeakMap();
+    page.on('framenavigated', frame => {
+        if (frame === page.mainFrame()) log.push({ event: 'navigation' });
+    });
+    page.on('request', request => {
+        const route = new URL(request.url()).pathname;
+        if (!['/api/chats/save', '/api/chats/get', '/api/characters/edit'].includes(route)) return;
+        const row = { route, status: null };
+        pending.set(request, row);
+        log.push(row);
+        if (!route.startsWith('/api/chats/')) return;
+        try {
+            const raw = request.postDataBuffer();
+            const body = JSON.parse(request.headers()['content-encoding'] === 'gzip' ? gunzipSync(raw) : raw);
+            row.file = body.file_name;
+            row.avatar = body.avatar_url;
+            if (Array.isArray(body.chat)) row.messages = body.chat.filter(m => typeof m.mes === 'string').length;
+        } catch (err) {
+            row.error = err.message;
+        }
+    });
+    page.on('response', response => {
+        const row = pending.get(response.request());
+        if (row) row.status = response.status();
+    });
+    page.on('requestfailed', request => {
+        const row = pending.get(request);
+        if (row) row.error = request.failure()?.errorText;
+    });
+    return log;
+}
+
+function fileSummary(files) {
+    return Object.entries(files).map(([file, { bytes, sha256, lineCount, messageCount }]) =>
+        ({ file, bytes, sha256, lineCount, messageCount }));
 }
 
 async function snapshot(name, page) {
@@ -481,6 +524,7 @@ async function main() {
         await snapshot('turn-3', page);
 
         // ---- STEP 9: SAVE, RELOAD, AND RE-READ THE PERSISTED HISTORY --------------------------------
+        report.reloadTrace = traceReload(page);
         await saveConditional(page);
         await page.reload({ waitUntil: 'domcontentloaded' });
         const reloaded = await openPage(page, baseURL);
@@ -488,6 +532,7 @@ async function main() {
         await openCharacter(page, CARD.name);
         await dismissPopups(page, 'after-reload');
         const savedBeforeReload = await readChatFiles(dataRoot);
+        report.beforePicker = fileSummary(savedBeforeReload);
         const savedNames = chatCarrying(savedBeforeReload, TURN_3);
         const savedChatName = savedNames.length === 0 ? null : path.basename(savedNames[0]).replace(/\.jsonl$/, '');
         let chatPicker = null;
@@ -522,6 +567,7 @@ async function main() {
         step('reload-reads-the-edited-history', reloadSettled.ok === true, { reloadSettled, chatPicker });
 
         const finalFiles = await readChatFiles(dataRoot);
+        report.afterPicker = fileSummary(finalFiles);
         const finalNames = chatCarrying(finalFiles, TURN_1);
         const finalProjection = finalNames.length === 0 ? null : chatProjection(finalFiles);
         report.finalDisk = finalNames.length === 0 ? null : { files: finalNames, chats: Object.fromEntries(finalNames.map(name => [name, finalProjection[name]])) };

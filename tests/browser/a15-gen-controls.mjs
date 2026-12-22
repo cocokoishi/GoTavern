@@ -39,6 +39,14 @@ const cases = [
     ['swipe-left: DOM order', ([go]) => { go.snapshots['swipe-left'].page.domMessages.reverse(); }],
     ['edit: saved text', ([, pin]) => { pin.snapshots.edit.page.domMessages[1].text += '!'; }],
     ['reload: saved text', copyBoth(leg => { leg.reloadedPage.domMessages[1].text += '!'; })],
+    ['chat file identity', copyBoth(leg => {
+        const name = leg.finalDisk.files[0];
+        const foreign = name + '.other.jsonl';
+        leg.finalDisk.chats = { [foreign]: leg.finalDisk.chats[name] };
+        leg.finalDisk.files = [foreign];
+    })],
+    ['chat file identity', ([, pin]) => { pin.snapshots.edit.chatFiles = []; }],
+    ['history selection', ([go]) => { go.steps.find(s => s.name === 'reload-reads-the-edited-history').detail.chatPicker.picked.clicked = false; }],
     ['unverified request bytes', copyBoth(leg => { leg.requests[2].body += ' '; })],
     ['incomplete provider transcript', copyBoth(leg => { leg.peerRequests.pop(); })],
     ['peerRequests:', ([go]) => {
