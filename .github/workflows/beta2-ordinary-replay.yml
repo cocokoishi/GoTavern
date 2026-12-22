@@ -62,6 +62,11 @@ jobs:
             sprites-delete-ordinary character-duplicate-ordinary reasoning-recreate \
             background-rename-conflict theme-selection lib-method-validators admin-delete-lifecycle \
             css-edit-validators chat-backup-retention background-folder-membership gallery-import-order avatar-image-reopen gallery-gif-reopen chat-transcript-export quick-reply-context-link compression-preferences compression-ordinary chat-filename-clock stats-disabled-extensions group-membership sprites-list-ordinary world-import-edit chats-static-validators preset-category-isolation chat-rename-reopen background-folder-edit settings-snapshots-ordinary moving-ui-ordinary chat-backup-retrieval
+          bash scripts/run-loopback-only.sh node tools/oracle/profile-runner.mjs "$STOCK_VERSION" "$RUNNER_TEMP/upstream-stock" \
+            background-folder-picker background-rename-roundtrip backgrounds-ordinary character-cache-reopen \
+            context-restore css-overlay flat-secret-restart icon-cache owned-attachments parsed-theme-export \
+            preset-save-slash profile-settings-catalog quick-replies-ordinary quick-reply-v2 sentencepiece-ordinary \
+            stats-replacement theme-edit ui-read-aliases
 
   stock-active-extra-replay:
     # Keep the common and active-only recordings on separate runners. A few
@@ -172,7 +177,7 @@ jobs:
           set -euo pipefail
           node --test tools/compat-matrix/active-ledger.test.mjs tools/compat-matrix/provisional.test.mjs tools/oracle/profile-coverage.test.mjs tests/oracle/baseline-preflight.test.mjs tests/oracle/thumbnail-formal-binding.test.mjs tests/oracle/settings-save-formal-binding.test.mjs tests/oracle/heartbeat-formal-binding.test.mjs tests/oracle/stats-init-formal-binding.test.mjs tests/oracle/access-log-formal-binding.test.mjs tests/oracle/system-prompt-migration-formal.test.mjs tests/oracle/group-metadata-migration-formal.test.mjs
           node tools/compat-matrix/active-ledger.mjs --candidate "$GITHUB_SHA"
-          node tools/oracle/profile-coverage.mjs > "$RUNNER_TEMP/static-oracle-selector-coverage.json"
+          node tools/oracle/profile-coverage.mjs --require-complete > "$RUNNER_TEMP/static-oracle-selector-coverage.json"
       - uses: actions/upload-artifact@v4
         with:
           name: static-oracle-selector-coverage-preview

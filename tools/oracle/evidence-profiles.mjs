@@ -89,7 +89,7 @@ const captures = [
     ['heartbeat.json', '20f6a9d2bf15a1a42d1e2d2c4ba904e5cf9ee26bcdf14e12b1b768b7a12a9ece', 'tools/probe-heartbeat.mjs'],
     ['app-basic-auth.json', '8cbbc9a2e402c1dc42762fe21f8835eb4a6e6424ee48a0be7d3fa147956efcca', 'tools/record-app-basic-auth.mjs'],
     ['avatars-get.json', '441a4f8dcfd9549bd893d530e4992a9b3ee74830aa5dd671aca4fe8754d86df3', 'tools/probe-avatars-get.mjs'],
-    ['basic-auth-scope.json', 'e17dcf9b66f6a0b5d80bbd097194ca29ed07898e6d784b49f08526f35515b29b', null],
+    ['basic-auth-scope.json', 'e17dcf9b66f6a0b5d80bbd097194ca29ed07898e6d784b49f08526f35515b29b', 'tools/record-app-basic-auth.mjs'],
     ['chat-branch-parent.json', '9d89e5f30fc5fc72662a7457676e1ab88abb4653b32fbf2e3d22163c25ea7a55', 'tools/scoped/record-chats-ordinary.mjs'],
     ['chat-branch-snapshot.json', '7f240fdd0b7cdb16b936a70ce803ee0102548c205c69fffdf6c3379df0f70a98', 'tools/scoped/record-chats-ordinary.mjs'],
     ['chats-ordinary.json', '6c9c6aaadb435918f7a722248366da81c2945245dda8d73841e982824162f6cf', 'tools/scoped/record-chats-ordinary.mjs'],

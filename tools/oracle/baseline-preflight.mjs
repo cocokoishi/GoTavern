@@ -65,15 +65,21 @@ for (const [recorder, name, mode] of [
     ['sd-routes', 'sd-workflows', 'workflows'],
 ]) register(name, { recorder, before: [mode], after: [mode], environment: true });
 
-// The scoped selector and full sweep must invoke the same recorder mode.
-// Only rows that explicitly take the pin from their environment use this
-// fallback. verifyOwner still checks the independent capture registry.
-export function environmentRecorder(version, name) {
+// Scoped replay and the full sweep invoke the same recorder mode.
+// verifyOwner checks the independent capture registry before execution.
+export function activeSweepRecorder(version, name) {
     if (version !== active.version) return null;
     const file = version + '/' + name + '.json';
     const binding = prepared.get(file);
-    if (!binding?.environment) return null;
-    return { name, file, recorder: 'tools/' + binding.script, args: [...binding.after], environment: true };
+    if (!binding) return null;
+    const args = [...binding.after];
+    const row = { name, file, recorder: 'tools/' + binding.script, args };
+    if (args.at(-1) === sourceRoot) {
+        args.pop();
+        row.useGoSource = true;
+    }
+    if (binding.environment) row.environment = true;
+    return row;
 }
 
 const sameArgs = (args, expected) => Array.isArray(args) && args.length === expected.length

@@ -173,3 +173,22 @@ test('active sweep aliases select the exact script, file and mode without changi
     assert.deepEqual(plan(version, ['worldinfo-ordinary'])[0].args, ['--ordinary', version]);
     assert.throws(() => plan(version, ['sd-workflow']), /no verified scoped recorder/);
 });
+
+test('scope, full server, character import and legacy directory contracts remain distinct', () => {
+    const v = '1.19.1';
+    const [scope, app, repeat, store, auth] = plan(v, ['basic-auth-scope','app-basic-auth','charx-repeat','user-storage-roundtrip','account-session']);
+    assert.equal(scope.recorder, app.recorder);
+    assert.deepEqual(scope.args, ['--scope']);
+    assert.deepEqual(app.args, []);
+    assert.deepEqual(repeat.args, ['--charx-repeat-1.19.1']);
+    assert.deepEqual(captureArguments(store, 'scratch', 'repo').args, ['scratch', v, 'repo']);
+    assert.deepEqual(captureArguments(auth, 'scratch', 'repo').args, ['scratch']);
+    for (const version of ['1.19.0', v]) {
+        const [picker, ordinary, reopen] = plan(version, ['background-folder-picker','backgrounds-ordinary','character-cache-reopen']);
+        const dir = path.join('scratch','tests','oracle',version);
+        assert.deepEqual(captureArguments(picker, 'scratch', 'repo'), {mkdir:dir,args:[version,dir]});
+        assert.deepEqual(captureArguments(ordinary, 'scratch', 'repo').args, ['scratch',version]);
+        assert.deepEqual(captureArguments(reopen, 'scratch', 'repo').args, [path.join(dir,'character-cache-reopen.json')]);
+    }
+    assert.throws(() => plan('1.19.0', ['basic-auth-scope']), /no verified scoped recorder/);
+});

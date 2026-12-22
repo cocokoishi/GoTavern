@@ -10,7 +10,9 @@ import net from 'node:net';
 import {once} from 'node:events';
 import {setTimeout as delay} from 'node:timers/promises';
 
-const [src, output] = process.argv.slice(2).map(x => path.resolve(x));
+const [src, output] = process.argv.slice(2,4).map(x => path.resolve(x));
+const scope = process.argv[4] === '--scope';
+if (process.argv.length !== (scope ? 5 : 4)) throw Error('expected CHECKOUT OUTFILE [--scope]');
 const git = (...args) => execFileSync('git', args, {cwd:src,encoding:'utf8'}).trim();
 const version = JSON.parse(await readFile(path.join(src,'package.json'))).version;
 const commit = git('rev-parse','HEAD');
@@ -73,5 +75,25 @@ async function measure(mode) {
         await rm(tmp,{recursive:true,force:true});
     }
 }
-for(const mode of ['global','off','perUser']) await measure(mode);
-await writeFile(output,JSON.stringify(outputData,null,2)+'\n');
+if (scope && version !== '1.19.1') throw Error('the scoped recording requires 1.19.1');
+for (const mode of scope ? ['global','off'] : ['global','off','perUser']) await measure(mode);
+let result = outputData;
+if (scope) {
+    // The earlier scope records the unmodified HTTP bytes and the challenge
+    // separately. Both are measured on this boot, with no saved capture as input.
+    const observed = ({status,contentType,headers,bytes,sha256,body}) => ({
+        status, type: contentType, challenge: headers['www-authenticate'] ?? null, bytes, sha256, body,
+    });
+    const { valid, missing, anonymous } = outputData.observations;
+    result = {
+        upstream: commit,
+        node: process.version,
+        lock: hash(await readFile(path.join(src, 'package-lock.json'))),
+        scope: 'Loopback GET /version, stock SillyTavern 1.19.1, synthetic credentials, no forwarded headers. Not the active Go version oracle. Canonical release checkout with core.abbrev=9.',
+        observations: {
+            'node-enabled': { valid: observed(valid), missing: observed(missing) },
+            'node-off': { ordinary: observed(anonymous) },
+        },
+    };
+}
+await writeFile(output, JSON.stringify(result, null, 2) + '\n', { flag: 'wx' });

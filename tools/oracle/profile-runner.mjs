@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkEvidence } from './evidence-profiles.mjs';
-import { environmentRecorder } from './baseline-preflight.mjs';
+import { activeSweepRecorder } from './baseline-preflight.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const profiles = {
@@ -88,13 +88,36 @@ export function plan(version, names) {
         if (version === '1.19.1' && name === 'custom-404') return {
             name, recorder: 'tools/probe-node-reference.mjs', file: '1.19.1/custom-404.json', args: ['custom-404-1.19.1'],
         };
-        if (['sprites-list-ordinary', 'preset-category-isolation', 'background-folder-edit'].includes(name)) return {
+        if (version === '1.19.1' && name === 'basic-auth-scope') return {
+            name, recorder: 'tools/record-app-basic-auth.mjs', file: version + '/' + name + '.json',
+            outputFile: true, args: ['--scope'],
+        };
+        if (version === '1.19.1' && name === 'charx-repeat') return {
+            name, recorder: 'tools/probe-characters-import.mjs', file: version + '/' + name + '.json',
+            args: ['--charx-repeat-1.19.1'],
+        };
+        if (name === 'backgrounds-ordinary') return {
+            name, recorder: 'tools/record-backgrounds-ordinary.mjs', file: version + '/' + name + '.json', args: [version],
+        };
+        if (['sprites-list-ordinary', 'preset-category-isolation', 'background-folder-edit', 'background-folder-picker',
+            'owned-attachments', 'parsed-theme-export', 'preset-save-slash', 'profile-settings-catalog',
+            'sentencepiece-ordinary', 'stats-replacement'].includes(name)) return {
             name, recorder: 'tools/record-' + name + '.mjs', file: version + '/' + name + '.json', versionBeforeOutputDirectory: true, args: [version],
         };
         if (name === 'settings-snapshots-ordinary') return {
             name, recorder: 'tools/record-settings-snapshots-ordinary.mjs', file: version + '/' + name + '.json', args: [version],
         };
         const portable = {
+            'background-rename-roundtrip': 'tools/scoped/record-background-rename-roundtrip.mjs',
+            'character-cache-reopen': 'tools/record-character-cache-reopen.mjs',
+            'context-restore': 'tools/scoped/record-context-restore.mjs',
+            'css-overlay': 'tools/record-css-overlay.mjs',
+            'flat-secret-restart': 'tools/record-flat-secret-restart.mjs',
+            'icon-cache': 'tools/record-icon-cache.mjs',
+            'quick-replies-ordinary': 'tools/scoped/record-quick-replies-ordinary.mjs',
+            'quick-reply-v2': 'tools/scoped/record-quick-reply-v2.mjs',
+            'theme-edit': 'tools/record-theme-edit.mjs',
+            'ui-read-aliases': 'tools/record-ui-read-aliases.mjs',
             'compression-ordinary': 'tools/scoped/record-compression-ordinary.mjs',
             'chat-backup-retrieval': 'tools/record-chat-backup-retrieval.mjs',
             'moving-ui-ordinary': 'tools/scoped/record-moving-ui-ordinary.mjs',
@@ -145,7 +168,7 @@ export function plan(version, names) {
             name, recorder: 'tools/scoped/record-world-import-edit.mjs', file: version + '/world-import-edit.json', outputFile: true, args: [],
         };
         if (name === 'worldinfo-ordinary' && version === '1.19.1') return { name, recorder: 'tools/probe-worldinfo-routes.mjs', file: '1.19.1/worldinfo-ordinary.json', args: ['--ordinary', version] };
-        const recording = environmentRecorder(version, name);
+        const recording = activeSweepRecorder(version, name);
         if (recording) return recording;
         throw Error('no verified scoped recorder for ' + version + '/' + name);
     });
