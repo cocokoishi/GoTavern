@@ -211,6 +211,45 @@ async function waitFor(page, predicate, label, timeoutMs = 90000) {
     return { ok: false, label, last, timeoutMs };
 }
 
+// getChatResult saves a new greeting before rendering it. The history
+// picker also calls getChat, then saves the card and hides the dialog
+// (script.js:7634-7707,7744-7752 and scripts/bookmarks.js:688-721).
+// Arm each observation before the click, even when reusing the same card.
+async function observeCardLoad(page) {
+    await page.evaluate(async () => {
+        const script = await import('./script.js');
+        globalThis.__a15Loaded = null;
+        script.eventSource.once(script.event_types.CHAT_LOADED, event => {
+            globalThis.__a15Loaded = {
+                id: String(event.detail.id),
+                name: event.detail.character.name,
+                avatar: event.detail.character.avatar,
+                file: script.getCurrentChatId(),
+            };
+        });
+    });
+}
+
+async function waitForCardLoad(page, id, file = null) {
+    return waitFor(page, () => page.evaluate(async expected => {
+        const script = await import('./script.js');
+        const regex = await import('./scripts/extensions/regex/engine.js');
+        const loaded = globalThis.__a15Loaded;
+        const selected = String(script.this_chid);
+        const chatLength = script.chat.length;
+        const rendered = [...document.querySelectorAll('#chat .mes')].map(el => el.getAttribute('mesid'));
+        const generating = script.isGenerating();
+        const saving = script.isChatSaving;
+        const current = script.getCurrentChatId();
+        const allowed = regex.isScopedScriptsAllowed(script.characters[script.this_chid]);
+        const ok = allowed && loaded?.id === expected.id && selected === expected.id
+            && loaded.name === expected.name && loaded.avatar === expected.avatar
+            && loaded.file === current && Boolean(current) && (!expected.file || current === expected.file)
+            && chatLength > 0 && rendered.length === chatLength && !generating && !saving;
+        return { ok, loaded, selected, current, chatLength, rendered, generating, saving, allowed };
+    }, { id, name: CARD.name, avatar: CARD.fileName, file }), 'chat-loaded', 30000);
+}
+
 // Diagnostic timeline. The UI can still display all seven rows after a save
 // replaced the file. Record the target and the submitted message count as well
 // as the HTTP result, without intercepting requests or sending another save.
@@ -301,15 +340,7 @@ async function main() {
         // greeting enters the array before saveChatConditional and printMessages.
         // Listen before the real click for the post-render CHAT_LOADED event
         // (1.19.1 public/script.js getChat -> getChatResult, 7634-7707).
-        await page.evaluate(async wanted => {
-            const script = await import('./script.js');
-            const listener = event => {
-                if (event?.detail?.character?.name !== wanted) return;
-                script.eventSource.removeListener(script.event_types.CHAT_LOADED, listener);
-                globalThis.__a15Loaded = { id: String(event.detail.id), name: event.detail.character.name };
-            };
-            script.eventSource.on(script.event_types.CHAT_LOADED, listener);
-        }, CARD.name);
+        await observeCardLoad(page);
         const opened = await openCharacter(page, CARD.name);
         step('character-opened', opened?.clicked === true && opened.opened === true, opened);
         // CHAT_CHANGED awaits the scoped regex consent dialog before
@@ -326,19 +357,7 @@ async function main() {
         if (avatar !== CARD.fileName) throw Error('Wrong card at regex prompt: ' + avatar);
         await prompt.locator('.popup-button-ok').click();
         report.popups = [{ after: 'character-opened', avatar, answered: 'allow scoped regex' }];
-        const chatLoaded = await waitFor(page, () => page.evaluate(async ({ id, expected }) => {
-            const script = await import('./script.js');
-            const regex = await import('./scripts/extensions/regex/engine.js');
-            const loaded = globalThis.__a15Loaded;
-            const selected = String(script.this_chid);
-            const chatLength = script.chat.length;
-            const rendered = [...document.querySelectorAll('#chat .mes')].map(el => el.getAttribute('mesid'));
-            const generating = script.isGenerating();
-            const allowed = regex.isScopedScriptsAllowed(script.characters[script.this_chid]);
-            const ok = allowed && loaded?.id === id && loaded.name === expected && selected === id
-                && chatLength > 0 && rendered.length === chatLength && !generating;
-            return { ok, loaded, selected, chatLength, rendered, generating, allowed };
-        }, { id: opened.dataChid, expected: CARD.name }), 'chat-loaded', 30000);
+        const chatLoaded = await waitForCardLoad(page, opened.dataChid);
         if (!step('chat-loaded', chatLoaded.ok === true, chatLoaded)) {
             throw new Error('No matching CHAT_LOADED and fully rendered character chat before first send');
         }
@@ -521,57 +540,57 @@ async function main() {
         step('turn-3-provider-request', reply3.ok === true && completions().length >= 4, { reply: reply3, requests: completions().length });
         step('turn-3-request-carries-the-system-message', turn3Body.includes(SYSTEM_MARKER) && turn3Body.includes(TURN_3), { carriesSystem: turn3Body.includes(SYSTEM_MARKER), carriesTurn3: turn3Body.includes(TURN_3), bodyLength: turn3Body.length });
         step('turn-3-request-does-not-carry-the-deleted-reply', !turn3Body.includes('A15_GEN_REPLY_3'), { carriesDeletedReply: turn3Body.includes('A15_GEN_REPLY_3'), bodyLength: turn3Body.length });
-        await snapshot('turn-3', page);
+        report.reloadTrace = traceReload(page);
+        const saved = await snapshot('turn-3', page);
 
         // ---- STEP 9: SAVE, RELOAD, AND RE-READ THE PERSISTED HISTORY --------------------------------
-        report.reloadTrace = traceReload(page);
-        await saveConditional(page);
+        // The last snapshot already awaited saveChatConditional and read the
+        // result. openPage installed an init script that survives reload.
+        // Calling openPage again here used to navigate a second time.
+        if (saved?.chatFiles?.length !== 1) throw Error('Expected one saved chat before reload');
+        const savedChatName = path.basename(saved.chatFiles[0], '.jsonl');
         await page.reload({ waitUntil: 'domcontentloaded' });
-        const reloaded = await openPage(page, baseURL);
+        const reloadReady = await waitFor(page, () => page.evaluate(async () => {
+            if (!window.__q20AppReady || document.getElementById('preloader')) return { ok: false };
+            const script = await import('./script.js');
+            const navigation = performance.getEntriesByType('navigation')[0]?.type;
+            return { ok: script.settingsReady === true && navigation === 'reload', navigation };
+        }), 'reload-page-loaded', 90000);
+        if (!step('reload-page-loaded', reloadReady.ok, reloadReady)) throw Error('No ready reload');
         await configureConnection(page, { url: `http://127.0.0.1:${peer.port}`, model: 'probe-model' });
-        await openCharacter(page, CARD.name);
-        await dismissPopups(page, 'after-reload');
-        const savedBeforeReload = await readChatFiles(dataRoot);
-        report.beforePicker = fileSummary(savedBeforeReload);
-        const savedNames = chatCarrying(savedBeforeReload, TURN_3);
-        const savedChatName = savedNames.length === 0 ? null : path.basename(savedNames[0]).replace(/\.jsonl$/, '');
-        let chatPicker = null;
-        if (savedChatName !== null) {
-            const openedPicker = await page.evaluate(() => {
-                const control = document.querySelector('#option_select_chat');
-                if (!control) return { clicked: false, reason: 'no #option_select_chat control' };
-                control.click();
-                return { clicked: true };
-            });
-            const pickerVisible = await page.waitForSelector('#select_chat_popup', { timeout: 15000 }).then(() => true).catch(() => false);
-            const picked = pickerVisible ? await page.evaluate(name => {
-                const blocks = [...document.querySelectorAll('#select_chat_div .select_chat_block')];
-                const match = blocks.find(block => String(block.textContent ?? '').includes(name) || String(block.getAttribute('file_name') ?? '').includes(name));
-                if (!match) return { clicked: false, candidateCount: blocks.length, wanted: name };
-                match.click();
-                return { clicked: true, candidateCount: blocks.length, wanted: name };
-            }, savedChatName) : { clicked: false, pickerVisible: false, wanted: savedChatName };
-            chatPicker = { openedPicker, pickerVisible, picked, savedChatName };
-            if (picked.clicked === true) {
-                await page.waitForTimeout(1500);
-            }
-        }
-        const reloadSettled = await waitFor(page, async () => {
-            const state = await readPageState(page);
-            const script = await page.evaluate(async () => (await import('./script.js')).chat ?? []);
-            const texts = script.map(message => String(message?.mes ?? ''));
-            return { ok: reloaded === true && texts.some(text => text.includes(TURN_3)) && texts.some(text => text.includes('A15_GEN_EDITED_TEXT')), texts };
-        }, 'reload-reads-the-edited-history', 60000);
+        await observeCardLoad(page);
+        const reopened = await openCharacter(page, CARD.name);
+        if (!reopened.clicked) throw Error('Could not reopen the named card');
+        report.reopened = await waitForCardLoad(page, reopened.dataChid);
+        if (!report.reopened.ok) throw Error('Missing CHAT_LOADED before opening history');
+
+        const before = await readChatFiles(dataRoot);
+        report.beforePicker = fileSummary(before);
+        if (!before[saved.chatFiles[0]]) throw Error('Saved turn-3 file missing before history selection');
+        await page.locator('#option_select_chat').evaluate(control => control.click());
+        await page.locator('#select_chat_popup').waitFor({ state: 'visible', timeout: 15000 });
+        await observeCardLoad(page);
+        const picked = await page.evaluate(name => {
+            const blocks = [...document.querySelectorAll('#select_chat_div .select_chat_block')];
+            const matches = blocks.filter(block => block.getAttribute('file_name') === name);
+            if (matches.length === 1) matches[0].click();
+            return { clicked: matches.length === 1, matches: matches.length, candidateCount: blocks.length, wanted: name };
+        }, savedChatName);
+        const chatPicker = { picked, savedChatName };
+        if (!picked.clicked) throw Error('No unique history entry for the saved chat');
+        const reloadSettled = await waitForCardLoad(page, reopened.dataChid, savedChatName);
+        await page.locator('#shadow_select_chat_popup').waitFor({ state: 'hidden', timeout: 15000 });
         report.reloadedPage = await readPageState(page);
-        step('reload-page-loaded', reloaded === true, { settingsReady: reloaded });
-        step('reload-reads-the-edited-history', reloadSettled.ok === true, { reloadSettled, chatPicker });
+        const texts = report.reloadedPage.domMessages.map(row => row.text);
+        step('reload-reads-the-edited-history', reloadSettled.ok && texts.includes(TURN_3) && texts.includes(EDITED),
+            { reloadSettled, chatPicker });
 
         const finalFiles = await readChatFiles(dataRoot);
         report.afterPicker = fileSummary(finalFiles);
         const finalNames = chatCarrying(finalFiles, TURN_1);
         const finalProjection = finalNames.length === 0 ? null : chatProjection(finalFiles);
         report.finalDisk = finalNames.length === 0 ? null : { files: finalNames, chats: Object.fromEntries(finalNames.map(name => [name, finalProjection[name]])) };
-        step('final-disk-has-the-chat', finalNames.length > 0, { files: finalNames });
+        step('final-disk-has-the-chat', finalNames.length === 1 && finalNames[0] === saved.chatFiles[0], { files: finalNames });
         step('final-disk-carries-all-three-turns-and-the-edit', (() => {
             const texts = (report.finalDisk?.chats?.[finalNames[0]]?.messages ?? []).map(message => String(message.mes ?? ''));
             return [TURN_1, TURN_2, TURN_3, 'A15_GEN_EDITED_TEXT'].every(marker => texts.some(text => text.includes(marker)))

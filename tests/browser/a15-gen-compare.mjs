@@ -117,6 +117,68 @@ function checkRendered(label, page, chat) {
     }
 }
 
+// Names contain a per-run timestamp. Within one subject the name must
+// remain identical at every edit, through selection and the final read.
+// Both the new greeting and the existing transcript must survive the click.
+function checkHistory(label, report) {
+    const file = report.snapshots?.['turn-1']?.chatFiles?.[0];
+    const sameFile = files => Array.isArray(files) && files.length === 1 && files[0] === file;
+    if (typeof file !== 'string' || !file.startsWith('chats/comb-journey-card/') || !file.endsWith('.jsonl')
+        || expectedSnapshots.some(key => !sameFile(report.snapshots?.[key]?.chatFiles))
+        || !sameFile(report.finalDisk?.files) || !sameFile(Object.keys(report.finalDisk?.chats ?? {}))) {
+        fail(label + ': chat file identity changed within a leg');
+        return;
+    }
+    const saved = path.basename(file, '.jsonl');
+    const detail = report.steps.find(s => s.name === 'reload-reads-the-edited-history')?.detail;
+    const picker = detail?.chatPicker;
+    const fresh = report.reopened?.value;
+    const loaded = detail?.reloadSettled?.value;
+    const ready = state => state?.ok === true && state.loaded?.avatar === 'comb-journey-card.png'
+        && state.current === state.loaded.file && state.selected === state.loaded.id
+        && state.saving === false && state.generating === false;
+    if (picker?.picked?.clicked !== true || picker.picked.matches !== 1 || picker.picked.wanted !== saved
+        || picker.savedChatName !== saved || !ready(fresh) || !ready(loaded) || !fresh.current
+        || fresh.current === saved || loaded.current !== saved || fresh.chatLength !== 1
+        || loaded.chatLength !== report.reloadedPage?.chatLength) {
+        fail(label + ': history selection did not load the exact saved chat');
+        return;
+    }
+    const inventory = report.beforePicker;
+    const greeting = 'chats/comb-journey-card/' + fresh.current + '.jsonl';
+    const counts = new Map([[file, loaded.chatLength], [greeting, 1]]);
+    if (inventory?.length !== 2 || report.afterPicker?.length !== 2
+        || [...counts].some(([name, count]) => {
+            const row = inventory.find(item => item.file === name);
+            const after = report.afterPicker.find(item => item.file === name);
+            return !row || !after || row.messageCount !== count || row.lineCount !== count + 1
+                || !/^[a-f0-9]{64}$/.test(row.sha256) || after.sha256 !== row.sha256
+                || after.bytes !== row.bytes || after.messageCount !== count || after.lineCount !== row.lineCount;
+        })) {
+        fail(label + ': chat inventory changed during selection');
+    }
+    const reload = report.steps.find(s => s.name === 'reload-page-loaded')?.detail;
+    const wire = report.reloadTrace ?? [];
+    const nav = wire.findIndex(entry => entry.event === 'navigation');
+    const expected = [
+        ['/api/chats/get', fresh.current, undefined],
+        ['/api/chats/save', fresh.current, 1],
+        ['/api/chats/get', saved, undefined],
+        ['/api/characters/edit', undefined, undefined],
+    ];
+    const events = wire.slice(nav + 1);
+    if (reload?.value?.navigation !== 'reload' || nav < 1
+        || !wire.slice(0, nav).some(row => row.route === '/api/chats/save' && row.status === 200
+            && row.file === saved && row.avatar === 'comb-journey-card.png' && row.messages === loaded.chatLength)
+        || events.length !== expected.length || expected.some(([route, target, count], index) => {
+            const row = events[index];
+            return row.route !== route || row.status !== 200 || row.file !== target || row.messages !== count
+                || (target && row.avatar !== 'comb-journey-card.png');
+        })) {
+        fail(label + ': reload transaction does not match the saved and reopened chats');
+    }
+}
+
 for (const [label, report] of [['gotavern', gotavern], ['pinned', pinned]]) {
     const steps = report.steps ?? [];
     compareValue(label + '.ordered steps', steps.map(entry => entry.name), expectedSteps);
@@ -137,6 +199,7 @@ for (const [label, report] of [['gotavern', gotavern], ['pinned', pinned]]) {
         if (item?.save?.ok !== true) fail(label + ': missing save at ' + name);
         checkRendered(label + '.' + name, item?.page, item?.chat);
     }
+    checkHistory(label, report);
     const chats = Object.values(report.finalDisk?.chats ?? {});
     if (chats.length !== 1) fail(label + ': missing or ambiguous final chat');
     checkRendered(label + '.reload', report.reloadedPage, chats[0]);

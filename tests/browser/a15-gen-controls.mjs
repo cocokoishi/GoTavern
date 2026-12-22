@@ -47,6 +47,14 @@ const cases = [
     })],
     ['chat file identity', ([, pin]) => { pin.snapshots.edit.chatFiles = []; }],
     ['history selection', ([go]) => { go.steps.find(s => s.name === 'reload-reads-the-edited-history').detail.chatPicker.picked.clicked = false; }],
+    ['history selection', copyBoth(leg => { delete leg.reopened.value.loaded; })],
+    ['chat inventory changed', ([go]) => { go.beforePicker = go.beforePicker.filter(item => item.messageCount !== 1); }],
+    ['chat inventory changed', copyBoth(leg => { leg.afterPicker[0].sha256 = '0'.repeat(64); })],
+    ['reload transaction', ([go]) => { go.reloadTrace.push({ event: 'navigation' }); }],
+    ['reload transaction', copyBoth(leg => {
+        const save = leg.reloadTrace.find(item => item.route === '/api/chats/save' && item.messages === 1);
+        save.file = leg.reopened.value.current + '-wrong';
+    })],
     ['unverified request bytes', copyBoth(leg => { leg.requests[2].body += ' '; })],
     ['incomplete provider transcript', copyBoth(leg => { leg.peerRequests.pop(); })],
     ['peerRequests:', ([go]) => {
