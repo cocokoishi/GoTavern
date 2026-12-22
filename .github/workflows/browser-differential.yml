@@ -884,7 +884,7 @@ jobs:
               echo "--- $file was not written at all ---"
             fi
           }
-          if node tests/browser/ui-layout-probe.mjs --data-root "$tree_gotavern" --report "$work/legs/ui-layout-gotavern-leg.json"; then
+          if bash scripts/run-loopback-only.sh node tests/browser/ui-layout-probe.mjs --data-root "$tree_gotavern" --report "$work/legs/ui-layout-gotavern-leg.json"; then
             echo "recorded the GoTavern layout leg"
           else
             echo "::error::the GoTavern layout leg failed to drive"
@@ -892,7 +892,7 @@ jobs:
             failures=$((failures + 1))
             echo "failures=$failures" >> "$GITHUB_OUTPUT"
           fi
-          if node tests/browser/run-against-pinned.mjs ui-layout-probe.mjs -- --data-root "$tree_pinned" --report "$work/legs/ui-layout-pinned-leg.json"; then
+          if bash scripts/run-loopback-only.sh node tests/browser/run-against-pinned.mjs ui-layout-probe.mjs -- --data-root "$tree_pinned" --report "$work/legs/ui-layout-pinned-leg.json"; then
             echo "recorded the pinned layout leg"
           else
             echo "::error::the pinned layout leg failed to drive"
@@ -928,6 +928,17 @@ jobs:
           # THE ARTEFACT IS NOT COMMITTED YET. The first commit is the gate, and its red is what a reader has
           # to see before any value is fixed; an artefact committed on the first run would be
           # indistinguishable from one recorded to match the answer.
+          # Retain a non-empty roster but remove the seeded card from the
+          # measurement. Two otherwise equal viewports must still fail.
+          jq '.rosterAfterWait.layoutCards = 0' "$work/legs/ui-layout-pinned-leg.json" > "$RUNNER_TEMP/missing-layout-card.json" || exit 1
+          if node tests/browser/compare-ui-layout-legs.mjs \
+            "$work/legs/ui-layout-gotavern-leg.json" "$RUNNER_TEMP/missing-layout-card.json" \
+            > "$RUNNER_TEMP/layout-control.json"; then
+            echo "::error::layout comparison accepted a missing fixture card"
+            exit 1
+          fi
+          jq -e '.problems | index("pinned: missing a ready page and its rendered UI Layout Card") != null' \
+            "$RUNNER_TEMP/layout-control.json" || exit 1
           node tests/browser/compare-ui-layout-legs.mjs \
             "$work/legs/ui-layout-gotavern-leg.json" "$work/legs/ui-layout-pinned-leg.json" \
             > "$work/legs/ui-layout-comparison.json" && status=0 || status=$?

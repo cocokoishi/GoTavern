@@ -136,7 +136,14 @@ function main() {
         for (const [label, leg] of [['gotavern', gotavern], ['pinned', pinned]]) {
             if (leg.__missing) { problems.push(`${label}: no leg report (${leg.__missing}); nothing is compared`); continue; }
             if (leg.drove !== true) problems.push(`${label}: the leg did not drive (drove=${leg.drove}, failure=${leg.failure ?? 'none'})`);
+            if (leg.settingsReady !== true || leg.dialogsAfterDismiss !== 0 || leg.rosterAfterWait?.layoutCards !== 1 ||
+                !leg.startupResponses?.some(row => row.path === '/api/characters/all' && row.status === 200)) {
+                problems.push(label + ': missing a ready page and its rendered UI Layout Card');
+            }
             if (!Array.isArray(leg.observations) || leg.observations.length === 0) problems.push(`${label}: no observation was recorded`);
+        }
+        if (!gotavern.__missing && !pinned.__missing && gotavern.onboardingCompleted !== pinned.onboardingCompleted) {
+            problems.push('Different onboarding paths on the two layout installations');
         }
         artefact.guards.bothLegsDrove = problems.length === 0;
         artefact.guards.bothLegsAgreeOnTheSizeSet = false;

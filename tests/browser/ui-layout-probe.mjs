@@ -227,6 +227,7 @@ async function describeRoster(page) {
             return {
                 available: Array.isArray(characters),
                 count: Array.isArray(characters) ? characters.length : null,
+                layoutCards: Array.isArray(characters) ? characters.filter(card => card.avatar === 'UI Layout Card.png').length : null,
                 names: Array.isArray(characters) ? characters.map(entry => String(entry?.name ?? '')).slice(0, 5) : null,
                 listChildren: document.querySelector('#rm_print_characters_block')?.children.length ?? null,
             };
@@ -350,6 +351,14 @@ async function main() {
             const text = String(message.text()).slice(0, 300);
             if (/Failed to load resource/i.test(text)) report.consoleFailedToLoad.push(text);
         });
+        report.startupResponses = [];
+        const milestones = new Set(['/api/settings/get', '/api/avatars/get', '/api/characters/all', '/api/groups/all']);
+        page.on('response', response => {
+            const url = new URL(response.url());
+            if (url.origin === new URL(baseURL).origin && milestones.has(url.pathname)) {
+                report.startupResponses.push({ path: url.pathname, status: response.status() });
+            }
+        });
         page.on('requestfailed', request => {
             report.httpFailures.push({ url: String(request.url()).slice(0, 160), error: String(request.failure()?.errorText ?? '').slice(0, 80) });
         });
@@ -358,82 +367,41 @@ async function main() {
         // differ for a reason that is not the backend under test.
         await page.route('**://testingcf.jsdelivr.net/**', route => route.abort());
         await page.goto(`${baseURL}/`, { waitUntil: 'domcontentloaded' });
-        // READINESS IS THE PRODUCT'S OWN SIGNAL, the same one every other browser leg waits for.
-        await page.waitForFunction('document.getElementById("preloader") === null', null, { timeout: 120000 });
-
-        // A MODAL IS NOT A LAYOUT. Run 40453115080 measured every control as `covered-at-centre` and, thanks to
-        // the coverer naming added for exactly this, the record said who: `dialog.popup.wider_dialogue_popup`
-        // at 750x544. A fresh install opens a dialogue over the page and it stays until dismissed, so measuring
-        // with it up describes the modal, not the layout. `HARNESS_NOT_READY` refused that run, which is why the
-        // refusal is worth more than the pass it replaced.
-        //
-        // THE DISMISSAL IS THE USER'S OWN PATH: `closeButton` is the popup's own close control, and Escape is
-        // `allowEscapeClose` (`public/scripts/popup.js:57`). Both are attempted, the number of dialogs is
-        // measured BEFORE and AFTER, and a dialog that survives is reported rather than ignored -- a probe that
-        // silently measured around a modal would be back to the state that produced the withdrawn PASS.
-        report.dialogsBeforeDismiss = await page.evaluate(() => document.querySelectorAll('dialog.popup[open], dialog.popup:not([closed])').length);
-        for (let attempt = 0; attempt < 4; attempt += 1) {
-            const open = await page.evaluate(() => {
-                const dialogs = [...document.querySelectorAll('dialog.popup')];
-                const visible = dialogs.filter(dialog => {
-                    const rect = dialog.getBoundingClientRect();
-                    return rect.width > 0 && rect.height > 0;
-                });
-                return visible.length;
-            });
-            if (open === 0) break;
-            const closed = await page.evaluate(() => {
-                const dialog = [...document.querySelectorAll('dialog.popup')].find(item => {
-                    const rect = item.getBoundingClientRect();
-                    return rect.width > 0 && rect.height > 0;
-                });
-                if (!dialog) return false;
-                const button = dialog.querySelector('.popup-button-ok, .popup-button-cancel, .popup_close, .popup-button');
-                if (button) {
-                    button.click();
-                    return 'clicked a control';
-                }
-                return false;
-            });
-            if (!closed) await page.keyboard.press('Escape');
-            await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-            await page.waitForTimeout(150);
-        }
-        report.dialogsAfterDismiss = await page.evaluate(() => [...document.querySelectorAll('dialog.popup')].filter(dialog => {
-            const rect = dialog.getBoundingClientRect();
-            return rect.width > 0 && rect.height > 0;
-        }).length);
-        if (report.dialogsAfterDismiss > 0) {
-            throw new Error(`a dialogue is still open after 4 dismissal attempts (${report.dialogsBeforeDismiss} at load, ${report.dialogsAfterDismiss} now), so any measurement would describe the modal rather than the layout`);
-        }
-
-        // WAIT FOR THE ROSTER, ON THE PRODUCT'S OWN STATE, BEFORE MEASURING ANY LAYOUT.
-        //
-        // Run 40458997843 recorded `character-avatar` present on GoTavern and absent on pinned at three sizes and
-        // absent on BOTH at desktop. The most likely cause is not a layout at all: the character list renders when
-        // the roster arrives, GoTavern answers `/api/characters/all` in milliseconds and pinned boots in ~14 s, so
-        // the two subjects were in DIFFERENT RENDER STATES at the moment of measurement and the difference was
-        // attributed to layout. This is AGENTS verification rule 10 -- "no failure reported, but the expected
-        // outcome did not happen" is a probe-faithfulness alarm first.
-        //
-        // So: wait, bounded, for the product's own roster to be non-empty, and record it. A roster that never
-        // arrives is a NAMED refusal, not a layout finding, because no layout conclusion can be drawn from a page
-        // whose list is empty for a reason unrelated to layout.
+        // script.js:8037-8047 hides the loader BEFORE awaiting onboarding.
+        // getCharacters runs later (lines 750-760) and waits for getGroups
+        // before rendering. An empty list while the prompt is open is valid.
+        await page.waitForFunction(() => !document.getElementById('preloader'), null, { timeout: 120000 });
         report.rosterAtStart = await describeRoster(page);
-        if (!report.rosterAtStart.available || (report.rosterAtStart.count ?? 0) === 0) {
-            const deadline = Date.now() + 30000;
-            let last = report.rosterAtStart;
-            while (Date.now() < deadline) {
-                await page.waitForTimeout(250);
-                last = await describeRoster(page);
-                if ((last.count ?? 0) > 0) break;
-            }
-            report.rosterAfterWait = last;
-            if ((last.count ?? 0) === 0) {
-                throw new Error(`the product's roster never became non-empty within 30s (available=${last.available}, count=${last.count}, listChildren=${last.listChildren}), so no layout can be measured: an empty character list is a state fact, not a layout fact`);
-            }
-        } else {
-            report.rosterAfterWait = report.rosterAtStart;
+        report.dialogsBeforeDismiss = await page.locator('dialog.popup[open]').count();
+        const prompt = page.locator('dialog.popup[open]').filter({ has: page.locator('.onboarding') });
+        await page.waitForFunction(async () => {
+            const script = await import('./script.js');
+            return script.settingsReady || !!document.querySelector('dialog.popup[open] .onboarding');
+        }, null, { timeout: 30000 });
+        report.onboardingCompleted = false;
+        if (await prompt.count()) {
+            await prompt.locator('.popup-input').fill('Layout User', { timeout: 10000 });
+            await prompt.locator('.popup-button-ok').click({ timeout: 10000 });
+            await prompt.waitFor({ state: 'hidden', timeout: 10000 });
+            report.onboardingCompleted = true;
+        }
+        await page.waitForFunction(async () => (await import('./script.js')).settingsReady === true,
+            null, { timeout: 30000 });
+        report.settingsReady = true;
+        const ready = () => {
+            const cards = window.SillyTavern?.getContext?.().characters;
+            return Array.isArray(cards) && cards.some(card => card.avatar === 'UI Layout Card.png')
+                && document.querySelector('#rm_print_characters_block')?.children.length > 0;
+        };
+        try {
+            await page.waitForFunction(ready, null, { timeout: 30000 });
+        } finally {
+            report.rosterAfterWait = await describeRoster(page);
+            report.dialogsAfterDismiss = await page.locator('dialog.popup[open]').count();
+        }
+        if (report.dialogsAfterDismiss || report.rosterAfterWait.layoutCards !== 1 ||
+            !report.startupResponses.some(row => row.path === '/api/characters/all' && row.status === 200)) {
+            throw new Error('Layout requires a rendered fixture card, a successful roster read and no open modal');
         }
 
         for (const viewport of VIEWPORTS) {
