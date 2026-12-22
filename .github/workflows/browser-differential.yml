@@ -55,6 +55,9 @@ on:
   # Push events check committed evidence. A manual run records live browser observations.
   push:
     paths:
+      - 'tests/browser/a15-gen-*.mjs'
+      - 'tests/browser/peer-fields.mjs'
+      - 'tests/browser/seed-generation-settings.mjs'
       - 'tests/browser/asset-probe.mjs'
       - 'tests/browser/compare-asset-legs.mjs'
       - 'tests/browser/asset-gate-selftest.mjs'
@@ -194,11 +197,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Which surface to re-record: generation | stream | cancel | preset | regex | assets | helper | all'
+        description: 'Which surface to re-record: generation | stream | cancel | preset | regex | assets | helper | editing | all'
         required: true
         default: 'all'
         type: choice
-        options: [generation, stream, cancel, preset, regex, assets, helper, all]
+        options: [generation, stream, cancel, preset, regex, assets, helper, editing, all]
       sources:
         description: 'Comma-separated source ids (custom, groq, mistralai, ...), or empty for every source with a committed artefact'
         required: false
@@ -454,16 +457,9 @@ jobs:
       # committed version is saved first so freshness.mjs has something to compare against.
       - name: Record the selected drives
         id: record
-        # A `preset`-only run must NOT fall into this step's "everything that is not generation is
-        # streaming" branch and pay for fifteen sources' streaming drives. The preset lane has its own
-        # steps below, and `all` still runs both. An `assets`-only run has its own step for the same reason.
-        # A NARROW MODE MUST NOT PAY FOR THE PROVIDER DRIVES. `preset`, `assets`, `helper` and the lanes that
-        # have their own steps below already skip this one; `regex` was the exception that got missed, and the
-        # cost is not theoretical: dispatching `mode=regex` on 2026-10-29 (run 40979974591) started the full
-        # fifteen-source drive step, ~40 minutes of provider traffic for a lane that never reads it. A cost
-        # saving that silently REMOVES a gate is worse than the cost (that is why `helper` is not narrowed on
-        # push), but this narrowing removes nothing: the regex lane has its own record/compare/teeth steps.
-        if: ${{ (github.event_name == 'push' && 'assets' || (inputs.mode || 'all')) != 'preset' && (github.event_name == 'push' && 'assets' || (inputs.mode || 'all')) != 'assets' && (github.event_name == 'push' && 'assets' || (inputs.mode || 'all')) != 'helper' && (github.event_name == 'push' && 'assets' || (inputs.mode || 'all')) != 'regex' }}
+        # The live catalogue runs for these modes only. Editing and the
+        # other focused drives have their own subjects and recording steps.
+        if: ${{ contains(fromJSON('["generation","stream","cancel","all"]'), inputs.mode || 'all') }}
         env:
           # A SCHEDULED RUN HAS NO INPUTS, so an empty mode means "everything": the nightly job is the
           # one that must compare every surface, and a `|| 'all'` here is what makes that true without a
@@ -592,7 +588,7 @@ jobs:
       # against disk on each leg before accepting cross-subject equality.
       - name: Record and judge the conversation-editing legs (swipe, edit, delete, slash command)
         id: conversation-editing
-        if: ${{ (github.event_name == 'push' && 'assets' || (inputs.mode || 'all')) == 'all' }}
+        if: ${{ inputs.mode == 'editing' || (inputs.mode || 'all') == 'all' }}
         env:
           PINNED_READY_MS: '300000'
         run: |
@@ -611,7 +607,18 @@ jobs:
             --data-root "$work/tree-pinned" --report "$work/report-pinned.json"
           node tests/browser/a15-gen-compare.mjs \
             --gotavern "$work/report-go.json" --pinned "$work/report-pinned.json" | tee "$work/compare.txt"
-          node tests/browser/a15-gen-controls.mjs "$work"
+          node tests/browser/a15-gen-controls.mjs "$work" | tee "$work/controls.txt"
+
+      - name: Retain the conversation pair and diagnostic controls
+        if: ${{ !cancelled() && (steps.conversation-editing.outcome == 'success' || steps.conversation-editing.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: conversation-editing-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/browser-differential/a15-gen/report-*.json
+            ${{ runner.temp }}/browser-differential/a15-gen/*.txt
+          retention-days: 30
+          if-no-files-found: error
 
       # -------------------------------------------------------------------------------------------------
       # THE BROWSER ASSET DIFFERENTIAL (GOAL.md §8.4 Q3-Q7, AGENTS.md 42-46, ARCHITECTURE.md §35.2).
@@ -2281,7 +2288,7 @@ jobs:
       # FRESHNESS: does the fresh artefact still say what the committed one says? Report-only, with the
       # verdict written to the job summary and the files uploaded.
       - name: Freshness report (committed vs freshly recorded)
-        if: ${{ always() && steps.live-ready.outcome == 'success' }}
+        if: ${{ inputs.mode != 'editing' && always() && steps.live-ready.outcome == 'success' }}
         continue-on-error: true
         run: |
           set -uo pipefail
