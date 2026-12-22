@@ -340,7 +340,11 @@ The [comparison](../../tests/browser/compare-combination-journey.mjs) pairs
 each error from the initial Go drive with one stock occurrence. Only the local
 browser origin is normalized. In [the negative test](https://github.com/cocokoishi/GoTavern/actions/runs/51070428305),
 the prior comparison accepted five identical Go errors against four stock
-errors, four against three and a missing Go error list. All three must fail.
+errors, four against three and a missing Go error list. That run failed.
+With the corrected comparison, [GoTavern Lane CI 51071364749](https://github.com/cocokoishi/GoTavern/actions/runs/51071364749/job/157692500785)
+passed all 48 controls in the fixture and asset guard step. All three cases
+now fail `page-errors-are-not-gotavern-specific`. Restoring four errors on
+each side passes the same check.
 
 ### Helper state after restart
 

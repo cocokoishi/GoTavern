@@ -69,3 +69,19 @@ Actions ZIP digest before reading the report and records the immutable
 artifact ID, ZIP digest, original report SHA and rehearsal archive SHA.
 An offline `--runs-json` fixture is not eligible. The tag repeats this
 check against its own archive, which may have different container bytes.
+
+## Verify the public downloads
+
+Once the prerelease is public, run [the install check](../.github/workflows/release-install-smoke.yml)
+with `version=v0.1.0-beta.2`. Review the six checksums, the Linux and Windows
+installer results and the tokenizer responses. Confirm the default installer
+still resolves to the stable release.
+
+When the versioned image is available, run [the published extension check](../.github/workflows/published-extension-smoke.yml)
+with `tag=v0.1.0-beta.2`. It verifies the downloaded Linux archive against
+both the asset digest and the release checksum, then runs the 20 locked
+extensions on that binary and on pinned Node. Inspect the
+`published-extension-smoke-linux` reports. The container job boots the
+published image and checks the versioned tag and the stable alias. Record
+both workflow links alongside the candidate results so readers can tell
+which checks used the published files.
