@@ -24,7 +24,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { loadLock } from './third-party-extensions.mjs';
+import { loadLock, needsGenerationLeg } from './third-party-extensions.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..', '..');
@@ -96,6 +96,16 @@ for (const { file, shard } of shards) {
             continue;
         }
         if (row.commit !== lockEntry.commit) problems.push(`${row.name} was tested at ${row.commit}, but the lock pins ${lockEntry.commit}`);
+        if (needsGenerationLeg(lockEntry)) {
+            const generation = row.generationLeg;
+            if (generation?.verdict !== 'PASS') problems.push(row.name + ' missing required generation drive');
+            for (const mode of ['nonstream', 'cancel']) {
+                const result = generation?.comparisons?.[mode];
+                if (result?.pass !== true || !result.primary?.bodyLength || result.primary.stopAndDisconnect !== (mode === 'cancel')) {
+                    problems.push(row.name + ' missing measured completion for ' + mode);
+                }
+            }
+        }
         if (row.verdict !== 'PASS') problems.push(`${row.name} verdict is ${row.verdict}${row.failure ? `: ${row.failure}` : ''}`);
         for (const [capability, verdict] of Object.entries(row.capabilityVerdicts ?? {})) {
             if (verdict !== 'PASS' && verdict !== 'N/A') problems.push(`${row.name} capability ${capability} verdict is ${verdict}`);
@@ -122,6 +132,7 @@ const rows = lockNames.map(name => {
         stock: observation?.row ? 'PASS' : 'NOT-OBSERVED',
         gotavern: observation?.row?.verdict ?? 'NOT-OBSERVED',
         capabilityVerdicts: observation?.row?.capabilityVerdicts ?? null,
+        generation: observation?.row?.generationLeg?.verdict ?? 'NOT-OBSERVED',
         shard: observation?.file ?? null,
         durationMs: observation?.row?.durationMs ?? null,
     };

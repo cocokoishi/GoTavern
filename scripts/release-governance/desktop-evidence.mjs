@@ -37,6 +37,20 @@ const digest = file => sha256(readFileSync(file));
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
 const summaryPath = path.join(directory, 'evidence/summary.json');
 const summary = read(summaryPath);
+const generationPath = path.join(directory, 'evidence/generation.json');
+const generation = read(generationPath);
+assert.deepEqual([generation.headSha, generation.runId, generation.runAttempt, generation.lockDigest],
+    [headSha, runId, runAttempt, lockSha256], 'generation provenance');
+const expected = lock.selected.flatMap(({ name }) => [[name, 'nonstream'], [name, 'cancel']]);
+assert.deepEqual(generation.pairs.map(({ name, mode }) => [name, mode]), expected, 'generation pairs');
+for (const { mode, primary } of generation.pairs) {
+    assert.equal(primary.method, 'POST');
+    assert.equal(primary.path, '/chat/completions');
+    assert.match(primary.bodySha256, /^[a-f0-9]{64}$/);
+    assert.ok(primary.bodyLength > 0);
+    assert.equal(primary.stopAndDisconnect, mode === 'cancel');
+}
+assert.equal(new Set(generation.refused).size, 10, 'request and Stop controls');
 assert.equal(summary.ok, true);
 assert.deepEqual([summary.expected, summary.observed, summary.compatible], [20, 20, 20]);
 assert.equal(summary.lock.sha256, lockSha256);
@@ -176,6 +190,12 @@ assert.equal(controls.length, 11);
 const evidence = {
     schemaVersion: 1, kind: 'extension-lifecycle-evidence', headSha, pinnedSha: pin.commit,
     runId, runAttempt, tier, ok: true, lockSha256, configSha256,
+    generation: {
+        sha256: digest(generationPath), measured: generation.pairs.length,
+        cancellations: generation.pairs.filter(p => p.primary.stopAndDisconnect).length,
+        identicalLists: generation.pairs.filter(p => p.list === 'match').length,
+        refused: generation.refused,
+    },
     summarySha256: digest(summaryPath), fullCorpus: summary.observed, native, controls,
 };
 writeFileSync(path.join(directory, 'evidence/release-evidence.json'), JSON.stringify(evidence, null, 2) + '\n', { flag: 'wx' });

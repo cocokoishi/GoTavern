@@ -371,6 +371,15 @@ function shardReport(shardIndex, shardCount, names, overrides = {}) {
             commit: lockByName.get(name).commit,
             verdict: 'PASS',
             failure: null,
+            // Synthetic shape for the summary reader only. The workflow replays
+            // all measured generation pairs separately from the raw captures.
+            generationLeg: {
+                verdict: 'PASS',
+                comparisons: {
+                    nonstream: { pass: true, primary: { bodyLength: 1, stopAndDisconnect: false } },
+                    cancel: { pass: true, primary: { bodyLength: 1, stopAndDisconnect: true } },
+                },
+            },
             capabilityVerdicts: { activation: 'PASS', settings: 'PASS', disable: 'PASS', reenable: 'PASS', uninstall: 'PASS', activationAfterRestart: 'PASS' },
             durationMs: 1000,
         })),
@@ -381,6 +390,23 @@ function shardReport(shardIndex, shardCount, names, overrides = {}) {
     const shards = [shardReport(1, 4, lockNames.filter((_, index) => index % 4 === 0)), shardReport(2, 4, lockNames.filter((_, index) => index % 4 === 1)), shardReport(3, 4, lockNames.filter((_, index) => index % 4 === 2)), shardReport(4, 4, lockNames.filter((_, index) => index % 4 === 3))];
     const result = await runAggregator(shards);
     check('a complete 20-row set passes the aggregator', result.status === 0, result.stderr.slice(-500));
+    for (const name of ['Guinevere-UI-Extension', 'Prome-VN-Extension', 'SillyTavern-Custom-Scenario']) {
+        const missing = structuredClone(shards);
+        const row = missing.flatMap(shard => shard.rows).find(row => row.name === name);
+        row.generationLeg = { verdict: 'not-applicable' };
+        const refusal = await runAggregator(missing);
+        check(name + ' cannot silently skip generation', refusal.status !== 0
+            && refusal.stderr.includes(name + ' missing required generation drive'), refusal.stderr.slice(-400));
+    }
+    for (const mode of ['nonstream', 'cancel']) {
+        const missing = structuredClone(shards);
+        delete missing[0].rows[0].generationLeg.comparisons[mode];
+        const refusal = await runAggregator(missing);
+        check('a missing ' + mode + ' drive fails the aggregate', refusal.status !== 0
+            && refusal.stderr.includes('missing measured completion for ' + mode), refusal.stderr.slice(-400));
+    }
+    const restored = await runAggregator(shards);
+    check('original generation summaries accepted after five changes', restored.status === 0, restored.stderr.slice(-400));
 }
 {
     const shards = [shardReport(1, 4, lockNames.filter((_, index) => index % 4 === 0)), shardReport(2, 4, lockNames.filter((_, index) => index % 4 === 1)), shardReport(3, 4, lockNames.filter((_, index) => index % 4 === 2))];

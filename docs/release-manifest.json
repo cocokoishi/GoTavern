@@ -187,7 +187,7 @@
     },
     {
       "workflow": "Third-party extension compatibility",
-      "why": "The pinned Linux corpus must cover all 20 extensions. Full dispatches must also exercise the two locked settings workflows on native Windows x64, macOS x64 and Apple silicon. Verify the actual before and after captures from stock and Go, the running processes, persisted UI changes and the exact platform and lock digests. A historical platform limitation cannot qualify a missing execution.",
+      "why": "The pinned Linux corpus must cover all 20 extensions. Replay each normal and cancelled request from the raw captures and check the browser Stop event and provider disconnection. Full dispatches must also exercise the two locked settings workflows on native Windows x64, macOS x64 and Apple silicon. Verify the actual before and after captures from stock and Go, the running processes, persisted UI changes and the exact platform and lock digests. A historical platform limitation cannot qualify a missing execution.",
       "requiredEvent": "workflow_dispatch",
       "requiredArtifact": "extension-compat-evidence",
       "requiredJobs": [
@@ -214,6 +214,18 @@
           {
             "path": "fullCorpus",
             "equals": 20
+          },
+          {
+            "path": "generation.measured",
+            "equals": 40
+          },
+          {
+            "path": "generation.cancellations",
+            "equals": 20
+          },
+          {
+            "path": "generation.refused.length",
+            "equals": 10
           },
           {
             "path": "native.windows-amd64.arch",
@@ -272,6 +284,7 @@
           "summarySha256",
           "lockSha256",
           "configSha256",
+          "generation.sha256",
           "native.windows-amd64.shardSha256",
           "native.macos-amd64.shardSha256",
           "native.macos-arm64.shardSha256"

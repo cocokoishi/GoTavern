@@ -27,7 +27,6 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
   group: lane-${{ github.ref }}
@@ -52,25 +51,6 @@ jobs:
           # to be violated. `filter: blob:none` keeps the extra cost to commits and trees.
           fetch-depth: 0
           filter: blob:none
-      - name: Replay the four public extension shards from the candidate
-        if: github.ref == 'refs/heads/lane/extension-requests'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          base="$RUNNER_TEMP/extension-check"
-          mkdir -p "$base"
-          get_report() {
-            local zip="$RUNNER_TEMP/$1.zip"
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$1/zip" > "$zip"
-            printf '%s  %s\n' "$2" "$zip" | sha256sum -c -
-            unzip -q "$zip" -d "$base"
-          }
-          get_report 17596781239 3fcab4c66bdfbf4d8d6084b082fbd6ec8f046b2ea057cd4996d984f61685b972
-          get_report 17596770588 45f8f5793e08aa26fbbdc977eb58271903bafacf88b12299034a2c3b4b37c3ce
-          get_report 17595309812 5123b7cd822238a3de61dfe1bd5a376b9e85f2d9ebaedfdc19bf75a94119cce5
-          get_report 17595153464 ece2a949c61603c4c14b876c5846fb6cf2f7e2aff2e3da12599d1155cec17923
-          node tests/browser/replay-extension-generation.mjs "$base"
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod

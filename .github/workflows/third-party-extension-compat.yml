@@ -31,6 +31,9 @@ on:
       - 'scripts/release-governance/desktop-evidence.mjs'
       - 'tests/browser/third-party-extensions.mjs'
       - 'tests/browser/third-party-extensions-run.mjs'
+      - 'tests/browser/extension-generation.mjs'
+      - 'tests/browser/replay-extension-generation.mjs'
+      - 'tests/browser/compare-generation-legs.mjs'
       - 'tests/browser/prepare-locked-extensions.mjs'
       - 'scripts/run-desktop-extensions.sh'
       - 'scripts/check-desktop-loopback.mjs'
@@ -62,6 +65,9 @@ on:
       - 'scripts/release-governance/desktop-evidence.mjs'
       - 'tests/browser/third-party-extensions.mjs'
       - 'tests/browser/third-party-extensions-run.mjs'
+      - 'tests/browser/extension-generation.mjs'
+      - 'tests/browser/replay-extension-generation.mjs'
+      - 'tests/browser/compare-generation-legs.mjs'
       - 'tests/browser/prepare-locked-extensions.mjs'
       - 'scripts/run-desktop-extensions.sh'
       - 'scripts/check-desktop-loopback.mjs'
@@ -379,6 +385,8 @@ jobs:
             --out-dir "$RUNNER_TEMP/ext-compat/evidence" \
             --expected-sha "$GITHUB_SHA" \
             --expected-run-id "$GITHUB_RUN_ID"
+      - name: Replay the recorded completions and exercise byte and Stop controls
+        run: bash scripts/run-loopback-only.sh node tests/browser/replay-extension-generation.mjs "$RUNNER_TEMP/ext-compat"
       - name: Print the compatibility matrix
         if: always()
         run: |
