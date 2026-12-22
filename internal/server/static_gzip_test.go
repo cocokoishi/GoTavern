@@ -45,7 +45,7 @@ func TestEmbeddedGzipRepresentations(t *testing.T) {
 			}
 			var reference bytes.Buffer
 			encoder := gzip.NewWriter(&reference)
-			if _, err := io.Copy(&encoder, bytes.NewReader(plain.Body.Bytes())); err != nil {
+			if _, err := io.Copy(encoder, bytes.NewReader(plain.Body.Bytes())); err != nil {
 				t.Fatal(err)
 			}
 			if err := encoder.Close(); err != nil {
