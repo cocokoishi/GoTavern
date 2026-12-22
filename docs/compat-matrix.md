@@ -2,6 +2,11 @@
 
 For Beta 2 use the [1.19.1 evidence ledger](compatibility-matrix-1.19.1.md) and [cross-version observations](beta2/oracle.md). The route notes below include earlier observations with their original pin.
 
+[Individual extension requests](beta2/oracle.md#checking-the-first-completion)
+check the first completion and the streaming disconnect in the two separate
+modes. [Follow-up generations](beta2/oracle.md#follow-up-generations) remain
+partial when a second request crosses the observation window.
+
 [Offline extension checks](beta2/oracle.md#checking-extensions-offline) cover the 20-extension corpus, six pairs, the combined session and Helper state across restart. The [20-extension drive](beta2/oracle.md#matching-a-reply-to-the-local-provider) checks the saved chat and the local peer’s reply with Narrative Agent’s relay enabled. Its [prompt order can vary](beta2/oracle.md#why-the-relay-request-can-change-size) and its later writing stage is untested. In the combined drive the relay was off and both browsers logged a scroll-handler error.
 
 [Display and selection](beta2/oracle.md#displaying-a-card-and-changing-the-background) covers a loaded chat, a persona change by row click and a decoded system background after the transition. The [29 thumbnail pairs](beta2/oracle.md#decoding-the-thumbnail-responses) match in status, MIME type and decoded dimensions. Encoded bytes differ. Locked and per-chat backgrounds remain outside this check.

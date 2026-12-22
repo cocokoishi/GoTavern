@@ -442,6 +442,57 @@ A missing prepared checkout stops the run.
   default prompt and the Copilot session file. Both recorded a blocked GitHub
   request. No external response is used as a reference.
 
+### Checking the first completion
+
+A model lookup can reach the recording peer before the first completion.
+In [the original replay](https://github.com/cocokoishi/GoTavern/actions/runs/51176795120/job/158060605403)
+the runner reproduced all 34 comparison files and decisions, then accepted
+one extra space at the end of the first completion. The initial `GET /models`
+still matched. Parsing the two bodies also produced equivalent JSON. This
+was enough for a rule intended only for a later request from an extension.
+
+The [request check](../../tests/browser/extension-generation.mjs) now finds
+the first `POST /chat/completions` on each leg. For every request it checks
+method, raw target, length and SHA-256 against the capture. It recomputes
+both length and SHA-256 from the stored UTF-8 body. The lookup sequence
+and first completion bytes must agree. The cancellation comparison also
+requires a Stop click, a `GENERATION_STOPPED` event and a disconnect after
+the peer wrote frames. These extension captures do not record request headers.
+Separate [provider tests](../surface-coverage.md) check the headers they record.
+
+[The corrected replay](https://github.com/cocokoishi/GoTavern/actions/runs/51177349691/job/158062558240)
+rejected ten changes and accepted both restored inputs. It then failed on
+coverage. Guinevere UI, Prome VN and Custom Scenario had lifecycle reports
+that called for generation, but the earlier runner skipped them. It omitted
+the `chat-events` and `world-info` categories. The driver and lifecycle report
+now use [the same capability list](../../tests/browser/third-party-extensions.mjs).
+The [release manifest](../release-manifest.json) requires a measured first
+completion in both modes for all 20 locked extensions, including 20 cancellations.
+
+The [aggregate job](../../.github/workflows/third-party-extension-compat.yml)
+downloads all four shards. It [replays the raw pairs](../../tests/browser/replay-extension-generation.mjs)
+and checks the full comparison and each decision against the original reports.
+See `generation.json` inside `extension-compat-evidence` for the first request
+digest, whether the complete request lists matched, and any window limit.
+A matching first completion cannot establish that a later request finished.
+
+### Follow-up generations
+
+In an [earlier Linux shard](https://github.com/cocokoishi/GoTavern/actions/runs/51170744952/job/158040660684),
+`st-stepped-thinking` started two generations per server in the cancellation
+case. The first 7,918-byte POST matched and both clients disconnected.
+Stock sent another 7,400-byte POST before the 60-second observation ended
+with one request still in flight. The Go run had returned to idle. The
+full lists differed. For the non-streaming case both peers saw three
+matching POSTs. Both browsers reported `Internal Server Error` even though
+the three generation responses on each side had HTTP status 200.
+
+Treat the follow-up after Stop as **partial**. If you use stepped generation,
+check for a new turn after stopping, and check the chat before retrying.
+Doom’s tracker can also start a separate completion. A different tracker
+body is reported as a difference in the full list. Neither exception can
+accept a change to the first POST.
+
 ### Counting extension traffic
 
 The [earlier extension soak](https://github.com/cocokoishi/GoTavern/actions/runs/51092270365/job/157782632000)

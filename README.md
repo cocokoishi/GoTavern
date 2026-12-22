@@ -86,10 +86,10 @@ Check the build with `gotavern version --json`. The HTTP `/version` route report
 ## Compatibility
 
 - **Data.** Keep the original directory layout. For services, set both `--configPath` and `--dataRoot` to absolute paths in standalone mode. Global mode ignores both flags.
-- **Extensions.** We tested [20 pinned revisions](tests/browser/third-party-extensions.lock.json) and [Tavern Helper](docs/extension-route-coverage.md). With [Horae and Narrative Agent](docs/beta2/oracle.md#why-the-relay-request-can-change-size), a reload can change the prompt. LittleWhiteBox features using Node plugins still need Node.
+- **Extensions.** [20 extensions](docs/beta2/oracle.md#checking-the-first-completion) and [Tavern Helper](docs/extension-route-coverage.md) were tested. [Stepped generation](docs/beta2/oracle.md#follow-up-generations) can continue after Stop. Reloading [Horae and Narrative Agent](docs/beta2/oracle.md#why-the-relay-request-can-change-size) can change prompts.
 - **Translation.** [DeepL formality](docs/beta2-drop-in.md#deepl-formality) follows the startup configuration. An environment override takes precedence, including an empty value. See [six tested services](docs/beta2-drop-in.md#translation-services) and how Lingva errors and OneRing URLs work.
 - **Images.** [AVIF stills](docs/beta2-drop-in.md#what-the-checks-cover) now work for character and persona uploads. Check the saved card after replacing an image, especially with animation or HDR.
-- **Limits.** Arbitrary Node server plugins and local in-process ML pipelines require the original runtime. See the [1.19.1 ledger](docs/compatibility-matrix-1.19.1.md) for the tested scope.
+- **Limits.** In-process ML and server plugins, including plugin-based LittleWhiteBox features, need Node. See the [1.19.1 ledger](docs/compatibility-matrix-1.19.1.md) for the tested scope.
 
 ## Performance
 

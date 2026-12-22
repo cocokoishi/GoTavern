@@ -1,5 +1,10 @@
 # Third-party extension compatibility
 
+For Beta 2 on SillyTavern 1.19.1, see the [individual generation checks](../beta2/oracle.md#checking-the-first-completion),
+[follow-up limits](../beta2/oracle.md#follow-up-generations) and
+[combined sessions](../beta2/oracle.md#combined-session-with-22-extensions).
+The original 1.19.0 runs and their historical test scope are described below.
+
 This document describes the **external compatibility corpus** added in `v0.1.0-alpha.13`: exactly
 20 real, popular, SFW, third-party SillyTavern **client** extensions, pinned by commit, driven through
 a stock-vs-GoTavern differential, and required as a same-SHA release gate.
