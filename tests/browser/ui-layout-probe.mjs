@@ -38,6 +38,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import { finishStockStartup } from './stock-ui.mjs';
 import { seedLegConfig } from './seed-leg-config.mjs';
 import { allocatePort } from './port-lease.mjs';
 
@@ -373,31 +374,7 @@ async function main() {
         await page.waitForFunction(() => !document.getElementById('preloader'), null, { timeout: 120000 });
         report.rosterAtStart = await describeRoster(page);
         report.dialogsBeforeDismiss = await page.locator('dialog.popup[open]').count();
-        const prompt = page.locator('dialog.popup[open]').filter({ has: page.locator('.onboarding') });
-        await page.waitForFunction(async () => {
-            const script = await import('./script.js');
-            return script.settingsReady || !!document.querySelector('dialog.popup[open] .onboarding');
-        }, null, { timeout: 30000 });
-        report.onboardingCompleted = false;
-        if (await prompt.count()) {
-            await prompt.locator('.popup-input').fill('Layout User', { timeout: 10000 });
-            await prompt.locator('.popup-button-ok').click({ timeout: 10000 });
-            await prompt.waitFor({ state: 'hidden', timeout: 10000 });
-            report.onboardingCompleted = true;
-        }
-        await page.waitForFunction(async () => (await import('./script.js')).settingsReady === true,
-            null, { timeout: 30000 });
-        report.settingsReady = true;
-        // APP_READY follows the roster and persona render. events.js marks
-        // it for replay to late subscribers, so this also works if the last
-        // initialization step completed while the popup was closing.
-        await page.evaluate(async () => {
-            const { eventSource, event_types } = await import('./scripts/events.js');
-            window.__layoutAppReady = false;
-            eventSource.once(event_types.APP_READY, () => { window.__layoutAppReady = true; });
-        });
-        await page.waitForFunction(() => window.__layoutAppReady === true, null, { timeout: 30000 });
-        report.appReady = true;
+        await finishStockStartup(page, report, 'Layout User');
         const ready = () => {
             const cards = window.SillyTavern?.getContext?.().characters;
             return Array.isArray(cards) && cards.some(card => card.avatar === 'UI Layout Card.png')

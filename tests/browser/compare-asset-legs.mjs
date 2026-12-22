@@ -38,7 +38,16 @@ export function compare({ gotavern, pinned }) {
         && images(pinned).some(entry => entry.kind === 'thumbnail');
     guards.bothLegsRenderedTheCharacterList = Boolean(dom(gotavern)?.characterListPresent) && (dom(gotavern)?.characterListCount ?? 0) > 0
         && Boolean(dom(pinned)?.characterListPresent) && (dom(pinned)?.characterListCount ?? 0) > 0;
-    guards.bothLegsOpenedAChat = (dom(gotavern)?.messageCount ?? 0) > 0 && (dom(pinned)?.messageCount ?? 0) > 0;
+    guards.bothLegsOpenedAChat = [gotavern, pinned].every(report => {
+        const state = dom(report);
+        const c = state?.clickTarget;
+        return report?.onboardingCompleted === true && report.settingsReady === true && report.appReady === true
+            && c?.clicked === true && c.avatar === 'Real Structure Card.png' && /^\d+$/.test(c.id)
+            && c.loaded?.id === c.id && c.loaded.avatar === c.avatar && Boolean(c.chat)
+            && c.loaded.chat === c.chat && c.length > 0 && c.length === state.messageCount
+            && Array.isArray(c.rendered) && c.rendered.length === c.length
+            && c.rendered.every((id, i) => id === String(i));
+    });
     guards.sameFixture = JSON.stringify(gotavern?.provenance?.fixture?.files ?? null) === JSON.stringify(pinned?.provenance?.fixture?.files ?? null)
         && (gotavern?.provenance?.fixture?.files ?? []).length > 0;
     if (!guards.sameFixture) {
@@ -103,28 +112,22 @@ export function compare({ gotavern, pinned }) {
     };
     const backgrounds = { gotavern: backgroundOf(gotavern), pinned: backgroundOf(pinned) };
     guards.backgroundAppliedOnBothLegs = Boolean(backgrounds.gotavern.url) && Boolean(backgrounds.pinned.url);
-    // AND THAT IT IS THE STAGED BACKGROUND, not the fresh tree's `/backgrounds/__transparent.png`. A guard of
-    // its own, because "something is applied" must never stand in for the user's own image (gate-blindspots §1:
-    // a weaker observation replacing the claim is how a broken surface reads as a pass).
-    //
-    // TWO HALVES, KEPT APART DELIBERATELY. The PAINT (the staged tile selected in the gallery, #bg1 carrying it)
-    // is not driven: the panel opens and no `.bg_example[bgfile=...]` appears within 15 s, measured on both
-    // legs. Rather than weaken the claim to "some background is applied", the ROUTE is asserted here and the
-    // paint is recorded in `unproven` with the measured reason (AGENTS.md 45: a boundary must say what the user
-    // does not get). `/backgrounds/<file>` is the URL backgrounds.js hands to #bg1.
+    // The HTTP route, selected tile and visual result have different failure modes.
     guards.stagedBackgroundServedWithBytesOnBothLegs = [gotavern, pinned].every(report => {
         const request = dom(report)?.stagedBackgroundRequest ?? null;
         return Boolean(request) && request.httpStatus === 200 && /^image\//i.test(String(request.contentType ?? '')) && (request.byteLength ?? 0) > 0;
     });
-    guards.stagedBackgroundDrivenOnBothLegs = dom(gotavern)?.stagedBackgroundDriven === true && dom(pinned)?.stagedBackgroundDriven === true;
+    guards.stagedBackgroundDrivenOnBothLegs = [gotavern, pinned].every(report => {
+        const drive = dom(report)?.backgroundDriven;
+        return dom(report)?.stagedBackgroundDriven === true && drive?.status === 'observed'
+            && drive.delegatedBgClickBound === true && drive.startupEvidence?.addBgButtonBound === true
+            && drive.gallery?.drawerOpen === true && drive.chatBackgroundLocked === false
+            && drive.tileBgFile === STAGED_BACKGROUND_FILE
+            && Array.isArray(drive.selectedTileBeforeClick) && !drive.selectedTileBeforeClick.includes(STAGED_BACKGROUND_FILE)
+            && drive.selectedTileAfterClick === STAGED_BACKGROUND_FILE
+            && drive.backgroundSettingsName === STAGED_BACKGROUND_FILE;
+    });
 
-    // ---- THE GALLERY PAINT (Q7's missing half) --------------------------------------------------
-    //
-    // The claim that used to be unproven is not "a background is applied" (the fresh tree applies
-    // `/backgrounds/__transparent.png`) but "the STAGED background is painted after a user selects it in the
-    // gallery". The guards are separate because they fail for different reasons: a gallery that rendered nothing
-    // is a catalogue or harness finding; a gallery whose tile thumbnail did not paint is a thumbnail finding; a
-    // `#bg1` that kept `__transparent.png` is the paint finding.
     const galleryOf = report => dom(report)?.backgroundDriven?.gallery ?? null;
     // THE TEST IS THE WHOLE-DOMUMENT QUESTION, NOT A SLICE OF IT. Run 40307800425 rendered 24 tiles on BOTH legs
     // and the staged file WAS one of them (`tileBgFile` in the same object said so), but the guard looked for it in
@@ -142,22 +145,26 @@ export function compare({ gotavern, pinned }) {
         }
     }
     // A `url(…)` in the tile's computed style is the thumbnail painting; `none` is not.
-    const tilePainted = leg => /url\(/.test(String((backgrounds[leg].driven ?? {}).tileThumbnailAfterLoad ?? ''));
+    const tilePainted = leg => {
+        const source = backgrounds[leg].driven?.tileThumbnailAfterLoad ?? '';
+        const href = /^url\("?([^")]+)"?\)$/.exec(source)?.[1];
+        if (!href) return false;
+        try {
+            const url = new URL(href, 'http://leg.invalid/');
+            return url.pathname === '/thumbnail' && url.searchParams.get('file') === STAGED_BACKGROUND_FILE
+                && url.searchParams.get('type') === 'bg';
+        } catch {
+            return false;
+        }
+    };
     guards.galleryTileThumbnailPaintedOnBothLegs = tilePainted('gotavern') && tilePainted('pinned');
-    // THE PAINT ITSELF, MEASURED RATHER THAN ALIASED. This guard used to read
-    // `= guards.stagedBackgroundDrivenOnBothLegs`, i.e. ONE measurement under TWO names -- and because
-    // `unproven[]` names both, both were excused and NEITHER could fail independently: the `unproven` list
-    // carried two entries for one cause.
-    //
-    // The claim in the name is "the STAGED background is PAINTED", and its observable is the applied CSS
-    // value on `#bg1` naming the staged file -- the value `backgroundOf` already joins to a request that
-    // answered with bytes. `stagedBackgroundDrivenOnBothLegs` keeps its own, different observation (the
-    // probe's `stagedBackgroundDriven`), so the two names now stand for two facts: the DRIVE and the PAINT.
-    // Measured today: the drive does not paint the staged tile on either subject
-    // (`appliedBackgroundImage` is the fresh tree's `__transparent.png`), so both guards are false and both
-    // are declared in `unproven[]` with their measured cause.
-    guards.stagedBackgroundPaintedOnBothLegs = ['gotavern', 'pinned'].every(leg =>
-        backgrounds[leg].requestPath === STAGED_BACKGROUND_PATH);
+
+    // A highlighted gallery row alone can coexist with a transparent canvas.
+    guards.stagedBackgroundPaintedOnBothLegs = ['gotavern', 'pinned'].every(leg => {
+        const { requestPath, driven } = backgrounds[leg];
+        return requestPath === STAGED_BACKGROUND_PATH && Boolean(driven?.appliedBackgroundImage)
+            && driven.decoded?.width > 0 && driven.decoded?.height > 0;
+    });
 
     // ---- THE PERSONA PICKER (Q6's missing half) --------------------------------------------------
     //
@@ -194,7 +201,11 @@ export function compare({ gotavern, pinned }) {
     // AND THE PICKER CHANGED THE PERSONA. `personaChanged` is `user_avatar` after the click differing from before
     // (the subject's own model); `.selected` is the DOM half. Both are required, so "the model moved but the UI did
     // not repaint" stays a finding of its own.
-    guards.personaPickerChangedThePersonaOnBothLegs = ['gotavern', 'pinned'].every(leg => pickerOf(leg === 'gotavern' ? gotavern : pinned)?.personaChanged === true);
+    guards.personaPickerChangedThePersonaOnBothLegs = [gotavern, pinned].every(report => {
+        const picker = pickerOf(report);
+        return picker?.personaChanged === true && picker.clickAloneChangedPersona === true
+            && picker.directCall === null && picker.userAvatarAfter === picker.clickedAvatarId;
+    });
     for (const leg of ['gotavern', 'pinned']) {
         const picker = pickerOf(leg === 'gotavern' ? gotavern : pinned);
         if (picker?.status !== 'observed') {
@@ -268,7 +279,7 @@ export function compare({ gotavern, pinned }) {
                 : `the handler is bound (tile box ${JSON.stringify(driven.tileBox ?? null)}) and the click still did not select it`;
             findings.push(`${leg}: the gallery tile click did not select the staged tile (selected tile after click: ${JSON.stringify(selected)}, path: ${JSON.stringify(driven.clickPath ?? null)}) -- ${cause}`);
         } else if (driven.chatBackgroundLocked === true) {
-            findings.push(`${leg}: the staged tile was selected but chat_metadata.bg is set, so onSelectBackgroundClick took the LOCKED branch`);
+            findings.push(`${leg}: the staged tile was selected but chat_metadata.custom_background is set, so onSelectBackgroundClick took the LOCKED branch`);
         } else {
             findings.push(`${leg}: the staged tile was selected but #bg1 is ${JSON.stringify(driven.appliedBackgroundImage)}`);
         }
@@ -452,48 +463,36 @@ export function compare({ gotavern, pinned }) {
     };
 
     const unprovenEntries = [
-        // THE GALLERY'S PAINT IS NOT PROVEN, AND THE REASON IS MEASURED RATHER THAN ASSERTED. Five runs
-        // (40307800425, 40311181235, 40314670847, 40316902169, 40319087768) narrowed it to one fact that is TRUE ON
-        // BOTH SUBJECTS: neither `.bg_example`'s delegated click handler NOR `#add_bg_button`'s change handler is
-        // bound, and both are registered INSIDE `initBackgrounds()` (backgrounds.js:1733 and :5112 of that
-        // function), which `script.js` calls at :762. Everything the frontend does AFTER that call works on both
-        // legs -- the persona picker selects, the swipe re-renders, `getBackgrounds()` called by the probe renders
-        // 24 tiles -- so the startup sequence reaches `initPersonas()` at :764 and skips this one call. There are no
-        // page errors, and the rejection of an async `jQuery(async () => …)` startup callback is not reported.
-        //
-        // WHY THIS IS NOT A GOTAVERN DEFECT: it is IDENTICAL on the pinned server with the identical fixture, so the
-        // backends are not what differs. It is a property of the pinned frontend's own startup against this tree,
-        // and this project does not modify the frontend (AGENTS.md 3). Recording it here is the honest state; the
-        // route-level half of Q7 (`/backgrounds/<file>` answers 200 with bytes on both legs) and the gallery RENDER
-        // (`24 tiles, stagedTilePresent: true`, guarded) are both proven.
-        'stagedBackgroundDrivenOnBothLegs: the gallery PAINT is not driven, on EITHER leg, because the pinned frontend\'s `initBackgrounds()` bindings are absent in this tree (`.bg_example` click and `#add_bg_button` change both unbound; both are registered inside that one function). The page is otherwise healthy -- the persona picker, the swipe drive and the gallery RENDER all work, and there are no page errors. The paint cannot be claimed until a tree exists in which that startup call runs; the ROUTE (`stagedBackgroundServedWithBytesOnBothLegs`) and the RENDER (`galleryRenderedTheStagedTileOnBothLegs`) are proven.',
-        'stagedBackgroundPaintedOnBothLegs: the same cause as the entry above, recorded separately because it is the guard whose name states the paint; a `#bg1` that still carries the fresh tree\'s __transparent.png is the user-visible consequence of that missing binding, on both subjects.',
-        'image dimensions equal to the configured thumbnail size: both legs report a decoded thumbnail and the configured size is not asserted here, because the configured size comes from the user\'s own config.yaml and the probe seeds the pinned default; asserting it would test the seed, not the codec',
-        'a real user tree with a hundred cards, where the character list paginates: the probe stages three cards and pagination needs a page size the user sets; the committed derivation proves the STRUCTURE of one real card, not the list\'s paging behaviour',
-        'the per-chat and locked background branches of onSelectBackgroundClick: they take a different path from the system-background click and are unreachable while the click binding itself is missing',
+        'image dimensions equal to the configured thumbnail size: this drive observes decoded pixels only',
+        'character pagination with a large user library: this drive uses a small staged roster',
+        'per-chat and locked backgrounds: this drive selects an unlocked system background',
     ];
-    // A GUARD THAT FAILS AND IS DECLARED UNPROVEN DOES NOT FAIL THE RUN, BUT IT IS NAMED BOTH IN `unproven`
-    // AND IN `declaredUnproven`, so a reader and the verifier both see it. Everything else fails.
     const declaredUnproven = new Set(unprovenEntries.map(entry => String(entry).split(':')[0].trim()));
     const failedGuards = Object.entries(guards)
-        .filter(([name, value]) => value !== true && !declaredUnproven.has(name))
+        .filter(([, value]) => value !== true)
         .map(([name]) => name);
 
     return {
-        schemaVersion: 1,
+        schemaVersion: 2,
         question: 'Does a browser loading the unmodified pinned frontend display the character-list avatars, the chat-message avatars, the persona thumbnail and the background, on BOTH legs, and does every image the page asks for answer with bytes?',
         // The mapping to the user's own words, so a reader can see which complaint this answers.
         answers: {
             'Q3 character-list avatars': 'guards.everyCharacterListAvatarDecoded + guards.noImageRequestFailedOnEitherLeg',
             'Q5 chat avatar': 'guards.everyMessageAvatarDecoded + guards.swipedMessageAvatarDecodedOnBothLegs + guards.swipeChangedTheMessageOnBothLegs (the avatar of a message RE-RENDERED by a swipe)',
             'Q6 personas': 'guards.personaPickerRenderedOnBothLegs + guards.personaPickerRowImageDecodedOnBothLegs + guards.personaPickerSelectedOnBothLegs + guards.thumbnailResponsesAreImages',
-            'Q7 backgrounds': 'guards.galleryRenderedTheStagedTileOnBothLegs + guards.galleryTileThumbnailPaintedOnBothLegs + guards.backgroundServedWithBytesOnBothLegs (the RENDER and the ROUTE); the PAINT is declared unproven in `unproven[]` with its measured cause, which is identical on both subjects',
+            'Q7 backgrounds': 'guards.galleryTileThumbnailPaintedOnBothLegs + guards.stagedBackgroundDrivenOnBothLegs + guards.stagedBackgroundPaintedOnBothLegs + guards.stagedBackgroundServedWithBytesOnBothLegs',
             'the real card': 'guards.bothLegsStagedTheRealCard + guards.realCardStructureEqualOnBothLegs (tests/browser/fixtures/real/card-a.png, the committed derivation)',
         },
         legs: {
             gotavern: {
                 subject: gotavern?.subject ?? null,
                 countLoaded: gotavern?.countLoaded ?? null,
+                startup: {
+                    onboarding: gotavern?.onboardingCompleted,
+                    settingsReady: gotavern?.settingsReady,
+                    appReady: gotavern?.appReady,
+                },
+                selectedAvatar: dom(gotavern)?.clickTarget?.avatar ?? null,
                 imageRequests: images(gotavern).map(entry => ({ url: entry.pathAndQuery, kind: entry.kind, status: entry.status, contentType: entry.contentType, byteLength: entry.byteLength, sha256: entry.sha256 })),
                 consoleFailedToLoad: gotavernFails,
                 pageErrors: gotavern?.pageErrors ?? [],
@@ -509,6 +508,12 @@ export function compare({ gotavern, pinned }) {
             pinned: {
                 subject: pinned?.subject ?? null,
                 countLoaded: pinned?.countLoaded ?? null,
+                startup: {
+                    onboarding: pinned?.onboardingCompleted,
+                    settingsReady: pinned?.settingsReady,
+                    appReady: pinned?.appReady,
+                },
+                selectedAvatar: dom(pinned)?.clickTarget?.avatar ?? null,
                 imageRequests: images(pinned).map(entry => ({ url: entry.pathAndQuery, kind: entry.kind, status: entry.status, contentType: entry.contentType, byteLength: entry.byteLength, sha256: entry.sha256 })),
                 consoleFailedToLoad: pinnedFails,
                 pageErrors: pinned?.pageErrors ?? [],

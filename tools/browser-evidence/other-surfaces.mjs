@@ -71,6 +71,11 @@ export function assetSurface(ctx, assetComparison) {
         // the browser's own complaints
         'noExtraConsoleLoadFailuresOnGotavern', 'noPageErrors', 'bothLegsCompleted',
     ];
+    // The historical schema-1 pair predates the onboarding fix. Its two
+    // named gaps are historical observations. Fresh drives must prove both.
+    if (assetComparison.schemaVersion === 2) {
+        required.push('stagedBackgroundDrivenOnBothLegs', 'stagedBackgroundPaintedOnBothLegs');
+    }
     for (const guard of required) {
         if (guards[guard] !== true) {
             ctx.fail(`guards.${guard} is ${JSON.stringify(guards[guard])}, so the artefact does not support the claim that the page displays its images`);

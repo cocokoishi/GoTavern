@@ -46,6 +46,9 @@ import process from 'node:process';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
+import { verifyCaptureHost } from './active-browser-pin.mjs';
+import { finishStockStartup } from './stock-ui.mjs';
+import { openAssetChat, chooseBackground } from './asset-page.mjs';
 import { seedLegConfig } from './seed-leg-config.mjs';
 import { allocatePort } from './port-lease.mjs';
 
@@ -72,8 +75,10 @@ async function waitForServer(url, deadlineMs = 90000) {
     let lastError = null;
     while (Date.now() < deadline) {
         try {
-            const response = await fetch(url);
-            if (response.status > 0) return true;
+            const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(3000) });
+            await response.arrayBuffer();
+            if (response.status === 200) return true;
+            lastError = new Error('version status ' + response.status);
         } catch (error) {
             lastError = error;
         }
@@ -278,7 +283,7 @@ let server = null;
 let legConfig = process.env.PROBE_LEG_CONFIG_JSON ? JSON.parse(process.env.PROBE_LEG_CONFIG_JSON) : null;
 if (!external) {
     const binarySetting = process.env.GOTAVERN_BINARY ?? '';
-    const binary = binarySetting ? path.resolve(binarySetting) : path.join(dataRoot, process.platform === 'win32' ? 'gotavern.exe' : 'gotavern');
+    const binary = path.join(dataRoot, process.platform === 'win32' ? 'gotavern.exe' : 'gotavern');
     if (!binarySetting) {
         const build = spawn('go', ['build', '-trimpath', '-o', binary, './cmd/gotavern'], { cwd: repoRoot, stdio: 'inherit' });
         if (await new Promise(resolve => build.on('exit', resolve)) !== 0) throw new Error('go build ./cmd/gotavern failed');
@@ -286,9 +291,9 @@ if (!external) {
     // THE BINARY MUST LIVE IN THE INSTALL ROOT: `gotavern start` resolves InstallRoot as the directory of
     // the executable, so a binary left in an artifact directory would read tokenizers/ and create public/
     // THERE while every staged file here was ignored and the report still claimed it was staged.
-    if (binarySetting) await fs.copyFile(binarySetting, binary);
+    if (binarySetting && binary !== path.resolve(binarySetting)) await fs.copyFile(binarySetting, binary);
     const tokenizerSource = path.join(repoRoot, 'upstream', 'tokenizers');
-    await fs.cp(tokenizerSource, path.join(dataRoot, 'tokenizers'), { recursive: true });
+    await fs.cp(tokenizerSource, path.join(dataRoot, 'src', 'tokenizers'), { recursive: true });
     legConfig = await seedLegConfig(dataRoot);
     server = spawn(binary, ['start', '--port', String(port), '--dataRoot', dataRoot, '--configPath', path.join(dataRoot, 'config.yaml'), '--browserLaunchEnabled', 'false'], { cwd: repoRoot, stdio: ['ignore', 'pipe', 'pipe'] });
     server.stdout.on('data', () => {});
@@ -373,6 +378,7 @@ try {
 
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await verifyCaptureHost(page, baseURL);
     page.on('console', message => {
         const text = String(message.text()).slice(0, 400);
         report.console.push({ type: message.type(), text });
@@ -408,17 +414,14 @@ try {
         }
     });
 
-    await page.goto(`${baseURL}/`, { waitUntil: 'domcontentloaded' });
+    await page.goto(baseURL + '/', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => !document.getElementById('preloader'), null, { timeout: 120000 });
+    await finishStockStartup(page, report, 'Asset User');
+    const list = page.locator('#rm_button_characters');
+    if (!await list.isVisible()) await page.locator('#rightNavDrawerIcon').click();
+    await list.click();
+    await page.locator('#rm_print_characters_block .character_select[data-chid]').first().waitFor();
 
-    // THE CHARACTER LIST IS THE FIRST THING A USER SEES, and its avatars come from
-    // `getThumbnailUrl('avatar', …)`. Waiting for the row rather than for a fixed delay: a `sleep` would
-    // make a slow leg look like a broken one (AGENTS.md 33).
-    await page.waitForSelector('#rm_print_characters_block .avatar[data-type="character"]', { timeout: 60000 }).catch(() => null);
-    await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => null);
-
-    // WHAT THE SERVER SAID THE USER HAS. Recorded so "no row rendered" can be attributed: a leg whose
-    // catalogue answered zero characters has a fixture problem, a leg whose catalogue answered one but
-    // rendered zero has a DOM or frontend problem, and those are different reports.
     report.listings = await page.evaluate(async () => {
         const script = await import('./script.js');
         const post = async (route, body) => {
@@ -456,19 +459,19 @@ try {
             naturalHeight: image.naturalHeight,
             alt: image.getAttribute('alt'),
         });
-        const characterList = [...document.querySelectorAll('#rm_print_characters_block .avatar[data-type="character"] img')].map(describeImage);
+        const characterList = [...document.querySelectorAll('#rm_print_characters_block .character_select[data-chid] .avatar img')].map(describeImage);
         const personas = [...document.querySelectorAll('.avatar[data-type="persona"] img')].map(describeImage);
         // THE TEMPLATE PLACEHOLDER IS NOT AN AVATAR. #message_template carries `<img src="">`, and a run that
         // opens no chat leaves those in the DOM with complete=true and naturalWidth=0 -- which run 40202318194
         // counted as two broken avatars on both legs. Only an image the page actually gave a src is an avatar.
-        const messages = [...document.querySelectorAll('.mes .mesAvatarWrapper .avatar img')].map(describeImage).filter(image => String(image.src ?? '') !== '');
+        const messages = [...document.querySelectorAll('#chat .mes .mesAvatarWrapper .avatar img')].map(describeImage).filter(image => String(image.src ?? '') !== '');
         const backgroundElement = document.querySelector('#bg1');
         return {
-            characterListCount: document.querySelectorAll('#rm_print_characters_block .avatar[data-type="character"]').length,
+            characterListCount: document.querySelectorAll('#rm_print_characters_block .character_select[data-chid] .avatar').length,
             characterList,
             personaCount: personas.length,
             personas,
-            messageCount: document.querySelectorAll('.mes').length,
+            messageCount: document.querySelectorAll('#chat .mes').length,
             messages,
             background: backgroundElement ? {
                 computedBackgroundImage: getComputedStyle(backgroundElement).backgroundImage,
@@ -491,55 +494,12 @@ try {
                     htmlPrefix: String(block.innerHTML ?? '').slice(0, 400),
                 };
             })(),
-            // AND WHETHER THE PAGE'S OWN MODULE AGREES WITH THE CATALOGUE IT JUST FETCHED.
-            scriptCharacters: (() => { try { return null; } catch { return null; } })(),
         };
     });
 
-    // THE FRONTEND'S OWN RENDERER, AND WHAT IT CHANGED. Recorded as two numbers so the artefact cannot
-    // claim a plain page load rendered a list that an explicit call rendered.
-    const rowsAfterLoad = (report.dom.containerShape?.avatars ?? 0);
-    report.dom.render = await page.evaluate(async () => {
-        const script = await import('./script.js');
-        if (typeof script.printCharacters !== 'function') {
-            return { invoked: false, reason: 'script.js exports no printCharacters' };
-        }
-        // THE LOADER FIRST. Without it the renderer faithfully draws an empty array -- measured in run
-        // 40204846563, where both legs rendered pinned's own "There are no items to display" while the
-        // catalogue answered 2 entries. Both functions are the frontend's own exported entry points.
-        let loader = null;
-        try {
-            if (typeof script.getCharacters === 'function') {
-                await script.getCharacters();
-                loader = { invoked: true };
-            } else {
-                loader = { invoked: false, reason: 'script.js exports no getCharacters' };
-            }
-        } catch (error) {
-            loader = { invoked: false, reason: String(error?.message ?? error).slice(0, 200) };
-        }
-        await script.printCharacters(true);
-        const deadline = performance.now() + 20000;
-        let block = document.querySelector('#rm_print_characters_block');
-        while (performance.now() < deadline) {
-            block = document.querySelector('#rm_print_characters_block');
-            if (block && block.querySelectorAll('.avatar').length > 0) break;
-            await new Promise(resolve => setTimeout(resolve, 200));
-        }
-        return {
-            invoked: true,
-            loader,
-            rowsAfterRender: block ? block.querySelectorAll('.avatar').length : null,
-            imgsAfterRender: block ? block.querySelectorAll('img').length : null,
-            htmlPrefix: block ? String(block.innerHTML ?? '').slice(0, 300) : null,
-        };
-    }).catch(error => ({ invoked: false, reason: String(error?.message ?? error).slice(0, 200) }));
-    report.dom.rowsAfterLoad = rowsAfterLoad;
-    await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => null);
-
-    // THE AVATARS THAT ACTUALLY EXIST NOW. The pre-render capture is kept as `characterListBeforeRender`
-    // for the record, and `characterList` becomes the POST-render list -- which is the one a user sees and
-    // the one the comparator must assert on.
+    // Observe what stock startup actually rendered. Calling getCharacters
+    // or printCharacters here can mask a stalled boot.
+    report.dom.rowsAfterLoad = report.dom.containerShape?.avatars ?? 0;
     report.dom.characterListBeforeRender = report.dom.characterList;
     // WAIT FOR THE PICTURES BEFORE ASKING WHETHER THEY DECODED. Run 40206135746 recorded `complete: false,
     // naturalWidth: 0` on avatars whose own requests had answered 200 with bytes, because the descriptor was
@@ -582,40 +542,11 @@ try {
     });
     report.dom.characterListCount = report.dom.characterList.length;
 
-    // OPEN THE CHAT: a user clicks the card, and the greeting renders, which is what puts a chat-message
-    // avatar in the DOM (`#message_template .mesAvatarWrapper .avatar img`).
-    // THE REAL CARD IS OPENED, NOT THE SYNTHETIC ONE. The swipe drive below needs a card with alternate greetings
-    // and the persona/background drives are indifferent, so opening the REAL card is strictly more evidence: the
-    // chat avatar is then the avatar of a 490-entry card whose `ccv3` chunk a reader had to reach, and the swipe
-    // has five greetings to move through. The synthetic card stays in the tree as a second row, so the
-    // character-list assertions still cover two avatars.
-    report.dom.clickTarget = await page.evaluate((realCardName) => {
-        const block = document.querySelector('#rm_print_characters_block');
-        const avatars = [...document.querySelectorAll('#rm_print_characters_block .avatar[data-type="character"], #rm_print_characters_block .avatar[data-chid]')];
-        // The row is matched by the avatar's own `title`/`alt`/filename, which the frontend sets from the staged
-        // file name (`buildAvatarList` uses the file name for `getThumbnailUrl('avatar', file)`).
-        const realRow = avatars.find(node => {
-            const haystack = `${node.getAttribute('title') ?? ''} ${node.getAttribute('data-chid') ?? ''} ${node.querySelector('img')?.getAttribute('alt') ?? ''} ${node.querySelector('img')?.getAttribute('src') ?? ''}`;
-            return haystack.includes(realCardName);
-        }) ?? null;
-        const candidates = [
-            realRow,
-            document.querySelector('#rm_print_characters_block .avatar[data-type="character"]'),
-            document.querySelector('#rm_print_characters_block .avatar[data-chid]'),
-            document.querySelector('#rm_print_characters_block .avatar'),
-            document.querySelector('#rm_print_characters_block .character_select'),
-            document.querySelector('#rm_print_characters_block img'),
-        ].filter(Boolean);
-        for (const element of candidates) {
-            const target = element.closest('.character_select') ?? element;
-            target.click();
-            return { selector: element === realRow ? '.avatar[data-type="character"] (matched the real card)' : 'fallback', clicked: true, openedRealCard: element === realRow };
-        }
-        return { selector: null, clicked: false, blockPresent: Boolean(block), blockChildren: block ? block.children.length : null, openedRealCard: false };
-    }, REAL_CARD_NAME);
-    await page.waitForSelector('.mes .mesAvatarWrapper .avatar img', { timeout: 30000 }).catch(() => null);
-    await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => null);
-
+    report.dom.clickTarget = await openAssetChat(page, REAL_CARD_NAME + '.png');
+    await page.waitForFunction(() => {
+        const avatars = [...document.querySelectorAll('#chat .mes .mesAvatarWrapper .avatar img')];
+        return avatars.length > 0 && avatars.every(image => image.complete && image.naturalWidth > 0);
+    });
     const afterOpen = await page.evaluate(() => {
         const describeImage = image => ({
             src: image.getAttribute('src'),
@@ -626,198 +557,18 @@ try {
             alt: image.getAttribute('alt'),
         });
         return {
-            messageCount: document.querySelectorAll('.mes').length,
+            messageCount: document.querySelectorAll('#chat .mes').length,
             // Same placeholder rule as the first capture: an <img src=""> from #message_template is not an
             // avatar, and counting it makes "no chat opened" indistinguishable from "avatars are broken".
-            messages: [...document.querySelectorAll('.mes .mesAvatarWrapper .avatar img')].map(describeImage).filter(image => String(image.src ?? '') !== ''),
+            messages: [...document.querySelectorAll('#chat .mes .mesAvatarWrapper .avatar img')].map(describeImage).filter(image => String(image.src ?? '') !== ''),
         };
     });
     report.dom.messageCount = afterOpen.messageCount;
     report.dom.messages = afterOpen.messages;
 
-    // THE BACKGROUND, through the panel a user opens. The gallery tile's thumbnail is LAZY
-    // (`lazy-load-background`), so the probe records the tile and then clicks it and waits for `#bg1`,
-    // which is the element the pinned frontend applies the background to.
-    report.dom.backgroundDriven = await page.evaluate(async backgroundFile => {
-        const backgrounds = await import('./scripts/backgrounds.js');
-        const toggle = document.querySelector('#backgrounds-drawer-toggle');
-        if (!toggle) return { status: 'not-driven', reason: 'no #backgrounds-drawer-toggle in the served frontend' };
-        // OPEN IT ONLY IF IT IS CLOSED, and wait for the panel's own class. Calling `toggle` on an already-open
-        // drawer CLOSES it -- which is what happened to the persona drawer in run 40314670847, where the row had a
-        // 0x0 box and no click could reach it. A background tile inside a closed drawer has the same problem.
-        const panel = document.querySelector('#Backgrounds');
-        const waitForOpen = async (deadlineMs) => {
-            const until = performance.now() + deadlineMs;
-            while (performance.now() < until) {
-                const current = document.querySelector('#Backgrounds');
-                if (current && !current.classList.contains('closedDrawer')) return true;
-                await new Promise(resolve => setTimeout(resolve, 100));
-            }
-            return false;
-        };
-        let drawerWasAlreadyOpen = Boolean(panel) && !panel.classList.contains('closedDrawer');
-        if (!drawerWasAlreadyOpen) toggle.click();
-        const drawerOpened = drawerWasAlreadyOpen || await waitForOpen(15000);
-        // THE FRONTEND'S OWN RENDERER, CALLED THE WAY THE PAGE CALLS IT ON LOAD (script.js `await getBackgrounds()`
-        // in the startup sequence). The earlier drive only opened the drawer and waited, and measured NO tile on
-        // either leg -- which is a harness-faithfulness alarm, not a product finding (AGENTS.md 7 / rule 10):
-        // opening a drawer does not re-fetch, and on a leg whose startup call had already run (or whose account
-        // handle differed) the gallery is as empty as the catalogue says. Calling `getBackgrounds()` and recording
-        // what it RETURNED is what turns "no tile appeared" into a named cause.
-        let fetched = null;
-        let fetchError = null;
-        try {
-            fetched = await backgrounds.getBackgrounds();
-            fetched = { returned: fetched === undefined ? null : String(JSON.stringify(fetched ?? null)).slice(0, 400) };
-        } catch (error) {
-            fetchError = `getBackgrounds threw: ${String(error?.message ?? error).slice(0, 300)}`;
-        }
-        const deadline = performance.now() + 15000;
-        let tile = null;
-        while (performance.now() < deadline) {
-            tile = document.querySelector(`.bg_example[bgfile="${backgroundFile}"]`);
-            if (tile) break;
-            await new Promise(resolve => setTimeout(resolve, 200));
-        }
-        // WHAT THE GALLERY CONTAINS, WHETHER OR NOT THE STAGED TILE IS AMONG IT. An empty gallery and a gallery
-        // missing one tile are different findings, and only this distinguishes them.
-        //
-        // THE LIST IS NOT TRUNCATED, and that is AGENTS.md 11's lesson applied to a DOM query: the first version
-        // sliced the first 12 bgfiles "for the artefact's size", the staged tile sorted after them, and the
-        // comparator reported "the gallery did not render the staged tile" on BOTH legs while `tileBgFile` in the
-        // same object said it had (run 40307800425: 24 tiles, staged file present, guard red). A bounded listing
-        // can never support a claim of absence.
-        const gallery = {
-            tiles: document.querySelectorAll('#bg_menu_content .bg_example').length,
-            bgFiles: [...document.querySelectorAll('#bg_menu_content .bg_example')].map(node => node.getAttribute('bgfile')),
-            stagedTilePresent: Boolean(document.querySelector(`#bg_menu_content .bg_example[bgfile="${backgroundFile}"]`)),
-            drawerOpen: Boolean(document.querySelector('#Backgrounds')) && !document.querySelector('#Backgrounds').classList.contains('closedDrawer'),
-            drawerOpenedByDrive: drawerOpened,
-            drawerWasAlreadyOpen,
-            panelContent: document.querySelector('#bg_menu_content')?.innerHTML?.slice(0, 200) ?? null,
-            fetchError,
-            fetched,
-        };
-        if (!tile) {
-            return { status: 'not-driven', reason: `no .bg_example[bgfile="${backgroundFile}"] appeared within 15s of opening the panel`, gallery };
-        }
-        const clipper = tile.querySelector('.thumbnail-clipper');
-        const before = clipper ? getComputedStyle(clipper).backgroundImage : null;
-        tile.scrollIntoView();
-        // The lazy loader fires on intersection; give it a moment, then click, which is what a user does.
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        const after = clipper ? getComputedStyle(clipper).backgroundImage : null;
-        // THE TILE'S `data-url` IS SET WITH jQuery `.data()`, NOT AS AN ATTRIBUTE (backgrounds.js:186
-        // `thumbnail.data('url', url)`), so `getAttribute('data-url')` is null on a perfectly good tile -- measured
-        // in run 40307800425 on both legs. Reading it the way the subject does is what makes this field mean
-        // something.
-        const dataUrl = globalThis.jQuery ? globalThis.jQuery(tile).data('url') ?? null : null;
-        // WHAT THE CLICK DID, FROM THE PAGE'S OWN STATE. The gallery marks the applied tile `selected-background`,
-        // and `onSelectBackgroundClick` either calls `setBackground` (writes `#bg1` and `background_settings`) or the
-        // locked-background branch. Recording all three separates "the click never reached the handler" from "the
-        // handler ran and refused" from "the handler ran and painted".
-        const beforeSelection = [...document.querySelectorAll('#bg_menu_content .bg_example.selected-background')].map(node => node.getAttribute('bgfile'));
-        // THE HANDLER'S OWN REGISTRATION, as the subject records it. `initBackgrounds` binds
-        // `.on('click', '.bg_example', onSelectBackgroundClick)` on `document` (backgrounds.js:1732-1733), and it
-        // is called at startup (script.js:762). The first version of this predicate reported "NOT BOUND" on both
-        // legs (run 40314670847) while the click handler demonstrably existed, so the recorded value now includes
-        // the handler SELECTORS, which is what makes the next report falsifiable instead of a claim about jQuery's
-        // internals. `delegatedBgClickBound` stays the single boolean the comparator reads.
-        const documentClickHandlers = globalThis.jQuery?._data?.(document, 'events')?.click ?? [];
-        const handlerSelectors = documentClickHandlers.map(handler => String(handler.selector ?? null));
-        const delegatedBgClickBound = handlerSelectors.some(selector => selector.includes('bg_example'));
-        // WHY THE HANDLER MIGHT BE MISSING. `initBackgrounds()` is called at script.js:762, between
-        // `await getBackgrounds()` (:760) and `await initPersonas()` (:764), so the startup sequence is the first
-        // suspect. TWO CORRECTIONS ARE RECORDED HERE RATHER THAN LOST:
-        //   * the first version read `globalThis.tokenizers`, which is NOT a global in pinned 1.19.0 -- the
-        //     module keeps its own array -- so `tokenizerReady:false` was MY probe error and not a finding. A
-        //     measurement of a name that does not exist is a measurement of nothing;
-        //   * `addBgButtonBound` and `bgTabHandlers` ARE real: both are bound INSIDE `initBackgrounds`, so their
-        //     absence is evidence that the function did not finish, and the module's own exports are read through
-        //     the SAME dynamic import the rest of this drive uses.
-        let tokenizerModuleState = null;
-        try {
-            const tokenizers = await import('./scripts/tokenizers.js');
-            tokenizerModuleState = {
-                exportsInitTokenizers: typeof tokenizers.initTokenizers === 'function',
-                exportsCountsFor: typeof tokenizers.countTokensOpenAI === 'function' || typeof tokenizers.countTokens === 'function',
-            };
-        } catch (error) {
-            tokenizerModuleState = { error: String(error?.message ?? error).slice(0, 200) };
-        }
-        const startupEvidence = {
-            backgroundSettingsName: globalThis.background_settings?.name ?? null,
-            addBgButtonPresent: Boolean(document.querySelector('#add_bg_button')),
-            addBgButtonBound: Boolean(globalThis.jQuery?._data?.(document.querySelector('#add_bg_button'), 'events')?.change?.length),
-            bgTabsPresent: Boolean(document.querySelector('#bg_tabs')),
-            bgTabHandlers: Boolean(globalThis.jQuery?._data?.(document.querySelector('#bg_tabs'), 'events')?.tabsactivate?.length),
-            bgFoldersRequested: Boolean(document.querySelector('#bg_folder_grid')),
-            tokenizerModule: tokenizerModuleState,
-            documentClickHandlers: documentClickHandlers.length,
-        };
-        const tileBox = tile.getBoundingClientRect();
-        tile.click();
-        // A REAL MOUSE EVENT IF THE SYNTHETIC ONE CHANGED NOTHING. `onSelectBackgroundClick` is bound through
-        // jQuery's delegated `.on('click', '.bg_example', …)` (backgrounds.js:1732-1733), which listens for a
-        // bubbling click from a TRUSTED-ish target inside the gallery. `element.click()` is the ordinary way to do
-        // that and is tried first; if the page's own selection state did not move, a bubbling MouseEvent is
-        // dispatched once, and WHICH PATH WORKED is recorded. A no-op click is exactly what run 40307800425
-        // measured, so the drive must not simply wait longer for a handler that never ran.
-        let clickPath = 'element.click()';
-        const quickDeadline = performance.now() + 3000;
-        let selectionMoved = false;
-        while (performance.now() < quickDeadline) {
-            selectionMoved = document.querySelector('#bg_menu_content .bg_example.selected-background')?.getAttribute('bgfile') === backgroundFile;
-            if (selectionMoved) break;
-            await new Promise(resolve => setTimeout(resolve, 100));
-        }
-        if (!selectionMoved) {
-            tile.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
-            clickPath = 'element.click() then a bubbling MouseEvent';
-        }
-        const bgDeadline = performance.now() + 15000;
-        let applied = null;
-        let selectedTile = null;
-        while (performance.now() < bgDeadline) {
-            const element = document.querySelector('#bg1');
-            applied = element ? getComputedStyle(element).backgroundImage : null;
-            selectedTile = document.querySelector('#bg_menu_content .bg_example.selected-background')?.getAttribute('bgfile') ?? null;
-            if (applied && applied !== 'none' && applied.includes(backgroundFile)) break;
-            await new Promise(resolve => setTimeout(resolve, 200));
-        }
-        return {
-            status: 'observed',
-            tileBgFile: tile.getAttribute('bgfile'),
-            tileDataUrl: dataUrl,
-            tileThumbnailBeforeLoad: before,
-            tileThumbnailAfterLoad: after,
-            appliedBackgroundImage: applied,
-            selectedTileBeforeClick: beforeSelection,
-            selectedTileAfterClick: selectedTile,
-            clickPath,
-            delegatedBgClickBound,
-            handlerSelectors: handlerSelectors,
-            startupEvidence,
-            tileBox: { width: Math.round(tileBox.width), height: Math.round(tileBox.height) },
-            // WHICH BRANCH THE HANDLER TOOK. `isChatBackgroundLocked()` reads `chat_metadata.bg`; a locked chat
-            // paints `#bg1` directly and never touches `background_settings`, so the two are recorded apart.
-            chatBackgroundLocked: Boolean(globalThis.chat_metadata?.bg),
-            backgroundSettingsName: globalThis.oai_settings?.background?.name ?? globalThis.background_settings?.name ?? null,
-            gallery,
-        };
-    }, BACKGROUND_FILE).catch(error => ({ status: 'not-driven', reason: `the background drive threw: ${String(error?.message ?? error).slice(0, 160)}` }));
-    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => null);
-    // DID THE STAGED BACKGROUND ITSELF REACH #bg1? A fresh tree applies /backgrounds/__transparent.png, so an
-    // "applied background" observation that accepts any URL would pass while the staged image never rendered.
-    report.dom.stagedBackgroundDriven = Boolean(
-        report.dom.backgroundDriven &&
-        String(report.dom.backgroundDriven.appliedBackgroundImage ?? '').includes(BACKGROUND_FILE),
-    );
-    // THE STAGED BACKGROUND'S OWN URL, ASKED THE WAY THE PAGE ASKS FOR IT. The gallery drive above is not
-    // established (the panel opens and no .bg_example[bgfile=...] appears), so the DOM half of the background
-    // claim is recorded as unproven rather than dressed up. What IS measured here is the asset the user's
-    // background resolves to: `/backgrounds/<file>`, which is exactly the URL `#bg1` receives from
-    // backgrounds.js. A 200 with bytes on both legs is the route-level half of Q7; the paint is not claimed.
+    report.dom.backgroundDriven = await chooseBackground(page, BACKGROUND_FILE);
+    report.dom.stagedBackgroundDriven = report.dom.backgroundDriven.selectedTileAfterClick === BACKGROUND_FILE;
+    // Keep the direct request separate from the browser's CSS and decoded image.
     report.dom.stagedBackgroundRequest = await page.evaluate(async backgroundFile => {
         const script = await import('./script.js');
         const url = `/backgrounds/${encodeURIComponent(backgroundFile)}`;
@@ -937,20 +688,8 @@ try {
         clickTarget.scrollIntoView({ block: 'center' });
         clickTarget.click();
         states.steps.push(alternative ? 'clicked a NON-CURRENT row' : 'clicked the only row (the current persona)');
-        // IF THE CLICK CHANGED NOTHING, ASK THE MODULE DIRECTLY. `setUserAvatar(id)` is the function the handler
-        // calls, so invoking it separates "the delegated handler is not reaching this row" (a probe/UI defect)
-        // from "the handler ran and setUserAvatar refused" (a product defect). Which path worked is recorded.
-        const quickAfterClick = typeof personas.user_avatar === 'string' ? personas.user_avatar : null;
-        let directCall = null;
-        if (quickAfterClick === currentBefore) {
-            try {
-                await personas.setUserAvatar(clickedId, { toastPersonaNameChange: false });
-                directCall = { invoked: true, userAvatarAfter: typeof personas.user_avatar === 'string' ? personas.user_avatar : null };
-            } catch (error) {
-                directCall = { invoked: false, reason: String(error?.message ?? error).slice(0, 200) };
-            }
-            states.steps.push('the click changed nothing, so setUserAvatar was called directly');
-        }
+        // Wait for the click handler. Calling setUserAvatar here would
+        // make an unbound button indistinguishable from a working one.
         // THE PICKER'S EFFECT, OBSERVED THE WAY A USER SEES IT. `setUserAvatar` sets `user_avatar`, then
         // `updatePersonaUIStates` marks the row `.selected` and the panel's `#your_name` takes the persona's name
         // and `#user_avatar_block`'s title. A click that the subject's own guard short-circuits leaves all three
@@ -965,7 +704,7 @@ try {
             selected = Boolean(target && target.classList.contains('selected'));
             heading = document.querySelector('#your_name')?.textContent?.trim() ?? null;
             userAvatarAfter = typeof personas.user_avatar === 'string' ? personas.user_avatar : null;
-            if (selected) break;
+            if (selected && userAvatarAfter === clickedId) break;
             await new Promise(resolve => setTimeout(resolve, 200));
         }
         return {
@@ -981,11 +720,8 @@ try {
             clickedWasCurrentBefore: clickedId === currentBefore,
             clickedIsDefaultPersona: isPrimary,
             preconditions,
-            directCall,
-            // WHETHER THE CLICK ALONE WAS ENOUGH. A `true` here means the delegated path worked; a `false` with a
-            // `directCall.userAvatarAfter` that DID change means the module works and the CLICK PATH does not,
-            // which is a different report from either a product or a probe defect.
-            clickAloneChangedPersona: directCall === null,
+            directCall: null,
+            clickAloneChangedPersona: userAvatarAfter === clickedId,
             userAvatarAfter,
             personaChanged: typeof userAvatarAfter === 'string' && userAvatarAfter !== currentBefore,
             selectedAfterClick: selected,
@@ -1002,7 +738,7 @@ try {
     // THE REAL CARD IS WHAT MAKES THIS POSSIBLE: it carries five alternate greetings, so a swipe has somewhere to
     // go. The synthetic card has none, and a swipe on it is a no-op that a weaker probe would record as success.
     report.dom.swipedMessageAvatar = await page.evaluate(async realCardName => {
-        const mesNodes = [...document.querySelectorAll('.mes')];
+        const mesNodes = [...document.querySelectorAll('#chat .mes')];
         const last = mesNodes[mesNodes.length - 1] ?? null;
         if (!last) return { status: 'not-driven', reason: 'no .mes in the DOM to swipe' };
         const textOf = node => String(node?.querySelector('.mes_text')?.textContent ?? '');
@@ -1045,7 +781,7 @@ try {
         const deadline = performance.now() + 20000;
         let after = null;
         while (performance.now() < deadline) {
-            const current = [...document.querySelectorAll('.mes')].at(-1) ?? null;
+            const current = [...document.querySelectorAll('#chat .mes')].at(-1) ?? null;
             const text = textOf(current);
             if (current && text !== before.text && text.length > 0) {
                 after = current;
@@ -1080,16 +816,15 @@ try {
         return { status: 'observed', url, httpStatus: response.status, contentType: response.headers.get('content-type'), byteLength: bytes.byteLength };
     }, PERSONA_FILE).catch(error => ({ status: 'not-driven', reason: String(error?.message ?? error).slice(0, 160) }));
 
-    await Promise.all(pending);
     await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => null);
+    await Promise.all(pending);
 
-    // DEDUPLICATED BY PATH+QUERY: the frontend re-requests a thumbnail after a cache-busting `t=`, and two
-    // entries for one URL would make a per-URL comparison report a phantom difference.
+    // Retain an HTTP failure even when the page later retries the same URL.
     const seen = new Map();
     for (const entry of report.imageRequests) {
         const key = entry.pathAndQuery;
         const previous = seen.get(key);
-        if (!previous || (previous.status >= 400 && entry.status < 400)) seen.set(key, entry);
+        if (!previous || (previous.status < 400 && entry.status >= 400)) seen.set(key, entry);
     }
     report.imageRequests = [...seen.values()].sort((left, right) => left.pathAndQuery.localeCompare(right.pathAndQuery));
 

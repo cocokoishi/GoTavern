@@ -59,6 +59,8 @@ on:
       - 'tests/browser/peer-fields.mjs'
       - 'tests/browser/seed-generation-settings.mjs'
       - 'tests/browser/asset-probe.mjs'
+      - 'tests/browser/stock-ui.mjs'
+      - 'tests/browser/asset-page.mjs'
       - 'tests/browser/compare-asset-legs.mjs'
       - 'tests/browser/asset-gate-selftest.mjs'
       # THE LAYOUT SURFACE IS PART OF THE ASSET MODE'S PUSH GATE, because a push hard-codes the assets mode and this
