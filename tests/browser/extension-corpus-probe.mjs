@@ -480,12 +480,36 @@ try {
         const replied = await waitForReply(page, { baseline: sent.baseline, timeoutMs: 120000 });
         // Background model discovery by an extension cannot prove this
         // turn reached the peer. The user marker is unique to this attempt.
-        const completions = () => peer.requests.slice(before).filter(row =>
+        // Once the page shows a reply, its request must already have
+        // reached the peer. Do not credit subsequent extension traffic.
+        const fresh = peer.requests.slice(before);
+        const calls = fresh.filter(row =>
             row.method === 'POST' && /\/chat\/completions$/.test(row.path) && row.body.includes(marker));
-        const deadline = Date.now() + 60000;
-        while (replied.ok && !completions().length && Date.now() < deadline) await page.waitForTimeout(200);
-        const calls = completions();
         if (!replied.ok) replied.peerCompletions = calls.length;
+        if (!replied.ok || !calls.length) {
+            const state = await page.evaluate(async marker => {
+                const script = await import('./script.js');
+                const context = window.SillyTavern.getContext();
+                const card = context.characters[context.characterId];
+                return {
+                    card: card?.avatar, chat: context.chatId, generating: script.isGenerating(),
+                    messages: context.chat.length, markerInChat: context.chat.some(row => row.mes?.includes(marker)),
+                    dialogs: [...document.querySelectorAll('dialog[open]')].map(d => d.querySelector('[data-i18n]')?.dataset.i18n ?? d.className),
+                };
+            }, marker);
+            const requests = fresh.map(({ method, path, body, byteLength, sha256, requestedStream, served }) => {
+                // Record only the synthetic marker fragment, never the prompt.
+                let messages = [];
+                try { messages = JSON.parse(body).messages ?? []; } catch { /* not a completion */ }
+                return {
+                    method, path, byteLength, sha256, requestedStream, served,
+                    containsMarker: body.includes(marker),
+                    fragments: body.match(/CORPUS[^"\\\r\n]{0,55}/gi)?.slice(-5),
+                    roles: messages.map(row => row.role),
+                };
+            });
+            (report.failedSends ??= []).push({ marker, state, reading: replied.reading, requests });
+        }
         return { ok: replied.ok === true && calls.length > 0, marker, sent, replied, providerRequests: calls.length };
     }
 
