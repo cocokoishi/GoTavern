@@ -26,6 +26,12 @@ after(() => rmSync(scratch, { recursive: true, force: true }));
 function source(relativePath) {
     return readFileSync(path.join(ROOT, relativePath), 'utf8');
 }
+const recorded = JSON.parse(source('tests/perf/q22-baseline.json'));
+function changeBootCell(text) {
+    const ms = recorded.report.summary.pinned.bootMsMedian;
+    const cell = value => '| ' + Math.round(value).toLocaleString('en-US') + ' ms |';
+    return text.replace(cell(ms), cell(ms + 1));
+}
 function scratchCopy(name, text) {
     const file = path.join(scratch, name);
     writeFileSync(file, text);
@@ -52,7 +58,7 @@ test('positive control: the untampered tree is green', () => {
 });
 
 test('README table cell that disagrees with the artifact names README-TABLE-PINNED', () => {
-    const readme = mutatedCopy('readme-table.md', 'README.md', text => text.replace('| 14,515 ms |', '| 14,516 ms |'));
+    const readme = mutatedCopy('readme-table.md', 'README.md', changeBootCell);
     expectNamedFailure(runChecker(['--readme', readme]), 'README-TABLE-PINNED');
 });
 
@@ -144,12 +150,12 @@ test('a low-contrast committed figure fails the computed WCAG check', () => {
 });
 
 test('a dark/light pair that disagrees about the recorded data is refused', () => {
-    const svgLight = mutatedCopy('light-pair-mismatch.svg', 'docs/assets/benchmark-light.svg', text => text.replace('run 42012475880', 'run 42012475801'));
+    const svgLight = mutatedCopy('light-pair-mismatch.svg', 'docs/assets/benchmark-light.svg', text => text.replace('run ' + recorded.provenance.runId, 'run ' + recorded.provenance.runId + '0'));
     expectNamedFailure(runChecker(['--svg-light', svgLight]), 'FIGURE-PAIR-CONSISTENT');
 });
 
 test('a performance document whose table disagrees with the artifact names PERF-DOC-TABLE-PINNED', () => {
-    const performanceDoc = mutatedCopy('performance-table.md', 'docs/performance.md', text => text.replace('| 14,515 ms |', '| 14,516 ms |'));
+    const performanceDoc = mutatedCopy('performance-table.md', 'docs/performance.md', changeBootCell);
     expectNamedFailure(runChecker(['--performance-doc', performanceDoc]), 'PERF-DOC-TABLE-PINNED');
 });
 
@@ -170,7 +176,7 @@ test('a duplicated section inside the detailed document is refused', () => {
 
 test('a tampered baseline copy propagates to the README table check', () => {
     const baseline = JSON.parse(source('tests/perf/q22-baseline.json'));
-    baseline.report.summary.pinned.bootMsMedian = 14516;
+    baseline.report.summary.pinned.bootMsMedian += 1;
     const baselineCopy = scratchCopy('baseline-tampered.json', `${JSON.stringify(baseline, null, 2)}\n`);
     expectNamedFailure(runChecker(['--baseline', baselineCopy]), 'README-TABLE-PINNED');
 });

@@ -49,6 +49,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { readUpstreamPin } from './lib/upstream-pin.mjs';
 
 function argumentValue(name, fallback = null) {
     const index = process.argv.indexOf(name);
@@ -115,6 +116,22 @@ if (hasSeed && !(typeof report.seedConfigSha256 === 'string' && /^[a-f0-9]{64}$/
     throw Error('invalid report.seedConfigSha256; refusing to label the cold-start conditions');
 }
 const requestsPerRound = requireField(report, 'requestsPerRound', 'report');
+// Raw schema-2 captures carry their own source and executable identity. A
+// wrapper or a command-line override must agree with both before we draw.
+const measured = report.schemaVersion === 2;
+if (measured) {
+    const m = report.measurement;
+    const pin = readUpstreamPin(path.resolve(import.meta.dirname, '..'));
+    if (!hasSeed || m?.runId !== runId || !/^[a-f0-9]{40}$/.test(m?.commit ?? '')
+        || m.binaryCommit !== m.commit || m.binaryClean !== true || !m.commit.startsWith(commit)
+        || (provenance.commit && provenance.commit !== m.commit)
+        || !/^[a-f0-9]{64}$/.test(m.binarySha256 ?? '') || report.upstream?.version !== pin.version
+        || report.upstream.commit !== pin.commit) {
+        throw Error('Q22 figure identity disagrees with the measured binary, commit, run or stock pin');
+    }
+} else if (report.schemaVersion !== 1 || report.measurement) {
+    throw Error('unsupported Q22 report schema');
+}
 
 const BYTES_PER_MEGABYTE = 1e6;
 const VERDICT_FASTER = 'faster';
@@ -178,6 +195,14 @@ const metrics = [
     },
 ];
 
+for (const metric of metrics) {
+    if (![metric.pinnedValue, metric.goValue].every(value => Number.isFinite(value) && value > 0)) {
+        throw Error('positive finite Q22 values required for ' + metric.key);
+    }
+    if (metric.goValue === metric.pinnedValue) metric.verdict = 'equal';
+    if (metric.goValue > metric.pinnedValue) metric.verdict = metric.key === 'rss' ? 'heavier' : 'slower';
+}
+
 // One value formatter shared by the figure and the description. `formatMs` precision follows the metric's own
 // format function above; p95 uses the same rule as a latency value.
 function formatRatioValue(value) {
@@ -195,8 +220,8 @@ const CONTENT_RIGHT = WIDTH - MARGIN;
 const ROW_START = 150;
 const ROW_HEIGHT = 116;
 const ROWS_BOTTOM = ROW_START + metrics.length * ROW_HEIGHT;
-const BAR_X = 300;
-const BAR_WIDTH = 500;
+const BAR_X = measured ? 380 : 300;
+const BAR_WIDTH = measured ? 376 : 500;
 const BAR_HEIGHT = 16;
 const BAR_RADIUS = 8;
 const VALUE_X = 824;
@@ -206,7 +231,9 @@ const RATIO_X = 976;
 // -- the figure would obey "never truncate" while failing "shows both subjects". The floor widens the RECTANGLE;
 // it never changes the printed value, the axis or the ratio, all of which are computed from the raw numbers. It is
 // stated in the figure's own footer so the reader is not left to discover it by measuring.
-const MIN_VISIBLE_BAR = 5;
+// Preserve the archived artwork byte-for-byte. Measured rows always
+// start at zero, including sub-five-pixel bars.
+const MIN_VISIBLE_BAR = measured ? 0 : 5;
 
 // A "nice" axis maximum: the first value in a coarse ladder at or above the data, so the axis label is a number a
 // reader can hold in their head (12,000 rather than 11,522) while the printed value stays exact. The axis is still
@@ -227,7 +254,7 @@ const escapeXml = value => String(value)
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-const ratioOf = metric => (metric.goValue === 0 ? null : metric.pinnedValue / metric.goValue);
+const ratioOf = metric => Math.max(metric.goValue, metric.pinnedValue) / Math.min(metric.goValue, metric.pinnedValue);
 function formatRatio(ratio) {
     if (ratio === null) return 'n/a';
     return `${ratio >= 100 ? ratio.toFixed(1) : ratio.toFixed(2)}\u00d7`;
@@ -377,13 +404,16 @@ function renderFigure(palette) {
     const axisMaxOf = metric => niceAxisMax(Math.max(metric.pinnedValue, metric.goValue));
 
     parts.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="benchmarkTitle benchmarkDesc">`);
-    parts.push(`<title id="benchmarkTitle">GoTavern paired benchmark: faster on every timing row, lighter on memory</title>`);
+    const allLower = metrics.every(metric => metric.goValue < metric.pinnedValue);
+    const title = measured || !allLower ? 'GoTavern and SillyTavern startup, memory and response time'
+        : 'GoTavern paired benchmark: faster on every timing row, lighter on memory';
+    parts.push(`<title id="benchmarkTitle">${title}</title>`);
     // THE DESCRIPTION CARRIES THE SAME VERDICT WORDS AS THE ROWS, per metric, because a screen-reader user gets this
     // text instead of the picture and must not be told "faster" about a memory figure any more than a sighted reader
     // is. The unit rule and the zero-based-axis rule are stated here too, so the accessible text is self-contained.
     const description = metrics
         .map(metric => `${metric.label}: SillyTavern (Node) ${metric.format(metric.pinnedValue)}, GoTavern ${metric.format(metric.goValue)} (${formatRatio(ratioOf(metric)).replace('\u00d7', '-fold')} ${metric.verdict})`)
-        .join('; ')
+        .join(measured ? '. ' : '; ')
         + `. Lower is better in every row; each row is drawn against its own zero-based axis whose maximum is printed at the axis end. Memory is decimal MB (1 MB = 1,000,000 bytes); every other value is milliseconds. Source: tests/perf/q22-baseline.json, run ${runId} at commit ${commit}.`;
     parts.push(`<desc id="benchmarkDesc">${escapeXml(description)}</desc>`);
     parts.push(styleBlock(palette));
@@ -392,8 +422,11 @@ function renderFigure(palette) {
 
     // ---- header -------------------------------------------------------------------------------------
     parts.push(`<text class="kicker" x="${MARGIN}" y="42">PAIRED BENCHMARK &#183; ONE GITHUB RUNNER &#183; BOTH SERVERS FROM THE SAME CHECKOUT</text>`);
-    parts.push(`<text class="headline" x="${MARGIN}" y="84">Faster. <tspan class="headline-accent">Lighter.</tspan></text>`);
-    parts.push(`<text class="subtitle" x="${MARGIN}" y="110">GoTavern (Go) against pinned SillyTavern (Node), medians from ${rounds} alternating rounds; lower is better in every row.</text>`);
+    const headline = measured || !allLower
+        ? 'Startup, memory and <tspan class="headline-accent">response time</tspan>'
+        : 'Faster. <tspan class="headline-accent">Lighter.</tspan>';
+    parts.push(`<text class="headline" x="${MARGIN}" y="84">${headline}</text>`);
+    parts.push(`<text class="subtitle" x="${MARGIN}" y="110">GoTavern (Go) against pinned SillyTavern${measured ? ' ' + report.upstream.version : ''} (Node), medians from ${rounds} alternating rounds${measured ? '. Lower' : '; lower'} is better in every row.</text>`);
 
     // Legend: colour is never the only encoding. The subject tag sits beside every value ("NODE"/"GO"), and the
     // <desc> names the subjects in words, so a reader who cannot distinguish the two fills still gets the mapping.
@@ -458,8 +491,13 @@ function renderFigure(palette) {
     // the visible footer keeps only what a reader needs to trust the picture.
     parts.push(`<line class="hairline" x1="${MARGIN}" y1="${ROWS_BOTTOM + 6}" x2="${CONTENT_RIGHT}" y2="${ROWS_BOTTOM + 6}"/>`);
     parts.push(`<text class="footer" x="${MARGIN}" y="${ROWS_BOTTOM + 24}">generated from tests/perf/q22-baseline.json &#183; run ${escapeXml(runId)} &#183; commit ${escapeXml(commit)} &#183; ${rounds} rounds &#215; ${requestsPerRound} requests/path</text>`);
-    parts.push(`<text class="footer" x="${MARGIN}" y="${ROWS_BOTTOM + 40}">memory decimal MB (1e6 B); other values ms &#183; ratios computed from the two printed values &#183; bar floor is legibility only</text>`);
-    parts.push(`<text class="footer" x="${MARGIN}" y="${ROWS_BOTTOM + 56}">${palette.name} variant &#183; blue/orange colour-blind-safe pair &#183; no external font, image, script or network reference &#183; never hand-edited</text>`);
+    if (measured) {
+        parts.push(`<text class="footer" x="${MARGIN}" y="${ROWS_BOTTOM + 40}">Ratios use unrounded medians. Each bar shows its full measured length from zero.</text>`);
+        parts.push(`<text class="footer" x="${MARGIN}" y="${ROWS_BOTTOM + 56}">Includes server work on the local runner. Excludes browser rendering, model latency and internet transit.</text>`);
+    } else {
+        parts.push(`<text class="footer" x="${MARGIN}" y="${ROWS_BOTTOM + 40}">memory decimal MB (1e6 B); other values ms &#183; ratios computed from the two printed values &#183; bar floor is legibility only</text>`);
+        parts.push(`<text class="footer" x="${MARGIN}" y="${ROWS_BOTTOM + 56}">${palette.name} variant &#183; blue/orange colour-blind-safe pair &#183; no external font, image, script or network reference &#183; never hand-edited</text>`);
+    }
 
     parts.push('</svg>');
     return parts.join('\n');

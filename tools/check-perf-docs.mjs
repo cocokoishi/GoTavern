@@ -166,7 +166,10 @@ function formatMB(bytes) {
 }
 const formatMs = value => (value >= 10 ? value.toFixed(2) : value.toFixed(3));
 const formatSigned = (value, digits, unit) => `${value >= 0 ? '+' : '-'}${Math.abs(value).toFixed(digits)} ${unit}`;
-const formatRatio = value => `${value >= 100 ? value.toFixed(1) : value.toFixed(2)}x`;
+const formatRatio = raw => {
+    const value = Math.max(raw, 1 / raw);
+    return `${value >= 100 ? value.toFixed(1) : value.toFixed(2)}x`;
+};
 
 // ---- load the source of truth -------------------------------------------------------------------
 let runId = '';
@@ -850,10 +853,17 @@ try {
             check('FIGURE-ATTRIBUTES')('role="img"', 'must expose role="img"');
             check('FIGURE-ATTRIBUTES')('<title', 'must carry a <title>');
             check('FIGURE-ATTRIBUTES')('<desc', 'must carry a <desc>');
-            check('FIGURE-VERDICT')('-fold faster', 'description must carry the per-metric timing verdict');
-            check('FIGURE-VERDICT')('-fold lighter', 'description must carry the per-metric memory verdict');
-            check('FIGURE-VERDICT')('faster', 'must print the timing verdict word');
-            check('FIGURE-VERDICT')('lighter', 'must print the memory verdict word');
+            const verdicts = [...svg.matchAll(/<text class="verdict"[^>]*>([^<]+)<\/text>/g)].map(m => m[1]);
+            const keys = ['bootMsMedian', 'rssBytesMedian', 'versionMedianMs', 'rootMedianMs'];
+            if (verdicts.length !== keys.length) problem('FIGURE-VERDICT', variant.committedPath, null, 'expected four metric verdicts');
+            for (const [i, key] of keys.entries()) {
+                const go = summary.gotavern[key], node = summary.pinned[key];
+                const memory = key === 'rssBytesMedian';
+                const word = go === node ? 'equal' : go < node ? (memory ? 'lighter' : 'faster') : (memory ? 'heavier' : 'slower');
+                const factor = formatRatio(node / go).slice(0, -1);
+                check('FIGURE-VERDICT')(`${factor}-fold ${word}`, `incorrect description for ${key}`);
+                if (verdicts[i] !== word.toUpperCase()) problem('FIGURE-VERDICT', variant.committedPath, null, `wrong direction for ${key}`);
+            }
             check('FIGURE-VERDICT')('COMPUTED', 'must mark the ratios as derived from the printed values');
             for (const forbidden of ['href="http', "href='http", '<script', '<image', '@font-face', 'url(http']) {
                 if (svg.includes(forbidden)) problem('FIGURE-EXTERNAL', variant.committedPath, lineOf(svg, forbidden), `${label}: contains an external/script reference ${JSON.stringify(forbidden)}; the figure must be self-contained`);

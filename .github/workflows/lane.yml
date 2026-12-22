@@ -69,6 +69,8 @@ jobs:
 
       - name: Check release commands, links and performance evidence in both guides
         run: node --test tests/docs/check-perf-docs.test.mjs
+      - name: Recheck paired metrics, archive binding and rendered figure sizes offline
+        run: bash scripts/run-loopback-only.sh bash scripts/check-paired-docs.sh
       - name: Verify Go formatting
         run: |
           unformatted="$(gofmt -l .)"

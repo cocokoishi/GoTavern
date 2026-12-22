@@ -208,3 +208,23 @@ jobs:
           path: tests/perf/q22-paired-benchmark.json
           retention-days: 30
           if-no-files-found: warn
+
+      # Keep the raw report as a single-member ZIP. The independent preflight
+      # binds it to the archive and the figures can be regenerated from it.
+      - name: Render both README figures from this package measurement
+        if: inputs.beta2_package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/q22-figures"
+          node tools/benchmark-svg.mjs --report tests/perf/q22-paired-benchmark.json \
+            --run-id "$GITHUB_RUN_ID" --commit "${GITHUB_SHA:0:7}" \
+            --out "$RUNNER_TEMP/q22-figures/benchmark.svg" \
+            --out-light "$RUNNER_TEMP/q22-figures/benchmark-light.svg"
+      - uses: actions/upload-artifact@v4
+        if: inputs.beta2_package
+        with:
+          name: q22-figures
+          overwrite: true
+          path: ${{ runner.temp }}/q22-figures
+          if-no-files-found: error

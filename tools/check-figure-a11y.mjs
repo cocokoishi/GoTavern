@@ -32,10 +32,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DARK = path.join(ROOT, 'docs', 'assets', 'benchmark.svg');
+const DARK = argumentValue('--dark', path.join(ROOT, 'docs', 'assets', 'benchmark.svg'));
 const LIGHT = path.join(ROOT, 'docs', 'assets', 'benchmark-light.svg');
 const README = path.join(ROOT, 'README.md');
 const BASELINE = path.join(ROOT, 'tests', 'perf', 'q22-baseline.json');
@@ -84,7 +84,10 @@ const formatMB = bytes => {
     return mb >= 100 ? `${groupedInteger(mb)} MB` : `${mb.toFixed(1)} MB`;
 };
 const formatMs = value => (value >= 10 ? value.toFixed(2) : value.toFixed(3));
-const formatRatio = value => `${value >= 100 ? value.toFixed(1) : value.toFixed(2)}x`;
+const formatRatio = value => {
+    const factor = Math.max(value, 1 / value);
+    return `${factor >= 100 ? factor.toFixed(1) : factor.toFixed(2)}x`;
+};
 const expectedValues = [
     `${groupedInteger(summary.pinned.bootMsMedian)} ms`,
     `${groupedInteger(summary.gotavern.bootMsMedian)} ms`,
@@ -131,11 +134,16 @@ const wrapper = `<!doctype html><html><head><meta charset="utf-8"><title>figure-
         void host.offsetWidth; // force layout before getBBox() measures the text
         const rect = svg.getBoundingClientRect();
         const declared = [];
+        const primary = [];
         const outside = [];
         for (const node of svg.querySelectorAll('text')) {
           const style = getComputedStyle(node);
           const size = parseFloat(style.fontSize);
           if (Number.isFinite(size)) declared.push(size);
+          if (node.matches('.ratio, .headline')) {
+            const matrix = node.getScreenCTM();
+            primary.push(matrix ? size * Math.hypot(matrix.c, matrix.d) : 0);
+          }
           try {
             const box = node.getBBox();
             // getBBox().y is the TOP of the text box, so containment is a top/bottom test, not y-height.
@@ -154,7 +162,8 @@ const wrapper = `<!doctype html><html><head><meta charset="utf-8"><title>figure-
           outside,
           minDeclaredPx: declared.length ? Math.min(...declared) : null,
           scale: Math.round((rect.width / 1200) * 1000) / 1000,
-          heroRenderedPx: Math.round(Math.max(32, 40) * (rect.width / 1200) * 100) / 100,
+          heroCount: primary.length,
+          heroRenderedPx: primary.length ? Math.min(...primary) : 0,
         });
         host.remove();
       }
@@ -175,9 +184,10 @@ const domPath = path.join(scratch, 'dom.txt');
 try {
     const output = execFileSync(browser, [
         '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
-        '--allow-file-access-from-files', '--virtual-time-budget=20000', '--dump-dom',
-        `file:///${wrapperPath.replace(/\\/g, '/')}`,
-    ], { encoding: 'utf8', timeout: 120000, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+        '--disable-background-networking', '--disable-sync', '--user-data-dir=' + path.join(scratch, 'profile'),
+        '--virtual-time-budget=20000', '--dump-dom',
+        pathToFileURL(wrapperPath).href,
+    ], { encoding: 'utf8', timeout: 120000, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
     fs.writeFileSync(domPath, output, 'utf8');
     const match = /<pre id="result">([\s\S]*?)<\/pre>/.exec(output);
     if (!match) throw new Error('the headless page produced no result block (it may have failed to load the SVGs)');
@@ -196,7 +206,7 @@ try {
             check('FIGURE-TYPE-FLOOR', entry.minDeclaredPx !== null && entry.minDeclaredPx >= 13, `${variant}: smallest declared type is ${entry.minDeclaredPx}px, below the 13px floor`);
         }
         if (entry.width === 720) {
-            check('FIGURE-MOBILE-HERO', entry.heroRenderedPx >= 18, `${variant}: at 720 CSS px the largest hero number renders at ${entry.heroRenderedPx}px, below the 18px at-a-glance floor`);
+            check('FIGURE-MOBILE-HERO', entry.heroCount === 5 && entry.heroRenderedPx >= 18, `${variant}: at 720 CSS px the smallest headline or ratio renders at ${entry.heroRenderedPx}px, below the 18px at-a-glance floor`);
         }
         seen.add(`${variant}:${entry.width}`);
     }
@@ -204,6 +214,7 @@ try {
         check('FIGURE-NO-OVERFLOW', seen.has(expected), `the headless render did not measure ${expected}`);
     }
 } catch (error) {
+    if (error.stderr) console.error(String(error.stderr).slice(-1600));
     console.error(`figure-a11y: harness failure: ${error.message}`);
     fs.rmSync(scratch, { recursive: true, force: true });
     process.exit(2);

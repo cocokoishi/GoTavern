@@ -184,3 +184,46 @@ else exit 1; fi
     pack(bytes);fs.writeFileSync(evidence,JSON.stringify({...gates,gates:[...gates.gates,...gates.gates]}));
     v=invoke();assert.notEqual(v.status,0);assert.equal(v.wrote,false);
 });
+
+test('the two package figures identify the raw run and show slower and heavier measurements honestly', t => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'q22-render-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const input = path.join(dir, 'raw.json');
+    const dark = path.join(dir, 'dark.svg'), light = path.join(dir, 'light.svg');
+    const draw = raw => {
+        fs.writeFileSync(input, JSON.stringify(raw));
+        return spawnSync(process.execPath, [path.join(root, 'tools/benchmark-svg.mjs'),
+            '--report', input, '--out', dark, '--out-light', light,
+            '--run-id', '1', '--commit', '1111111'], { encoding: 'utf8' });
+    };
+    // Synthetic layout data, never used as measurements.
+    const raw = fresh();
+    raw.seedConfigSha256 = '3'.repeat(64);
+    raw.summary.gotavern.bootMsMedian = 10;
+    raw.summary.gotavern.rssBytesMedian = 333;
+    raw.summary.gotavern.versionMedianMs = 1;
+    const result = draw(raw);
+    assert.equal(result.status, 0, result.stderr);
+    for (const file of [dark, light]) {
+        const svg = fs.readFileSync(file, 'utf8');
+        assert.ok(svg.includes('SillyTavern ' + raw.upstream.version));
+        assert.match(svg, /2\.00-fold slower/);
+        assert.match(svg, /3\.00-fold heavier/);
+        assert.match(svg, /2\.00-fold faster/);
+        assert.match(svg, /1\.00-fold equal/);
+        assert.doesNotMatch(svg, /faster on every timing row/);
+    }
+    for (const change of [
+        r => { r.measurement.runId = '2'; },
+        r => { r.measurement.binaryCommit = '2'.repeat(40); },
+        r => { r.upstream.commit = '0'.repeat(40); },
+        r => { r.measurement.binaryClean = false; },
+    ]) {
+        const altered = structuredClone(raw);
+        change(altered);
+        const result = draw(altered);
+        assert.equal(result.status, 1, result.stderr);
+        assert.match(result.stderr, /Q22 figure identity/);
+    }
+    assert.equal(draw(raw).status, 0);
+});

@@ -663,6 +663,8 @@ jobs:
         # README-START-BLOCK) while the untampered tree stays the positive control. It needs no browser, no
         # network and no service: pure Node over copies in a temp directory, a few seconds.
         run: node --test tests/docs/check-perf-docs.test.mjs
+      - name: Recheck paired metrics, archive binding and rendered figure sizes offline
+        run: bash scripts/run-loopback-only.sh bash scripts/check-paired-docs.sh
       - name: Test the oracle execution core
         # The double-run policy and the probe-execution primitive are CONTROL-PLANE code: they decide how many
         # times every probe runs, what happens when a run fails, and whether an empty selection is a success.
