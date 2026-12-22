@@ -1,5 +1,11 @@
 # The evidence ledger: one row per user question, and the run that proves it
 
+## Beta 2 scope
+
+The current Go runtime uses [SillyTavern 1.19.1](../upstream/SILLYTAVERN_VERSION) at [the pinned commit](../upstream/SILLYTAVERN_COMMIT). Check the [stock and Go observations](compatibility-matrix-1.19.1.md), [browser and provider comparisons](beta2/oracle.md), [measurements](beta2/performance.md) and [release requirements](beta2-release-preflight.md). The recorded checks apply to the inputs and builds they identify. **GOAL.md §14 remains NOT MET** (`PRIVATE_NOT_RUN`).
+
+## Earlier checkpoints and feature evidence
+
 **beta.1 note (2026-11-16, `v0.1.0-beta.1` published on the prerelease channel).** No row below is upgraded by
 beta.1: the baseline, contract and per-question states are unchanged, and `GOAL.md` §14 stays NOT MET (the
 corpora are agent-authored). The release contains **no product-behaviour change** — the Go sources, pinned

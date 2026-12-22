@@ -1,5 +1,7 @@
 # Five-surface coverage
 
+For Beta 2, read the [active 1.19.1 ledger](compatibility-matrix-1.19.1.md) alongside [the two-pin comparison](beta2/oracle.md). Entries that cite 1.19.0 describe that release. Recheck the original scenario on the active pin before extending its claim.
+
 `AGENTS.md` requires five observer surfaces to be equivalent before an area can be called
 `compatible`:
 

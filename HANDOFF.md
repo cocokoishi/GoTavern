@@ -1,16 +1,17 @@
 # HANDOFF
 
-**There is exactly ONE executable checkpoint in this file, and it is `## Latest checkpoint` below. Every
-section after it is HISTORY: a dated record of what was true on the date it names, kept because the
-reasoning is worth more than the state. A history section is never evidence for a current claim — check
-its date, then check `docs/goal-scorecard.md`, which is the live ledger.**
+## Latest checkpoint
 
-Baseline: SillyTavern `1.19.0` @ `06bde939fb1e9c4c8d8641d810f0a916b5bce127`. Oracle checkout lives beside
-this repository at `../SillyTavern` and is READ-ONLY.
+Beta 2 targets [SillyTavern 1.19.1](https://github.com/SillyTavern/SillyTavern/tree/82b64a45c34facbc98ff4b9f33c067d3ccab6a17). Verify the [commit](upstream/SILLYTAVERN_COMMIT) and the [version](upstream/SILLYTAVERN_VERSION) in your checkout. Keep the upstream source read-only. Development changes converge on `main`.
+
+- Use the [install and rollback guide](docs/beta2-drop-in.md) and the [release notes](docs/release-notes-v0.1.0-beta.2.md) for the user-facing changes.
+- For current observations, start with the [1.19.1 ledger](docs/compatibility-matrix-1.19.1.md), [paired evidence](docs/beta2/oracle.md) and [coverage by feature](docs/compat-matrix.md). Each historical result below belongs to its own version and commit.
+- The [release preflight](docs/beta2-release-preflight.md) requires the candidate's own 14 dispatches, native ARM64 executions, archive verification and a separate hour of mixed work. A passing development run cannot stand in for that evidence.
+- [GOAL.md §14](GOAL.md) remains **NOT MET** (`PRIVATE_NOT_RUN`). Use synthetic inputs in public CI and keep private installations and captures local.
 
 ---
 
-## Latest checkpoint - 2026-11-16: `v0.1.0-beta.1` — THE INSTALL-FIRST BETA
+## Checkpoint history - 2026-11-16 · `v0.1.0-beta.1`
 
 `v0.1.0-beta.1` is **PUBLISHED** on the prerelease channel: the annotated tag `v0.1.0-beta.1` (object
 `3fefdf33`) peels to the gated candidate `d97c4d3`, and `GoTavern Release` run **43847782239** created
