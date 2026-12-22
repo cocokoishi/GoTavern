@@ -29,3 +29,5 @@ tests/perf/bench-baseline-raw.txt -text
 # These captures and raw observations are compared to the Linux runner bytes.
 tests/compat/**/*.json -text
 docs/beta2/*.tsv -text
+# Platform lifecycle receipts bind this manifest by its SHA-256.
+tests/browser/third-party-extensions.lock.json -text
