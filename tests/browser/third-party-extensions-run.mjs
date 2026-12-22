@@ -32,7 +32,7 @@ import { fileURLToPath } from 'node:url';
 import { readUpstreamPin } from '../../tools/lib/upstream-pin.mjs';
 import os from 'node:os';
 
-import { loadLock, shard } from './third-party-extensions.mjs';
+import { loadLock, needsGenerationLeg, shard } from './third-party-extensions.mjs';
 import { judgeGeneration } from './extension-generation.mjs';
 import { allocatePort, releasePort, waitForIdentity } from './port-lease.mjs';
 import { ensurePinnedExtensionInstalled, installedRevision, userExtensionsDirectory } from './install-pinned-extension.mjs';
@@ -259,7 +259,10 @@ async function runGenerationLeg({ extension, extensionWork, seedExtensionsRoot, 
         } catch {
             parsed = null;
         }
+        const capture = async subject => JSON.parse(await fs.readFile(legs[`${subject}-${mode}`].report, 'utf8'));
+        const [gotavern, pinned] = await Promise.all([capture('gotavern'), capture('pinned')]);
         comparisons[mode] = judgeGeneration({
+            name: extension.name, mode, gotavern, pinned,
             parsed, status: result.status, comparison: path.basename(out),
             legsProduced: [legs[`gotavern-${mode}`].status, legs[`pinned-${mode}`].status],
         });
@@ -411,12 +414,10 @@ for (const extension of extensions) {
         // ---- CAPABILITY LEG: GENERATION. Only for extensions whose capabilities touch the outbound
         // request; only after the lifecycle leg passed, because a generation drive against an extension
         // that did not even activate would measure something other than the extension.
-        const generationCapabilities = ['generation', 'prompt-injection', 'prompt-format'];
-        const needsGeneration = (extension.capabilities ?? []).some(capability => generationCapabilities.includes(capability));
         if (lifecycleOnly) {
             row.generationLeg = { verdict: 'not-applicable', reason: 'cross-platform representative run: the Linux corpus owns generation/provider-wire coverage; this run covers install, activation, settings persistence, disable/re-enable/uninstall and restart where platform path handling differs' };
-        } else if (!needsGeneration) {
-            row.generationLeg = { verdict: 'not-applicable', reason: 'the extension declares no generation/prompt-injection/prompt-format capability' };
+        } else if (!needsGenerationLeg(extension)) {
+            row.generationLeg = { verdict: 'not-applicable', reason: 'no declared capability needs a generation drive' };
         } else if (row.verdict !== 'PASS') {
             row.generationLeg = { verdict: 'skipped', reason: 'the lifecycle leg did not PASS, so the generation leg was not run' };
         } else {
