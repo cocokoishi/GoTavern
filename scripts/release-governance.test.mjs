@@ -761,7 +761,7 @@ test('Docker publication depends on the event, not just a tag ref', {skip:proces
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
     for (const [evt,ref,tag,opt,label,want,handoff=false] of [
         ['push','tag','v0.1.0-beta.2',false,'',['','false','','false']],
-        ['push','tag','v0.1.0-beta.2',false,'',['v0.1.0-beta.2','true','stable','true'],true],
+        ['push','tag','v0.1.0-beta.2',false,'',['v0.1.0-beta.2','true','prerelease','false'],true],
         ['push','tag','v1.2.3',false,'',['v1.2.3','true','stable','true']],
         ['schedule','branch','main',false,'',['','false','','false']],
         ['push','tag','v0.1.0-alpha.1',false,'',['v0.1.0-alpha.1','true','prerelease','false']],
@@ -1785,43 +1785,47 @@ test('Beta 2 registry publication needs the successful same-run Release and uniq
     for (const s of writes) assert.match(s,/if: steps\.publishable\.outputs\.publish == 'true'/);
 });
 
-test('Beta 2 Docker gate reads only the official current release, correct staged archive and live tag', {skip:process.platform !== 'linux'}, async t => {
+test('Beta 2 Docker gate reads only the official prerelease and separate latest pointer, correct staged archive and live tag', {skip:process.platform !== 'linux'}, async t => {
     const fs=await import('node:fs'), {tmpdir}=await import('node:os'), {spawnSync}=await import('node:child_process');
     const dir=fs.mkdtempSync(path.join(tmpdir(),'gotavern-beta2-image-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
     const sha=spawnSync('git',['rev-parse','HEAD'],{cwd:ROOT,encoding:'utf8'}).stdout.trim();assert.match(sha,/^[a-f0-9]{40}$/);
     const tag='v0.1.0-beta.2', digest='sha256:'+'b'.repeat(64), anno='e'.repeat(40), other='d'.repeat(40);
     const asset={name:'gotavern-linux-amd64.tar.gz',state:'uploaded',digest};
-    const stable={tag_name:tag,draft:false,prerelease:false,published_at:'2026-01-01T00:00:00Z',assets:[asset]};
+    const beta={tag_name:tag,draft:false,prerelease:true,published_at:'2026-01-01T00:00:00Z',assets:[asset]};
     const direct={ref:'refs/tags/'+tag,object:{type:'commit',sha}},annotated={...direct,object:{type:'tag',sha:anno}},deref={sha:anno,object:direct.object};
     fs.writeFileSync(path.join(dir,'gh'),`#!/bin/sh
 set -eu
 test "$1" = api; test "$#" = 2
 case "$2" in
  repos/test/project/releases/latest) cat "$FAKES/latest" ;;
+ repos/test/project/releases/tags/v0.1.0-beta.2) cat "$FAKES/beta" ;;
  repos/test/project/git/ref/tags/v0.1.0-beta.2) cat "$FAKES/ref" ;;
  repos/test/project/git/tags/${anno}) cat "$FAKES/annotated" ;;
  *) exit 1 ;;
 esac
 `,{mode:0o755});
-    for(const [label,ok,release,ref=direct,object=deref,override={}] of [
-        ['published lightweight tag',true,stable],['published annotated tag',true,stable,annotated],
-        ['release read failure',false,null],['newer latest',false,{...stable,tag_name:'v1.0.0'}],
-        ['draft',false,{...stable,draft:true}],['prerelease',false,{...stable,prerelease:true}],
-        ['not published',false,{...stable,published_at:null}],
-        ['missing archive',false,{...stable,assets:[]}],['ambiguous archive',false,{...stable,assets:[asset,asset]}],
-        ['not uploaded',false,{...stable,assets:[{...asset,state:'open'}]}],
-        ['wrong archive',false,{...stable,assets:[{...asset,digest:'sha256:'+'c'.repeat(64)}]}],
-        ['wrong git ref',false,stable,{...direct,ref:'refs/tags/other'}],
-        ['moved tag',false,stable,{...direct,object:{type:'commit',sha:other}}],
-        ['moved annotated tag',false,stable,annotated,{sha:anno,object:{type:'commit',sha:other}}],
-        ['substituted annotation',false,stable,annotated,{...deref,sha:other}],
-        ['wrong checkout',false,stable,direct,deref,{RELEASE_COMMIT:other}],
-        ['manual tag',false,stable,direct,deref,{GITHUB_EVENT_NAME:'workflow_dispatch'}],
-        ['branch push',false,stable,direct,deref,{GITHUB_REF_TYPE:'branch'}],
-        ['missing digest',false,stable,direct,deref,{RELEASE_LINUX_DIGEST:''}],
+    for(const [label,ok,release,ref=direct,object=deref,override={},latestTag='v0.1.0-alpha.20'] of [
+        ['published lightweight tag',true,beta],['published annotated tag',true,beta,annotated],
+        ['beta leaked to latest',false,beta,direct,deref,{},tag],
+        ['empty latest',false,beta,direct,deref,{},''],
+        ['release read failure',false,null],['wrong beta tag',false,{...beta,tag_name:'v1.0.0'}],
+        ['draft',false,{...beta,draft:true}],['stable',false,{...beta,prerelease:false}],
+        ['not published',false,{...beta,published_at:null}],
+        ['missing archive',false,{...beta,assets:[]}],['ambiguous archive',false,{...beta,assets:[asset,asset]}],
+        ['not uploaded',false,{...beta,assets:[{...asset,state:'open'}]}],
+        ['wrong archive',false,{...beta,assets:[{...asset,digest:'sha256:'+'c'.repeat(64)}]}],
+        ['wrong git ref',false,beta,{...direct,ref:'refs/tags/other'}],
+        ['moved tag',false,beta,{...direct,object:{type:'commit',sha:other}}],
+        ['moved annotated tag',false,beta,annotated,{sha:anno,object:{type:'commit',sha:other}}],
+        ['substituted annotation',false,beta,annotated,{...deref,sha:other}],
+        ['wrong checkout',false,beta,direct,deref,{RELEASE_COMMIT:other}],
+        ['manual tag',false,beta,direct,deref,{GITHUB_EVENT_NAME:'workflow_dispatch'}],
+        ['branch push',false,beta,direct,deref,{GITHUB_REF_TYPE:'branch'}],
+        ['missing digest',false,beta,direct,deref,{RELEASE_LINUX_DIGEST:''}],
     ]) {
-        if(release==null)fs.rmSync(path.join(dir,'latest'),{force:true});
-        else fs.writeFileSync(path.join(dir,'latest'),JSON.stringify(release));
+        fs.writeFileSync(path.join(dir,'latest'),JSON.stringify({tag_name:latestTag,draft:false,prerelease:false}));
+        if(release==null)fs.rmSync(path.join(dir,'beta'),{force:true});
+        else fs.writeFileSync(path.join(dir,'beta'),JSON.stringify(release));
         fs.writeFileSync(path.join(dir,'ref'),JSON.stringify(ref));fs.writeFileSync(path.join(dir,'annotated'),JSON.stringify(object));
         const r=spawnSync('bash',[path.join(ROOT,'scripts/release-governance/check-beta2-docker-release.sh')],{cwd:ROOT,encoding:'utf8',env:{
             PATH:dir+':'+process.env.PATH,FAKES:dir,GITHUB_REPOSITORY:'test/project',GITHUB_REF_TYPE:'tag',GITHUB_REF_NAME:tag,

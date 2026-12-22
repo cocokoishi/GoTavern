@@ -229,8 +229,8 @@ check 'alpha-bare' 'v0.1.0-alpha' prerelease 0
 # decided by the tag's name, not by our opinion of the product's maturity, so a bare `install.sh` (releases/latest) and
 # a bare `docker pull ...:latest` keep serving the stable release, and installing a Beta is an explicit `--version`
 # decision. These cases exist so that a future edit which "promotes" beta by widening a rule breaks a NAMED case.
-check 'beta-2-stable-channel' 'v0.1.0-beta.2' stable 0
-check_one_word_on_stdout 'beta-2-one-word' 'v0.1.0-beta.2' stable
+check 'beta-2-prerelease' 'v0.1.0-beta.2' prerelease 0
+check_one_word_on_stdout 'beta-2-one-word' 'v0.1.0-beta.2' prerelease
 check 'beta-2-with-metadata' 'v0.1.0-beta.2+build.4' prerelease 0
 check 'beta-2-longer-number' 'v0.1.0-beta.20' prerelease 0
 check 'beta-3-is-not-graduated' 'v0.1.0-beta.3' prerelease 0
@@ -275,4 +275,4 @@ if [ "$failed" -ne 0 ]; then
   echo "FAIL: ${failed} of $((passed + failed)) version-classification cases did not hold" >&2
   exit 1
 fi
-echo "version-tag classification passed for ${passed} cases; Beta 2 is the only stable-channel Beta tag."
+echo "version-tag classification passed for ${passed} cases including the Beta 2 prerelease."

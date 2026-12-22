@@ -17,9 +17,8 @@ Stable releases provide three first-class paths:
    Both workflows use [the same tag classifier](../scripts/classify-version-tag.sh). A plain
    `v<major>.<minor>.<patch>` tag is stable, as is an exact version explicitly listed by that classifier.
    Other version tags with an alpha, beta, release-candidate, or build suffix are prereleases.
-   For example, `v0.1.0-beta.1` is a prerelease and requires a version-pinned install;
-   `v0.1.0-beta.2` is listed for the stable channel. A channel decision does not publish an artifact:
-   the release workflow still requires the candidate's qualification evidence before publication.
+   Both `v0.1.0-beta.1` and `v0.1.0-beta.2` require a version-pinned install. Installing without
+   a version selects the latest stable release.
 
 Building from source is a developer workflow and must never be required as an implicit fallback when a release asset is missing.
 

@@ -1,7 +1,7 @@
 # GoTavern v0.1.0-beta.2: move between Node and Go without moving your data
 
 Beta 2 targets **SillyTavern 1.19.1**, pinned to commit `82b64a45c34facbc98ff4b9f33c067d3ccab6a17`.
-Its stable-channel release is gated on the final binary, not on previews. The upgrade is designed to let
+This is a **prerelease**. Pin the version to install it. The upgrade is designed to let
 you switch the server while keeping the original browser UI, configuration and data formats, and then
 switch back without a data export. Beta 1 was pinned to 1.19.0; its results do not qualify this pairing.
 
