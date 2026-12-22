@@ -1448,7 +1448,7 @@ test('manifest: the applied alpha.18 rails are present on all thirteen gates, an
     // The two gates whose full selection is NOT visible in a job list must read the run-name (display_title) that the
     // workflow itself sets from the dispatch input.
     assert.deepEqual(byWorkflow['GoTavern CI'].requiredSelection, { titleIncludes: ['probes=full'] });
-    assert.deepEqual(byWorkflow['Browser differential'].requiredSelection, { titleIncludes: ['mode=all'] });
+    assert.deepEqual(byWorkflow['Browser differential'].requiredSelection, { titleIncludes: ['mode=all', 'sources=all'] });
     // The outcome-defined gates prove it from their content instead.
     assert.deepEqual(byWorkflow['Combination journey differential'].requiredSelection.evidence, [
         { path: 'profile', equals: 'e03e04' },
@@ -1512,6 +1512,28 @@ test('manifest: the applied alpha.18 rails are present on all thirteen gates, an
     const helperWorkflow = readFileSync(path.join(ROOT, '.github', 'workflows', 'helper-state.yml'), 'utf8');
     assert.match(helperWorkflow, /^    name: helper state differential \(ubuntu, bounded\)\s*$/m, 'the helper-state job display name moved; the manifest name would silently stop matching');
     assert.deepEqual(byWorkflow['Helper state differential'].requiredJobs, ['helper state differential (ubuntu, bounded)']);
+});
+
+test('selection: all browser surfaces with a provider subset cannot qualify a release', () => {
+    const committed = JSON.parse(readFileSync(path.join(ROOT, 'docs', 'release-manifest.json'), 'utf8'));
+    const gate = committed.requiredGates.find(g => g.workflow === 'Browser differential');
+    const text = readFileSync(path.join(ROOT, '.github/workflows/browser-differential.yml'), 'utf8');
+    const title = text.split('\n').find(line => line.startsWith('run-name: Browser differential'));
+    assert.ok(title.includes("sources=${{ inputs.sources && 'selected' || 'all' }}"));
+    const judge = selection => evaluateGates({
+        manifest: { ...committed, requiredGates: [gate] }, sha: SHA,
+        runs: [{
+            ...run(gate.workflow), display_title: 'Browser differential ' + selection,
+            jobs: [{ name: 'differential', status: 'completed', conclusion: 'success' }],
+        }],
+    });
+    for (const narrowed of ['mode=all sources=selected', 'mode=all', 'mode=stream sources=all']) {
+        const result = judge(narrowed);
+        assert.equal(result.ok, false, narrowed);
+        assert.match(result.problems.join(' '), /narrowed-selection/);
+    }
+    const full = judge('mode=all sources=all');
+    assert.equal(full.ok, true, JSON.stringify(full.problems));
 });
 
 test('selection: a legacy run whose display title predates the run-name is refused as narrowed-selection', () => {

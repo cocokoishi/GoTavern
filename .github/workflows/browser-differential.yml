@@ -46,14 +46,13 @@ name: Browser differential
 # (mode=all is the release selection; generation/stream/cancel/preset/regex/assets/helper are narrowed), but every
 # mode runs the SAME `differential` job, so neither the job list nor any artifact distinguishes them and the Actions
 # API exposes no dispatch inputs. This run-name is evaluated from the input and becomes the run's `display_title`,
-# which the manifest's `requiredSelection.titleIncludes: ["mode=all"]` reads: a narrowed dispatch says mode=<surface>
-# and is refused. Automatic runs say `mode=static-catalogue`; they check only committed evidence
+# which must show all surfaces AND the full catalogue. A source filter can narrow mode=all
+# to one provider. Automatic runs say `mode=static-catalogue` and check only committed evidence
 # and can never satisfy the live workflow_dispatch gate.
-run-name: Browser differential mode=${{ github.event_name == 'workflow_dispatch' && (inputs.mode || 'all') || 'static-catalogue' }}
+run-name: Browser differential mode=${{ github.event_name == 'workflow_dispatch' && (inputs.mode || 'all') || 'static-catalogue' }} sources=${{ inputs.sources && 'selected' || 'all' }}
 
 on:
-  # Keep automatic catalogue checks for these inputs. Live qualification
-  # remains unqualified until its upstream producer and captures actually migrate.
+  # Push events check committed evidence. A manual run records live browser observations.
   push:
     paths:
       - 'tests/browser/asset-probe.mjs'
@@ -261,6 +260,7 @@ jobs:
       - name: Check committed comparison claims without starting a browser or a server
         run: |
           set -euo pipefail
+          node --test scripts/release-governance.test.mjs
           node --test tests/browser/catalog.test.mjs
           node tools/verify-browser-comparisons.mjs
           echo "Static catalogue only: no live browser or release qualification." >> "$GITHUB_STEP_SUMMARY"
@@ -2234,6 +2234,7 @@ jobs:
       # job: a freshly recorded artefact that does not support its own claim is a defect in the product
       # or in the harness, not a stale document.
       - name: Verify the FRESH artefacts support their claims
+        id: verify-fresh
         if: ${{ !cancelled() && steps.live-ready.outcome == 'success' && (steps.record.outputs.failures == '0' || steps.record.outputs.failures == '') && (steps.preset.outputs.failures == '0' || steps.preset.outputs.failures == '') && (steps.asset.outputs.failures == '0' || steps.asset.outputs.failures == '') && (steps.helper.outputs.failures == '0' || steps.helper.outputs.failures == '') && (steps.helper-vars.outputs.variable_failures == '0' || steps.helper-vars.outputs.variable_failures == '') && (steps.framing.outputs.framing_failures == '0' || steps.framing.outputs.framing_failures == '') }}
         env:
           BROWSER_MODE: ${{ github.event_name == 'push' && 'assets' || (inputs.mode || 'all') }}
@@ -2307,6 +2308,14 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           echo "freshness: $fresh fresh, $stale stale, $missing not re-recorded"
+
+      - name: Export the coverage derived from the verified browser reports
+        if: success() && steps.verify-fresh.outcome == 'success' && steps.record.outputs.failures == '0'
+        run: |
+          set -euo pipefail
+          node tools/generate-coverage-matrix.mjs
+          mkdir -p "$RUNNER_TEMP/browser-differential/coverage"
+          cp docs/generated/coverage-matrix.json docs/surface-coverage.md "$RUNNER_TEMP/browser-differential/coverage/"
 
       - name: Upload the freshly recorded artefacts and legs
         if: ${{ always() && steps.live-ready.outcome == 'success' }}

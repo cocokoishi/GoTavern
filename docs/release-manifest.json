@@ -68,14 +68,15 @@
     },
     {
       "workflow": "Browser differential",
-      "why": "the pinned frontend's real journeys against a real browser, including the Q21 hand-back judge RAIL: only the differential job is required (handback-stability and publish-preset are LEGITIMATELY skipped in a mode=all dispatch -- stability_runs=0 and commit_artifacts=false), and the run-name the workflow sets from its mode input must say mode=all; mode=generation/stream/cancel/preset runs the SAME differential job with fewer surfaces, so the run-name is the only API-visible proof of the full selection.",
+      "why": "Require the live differential job including handback, all surfaces and all catalogued sources. A mode=all run with a sources filter uses the same job and can omit most of the provider matrix. The workflow title publishes both selectors.",
       "requiredEvent": "workflow_dispatch",
       "requiredJobs": [
         "differential"
       ],
       "requiredSelection": {
         "titleIncludes": [
-          "mode=all"
+          "mode=all",
+          "sources=all"
         ]
       }
     },

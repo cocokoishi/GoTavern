@@ -1,11 +1,16 @@
-# Release governance: machine gates, not a remembered checklist
+# Release checks and publication
 
-This document records the process gaps the release path closes (the same-SHA required gates, release-body
-validation, the generated-facts lifecycle and the recorded darwin/arm64 platform limitation), the mechanism that
-closes each, and the one lifecycle event that used to make `main` red after every release. Everything here is
-enforced by a program that runs in the publish path, and every refusal has a named test case.
+## 1. Evidence for a single candidate
 
-## 1. Same-SHA required gates (the release stops being a human memory)
+Beta 2 requires [14 successful dispatches](release-manifest.json) at the commit named by the release tag.
+Use [the preflight](beta2-release-preflight.md) to bind the measured binary to the Linux archive and review
+the mixed workload before tagging. The [native qualification](#4-native-execution-on-apple-silicon)
+is separate from cross-compilation.
+
+For a qualifying browser run, select `mode=all` and leave `sources` empty. The workflow reports
+`mode=all sources=all`. A dispatch with one provider still runs the same job but reports
+`sources=selected`, which the [release verifier](../scripts/verify-release-gates.mjs) rejects.
+A push checks the committed catalogue only.
 
 **The gap.** Alpha.9 was published with every required gate green, and a human read the checklist's "same SHA"
 line and confirmed it. Nothing in the pipeline could see the difference between
