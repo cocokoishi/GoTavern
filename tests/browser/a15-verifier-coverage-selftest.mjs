@@ -272,6 +272,13 @@ const mutations = [
     changeDisplay('the CSS background never decoded', 'legs.gotavern.background.driven', a => {
         a.legs.gotavern.background.driven.decoded.width = 0;
     }),
+    changeDisplay('the applied CSS points at the default canvas', 'legs.pinned.background.driven', a => {
+        a.legs.pinned.background.driven.appliedBackgroundImage = 'url("<loopback>/backgrounds/__transparent.png")';
+    }),
+    changeDisplay('the claimed background never crossed HTTP', 'legs.gotavern.background.served', a => {
+        const leg = a.legs.gotavern;
+        leg.imageRequests = leg.imageRequests.filter(row => row.url !== leg.background.served.pathAndQuery);
+    }),
     changeDisplay('a valid response for the default background cannot prove the selected one', 'legs.pinned.background.served', a => {
         a.legs.pinned.background.served.path = '/backgrounds/__transparent.png';
     }),

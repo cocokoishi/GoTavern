@@ -59,6 +59,7 @@ export function assetSurface(ctx, assetComparison) {
         // REQUIRED here, not merely recorded: the artefact used to list them in `unproven[]`, and a required-list
         // entry is what turns "driven" into "cannot silently regress to unproven".
         'galleryRenderedTheStagedTileOnBothLegs', 'galleryTileThumbnailPaintedOnBothLegs',
+        'stagedBackgroundDrivenOnBothLegs', 'stagedBackgroundPaintedOnBothLegs',
         'personaPickerRenderedOnBothLegs', 'personaPickerRowIsClickable', 'personaPickerRowImageDecodedOnBothLegs', 'personaPickerSelectedOnBothLegs',
         'personaPickerClickedANonCurrentRow', 'personaPickerChangedThePersonaOnBothLegs',
         'swipeChangedTheMessageOnBothLegs', 'swipedMessageAvatarDecodedOnBothLegs',
@@ -71,10 +72,8 @@ export function assetSurface(ctx, assetComparison) {
         // the browser's own complaints
         'noExtraConsoleLoadFailuresOnGotavern', 'noPageErrors', 'bothLegsCompleted',
     ];
-    // The historical schema-1 pair predates the onboarding fix. Its two
-    // named gaps are historical observations. Fresh drives must prove both.
-    if (assetComparison.schemaVersion === 2) {
-        required.push('stagedBackgroundDrivenOnBothLegs', 'stagedBackgroundPaintedOnBothLegs');
+    if (assetComparison.schemaVersion !== 2) {
+        ctx.fail('asset-comparison.json needs schemaVersion 2 with the post-onboarding display observations');
     }
     for (const guard of required) {
         if (guards[guard] !== true) {
@@ -111,8 +110,43 @@ export function assetSurface(ctx, assetComparison) {
         if ((entry.characterList ?? []).length === 0) {
             ctx.fail(`legs.${leg}.characterList is empty: the character list rendered no avatar, so nothing about avatars was measured`);
         }
-        if (!entry.background?.url) {
-            ctx.fail(`legs.${leg}.background applied no URL, so the background was never exercised`);
+        // A stale verdict can survive edits to the recorded observations.
+        // In particular, the first probe showed the transparent default and
+        // changed persona through a direct call when startup was incomplete.
+        if (entry.startup?.onboarding !== true || entry.startup.settingsReady !== true || entry.startup.appReady !== true) {
+            ctx.fail(`legs.${leg}.startup did not finish the first-run path`);
+        }
+        if (entry.selectedAvatar !== 'Real Structure Card.png') {
+            ctx.fail(`legs.${leg}.selectedAvatar is not the staged card`);
+        }
+        const picker = entry.personaPicker;
+        if (picker?.clickAloneChangedPersona !== true || picker.directCall !== null || !picker.clickedAvatarId
+            || !picker.currentPersonaBefore || picker.clickedAvatarId === picker.currentPersonaBefore || picker.userAvatarAfter !== picker.clickedAvatarId
+            || picker.selectedAfterClick !== true) {
+            ctx.fail(`legs.${leg}.personaPicker needs a new, selected persona from the row click alone`);
+        }
+        const tile = 'probe-asset-background.png';
+        const path = '/backgrounds/' + tile;
+        const gallery = entry.backgroundGallery;
+        if (gallery?.status !== 'observed' || gallery.delegatedBgClickBound !== true || gallery.chatBackgroundLocked !== false
+            || !Array.isArray(gallery.selectedTileBeforeClick) || gallery.selectedTileBeforeClick.includes(tile)
+            || gallery.startupEvidence?.addBgButtonBound !== true || gallery.gallery?.drawerOpen !== true
+            || gallery.tileBgFile !== tile || gallery.selectedTileAfterClick !== tile || gallery.backgroundSettingsName !== tile) {
+            ctx.fail(`legs.${leg}.backgroundGallery did not select the staged system background`);
+        }
+        const bg = entry.background;
+        if (bg?.url !== '<loopback>' + path || bg.requestPath !== path
+            || bg.driven?.appliedBackgroundImage !== 'url("' + bg.url + '")'
+            || gallery?.appliedBackgroundImage !== bg.driven.appliedBackgroundImage
+            || !(bg.driven?.decoded?.width > 0 && bg.driven.decoded.height > 0)) {
+            ctx.fail(`legs.${leg}.background.driven needs the decoded full-size image from the applied URL`);
+        }
+        const served = bg?.served;
+        if (served?.path !== path || served.pathAndQuery !== path || served.status !== 200 || !(served.byteLength > 0)
+            || !entry.imageRequests.some(r => r.url === served.pathAndQuery && r.kind === 'background'
+                && r.status === served.status && r.byteLength === served.byteLength && r.sha256 === served.sha256
+                && /^[a-f0-9]{64}$/.test(r.sha256) && r.contentType === served.contentType && /^image\//i.test(r.contentType))) {
+            ctx.fail(`legs.${leg}.background.served does not match a recorded image response for the chosen tile`);
         }
     }
     // A DIVERGENCE MAY DESCRIBE BYTES ONLY, AND MUST NAME ITS MECHANISM.
