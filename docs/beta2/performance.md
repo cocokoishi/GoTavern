@@ -115,3 +115,17 @@ The [render check](../../scripts/check-paired-docs.sh) measures the actual brows
 the headline and four ratios. In [run 51033841067](https://github.com/cocokoishi/GoTavern/actions/runs/51033841067)
 the 24 px test font rendered at 14.4 px in a 720 px layout. The check rejected that copy and passed all
 36 checks on the original historical pair at 360, 720 and 1,200 px. The same check runs on each revision.
+
+### Check the startup conditions
+
+The [trial report](https://github.com/cocokoishi/GoTavern/actions/runs/51033840193)
+records the configuration digest and the order of all six starts. Each server gets three
+fresh data directories. Node starts first in the first and third rounds. Go starts first
+in the second. [The recorder](../../tools/record-perf-baseline.mjs) checks the seed
+and order before grouping the samples by server and recomputing the summary.
+
+[Four controls](https://github.com/cocokoishi/GoTavern/actions/runs/51049893838/job/157619054061)
+kept every median intact and demonstrated that the previous check accepted a missing
+seed, an unrelated digest, the same server leading every round and all three starts
+of one server grouped together. The [corrected check](https://github.com/cocokoishi/GoTavern/actions/runs/51050165903/job/157619973934)
+rejects each substitution and accepts the original order.

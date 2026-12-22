@@ -37,6 +37,24 @@ under the new version header in a detached checkout, requires the four named fai
 original files back, and runs the same tests again with Go caching disabled.
 The [formal preflight](../beta2-release-preflight.md) verifies the separate candidate and package checks.
 
+### Reading the launch count
+
+A probe can start more than one stock process. The Linux sweep records a launch count
+for each fixture and attempt from [the recorder process](../../tools/oracle/count-launches.mjs).
+An execution count alone cannot establish how often Node actually started.
+[Run 51041468014](https://github.com/cocokoishi/GoTavern/actions/runs/51041468014)
+ran the translation and persona data URL recorders once each. Both reported one launch.
+The combined re-record patch was empty.
+
+The [earlier double sweep](https://github.com/cocokoishi/GoTavern/actions/runs/51018323038)
+ran all 246 attempts. Both repetitions of backup listing and redirect aliases failed
+before writing their files. Each script had passed a versioned path to a helper that
+expected a historical name. The two scripts now use their explicit version once.
+[The focused replay](https://github.com/cocokoishi/GoTavern/actions/runs/51049099221/job/157619232508)
+observed 11 ordered backup steps with zero outbound calls per step, and 111 requests
+across 50 redirect aliases. It recorded one launch for each script and a zero-byte patch.
+Only a full double sweep can establish repeatability for all 123 declarations.
+
 ## Reproduce a scoped result
 
 The ordinary compatibility workflow runs two common batches on each pin. The [first run on main](https://github.com/cocokoishi/GoTavern/actions/runs/51023503406) tried to fetch Go modules after the network was isolated. The [preparation step](../../scripts/prepare-profile-replay.sh) now downloads and verifies the modules first, then builds the round-trip helpers inside the same loopback-only environment as the recorders.
