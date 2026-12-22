@@ -38,6 +38,10 @@ on:
         type: choice
         options:
           - all
+          - replay
+      source_run:
+        type: string
+        description: 'Replay only. Completed mode=all run with an unexpired UI artifact. Diagnostic results cannot qualify a release.'
 
 # A dispatch must never be cancelled by an unrelated push. There is no push trigger here on purpose: a push run
 # could never satisfy a requiredEvent: workflow_dispatch gate, and carrying no push run keeps the artifact name
@@ -64,7 +68,69 @@ env:
   A19_IMPORT_TIMEOUT_MS: '60000'
 
 jobs:
+  # Diagnostic only. No browser is started and no release evidence is emitted.
+  # Only these six data files from the verified archive enter the comparator.
+  replay-controls:
+    if: inputs.mode == 'replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - name: Bind the original full UI run and the artifact digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.source_run }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN" =~ ^[1-9][0-9]+$ ]]
+          api="repos/$GITHUB_REPOSITORY/actions"
+          gh api "$api/runs/$SOURCE_RUN" > "$RUNNER_TEMP/source.json"
+          sha=$(jq -er 'select(.path == ".github/workflows/real-ui-oracle.yml" and
+            .event == "workflow_dispatch" and .status == "completed" and
+            (.display_title | endswith("mode=all"))) | .head_sha' "$RUNNER_TEMP/source.json")
+          gh api "$api/runs/$SOURCE_RUN/artifacts?per_page=100" |
+            jq -e --arg sha "$sha" --argjson run "$SOURCE_RUN" '
+              [.artifacts[] | select(.name == "a19-real-ui-oracle-evidence" and
+                .expired == false and .workflow_run.id == $run and .workflow_run.head_sha == $sha)] |
+              select(length == 1) | .[0]' > "$RUNNER_TEMP/metadata.json"
+          id=$(jq -er '.id' "$RUNNER_TEMP/metadata.json")
+          digest=$(jq -er '.digest | select(test("^sha256:[a-f0-9]{64}$"))' "$RUNNER_TEMP/metadata.json")
+          gh api "$api/artifacts/$id/zip" > "$RUNNER_TEMP/evidence.zip"
+          printf '%s  %s\n' "${digest#sha256:}" "$RUNNER_TEMP/evidence.zip" | sha256sum -c
+          echo "Diagnostic replay from run $SOURCE_RUN at $sha, $digest"
+      - name: Replay observations using the checked-out comparator
+        run: |
+          set -euo pipefail
+          legs="$RUNNER_TEMP/replay"
+          mkdir "$legs"
+          for phase in drive restart handback; do
+            for subject in pinned gotavern; do
+              name="a19-$phase-$subject.json"
+              unzip -p "$RUNNER_TEMP/evidence.zip" "legs/$name" > "$legs/$name"
+              jq -e '.schema == "a19-live-oracle-leg-v1"' "$legs/$name" >/dev/null
+            done
+          done
+          corpus=$(jq -er '.corpusTreeSha256 | select(test("^[a-f0-9]{64}$"))' "$legs/a19-drive-pinned.json")
+          bash scripts/run-loopback-only.sh node tests/browser/a19-oracle-teeth.mjs \
+            --legs-dir "$legs" --corpus-tree-sha256 "$corpus" --corpus-origin ui \
+            --out "$RUNNER_TEMP/control-replay.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-comparator-diagnostics
+          path: ${{ runner.temp }}/control-replay.json
+          if-no-files-found: error
+
   real-ui-oracle:
+    if: inputs.mode == 'all'
     name: real-ui-oracle
     runs-on: ubuntu-latest
     timeout-minutes: 150
