@@ -253,7 +253,7 @@ func (writer *benchResponseWriter) Flush() {}
 
 // benchRequest drives one request through the full middleware stack and fails the benchmark if the route did
 // not answer 2xx. A non-2xx is a SKIP, never a number: a 404 is fast and means nothing.
-func benchRequest(b *testing.B, handler http.Handler, method, route, cookie, token string, body []byte) {
+func benchRequest(b *testing.B, handler http.Handler, method, route, cookie, token string, body []byte) int64 {
 	b.Helper()
 	var reader io.Reader
 	if body != nil {
@@ -275,6 +275,7 @@ func benchRequest(b *testing.B, handler http.Handler, method, route, cookie, tok
 		b.Skipf("%s %s answered %d on this tree, so its timing would measure a refusal",
 			method, route, writer.status)
 	}
+	return writer.bytes
 }
 
 func firstN(s string, n int) string {
@@ -639,6 +640,43 @@ func benchServe(handler http.Handler, method, route, cookie, token string, body 
 	return writer
 }
 
+// Warm the exact authenticated route before the timer starts. Amortizing
+// one cold fill over b.N mixed different workloads when Go calibrated a
+// 10,000-card benchmark to 2 requests on one CPU and 3 on another.
+func primeCharacterList(b *testing.B, env *benchEnv, count int) int64 {
+	b.Helper()
+	resetCharacterCardCache()
+	req := httptest.NewRequest(http.MethodPost, "/api/characters/all", strings.NewReader("{}"))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Cookie", env.cookie)
+	req.Header.Set("X-CSRF-Token", env.token)
+	rec := httptest.NewRecorder()
+	env.handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		b.Fatalf("character list warm-up returned %d", rec.Code)
+	}
+	var cards []struct{ Avatar string }
+	if err := json.Unmarshal(rec.Body.Bytes(), &cards); err != nil {
+		b.Fatal(err)
+	}
+	seen := make(map[string]bool, count)
+	for _, card := range cards {
+		seen[card.Avatar] = true
+	}
+	if len(cards) != count || len(seen) != count {
+		b.Fatalf("expected %d distinct cards, got %d rows, %d distinct", count, len(cards), len(seen))
+	}
+	for i := 0; i < count; i++ {
+		if !seen[fmt.Sprintf("Bench Card %05d.png", i)] {
+			b.Fatalf("missing generated character %d", i)
+		}
+	}
+	if entries, retained := characterCardCacheMemoryCost(); entries != count || retained == 0 {
+		b.Fatalf("character list cache is not warm: %d/%d cards, %d bytes", entries, count, retained)
+	}
+	return int64(rec.Body.Len())
+}
+
 // BenchmarkCharactersAllScale is the M0 "card read/parse" hypothesis made measurable. Subtests state the
 // PER-CARD byte budget; see this section's header for why the avatar payload is an uninterpreted chunk and
 // why the 100-card 640 KB row exists next to the required 100/1000/10000 rows.
@@ -660,17 +698,21 @@ func BenchmarkCharactersAllScale(b *testing.B) {
 				plantCharacterTree(tb, dataRoot, testCase.cards, testCase.imageSize, testCase.cardBytes)
 			})
 			env.requireAuth(b)
+			wantBytes := primeCharacterList(b, env, testCase.cards)
 			b.ReportAllocs()
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				benchRequest(b, env.handler, http.MethodPost, "/api/characters/all", env.cookie, env.token, []byte(`{}`))
+				got := benchRequest(b, env.handler, http.MethodPost, "/api/characters/all", env.cookie, env.token, []byte(`{}`))
+				if got != wantBytes {
+					b.Fatalf("character list response changed size: %d, expected %d", got, wantBytes)
+				}
 			}
+			b.StopTimer()
+			b.ReportMetric(float64(wantBytes), "wire-B/op")
 		})
 	}
 }
 
-// BenchmarkChatSummary is the M0 "chat summary whole-file read" hypothesis made measurable: N chats x M bytes
-// behind one character, answered by /api/characters/chats (getChatInfo per file).
 // BenchmarkCharactersAllCold is the cold-cache half of the alpha.15 card-text-cache precedent: each iteration
 // empties the memoised card text first, so the measured request pays the PNG read + chunk walk + base64 decode
 // for every card, which is what the FIRST /api/characters/all after a boot pays. It has its own row so the
@@ -690,6 +732,8 @@ func BenchmarkCharactersAllCold(b *testing.B) {
 	}
 }
 
+// BenchmarkChatSummary is the M0 "chat summary whole-file read" hypothesis made measurable: N chats x M bytes
+// behind one character, answered by /api/characters/chats (getChatInfo per file).
 func BenchmarkChatSummary(b *testing.B) {
 	cases := []struct {
 		name         string

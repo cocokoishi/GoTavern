@@ -81,6 +81,10 @@ jobs:
       - name: Prove the comparison gate's teeth
         run: node scripts/bench-profiles.mjs --self-test
 
+      - name: Exercise cold-fill rejection and fixed warm iteration counts
+        shell: bash
+        run: bash scripts/check-character-benchmark.sh
+
       - name: Record host facts and the Go version
         run: |
           set -eu
