@@ -41,7 +41,6 @@ on:
   push:
     branches:
       - main
-      - beta2-qualification
       # Lanes push early so the gate can be OBSERVED RED on a mutation before it judges anything.
       - 'lane/**'
   workflow_dispatch:

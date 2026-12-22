@@ -4,15 +4,28 @@ name: Beta 2 ordinary compatibility
 # release matrix, lifetime, or performance of a published binary.
 on:
   push:
-    branches: [beta2-upstream-191]
+    branches: [main]
+    paths:
+      - '.github/workflows/beta2-ordinary-replay.yml'
+      - 'go.mod'
+      - 'go.sum'
+      - 'cmd/**'
+      - 'internal/**'
+      - 'upstream/**'
+      - 'install.sh'
+      - 'install.ps1'
+      - 'scripts/**'
+      - 'tools/**'
+      - 'tests/**'
+      - '.gitattributes'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: beta2-ordinary-${{ github.ref }}
-  cancel-in-progress: true
+  group: beta2-ordinary-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   stock-replay:
