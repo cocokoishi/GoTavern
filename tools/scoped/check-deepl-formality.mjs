@@ -11,6 +11,8 @@ import path from 'node:path';
 import { providerHeadersForComparison } from '../compare-observations.mjs';
 import { awaitStockCsrf } from '../lib/stock-csrf-readiness.mjs';
 import { readUpstreamPin } from '../lib/upstream-pin.mjs';
+import { stableHeaders } from '../lib/pinned-outbound.mjs';
+import { translationPeer } from './translation-peers.mjs';
 
 const [checkout, binary, out, ...extra] = process.argv.slice(2);
 assert.ok(checkout && binary && out && !extra.length && !fs.existsSync(out));
@@ -76,6 +78,8 @@ async function provider(name) {
     return { server, url: await listen(server) + '/v2/translate' };
 }
 const free = await provider('free'), pro = await provider('pro');
+const peers = await translationPeer();
+const translations = {};
 const configText = value => 'enableUserAccounts: false\nskipContentCheck: true\nenableServerPlugins: false\n' +
     (value === undefined ? '' : 'deepl:\n  formality: ' + JSON.stringify(value) + '\n');
 
@@ -88,6 +92,7 @@ async function visit(name, spec, tree, rows, restart = false) {
     await close(reserve);
     const stockLeg = name === 'stock';
     const env = { ...process.env, GOTAVERN_DEEPL_FREE_URL: free.url, GOTAVERN_DEEPL_PRO_URL: pro.url };
+    env.GOTAVERN_YANDEX_TRANSLATE_URL = peers.yandex;
     delete env.SILLYTAVERN_DEEPL_FORMALITY;
     if (Object.hasOwn(spec, 'override')) env.SILLYTAVERN_DEEPL_FORMALITY = spec.override;
     const proc = spawn(stockLeg ? process.execPath : exe, [
@@ -104,14 +109,23 @@ async function visit(name, spec, tree, rows, restart = false) {
         const Cookie = csrf.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
         const { token } = await csrf.json();
         assert.ok(Cookie && token);
-        const post = async (route, input) => {
+        const post = async (route, input, captureHeaders = false) => {
             const result = await fetch(origin + '/api/' + route, {
                 method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
                 headers: { Cookie, 'X-CSRF-Token': token, 'Content-Type': 'application/json', 'Accept-Encoding': 'identity' },
                 body: JSON.stringify(input),
             });
-            return { status: result.status, type: result.headers.get('content-type'), body: await result.text() };
+            const body = await result.text();
+            if (captureHeaders) return { status: result.status, headers: stableHeaders(result), bodyText: body };
+            return { status: result.status, type: result.headers.get('content-type'), body };
         };
+        if (spec.id === 'default') {
+            const observations = await peers.drive(name, post);
+            fs.writeFileSync(path.join(out, name + '-translations.json'), JSON.stringify({ baseline, rows: observations }, null, 2) + '\n');
+            translations[name] = observations.map(row => ({ ...row, calls: row.calls.map(call => ({
+                ...call, headers: providerHeadersForComparison(call.headers),
+            })) }));
+        }
         if (!restart) assert.equal((await post('secrets/write', { key: 'deepl', value: secret })).status, 200);
         if (!restart && spec.replaceAfterBoot) fs.writeFileSync(config, configText(spec.replaceAfterBoot));
         assert.equal(outbound.length, 0, 'no provider traffic during startup');
@@ -165,6 +179,9 @@ try {
     assert.equal(actual.length, expected.length);
     assert.ok(fs.readFileSync(path.join(out, 'stock.json')).equals(
         fs.readFileSync(path.join(root, 'tests/compat/deepl/stock.json'))), 'stock formality observation changed');
+    assert.deepEqual(translations.candidate, translations.stock);
+    assert.ok(fs.readFileSync(path.join(out, 'stock-translations.json')).equals(
+        fs.readFileSync(path.join(root, 'tests/compat/translation/stock.json'))), 'stock translation observation changed');
 } finally {
-    await Promise.all([close(free.server), close(pro.server)]);
+    await Promise.all([close(free.server), close(pro.server), peers.close()]);
 }
