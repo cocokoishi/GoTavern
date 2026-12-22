@@ -179,6 +179,13 @@ function stageCopy() {
     mkdirSync(path.join(root, 'tests', 'browser'), { recursive: true });
     mkdirSync(path.join(root, '.github', 'workflows'), { recursive: true });
     copyFileSync(path.join(repoRoot, 'tools', 'verify-browser-comparisons.mjs'), verifier);
+    // The same verifier checks the current Q17 identity and the archives.
+    // Its fresh-pin reader and both inputs must exist even in a control copy.
+    for (const file of ['tools/lib/upstream-pin.mjs', 'upstream/SILLYTAVERN_VERSION', 'upstream/SILLYTAVERN_COMMIT']) {
+        const target = path.join(root, file);
+        mkdirSync(path.dirname(target), { recursive: true });
+        copyFileSync(path.join(repoRoot, file), target);
+    }
     for (const name of readdirSync(path.join(repoRoot, 'tools', 'browser-evidence'))) {
         copyFileSync(path.join(repoRoot, 'tools', 'browser-evidence', name), path.join(root, 'tools', 'browser-evidence', name));
     }
