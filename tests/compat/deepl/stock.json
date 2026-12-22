@@ -1,0 +1,1453 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "inputs": [
+    {
+      "id": "default",
+      "langs": [
+        "de"
+      ]
+    },
+    {
+      "id": "configured",
+      "value": "prefer_more",
+      "langs": [
+        "de",
+        "fr",
+        "it",
+        "es",
+        "nl",
+        "ja",
+        "ru",
+        "pt-BR",
+        "pt-PT",
+        "en-US",
+        "zh-CN",
+        "zh-TW",
+        "DE",
+        [
+          "de"
+        ],
+        [
+          "zh-TW"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "environment",
+      "value": "less",
+      "override": "prefer_less",
+      "langs": [
+        "fr",
+        "en"
+      ]
+    },
+    {
+      "id": "empty-env",
+      "value": "more",
+      "override": "",
+      "langs": [
+        "it"
+      ]
+    },
+    {
+      "id": "escaped",
+      "value": "a+b:c/&= ?雪",
+      "langs": [
+        "ja"
+      ]
+    },
+    {
+      "id": "boolean",
+      "value": false,
+      "langs": [
+        "pt-BR"
+      ]
+    },
+    {
+      "id": "startup",
+      "value": "less",
+      "replaceAfterBoot": "more",
+      "langs": [
+        "de"
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "id": "default-0",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "de",
+        "endpoint": "free"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "free",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "83"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<free-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=de&formality=default",
+          "bodyLength": 83,
+          "bodySha256": "eb1ea04edb9d31332bd62eeb29d3126241108b6aebba520fca6c7257aa3f0ab0"
+        }
+      ]
+    },
+    {
+      "id": "configured-0",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "de",
+        "endpoint": "free"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "free",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "87"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<free-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=de&formality=prefer_more",
+          "bodyLength": 87,
+          "bodySha256": "3b624604a32128853f8ff490e89f976cd93ea812fd3178b9af6bf4058dc2a852"
+        }
+      ]
+    },
+    {
+      "id": "configured-1",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "fr",
+        "endpoint": "pro"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "pro",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "87"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<pro-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=fr&formality=prefer_more",
+          "bodyLength": 87,
+          "bodySha256": "8a7369f9fcbccefc8092ef642221bd200faeec8199b786ee299af1a7ace95cc0"
+        }
+      ]
+    },
+    {
+      "id": "configured-2",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "it",
+        "endpoint": "free"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "free",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "87"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<free-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=it&formality=prefer_more",
+          "bodyLength": 87,
+          "bodySha256": "785b35f6488852151cf1f55832b7c6c2d33799c0eab24ac23317954154f6baa0"
+        }
+      ]
+    },
+    {
+      "id": "configured-3",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "es",
+        "endpoint": "pro"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "pro",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "87"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<pro-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=es&formality=prefer_more",
+          "bodyLength": 87,
+          "bodySha256": "ec90233a2eefb150630a957333d963f43674a23c3dbb58f5659e835be68178a4"
+        }
+      ]
+    },
+    {
+      "id": "configured-4",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "nl",
+        "endpoint": "free"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "free",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "87"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<free-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=nl&formality=prefer_more",
+          "bodyLength": 87,
+          "bodySha256": "617ee6838156325e0a0177147dcd4ba5d734a4e4157794c5f13a106e9cf678ca"
+        }
+      ]
+    },
+    {
+      "id": "configured-5",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "ja",
+        "endpoint": "pro"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "pro",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "87"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<pro-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=ja&formality=prefer_more",
+          "bodyLength": 87,
+          "bodySha256": "87e1f542371a0c3cbc78f08a7c2be76863852f95c0b12491181c1ab3208d7f1e"
+        }
+      ]
+    },
+    {
+      "id": "configured-6",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "ru",
+        "endpoint": "free"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "free",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "87"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<free-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=ru&formality=prefer_more",
+          "bodyLength": 87,
+          "bodySha256": "fc064aaa35d93bfce520b9889d0640fc680d29380b49598a1c77b350540b26ea"
+        }
+      ]
+    },
+    {
+      "id": "configured-7",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "pt-BR",
+        "endpoint": "pro"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "pro",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "90"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<pro-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=pt-BR&formality=prefer_more",
+          "bodyLength": 90,
+          "bodySha256": "890faf1ab8fbcfe365d20f392b8f1a26e51828b45aeb570d44185408ffab9728"
+        }
+      ]
+    },
+    {
+      "id": "configured-8",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "pt-PT",
+        "endpoint": "free"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "free",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "90"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<free-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=pt-PT&formality=prefer_more",
+          "bodyLength": 90,
+          "bodySha256": "710791f3edb003d78d6ed88464f6b1a97f8d8de06f0e3166578b8781219f1f4e"
+        }
+      ]
+    },
+    {
+      "id": "configured-9",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "en-US",
+        "endpoint": "pro"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "pro",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "68"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<pro-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=en-US",
+          "bodyLength": 68,
+          "bodySha256": "75143adaf5f3f9c34db33224afd3c5d74215cc457c75088b8e086ae9ce68ea91"
+        }
+      ]
+    },
+    {
+      "id": "configured-10",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "zh-CN",
+        "endpoint": "free"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "free",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "65"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<free-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=ZH",
+          "bodyLength": 65,
+          "bodySha256": "017255052dd8955ccf9b6cde558c15d72edc6eb204de6f02a770e7c0f5e02c58"
+        }
+      ]
+    },
+    {
+      "id": "configured-11",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "zh-TW",
+        "endpoint": "pro"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "pro",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "65"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<pro-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=ZH",
+          "bodyLength": 65,
+          "bodySha256": "017255052dd8955ccf9b6cde558c15d72edc6eb204de6f02a770e7c0f5e02c58"
+        }
+      ]
+    },
+    {
+      "id": "configured-12",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "DE",
+        "endpoint": "free"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "free",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "65"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<free-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=DE",
+          "bodyLength": 65,
+          "bodySha256": "f8b55ea4f03ad5f2c6a2d8870e648d1c4e13f0e1b75bedcab7dda10f9b017243"
+        }
+      ]
+    },
+    {
+      "id": "configured-13",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": [
+          "de"
+        ],
+        "endpoint": "pro"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "pro",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "65"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<pro-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=de",
+          "bodyLength": 65,
+          "bodySha256": "6adfc357dfbbe6e977d73bb6c2fd9870df4bebae4b99fab0dae41a60aa9baf20"
+        }
+      ]
+    },
+    {
+      "id": "configured-14",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": [
+          "zh-TW"
+        ],
+        "endpoint": "free"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "free",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "68"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<free-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=zh-TW",
+          "bodyLength": 68,
+          "bodySha256": "e9659a5af5229c47ab06ff70584e6045bdb069ab495926d99bca8ff53c58c4b0"
+        }
+      ]
+    },
+    {
+      "id": "configured-15",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": [],
+        "endpoint": "pro"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "pro",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "63"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<pro-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=",
+          "bodyLength": 63,
+          "bodySha256": "e9677fcbe21b94f609671a51f1f063ec109f824deea6819b505c811380f07550"
+        }
+      ]
+    },
+    {
+      "id": "environment-0",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "fr",
+        "endpoint": "free"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "free",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "87"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<free-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=fr&formality=prefer_less",
+          "bodyLength": 87,
+          "bodySha256": "b31e036ab71d8069e76e653bd185e71e6ced5109c61798f766b03ec2bddc1d84"
+        }
+      ]
+    },
+    {
+      "id": "environment-1",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "en",
+        "endpoint": "pro"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "pro",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "65"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<pro-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=en",
+          "bodyLength": 65,
+          "bodySha256": "5764f0e0c6cd8dfa5d002810dc48d12f53d4daa0b7578b9f0ca6db5a30f4179c"
+        }
+      ]
+    },
+    {
+      "id": "empty-env-0",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "it",
+        "endpoint": "free"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "free",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "76"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<free-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=it&formality=",
+          "bodyLength": 76,
+          "bodySha256": "38f779b75c004fedf66b8d548737ab08a8358775e056197ae312ea65ca8e28e8"
+        }
+      ]
+    },
+    {
+      "id": "escaped-0",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "ja",
+        "endpoint": "free"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "free",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "107"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<free-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=ja&formality=a%2Bb%3Ac%2F%26%3D+%3F%E9%9B%AA",
+          "bodyLength": 107,
+          "bodySha256": "67fab9289f83ae2ad32d142fa6926921d66016c00f88951f4dbff94fdc6f8364"
+        }
+      ]
+    },
+    {
+      "id": "boolean-0",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "pt-BR",
+        "endpoint": "free"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "free",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "84"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<free-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=pt-BR&formality=false",
+          "bodyLength": 84,
+          "bodySha256": "6eca12410e2ff0dda8d63f6995c99bb0ce26a396869d95947beb82830a02cf3e"
+        }
+      ]
+    },
+    {
+      "id": "startup-0",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "de",
+        "endpoint": "free"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "free",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "80"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<free-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=de&formality=less",
+          "bodyLength": 80,
+          "bodySha256": "1c264f7c8d49e72f42288f0b67b666b3d7bca3ce854e13b06f90e9ece4999a73"
+        }
+      ]
+    },
+    {
+      "id": "restart-0",
+      "input": {
+        "text": "a/b?c&d=e#f%20g + ~ 雪",
+        "lang": "de",
+        "endpoint": "free"
+      },
+      "response": {
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "body": "Translation · 葡萄茶"
+      },
+      "calls": [
+        {
+          "endpoint": "free",
+          "method": "POST",
+          "target": "/v2/translate",
+          "headers": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-encoding",
+              "value": "gzip, deflate, br"
+            },
+            {
+              "name": "authorization",
+              "value": "DeepL-Auth-Key synthetic-translation-key"
+            },
+            {
+              "name": "content-length",
+              "value": "80"
+            },
+            {
+              "name": "content-type",
+              "value": "application/x-www-form-urlencoded"
+            },
+            {
+              "name": "user-agent",
+              "value": "node-fetch"
+            },
+            {
+              "name": "Host",
+              "value": "<free-peer>"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ],
+          "body": "text=a%2Fb%3Fc%26d%3De%23f%2520g+%2B+%7E+%E9%9B%AA&target_lang=de&formality=more",
+          "bodyLength": 80,
+          "bodySha256": "61d56757087079beee8b1a83db5e6005dfdd07e9ff439df56b86e6451de013fe"
+        }
+      ]
+    }
+  ]
+}
