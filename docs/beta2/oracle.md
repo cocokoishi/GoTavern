@@ -55,3 +55,18 @@ A full [real-UI run](../../.github/workflows/real-ui-oracle.yml) creates a corpu
 - [The older transport](https://github.com/cocokoishi/GoTavern/actions/runs/51015420084) sent only gzip. [Replaying its captures](https://github.com/cocokoishi/GoTavern/actions/runs/51021271334) failed `wire-headers-equal` after the comparison began checking the full compression offer.
 - [The corrected transport](https://github.com/cocokoishi/GoTavern/actions/runs/51018328789) matched all five layers, including all 11 HTTP provider requests per subject across the initial session and restart. The job stayed red because two controls made no change and one removed the entire model URL.
 - [The repaired controls](https://github.com/cocokoishi/GoTavern/actions/runs/51024636303) replayed the latter six files unchanged. All 53 expected failures and 15 accepted variations behaved as specified. The checker also required every one of the 42 Go token-count responses to report exact tokenization from `src/tokenizers`. Removing an endpoint, changing a paired count, omitting an exactness header and changing a creation clock have distinct checks.
+
+## Check message order after a combined session
+
+The [initial ordinary journey](https://github.com/cocokoishi/GoTavern/actions/runs/51023504750)
+stopped at the completion check on both servers. The driver had declared a message-order step
+and recorded it only for the extension profile. It also dropped the numeric suffix that distinguished
+`COMB_TURN_1` from `COMB_TURN_2`.
+
+In the [ordinary rerun](https://github.com/cocokoishi/GoTavern/actions/runs/51030608672) at `a81b4113`,
+both servers completed 81 steps, received the same ten generation requests at the peer and saved
+two matching chat projections. Each rendered 13 messages in order, with six marked user turns.
+The restart pair and stock handback each sent another request. All 91 comparison checks passed.
+The [controls](../../tests/browser/combination-journey-gate-selftest.mjs) removed a record,
+reordered two real DOM IDs and swapped two user turns. Each failed `ordered-message-ids`.
+The release workflow separately requires the full generated extension profile.
