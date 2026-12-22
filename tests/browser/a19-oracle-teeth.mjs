@@ -53,6 +53,7 @@ const copyLegs = (source, target) => {
 
 function runComparator(dir) {
     const out = path.join(scratch, 'comparison.json');
+    fs.rmSync(out, { force: true });
     const result = spawnSync(process.execPath, [
         comparator,
         '--legs-dir', dir,
@@ -96,19 +97,23 @@ function pairedEntry(dir, { path = null, includesPath = null, requireResponseTex
 }
 const record = (name, expectedGuards, run, { survivor = false } = {}) => {
     const dir = copyLegs(baselineDir, path.join(scratch, `mutation-${results.length}`));
-    const mutationError = run(dir);
+    const changed = () => LEG_FILES.some(file => {
+        const before = readLeg(baselineDir, file), after = readLeg(dir, file);
+        return JSON.stringify(before) !== JSON.stringify(after);
+    });
+    const mutationError = run(dir) || (!changed() && 'mutation changed no observation');
     if (mutationError) {
         results.push({ name, survivor, ok: false, killedBy: [], error: mutationError });
         return;
     }
-    const { comparison } = runComparator(dir);
+    const { comparison, status } = runComparator(dir);
     const failed = comparison?.failedGuards ?? [];
     const guardStatus = Object.fromEntries((comparison?.guards ?? []).map(entry => [entry.name, entry.ok]));
     // A NORMAL mutation must turn each named guard red. A SURVIVOR mutation proves a normalisation is NARROW: the
     // named guard must stay green even though the mutated field changed (and a normalisation must be recorded).
     const ok = survivor
-        ? expectedGuards.every(guardName => guardStatus[guardName] === true)
-        : expectedGuards.every(guardName => failed.includes(guardName));
+        ? status === 0 && expectedGuards.every(guardName => guardStatus[guardName] === true)
+        : status === 1 && expectedGuards.every(guardName => failed.includes(guardName));
     results.push({
         name,
         survivor,
@@ -188,19 +193,55 @@ record('browser-console-error-carries-own-port', ['browser-console-errors-equal'
     leg.layers.browser.consoleErrors.push('mutation: request to http://127.0.0.1:54321/api/x failed');
     writeLeg(dir, 'a19-drive-gotavern.json', leg);
 });
-record('http-live-egress-etag-differs-survives', ['http-bodies-equal'], dir => {
-    // A live third-party passthrough body is not a subject observation, and its byte-derived ETag therefore moves
-    // with it; both rules must survive together (and the same mutation on a NON-horde route still reds -- see the
-    // body mutations above).
-    const leg = readLeg(dir, 'a19-drive-pinned.json');
-    const horde = (leg.layers.http.requests ?? []).find(request => String(request.path ?? '').startsWith('/api/horde/') && request.responseHeaders);
-    if (horde) {
-        horde.responseBodyText = '{"models":[99]}';
-        horde.responseBodySha256 = 'f'.repeat(64);
-        horde.responseHeaders = { ...horde.responseHeaders, etag: 'W/"mutated-live"' };
+// Synthetic comparator controls. Neither these console sequences nor the two
+// HTTP examples below are product observations or part of the recorded legs.
+const disconnect = 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED';
+const helperStack = 'TypeError: Failed to fetch\n    at window.fetch (<base>/scripts/extensions/third-party/JS-Slash-Runner/dist/index.js:74:145382)\n    at test';
+function appendErrors(dir, go, pinned) {
+    for (const [subject, extra] of [['gotavern', go], ['pinned', pinned]]) {
+        const file = 'a19-drive-' + subject + '.json';
+        const leg = readLeg(dir, file);
+        leg.layers.browser.consoleErrors.push('control boundary', ...extra);
+        writeLeg(dir, file, leg);
     }
-    writeLeg(dir, 'a19-drive-pinned.json', leg);
+}
+const ordered = [disconnect, disconnect, helperStack];
+record('browser-helper-offline-order', ['browser-console-errors-equal'], dir => {
+    appendErrors(dir, [disconnect, helperStack, disconnect], ordered);
 }, { survivor: true });
+record('browser-helper-disconnect-missing', ['browser-console-errors-equal'], dir => {
+    appendErrors(dir, [disconnect, helperStack], ordered);
+});
+record('browser-helper-stack-differs', ['browser-console-errors-equal'], dir => {
+    appendErrors(dir, [disconnect, helperStack + 'X', disconnect], ordered);
+});
+record('browser-unrelated-error-order', ['browser-console-errors-equal'], dir => {
+    appendErrors(dir, [disconnect, 'unrelated', disconnect], [disconnect, disconnect, 'unrelated']);
+});
+
+// The real browser only records /api requests and may not exercise Horde.
+// Copy the same successful GET to both scratch legs under the control path.
+// Prove that the pair matches before injecting a difference into just one leg.
+function pairedControl(dir, path, mutate) {
+    const go = readLeg(dir, 'a19-drive-gotavern.json');
+    const pin = readLeg(dir, 'a19-drive-pinned.json');
+    const get = go.layers.http.requests.find(row => row.method === 'GET' && row.origin === 'subject' && row.status === 200 && row.responseBodyText);
+    if (!get) throw Error('control requires an observed GET with a response');
+    for (const [file, leg] of [['a19-drive-pinned.json', pin], ['a19-drive-gotavern.json', go]]) {
+        if (leg.layers.http.requests.some(row => row.path === path)) throw Error('control path collision');
+        leg.layers.http.requests.push({ ...structuredClone(get), path, query: '' });
+        writeLeg(dir, file, leg);
+    }
+    if (runComparator(dir).status !== 0) throw Error('control pair did not match before mutation');
+    mutate(pin.layers.http.requests.at(-1));
+    writeLeg(dir, 'a19-drive-pinned.json', pin);
+}
+record('http-horde-body-compared', ['http-bodies-equal'], dir => {
+    pairedControl(dir, '/api/horde/control', entry => {
+        entry.responseBodyText = '{"models":[99]}';
+        entry.responseBodySha256 = 'f'.repeat(64);
+    });
+});
 record('http-tokenizer-body-unread-is-a-harness-error', ['http-bodies-equal'], dir => {
     // An unreadable body must NOT be normalised away: it flows into the comparison as a NAMED harness error and reds.
     // The recorder settles HTTP before navigating, so this state should be unreachable; the tooth proves the red.
@@ -478,15 +519,12 @@ record('http-static-body-changed', ['http-bodies-equal'], dir => {
     writeLeg(dir, 'a19-drive-gotavern.json', leg);
 });
 record('http-static-revalidation-status-survives', ['http-bodies-equal'], dir => {
-    // The RECORDED static divergence: pinned answers a conditional 304 where the embedded-asset install answers 200
-    // for the same stored resource. The guard must accept the 200/304 pair and record the decision.
-    const leg = readLeg(dir, 'a19-drive-pinned.json');
-    // The recorded static divergence exists only for STATIC (non-/api) assets; the real journey probe scopes layer B to
-    // /api, so on the release corpus there is no static pair and this survivor is a deliberate NO-OP (it must not turn a
-    // different guard red).
-    const get = leg.layers.http.requests.find(request => request.method === 'GET' && request.origin === 'subject' && !String(request.path).startsWith('/api/'));
-    if (get) { get.status = 304; get.responseBodySha256 = null; get.responseBodyText = null; }
-    writeLeg(dir, 'a19-drive-pinned.json', leg);
+    pairedControl(dir, '/control.html', entry => {
+        entry.status = 304;
+        entry.responseBodySha256 = null;
+        entry.responseBodyText = null;
+        delete entry.responseHeaders['content-encoding'];
+    });
 }, { survivor: true });
 record('persistence-image-metadata-timestamp-survives', ['persistence-changed-content-equal'], dir => {
     // PINNED-RUNS-TWICE evidence (self-check run 1 vs run 2) shows addedTimestamp is nondeterministic within pinned, so

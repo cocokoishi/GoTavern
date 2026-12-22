@@ -230,11 +230,11 @@ const iframes = [];
 
 function attachConsoleCapture(page) {
     page.on('console', message => {
-        const text = message.text().slice(0, 2000);
-        if (consoleAll.length < 6000) consoleAll.push({ type: message.type(), text });
-        if (message.type() === 'error') consoleErrors.push(stripOwnOrigin(text.slice(0, 1000)));
+        const text = message.text();
+        if (consoleAll.length < 6000) consoleAll.push({ type: message.type(), text: stripOwnOrigin(text).slice(0, 2000) });
+        if (message.type() === 'error') consoleErrors.push(stripOwnOrigin(text));
     });
-    page.on('pageerror', error => pageErrors.push(stripOwnOrigin(String(error?.message ?? error).slice(0, 1000))));
+    page.on('pageerror', error => pageErrors.push(stripOwnOrigin(String(error?.message ?? error))));
 }
 
 async function subscribeEventTypes(page) {

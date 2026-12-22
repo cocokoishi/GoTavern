@@ -97,6 +97,14 @@ const NORMALISATIONS = [
         negativeCase: 'a19-oracle-teeth.mjs injects a subject port into a console error and requires harness-random-port-in-compared-field red',
     },
     {
+        id: 'helper-offline-resource-order',
+        field: 'layers.browser.consoleErrors[] during drive and restart',
+        reason: 'The two blocked Helper resources finish concurrently. Chromium emits the second disconnect either side of the Helper fetch stack.',
+        pinnedEvidence: 'Linux 51005888942, legs/a19-{drive,restart}-{pinned,gotavern}.json. Stock itself showed both orders. Both subjects attempted gitlab.com and testingcf.jsdelivr.net with zero responses.',
+        test: 'browser-console-errors-equal compares all messages with multiplicity and only moves the adjacent second disconnect across this exact extension stack prefix.',
+        negativeCase: 'browser-helper-disconnect-missing, browser-helper-stack-differs and browser-unrelated-error-order must fail. browser-helper-offline-order must survive.',
+    },
+    {
         id: 'pinned-build-and-cache-artefacts',
         reason: 'pinned compiles its frontend into <dataRoot>/_webpack and writes a character cache under <dataRoot>/_cache; GoTavern serves the pinned public/** bytes and writes neither. These are build/cache artefacts of the pinned server, not user data and not a browser-observable difference',
         pinnedEvidence: 'docs/longlived-corpus.md §"Normalisation" row `disk.added[] (excluding _webpack/**, _cache/**, default-user/backups/**)` ("pinned compiles its frontend into <dataRoot>/_webpack and writes its character cache under _cache (build/cache artefacts)")',
@@ -901,13 +909,28 @@ guard('browser-selected-state-equal', 'browser', compareBrowser('selected', sele
     presetName: selected?.presetName ?? null,
     worldName: selected?.worldName ?? null,
 })));
+// Preserve the raw sequence in the leg. Reorder only D, HelperFetch, D -> D, D, HelperFetch.
+// A different stack, a single lost error, or a third message between these must still differ.
+function offlineHelperOrder(errors) {
+    const disconnect = 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED';
+    const stack = 'TypeError: Failed to fetch\n    at window.fetch (<base>/scripts/extensions/third-party/JS-Slash-Runner/dist/index.js:';
+    const output = errors.slice();
+    for (let i = 0; i + 2 < output.length; i++) {
+        if (output[i] !== disconnect || output[i + 2] !== disconnect || !output[i + 1]?.startsWith(stack)) continue;
+        [output[i + 1], output[i + 2]] = [output[i + 2], output[i + 1]];
+        appliedNormalisations.add('helper-offline-resource-order');
+        i += 2;
+    }
+    return output;
+}
+
 guard('browser-console-errors-equal', 'browser', () => {
     const problems = [];
     for (const phase of ['drive', 'restart']) {
         const left = legFor(phase, 'gotavern')?.layers?.browser?.consoleErrors ?? [];
         const right = legFor(phase, 'pinned')?.layers?.browser?.consoleErrors ?? [];
         left.concat(right).forEach((text, index) => assertNoUnstableField(text, `${phase} console error #${index}`, problems));
-        if (JSON.stringify(left) !== JSON.stringify(right)) problems.push(`${phase}: console error sets differ: ${JSON.stringify(left)} vs ${JSON.stringify(right)}`);
+        if (JSON.stringify(offlineHelperOrder(left)) !== JSON.stringify(offlineHelperOrder(right))) problems.push(`${phase}: console error sequences differ: ${JSON.stringify(left)} vs ${JSON.stringify(right)}`);
     }
     return problems;
 });
