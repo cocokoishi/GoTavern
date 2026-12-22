@@ -61,6 +61,23 @@ const fieldCases = [
     { id: 'proxy-mixed-case', fields: ['GZiP'], bytes: z.gzipSync(octets), proxy: true },
     { id: 'json-repeated', fields: ['gzip', 'identity'], bytes: Buffer.from(text) },
 ];
+// node-fetch 3.3.2 src/index.js:292-306 chooses Z_SYNC_FLUSH for
+// gzip only. These are *complete HTTP messages*. The peer calls end()
+// normally even when the gzip producer omitted a trailer.
+const complete = z.gzipSync(text);
+const syncOnly = input => z.gzipSync(input, { finishFlush: z.constants.Z_SYNC_FLUSH });
+const head = z.gzipSync(text.slice(0, 11));
+const tail = z.gzipSync(text.slice(11));
+const gzipCases = [
+    { id: 'json-no-trailer', fields: ['gzip'], bytes: complete.subarray(0, -8) },
+    { id: 'json-short-size', fields: ['x-gzip'], bytes: complete.subarray(0, -1) },
+    { id: 'json-sync', fields: ['gzip'], bytes: syncOnly(text) },
+    { id: 'json-multi', fields: ['gzip'], bytes: Buffer.concat([head, tail]) },
+    { id: 'json-multi-short', fields: ['gzip'], bytes: Buffer.concat([head, tail.subarray(0, -8)]) },
+    { id: 'json-padded', fields: ['gzip'], bytes: Buffer.concat([complete, Buffer.alloc(16)]) },
+    { id: 'proxy-no-trailer', fields: ['gzip'], bytes: z.gzipSync(octets).subarray(0, -8), proxy: true },
+    { id: 'stream-sync', fields: ['x-gzip'], bytes: syncOnly(frame + last), stream: true },
+];
 const listen = async server => {
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -194,7 +211,7 @@ async function run(name) {
         const Cookie = csrf.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
         const { token } = await csrf.json();
         assert.ok(Cookie && token);
-        for (const spec of [...cases, ...fieldCases]) {
+        for (const spec of [...cases, ...fieldCases, ...gzipCases]) {
             const row = await drive(origin, { Cookie, 'X-CSRF-Token': token }, spec);
             rows.push(row);
             console.log(name, row.id, row.requests.length, row.browser?.status, row.error ?? 'received');
@@ -204,7 +221,8 @@ async function run(name) {
         const timer = setTimeout(() => proc.kill('SIGKILL'), 10000);
         try { await done; } finally { clearTimeout(timer); fs.rmSync(tmp, { recursive: true, force: true }); }
         fs.writeFileSync(path.join(out, name + '.json'), JSON.stringify({ baseline, rows: rows.slice(0, cases.length) }, null, 2) + '\n');
-        fs.writeFileSync(path.join(out, name + '-fields.json'), JSON.stringify({ baseline, rows: rows.slice(cases.length) }, null, 2) + '\n');
+        fs.writeFileSync(path.join(out, name + '-fields.json'), JSON.stringify({ baseline, rows: rows.slice(cases.length, cases.length + fieldCases.length) }, null, 2) + '\n');
+        fs.writeFileSync(path.join(out, name + '-gzip.json'), JSON.stringify({ baseline, rows: rows.slice(cases.length + fieldCases.length) }, null, 2) + '\n');
     }
     return rows;
 }
@@ -220,7 +238,7 @@ function comparable(rows) {
 fs.mkdirSync(out);
 const expected = await run('stock');
 assert.deepEqual(expected.filter(row => row.error), [], 'stock must reach every observation');
-const fields = expected.slice(cases.length);
+const fields = expected.slice(cases.length, cases.length + fieldCases.length);
 assert.deepEqual(fields.map(row => row.id), fieldCases.map(spec => spec.id));
 for (const row of fields) {
     assert.equal(row.requests.length, 1, row.id);
@@ -229,9 +247,21 @@ for (const row of fields) {
 }
 assert.notEqual(fields.find(row => row.id === 'proxy-mixed-case').browser.bodyBase64,
     fields.find(row => row.id === 'proxy-mixed-case').encoded, 'the single mixed-case gzip stream must exercise decoding');
+const observedGzip = expected.slice(cases.length + fieldCases.length);
+assert.deepEqual(observedGzip.map(row => row.id), gzipCases.map(spec => spec.id));
+for (const [i, row] of observedGzip.entries()) {
+    const spec = gzipCases[i];
+    assert.equal(row.requests.length, 1, row.id);
+    assert.equal(row.encoded, spec.bytes.toString('base64'), row.id);
+    assert.equal(row.browser.status, 200, row.id);
+    assert.deepEqual(Buffer.from(row.browser.bodyBase64, 'base64'),
+        spec.proxy ? octets : Buffer.from(spec.stream ? frame + last : text), row.id);
+}
 const actual = await run('candidate');
 assert.deepEqual(comparable(actual), comparable(expected));
 assert.ok(fs.readFileSync(path.join(out, 'stock.json')).equals(
     fs.readFileSync(path.join(root, 'tests/compat/provider-codings/stock.json'))), 'stock evidence changed');
 assert.ok(fs.readFileSync(path.join(out, 'stock-fields.json')).equals(
     fs.readFileSync(path.join(root, 'tests/compat/provider-codings/stock-fields.json'))), 'stock coding field observation changed');
+assert.ok(fs.readFileSync(path.join(out, 'stock-gzip.json')).equals(
+    fs.readFileSync(path.join(root, 'tests/compat/provider-codings/stock-gzip.json'))), 'stock gzip observation changed');
