@@ -127,6 +127,7 @@ for (const [label, report] of [['gotavern', gotavern], ['pinned', pinned]]) {
     const ready = steps.find(step => step.name === 'chat-loaded')?.detail?.value;
     if (selected?.clicked !== true || !selected.dataChid || ready?.loaded?.name !== 'COMB_JOURNEY_CARD'
         || ready.loaded.id !== selected.dataChid || ready.selected !== selected.dataChid
+        || ready.allowed !== true || report.popups?.[0]?.avatar !== 'comb-journey-card.png'
         || ready.generating !== false || ready.chatLength !== 1 || ready.rendered?.length !== 1 || ready.rendered[0] !== '0') {
         fail(label + ': missing CHAT_LOADED for the rendered greeting');
     }

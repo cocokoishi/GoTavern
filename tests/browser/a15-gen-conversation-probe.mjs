@@ -269,23 +269,37 @@ async function main() {
         }, CARD.name);
         const opened = await openCharacter(page, CARD.name);
         step('character-opened', opened?.clicked === true && opened.opened === true, opened);
+        // CHAT_CHANGED awaits the scoped regex consent dialog before
+        // CHAT_LOADED can fire (extensions/regex/index.js:1606-1632,2149).
+        // Only confirm the fixture's own named prompt on the expected card.
+        const prompt = page.locator('dialog.popup[open]').filter({
+            has: page.locator('[data-i18n="This character has embedded regex script(s)."]'),
+        });
+        await prompt.waitFor({ state: 'visible', timeout: 30000 });
+        const avatar = await page.evaluate(async () => {
+            const script = await import('./script.js');
+            return script.characters[script.this_chid]?.avatar;
+        });
+        if (avatar !== CARD.fileName) throw Error('Wrong card at regex prompt: ' + avatar);
+        await prompt.locator('.popup-button-ok').click();
+        report.popups = [{ after: 'character-opened', avatar, answered: 'allow scoped regex' }];
         const chatLoaded = await waitFor(page, () => page.evaluate(async ({ id, expected }) => {
             const script = await import('./script.js');
+            const regex = await import('./scripts/extensions/regex/engine.js');
             const loaded = globalThis.__a15Loaded;
             const selected = String(script.this_chid);
             const chatLength = script.chat.length;
             const rendered = [...document.querySelectorAll('#chat .mes')].map(el => el.getAttribute('mesid'));
             const generating = script.isGenerating();
-            const ok = loaded?.id === id && loaded.name === expected && selected === id
+            const allowed = regex.isScopedScriptsAllowed(script.characters[script.this_chid]);
+            const ok = allowed && loaded?.id === id && loaded.name === expected && selected === id
                 && chatLength > 0 && rendered.length === chatLength && !generating;
-            return { ok, loaded, selected, chatLength, rendered, generating };
+            return { ok, loaded, selected, chatLength, rendered, generating, allowed };
         }, { id: opened.dataChid, expected: CARD.name }), 'chat-loaded', 30000);
         if (!step('chat-loaded', chatLoaded.ok === true, chatLoaded)) {
             throw new Error('No matching CHAT_LOADED and fully rendered character chat before first send');
         }
-        report.popups = [...(report.popups ?? []), { after: 'chat-loaded', answered: await dismissPopups(page, 'chat-loaded') }];
 
-        // ---- STEP 1: ONE NORMAL TURN ----------------------------------------------------------------
         const baseline = await readPageState(page);
         const sent1 = await sendTurn(page, TURN_1);
         const reply1 = await waitForReply(page, { baseline: sent1?.baseline, timeoutMs: 90000, peerCompletions: () => completions().length });

@@ -28,6 +28,7 @@ const run = (legs, reason) => {
 const copyBoth = change => legs => legs.forEach(change);
 const cases = [
     ['missing CHAT_LOADED', ([go]) => { delete go.steps.find(s => s.name === 'chat-loaded').detail.value.loaded; }],
+    ['missing CHAT_LOADED', copyBoth(leg => { leg.steps.find(s => s.name === 'chat-loaded').detail.value.allowed = false; })],
     ['ordered steps', copyBoth(leg => { leg.steps.pop(); })],
     ['snapshot sequence', copyBoth(leg => { delete leg.snapshots.edit; })],
     ['turn-1: missing or duplicated message rows', copyBoth(leg => {
