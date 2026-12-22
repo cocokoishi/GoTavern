@@ -50,6 +50,8 @@ function argument(name, fallback = null) {
 }
 
 const mode = argument('--mode', 'all20');
+const holdHorae = process.argv.includes('--hold-horae-prompt');
+if (holdHorae && mode !== 'all20') throw Error('The timing check needs a separate all20 installation');
 if (!['all20', 'clusters', 'soak'].includes(mode)) {
     console.error(`REFUSING: --mode must be all20, clusters or soak; got ${JSON.stringify(mode)}`);
     process.exit(2);
@@ -253,6 +255,7 @@ async function runGoProbe({ root, names, phase, runMode, report, resume, label, 
         ];
         if (runMode === 'soak') args.push('--soak-minutes', String(soakMinutes));
         if (resume) args.push('--resume-from', resume);
+        if (holdHorae) args.push('--hold-horae-prompt');
         const result = runNode(args, {
             PROBE_BASE_URL: server.baseURL,
             PROBE_SERVER_PID: String(server.server.pid),
@@ -272,6 +275,7 @@ async function runPinnedProbe({ root, names, phase, runMode, report, resume, lab
     ];
     if (runMode === 'soak') args.push('--soak-minutes', String(soakMinutes));
     if (resume) args.push('--resume-from', resume);
+    if (holdHorae) args.push('--hold-horae-prompt');
     const result = runNode(args, { PINNED_READY_MS: '420000', GOTAVERN_REFERENCE: pinnedReference }, label);
     return result;
 }

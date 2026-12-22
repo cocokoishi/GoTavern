@@ -33,6 +33,7 @@ import http from 'node:http';
 import { configureConnection, sendTurn, waitForReply } from './q20-persistence-drive.mjs';
 import { finishStockStartup } from './stock-ui.mjs';
 import { openAssetChat } from './asset-page.mjs';
+import { peerFields } from './peer-fields.mjs';
 import { settleWithEgressClassification, waitForNetworkQuiet } from './extension-corpus-netquiet.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -61,6 +62,7 @@ function startCorpusPeer({ delayMs = 400, replyText = ordinal => `CORPUS_REPLY_$
             let wantsStream = false;
             try { wantsStream = JSON.parse(body.toString('utf8'))?.stream === true; } catch { wantsStream = false; }
             const record = { method: request.method, path: request.url, byteLength: body.length, sha256: createHash('sha256').update(body).digest('hex'), body: body.toString('utf8'), requestedStream: wantsStream, served: { wire: null, frames: 0, bytes: 0, terminal: false, cancelled: false } };
+            record.fields = peerFields(request);
             requests.push(record);
             if (request.method === 'GET' && /models/.test(request.url ?? '')) {
                 const listing = JSON.stringify({ object: 'list', data: [{ id: 'corpus-probe-model', object: 'model' }] });
@@ -327,6 +329,35 @@ try {
     browser = await chromium.launch({ headless: true });
     const context = await browser.newContext();
     page = await context.newPage();
+    // A separate run recreates the order observed on the live page in
+    // 51130823469. Horae awaits this request during initialization
+    // (7a88598 index.js:21475-21477,21524 and core/promptDefaults.js:66).
+    // Pass the request through only after Narrative Agent registers.
+    // No response substitution, script edits or reordering of listeners.
+    if (process.argv.includes('--hold-horae-prompt')) {
+        if (mode !== 'load' || !names.includes('SillyTavern-Horae') || !names.includes('narrative-agent')) {
+            throw Error('The timing probe requires both prompt handlers on the load drive');
+        }
+        const path = '/scripts/extensions/third-party/SillyTavern-Horae/prompts/en/customSystemPrompt.txt';
+        report.orderProbe = { path, visits: [] };
+        await page.route(subjectOrigin + path, async route => {
+            const visit = { at: Date.now(), registered: false };
+            report.orderProbe.visits.push(visit);
+            try {
+                await page.waitForFunction(() => {
+                    const ctx = window.SillyTavern?.getContext?.();
+                    return ctx?.eventSource.events[ctx.eventTypes.CHAT_COMPLETION_PROMPT_READY]
+                        ?.some(listener => listener.name === 'bound _onPromptReady');
+                }, null, { timeout: 15000 });
+                visit.registered = true;
+            } catch (error) {
+                visit.error = String(error.message ?? error).slice(0, 240);
+            } finally {
+                visit.waitedMs = Date.now() - visit.at;
+                await route.continue();
+            }
+        });
+    }
     const pending = new Map();
     page.on('pageerror', error => report.pageErrors.push(String(error.message ?? error).slice(0, 300)));
     page.on('console', message => { if (message.type() === 'error') report.consoleErrors.push(String(message.text()).slice(0, 400)); });
@@ -632,7 +663,7 @@ try {
             reply: call.reply, wire: call.sha256, bytes: call.byteLength, transport: call.served.wire,
             relay: call.body.includes('__NA_PLACEHOLDER__'), inputAtPeer: call.body.includes(marker),
             trace: {
-                promptHandlers, method: call.method, target: call.path,
+                promptHandlers, method: call.method, target: call.path, fields: call.fields,
                 horaeTag: /<horae[>\s]/i.test(call.body),
                 roles: JSON.parse(call.body).messages.map(message => message.role),
             },
@@ -709,6 +740,11 @@ try {
 
     // ---- BEFORE / AFTER PHASE DRIVE ---------------------------------------------------------------
     await reachPage(phase);
+    if (report.orderProbe) {
+        const { path, visits } = report.orderProbe;
+        const served = requests.filter(row => row.sameOrigin && row.path === path && row.status === 200);
+        record('horae-prompt-request-released', visits.length === 1 && visits[0].registered && served.length === 1, report.orderProbe);
+    }
     const extensionFacts = await waitForExtensions(names);
     report.extensions = extensionFacts;
     record('extension-assets-settled', true, { loaded: extensionFacts.filter(entry => entry.loaded).length, total: names.length });

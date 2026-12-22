@@ -38,6 +38,7 @@ on:
       - 'tests/browser/extension-corpus-run.mjs'
       - 'tests/browser/extension-corpus-probe.mjs'
       - 'tests/browser/asset-page.mjs'
+      - 'tests/browser/peer-fields.mjs'
       - 'tests/browser/stock-ui.mjs'
       - 'tests/browser/q20-persistence-drive.mjs'
       - 'tests/browser/extension-corpus-netquiet.mjs'
@@ -67,6 +68,7 @@ on:
       - 'tests/browser/extension-corpus-run.mjs'
       - 'tests/browser/extension-corpus-probe.mjs'
       - 'tests/browser/asset-page.mjs'
+      - 'tests/browser/peer-fields.mjs'
       - 'tests/browser/stock-ui.mjs'
       - 'tests/browser/q20-persistence-drive.mjs'
       - 'tests/browser/extension-corpus-netquiet.mjs'
@@ -632,6 +634,21 @@ jobs:
           echo "GOTAVERN_REFERENCE=${PWD}/.reference/SillyTavern" >> "$GITHUB_ENV"
       - name: Prepare locked extension checkouts before the measurement
         run: node tests/browser/prepare-locked-extensions.mjs --all
+      - name: Observe both servers when Narrative Agent registers before Horae
+        run: |
+          set -euo pipefail
+          bash scripts/run-loopback-only.sh node tests/browser/extension-corpus-run.mjs --mode all20 --hold-horae-prompt --work-root "$RUNNER_TEMP/ext-relay-order"
+      - name: Upload the separate extension timing observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: extension-compat-relay-order
+          path: |
+            ${{ runner.temp }}/ext-relay-order/*.json
+            ${{ runner.temp }}/ext-relay-order/legs/*.json
+            ${{ runner.temp }}/ext-relay-order/comparisons/*.json
+          if-no-files-found: error
+          retention-days: 30
       - name: All 20 extensions simultaneously (both subjects, restart)
         run: |
           set -euo pipefail
