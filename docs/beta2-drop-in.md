@@ -26,11 +26,30 @@ On Linux x64, the [zero-argument handoff](../tools/scoped/check-native-chat-hand
 The observations below identify the development builds they measured. The [release notes](release-notes-v0.1.0-beta.2.md) describe the changes in the packaged version. Use the [compatibility ledger](compatibility-matrix-1.19.1.md) to check scope and the release evidence to identify the exact packages tested.
 
 - **AVIF stills.** [The original failure](https://github.com/cocokoishi/GoTavern/actions/runs/51015028931) returned a character name without saving the PNG. [Linux rerun on ec0768d2](https://github.com/cocokoishi/GoTavern/actions/runs/51015738761) matched all decoded color and alpha bytes for a 32×24 still, its 20×16 crop, and a persona upload. It rejected truncated input, preserved an unknown extension field and reopened both characters under Go and Node. The [stock sample](../tests/compat/avif/stock.json) covers neither animation nor HDR.
-- **WebP colors:** On `c0c09f35`, character avatar replacement and persona upload each matched stock for 21 synthetic stills without cropping and 21 with an ordinary crop. These comparisons used decoded RGBA, including alpha, with zero tolerance. They do not establish identical PNG file bytes, arbitrary resizing or EXIF orientation.
-- **Browser extensions:** On `ea4c4403`, Chromium checked a settings toggle through restart and handback in both directions for RPG Companion 3.7.4 (`9c480095`, `showUserStats`) and Horae 1.15.1 (`7a885989`, `showTopIcon`). The optional ComfyUI workflow request was blocked; no generation was tested. Discovery of [20 locked clients](../tests/browser/third-party-extensions.lock.json) does not verify all of their features. Node server plugins require Node.
+- **WebP colors.** On `c0c09f35`, character avatar replacement and persona upload each matched stock for 21 synthetic stills without cropping and 21 with an ordinary crop. These comparisons used decoded RGBA, including alpha, with zero tolerance. They do not establish identical PNG file bytes, arbitrary resizing or EXIF orientation.
+- **Browser extensions.** On `ea4c4403`, Chromium checked a settings toggle through restart and handback in both directions for RPG Companion 3.7.4 (`9c480095`, `showUserStats`) and Horae 1.15.1 (`7a885989`, `showTopIcon`). The optional ComfyUI workflow request was blocked. This check covers settings only. Discovery of [20 locked clients](../tests/browser/third-party-extensions.lock.json) does not verify all of their features. Node server plugins require Node.
 - **Provider responses.** An earlier Chutes simulation at `4dec59f4` found a negotiation mismatch. Go sent only gzip. [Linux run 51019086182](https://github.com/cocokoishi/GoTavern/actions/runs/51019086182) checks the shared transport on 15 paired custom endpoint and proxy cases, including the stock `gzip, deflate, br` offer, explicit overrides, the first compressed stream event and cancellation. The [recordings](../tests/compat/provider-codings/stock.json) come from a local peer. Individual providers, including Chutes, still need their own evidence.
-- **Horde image cancellation:** On `2e1df763`, closing an authenticated HTTP request while a local mock held the poll or result reply triggered one cancellation for the known generation ID, as observed on stock. Without an ID there is no job identifier to cancel. A sent cancellation is not proof a live provider stopped or refunded the job.
-- **Platforms:** PowerShell tests under Linux exercise installer logic, not Windows filesystem behavior. A cross-compiled executable is not a native runtime test. Use platform-specific release evidence for the exact package, not a successful build alone.
+- **Horde image cancellation.** On `2e1df763`, closing an authenticated HTTP request while a local mock held the poll or result reply triggered one cancellation for the known generation ID, as observed on stock. Without an ID there is no job identifier to cancel. A sent cancellation is not proof a live provider stopped or refunded the job.
+- **Platforms.** PowerShell tests under Linux exercise installer logic, not Windows filesystem behavior. A cross-compiled executable is not a native runtime test. Use platform-specific release evidence for the exact package, not a successful build alone.
+
+## Translation services
+
+If translation changes after switching servers, check the configured endpoint, the target language code and any environment override. Test with a short, non-sensitive string first.
+
+| Service | Behavior to check |
+|---|---|
+| LibreTranslate | Set the server URL. The request includes `api_key` even when it is empty. A list of strings stays a list. |
+| DeepLX | The server receives JSON. A list of strings stays a list and the string codes `zh-CN` and `zh-TW` map to `ZH`. |
+| OneRing | Put the translation endpoint in the URL setting. Stock replaces the entire query with `text`, `from_lang` and `to_lang`, so extra options in the query are lost. |
+| Lingva | Check the service's HTTP status if an error body contains a translation. The browser receives HTTP 500 when the peer returns HTTP 500, even with valid JSON. |
+| Yandex | Pass chunks as a list to keep each chunk intact. A single string creates one form field per Unicode code point. |
+| DeepL | Choose the free or pro endpoint for your key and check the formality rules below. |
+
+[Linux run 51031684287](https://github.com/cocokoishi/GoTavern/actions/runs/51031684287) on `b3b5c1a3` compared
+[24 DeepL cases](../tests/compat/deepl/stock.json) and [19 other cases](../tests/compat/translation/stock.json)
+against SillyTavern 1.19.1. Both servers sent 42 requests. A non-iterable Yandex input stopped before any
+request. The peers checked the targets, all 306 header values and exact body bytes. The peers run locally
+with synthetic keys. These checks cover request and error handling only. Google and Bing remain unimplemented.
 
 ## DeepL formality
 

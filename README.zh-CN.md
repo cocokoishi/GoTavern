@@ -77,7 +77,7 @@ curl -fsS http://127.0.0.1:8000/version
 
 - **对齐范围**以 [1.19.1 的原版记录](tests/oracle/1.19.1/)、[两版差异](docs/beta2/oracle.md)和[兼容性清单](docs/compatibility-matrix-1.19.1.md)为准。`/version` 返回浏览器所需的 SillyTavern 信息。查看 GoTavern 构建信息请运行 `gotavern version --json`。
 - **扩展**覆盖[锁定版本的测试集](tests/browser/third-party-extensions.lock.json)与[部分实用场景](docs/extension-route-coverage.md)。任意 Node 服务端插件、依赖这些插件的 LittleWhiteBox 后台任务与 Exa 代理、进程内本地模型推理仍需原版环境。
-- **翻译**支持 [DeepL 正式程度](docs/beta2-drop-in.md#deepl-formality)。修改 `config.yaml` 中的 `deepl.formality` 后需重启。环境变量 `SILLYTAVERN_DEEPL_FORMALITY` 优先，即使值为空也会覆盖配置。
+- **翻译**支持 [DeepL 正式程度](docs/beta2-drop-in.md#deepl-formality)。修改 `config.yaml` 中的 `deepl.formality` 后需重启。环境变量 `SILLYTAVERN_DEEPL_FORMALITY` 优先，即使值为空也会覆盖配置。另见[六种翻译服务的实测范围](docs/beta2-drop-in.md#translation-services)。Google 和 Bing 翻译接口尚未实现。
 - **角色与个人头像**可以上传 [AVIF 静态图](docs/beta2-drop-in.md#what-the-checks-cover)。测试已核对透明度、普通裁剪、重启和切回原版后的读取。动画与 HDR 图片请另行检查。
 - **数据验证**使用合成数据和原版创建的安装目录。[GOAL.md 第 14 节](GOAL.md)规定的长期私人数据验证尚未完成。先备份再切换。
 - **性能**的[同机对照](docs/beta2/performance.md)覆盖重复处理 229 个请求的服务端耗时、分配量和缓存成本。浏览器渲染、网络延迟和模型生成时间需要分别测量。
