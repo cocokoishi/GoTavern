@@ -42,7 +42,7 @@ import path from 'node:path';
 import process from 'node:process';
 
 import {
-    stableHeaders, startPinnedProviderServer, writeFixture,
+    stableHeaders, startPinnedProviderServer,
 } from './lib/pinned-outbound.mjs';
 
 const PINNED_VERSION = process.argv[4] ?? '1.19.0';
@@ -253,7 +253,7 @@ async function main() {
             throw new Error(`a missing backups directory answered ${steps[10].response.status}, expected the pinned catch's 500`);
         }
 
-        writeFixture(repositoryRoot, fixtureName, {
+        const fixture = {
             schemaVersion: 1,
             baseline: { version: PINNED_VERSION, commit: PINNED_COMMIT },
             probe: 'pinned /api/backups/chat/get route, with the sibling delete route used to move the tree between listings',
@@ -283,7 +283,12 @@ async function main() {
             },
             steps,
             knownDifferences: [],
-        });
+        };
+        // The versioned CLI has already selected the destination. writeFixture
+        // would map a historical name using a separate environment variable.
+        const output = path.join(repositoryRoot, 'tests', 'oracle', fixtureName);
+        mkdirSync(path.dirname(output), { recursive: true });
+        writeFileSync(output, JSON.stringify(fixture, null, 2) + '\n');
         console.log(`Wrote tests/oracle/${fixtureName} (${steps.length} ordered steps, 0 outbound requests each)`);
     } finally {
         await server.stop();

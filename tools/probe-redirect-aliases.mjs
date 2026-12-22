@@ -22,12 +22,12 @@
 //
 // @gotavern-oracle: fixture=sillytavern-1.19.0-redirect-aliases.json label="redirect aliases"
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
 import {
-    rawRequest, sha256, stableHeaders, startPinnedProviderServer, writeFixture,
+    rawRequest, sha256, stableHeaders, startPinnedProviderServer,
 } from './lib/pinned-outbound.mjs';
 
 const PINNED_VERSION = process.argv[4] ?? '1.19.0';
@@ -168,5 +168,8 @@ const fixture = {
 if (server.bootOutbound.length !== 0) {
     throw new Error(`the pinned boot made outbound requests: ${JSON.stringify(server.bootOutbound)}`);
 }
-const written = writeFixture(repositoryRoot, FIXTURE, fixture);
+// The explicit version argument selects both the source and output path.
+const written = path.join(repositoryRoot, 'tests', 'oracle', FIXTURE);
+mkdirSync(path.dirname(written), { recursive: true });
+writeFileSync(written, JSON.stringify(fixture, null, 2) + '\n');
 console.log(`Wrote ${path.relative(repositoryRoot, written)} (${aliases.length} aliases, ${cases.length} cases)`);
