@@ -2007,7 +2007,7 @@ jobs:
           mkdir -p "$work/legs"
           tree="$work/q21-tree"
           rm -rf "$tree"; mkdir -p "$tree"
-          node tests/browser/seed-generation-settings.mjs "$tree" || exit 1
+          # The Q21 writer verifies the empty root before staging the chat settings.
           failures=0
           if bash scripts/run-loopback-only.sh node tests/browser/q21-data-handback.mjs --data-root "$tree" --report "$work/legs/q21-gotavern.json"; then
             echo "the GoTavern half wrote its tree"
@@ -2574,7 +2574,7 @@ jobs:
             mkdir -p "$dir"
             tree="$dir/tree"
             rm -rf "$tree"; mkdir -p "$tree"
-            node tests/browser/seed-generation-settings.mjs "$tree" || exit 1
+            # The Q21 writer verifies the empty root before staging the chat settings.
             started=$(date +%s)
             verdict="match"
             failed_rows=""

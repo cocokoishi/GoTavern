@@ -57,6 +57,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { seedLegConfig } from './seed-leg-config.mjs';
+import { seedGenerationSettings } from './seed-generation-settings.mjs';
 import { allocatePort } from './port-lease.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -695,13 +696,16 @@ async function gotavernWrites() {
     // THE TREE MUST BE EMPTY BEFORE ANYTHING IS STAGED, OR EVERY LATER ROW COULD BE SOMEONE ELSE'S. The workflow
     // recreates the directory (rm -rf then mkdir), so this is a cheap assertion that the driver is running where it
     // thinks it is -- and it names the entries when it is not.
-    const existingEntries = await fs.readdir(dataRoot).catch(() => []);
+    const existingEntries = await fs.readdir(dataRoot);
     report.dataRootWasEmpty = existingEntries.length === 0;
     step('dataRootWasEmpty', report.dataRootWasEmpty, `entries: ${JSON.stringify(existingEntries).slice(0, 300)}`);
     if (!report.dataRootWasEmpty) {
         throw new Error(`the data root ${dataRoot} was not empty: ${JSON.stringify(existingEntries).slice(0, 300)}`);
     }
     await fs.cp(path.join(repoRoot, 'upstream', 'tokenizers'), path.join(dataRoot, 'tokenizers'), { recursive: true });
+    // Use the isolated generation profile only on the initial write.
+    // The read, continuation and reopen phases inherit that tree.
+    await seedGenerationSettings(dataRoot);
     report.stagedCard = await stageCharacterCard(dataRoot);
     await seedLegConfig(dataRoot);
     const port = await freePort();
