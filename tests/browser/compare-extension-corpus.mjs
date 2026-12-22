@@ -363,6 +363,27 @@ function accountingErrors(leg) {
     return problems;
 }
 
+// A failed first send takes the recovery path instead of starting the
+// scheduled Stop. Do not count such an iteration as a cancellation.
+function stopObservations(leg) {
+    const invalid = [];
+    let observed = 0;
+    for (const sample of leg.soak?.samples ?? []) {
+        const due = sample.iteration % 3 === 0 && sample.steps?.[0]?.ok === true;
+        const steps = (sample.steps ?? []).filter(step => step.name === 'cancel');
+        const c = sample.cancelled;
+        if (!due && !c && !steps.length) continue;
+        if (!due || steps.length !== 1 || steps[0].ok !== true || c?.attempted !== true
+            || c.stopPresent !== true || c.visibleAtClick !== true || c.generatingAtClick !== true
+            || c.stopped !== true || c.idleAfter !== true) {
+            invalid.push(sample.iteration);
+        } else {
+            observed++;
+        }
+    }
+    return { subject: leg.subject, phase: leg.phase, observed, invalid };
+}
+
 // THE PROBE RECORDS THE SOAK'S RSS AS AN OBJECT (`{first,last,max,samples}`) AND ITS LATENCY AS A
 // DISTRIBUTION, because a 30-minute window has a series rather than one sample. A comparator that read
 // `entry.rssKb` as a number therefore saw nothing and failed `soak-metrics-measured` on a run that had
@@ -397,9 +418,11 @@ const goSoak = soakOf(goBefore, goAfter);
 const pinSoak = soakOf(pinBefore, pinAfter);
 let soakVerdict = 'N/A';
 if (mode === 'soak') {
-    const accounting = [goBefore, pinBefore, goAfter, pinAfter].filter(Boolean)
-        .flatMap(leg => accountingErrors(leg).map(error => [leg.subject, leg.phase, error]));
+    const legs = [goBefore, pinBefore, goAfter, pinAfter].filter(Boolean);
+    const accounting = legs.flatMap(leg => accountingErrors(leg).map(error => [leg.subject, leg.phase, error]));
     const counted = add('soak-api-accounting', accounting.length === 0, { errors: accounting });
+    const stops = legs.map(stopObservations);
+    const stopped = add('soak-stop-observed', stops.every(leg => leg.observed > 0 && !leg.invalid.length), stops);
     const goMeasured = typeof goSoak.rssKb === 'number' && typeof goSoak.p95 === 'number';
     const pinMeasured = typeof pinSoak.rssKb === 'number' && typeof pinSoak.p95 === 'number';
     const rssGuard = goMeasured && pinMeasured ? goSoak.rssKb <= 3 * pinSoak.rssKb : false;
@@ -409,7 +432,7 @@ if (mode === 'soak') {
     add('soak-rss-not-regressed-3x', rssGuard, { gotavernMaxRssKb: goSoak.rssKb, stockMaxRssKb: pinSoak.rssKb });
     add('soak-p95-not-regressed-3x', p95Guard, { gotavernP95: goSoak.p95, stockP95: pinSoak.p95 });
     add('soak-no-gotavern-only-5xx', serverErrorGuard, { gotavernServerErrors: goSoak.serverErrors, stockServerErrors: pinSoak.serverErrors });
-    soakVerdict = counted && rssGuard && p95Guard && serverErrorGuard && goMeasured && pinMeasured ? 'PASS' : 'FAIL';
+    soakVerdict = counted && stopped && rssGuard && p95Guard && serverErrorGuard && goMeasured && pinMeasured ? 'PASS' : 'FAIL';
 }
 
 // ---- VERDICT ----------------------------------------------------------------------------------------

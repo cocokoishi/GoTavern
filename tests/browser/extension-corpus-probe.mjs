@@ -449,9 +449,8 @@ try {
     // THE PAGE CAN BE MID-GENERATION WHEN THE NEXT SOAK STEP RUNS. A send clicked while the frontend is
     // still streaming is refused by the frontend's own gate (`isGenerating`), so the soak would record a
     // send that never happened and stop (measured: soak iteration 9 on the stock leg of run 41577643804).
-    // The stop button is visible exactly while a generation is in flight, so waiting for it to disappear is
-    // the page's own definition of idle; if it never disappears, the stop control is clicked once so the
-    // next iteration can proceed.
+    // Stock sets is_send_press before it paints Stop. Its streamingProcessor
+    // is an object or null (script.js:456,5387), never the boolean true.
     async function waitForIdle(deadlineMs = 30000) {
         const deadline = Date.now() + deadlineMs;
         while (Date.now() < deadline) {
@@ -459,7 +458,7 @@ try {
                 const script = await import('./script.js');
                 const stop = document.querySelector('#mes_stop');
                 const stopVisible = Boolean(stop) && stop.offsetParent !== null;
-                return { stopVisible, streaming: script.streamingProcessor === true };
+                return { stopVisible, streaming: script.isGenerating() || Boolean(script.streamingProcessor) };
             }).catch(() => ({ stopVisible: true, streaming: true }));
             if (!state.stopVisible && !state.streaming) return { idle: true };
             await page.waitForTimeout(200);
@@ -474,26 +473,24 @@ try {
     }
 
     async function sendAndWait(marker) {
-        await waitForIdle();
-        const baseline = await page.evaluate(async () => {
-            const script = await import('./script.js');
-            const chat = script.chat ?? [];
-            const last = chat[chat.length - 1] ?? null;
-            return { chatLength: chat.length, lastTextLength: String(last?.mes ?? '').length };
-        });
+        if (!(await waitForIdle()).idle) return { ok: false, marker, reason: 'page still generating' };
         const before = peer.requests.length;
         const sent = await sendTurn(page, marker);
         if (!sent?.clicked) return { ok: false, marker, reason: 'send control did not click', sent };
-        const replied = await waitForReply(page, { baseline, peerCompletions: peer.requests, timeoutMs: 120000 });
-        const arrived = await (async () => {
-            const deadline = Date.now() + 60000;
-            while (Date.now() < deadline && peer.requests.length <= before) await page.waitForTimeout(200);
-            return peer.requests.length > before;
-        })();
-        return { ok: replied?.ok === true && arrived, marker, sent, replied, providerRequests: peer.requests.length - before };
+        const replied = await waitForReply(page, { baseline: sent.baseline, timeoutMs: 120000 });
+        // Background model discovery by an extension cannot prove this
+        // turn reached the peer. The user marker is unique to this attempt.
+        const completions = () => peer.requests.slice(before).filter(row =>
+            row.method === 'POST' && /\/chat\/completions$/.test(row.path) && row.body.includes(marker));
+        const deadline = Date.now() + 60000;
+        while (replied.ok && !completions().length && Date.now() < deadline) await page.waitForTimeout(200);
+        const calls = completions();
+        if (!replied.ok) replied.peerCompletions = calls.length;
+        return { ok: replied.ok === true && calls.length > 0, marker, sent, replied, providerRequests: calls.length };
     }
 
     async function cancelStreamingReply(marker) {
+        if (!(await waitForIdle()).idle) return { attempted: false, marker, reason: 'page still generating' };
         const cancelled = await page.evaluate(async text => {
             const script = await import('./script.js');
             const textarea = document.querySelector('#send_textarea');
@@ -502,25 +499,38 @@ try {
             textarea.value = text;
             textarea.dispatchEvent(new Event('input', { bubbles: true }));
             button.click();
-            // THE STOP CONTROL APPEARS WHEN GENERATION STARTS (finishGenerating -> showStopButton), so the
-            // click waits for it within a bounded window; the delayed peer keeps the reply in flight.
+            // The element is already in index.html:8117 before the click.
+            // Wait for the actual generation and the visible control in
+            // the same page task. Stock emits GENERATION_STOPPED from
+            // stopGeneration (script.js:5607-5619,12132-12134).
+            const visible = element => element?.getClientRects().length > 0 && getComputedStyle(element).visibility === 'visible';
             const stopDeadline = performance.now() + 5000;
             let stop = null;
             while (performance.now() < stopDeadline) {
                 stop = document.querySelector('#mes_stop');
-                if (stop) break;
+                if (visible(stop) && script.isGenerating()) break;
                 await new Promise(resolve => setTimeout(resolve, 50));
             }
-            const stopPresent = Boolean(stop);
-            const visibleAtClick = stop?.getClientRects().length > 0;
-            const generatingAtClick = script.isGenerating();
-            if (stop) stop.click();
-            const deadline = performance.now() + 15000;
-            while (performance.now() < deadline) {
-                if (script.is_send_press !== true && !script.streamingProcessor) break;
-                await new Promise(resolve => setTimeout(resolve, 50));
+            const result = {
+                attempted: false, stopPresent: Boolean(stop), visibleAtClick: visible(stop),
+                generatingAtClick: script.isGenerating(), stopped: false, idleAfter: false,
+            };
+            if (!result.visibleAtClick || !result.generatingAtClick) return result;
+            const observeStop = () => { result.stopped = true; };
+            script.eventSource.on(script.event_types.GENERATION_STOPPED, observeStop);
+            try {
+                stop.click();
+                result.attempted = true;
+                const deadline = performance.now() + 15000;
+                while (performance.now() < deadline) {
+                    result.idleAfter = !script.isGenerating() && !script.streamingProcessor && !visible(stop);
+                    if (result.stopped && result.idleAfter) break;
+                    await new Promise(resolve => setTimeout(resolve, 50));
+                }
+                return result;
+            } finally {
+                script.eventSource.removeListener(script.event_types.GENERATION_STOPPED, observeStop);
             }
-            return { attempted: true, stopPresent, visibleAtClick, generatingAtClick, idleAfter: script.is_send_press !== true && !script.streamingProcessor };
         }, marker);
         return { ...cancelled, marker };
     }
@@ -599,7 +609,7 @@ try {
                 const sample = { iteration, at: new Date(startedAt).toISOString(), rssKb: rssNow.kb, rssReason: rssNow.reason, goroutines: goroutinesNow.value, goroutinesReason: goroutinesNow.reason, steps: [] };
                 const sendMarker = `CORPUS_${subject.toUpperCase()}_${phase.toUpperCase()}_SOAK_${iteration}`;
                 const send = await sendAndWait(sendMarker);
-                sample.steps.push({ name: 'send', ok: send.ok === true });
+                sample.steps.push({ name: 'send', ok: send.ok === true, providerRequests: send.providerRequests ?? 0 });
                 sample.sendOk = send.ok === true;
                 // A FAILED SEND ENDS THE ITERATION. Running cancel/toggle/reload on a page whose send was
                 // refused compounds the failure and makes the sample unreadable; the loop below retries the
@@ -608,7 +618,7 @@ try {
                 if (iteration % 3 === 0) {
                     const cancelled = await cancelStreamingReply(`CORPUS_${subject.toUpperCase()}_${phase.toUpperCase()}_CANCEL_${iteration}`);
                     sample.cancelled = cancelled;
-                    sample.steps.push({ name: 'cancel', ok: cancelled.attempted === true && cancelled.idleAfter !== false });
+                    sample.steps.push({ name: 'cancel', ok: cancelled.attempted === true && cancelled.stopped === true && cancelled.idleAfter === true });
                 }
                 if (iteration % 2 === 0) {
                     const toggled = await toggleSettingAndSave();
@@ -646,7 +656,7 @@ try {
                 await connectPeer().catch(() => {});
                 await waitForIdle(20000);
                 const retrySend = await sendAndWait(`CORPUS_${subject.toUpperCase()}_${phase.toUpperCase()}_SOAK_${iteration}_RETRY`);
-                sample.steps.push({ name: 'send-retry', ok: retrySend.ok === true });
+                sample.steps.push({ name: 'send-retry', ok: retrySend.ok === true, providerRequests: retrySend.providerRequests ?? 0 });
                 sample.sendOk = retrySend.ok === true;
             }
             // Include recovery traffic in the same interval as the first
