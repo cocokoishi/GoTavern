@@ -143,6 +143,23 @@ jobs:
       - name: Compare the captured preferences with the active Node reference
         run: cmp "$RUNNER_TEMP/compression-brotli-1.json" tests/oracle/1.19.1/compression-brotli.json
 
+      - name: Capture actual stock proxy decompression and outbound traffic twice
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2; do
+            bash scripts/run-loopback-only.sh node tools/scoped/record-proxy-compression.mjs \
+              .reference/SillyTavern "$RUNNER_TEMP/proxy-compression-$attempt.json"
+          done
+          cmp "$RUNNER_TEMP/proxy-compression-1.json" "$RUNNER_TEMP/proxy-compression-2.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stock-proxy-compression
+          path: ${{ runner.temp }}/proxy-compression-1.json
+          if-no-files-found: error
+      - name: Check the stock proxy recording
+        run: cmp "$RUNNER_TEMP/proxy-compression-1.json" tests/oracle/1.19.1/proxy-compression.json
+
       - name: Generate the Node-originated stock tree (with the determinism self-check)
         # TWO builds with the same seed. The first tree is the evidence; the second exists to prove the
         # generator is deterministic where the pinned server allows, and that every difference it cannot control
