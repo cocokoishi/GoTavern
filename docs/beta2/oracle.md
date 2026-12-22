@@ -476,6 +476,16 @@ See `generation.json` inside `extension-compat-evidence` for the first request
 digest, whether the complete request lists matched, and any window limit.
 A matching first completion cannot establish that a later request finished.
 
+The [Linux replay step](https://github.com/cocokoishi/GoTavern/actions/runs/51177723528/job/158079088247)
+then verified 40 pairs including 20 cancellations. Both peers recorded 64
+requests totaling 351,867 body bytes each. The complete lists matched on
+that run. The diagnostic workflow failed later because GitHub could not
+allocate an Apple silicon runner. Only the Linux replay is described here.
+The [summary checks](https://github.com/cocokoishi/GoTavern/actions/runs/51179301252/job/158079443158)
+also verified that a failed stock run or a missing cancellation reduces
+the eligible count to 19 and produces a JUnit failure. Restoring the
+original summaries restored all 20 rows.
+
 ### Follow-up generations
 
 In an [earlier Linux shard](https://github.com/cocokoishi/GoTavern/actions/runs/51170744952/job/158040660684),
