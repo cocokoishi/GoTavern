@@ -934,7 +934,7 @@ jobs:
 
   macos-arm64-runtime:
     name: Native macOS ARM64 packaged runtime
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4

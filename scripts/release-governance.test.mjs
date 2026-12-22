@@ -1710,7 +1710,7 @@ function assertNativeBeta2ArchiveWiring(workflow) {
     const needs = /^    needs: \[([^\]]+)\]/m.exec(publish)?.[1].split(',').map(s => s.trim()) ?? [];
     for (const item of [
         ['execute-linux-arm64', 'ubuntu-24.04-arm', 'linux', 'Linux'],
-        ['darwin-arm64-recorded-downgrade', 'macos-15', 'darwin', 'macOS'],
+        ['darwin-arm64-recorded-downgrade', 'macos-26', 'darwin', 'macOS'],
         ['execute-windows-arm64', 'windows-11-arm', 'windows', 'Windows'],
     ]) {
         const [key, runner, target, label] = item;
@@ -1750,6 +1750,7 @@ test('Beta 2 native archive wiring checks the actual matrix packages before publ
 test('Beta 2 native archive wiring refuses missing or misrouted proofs', () => {
     const workflow = readFileSync(path.join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
     assert.throws(() => assertNativeBeta2ArchiveWiring(workflow.replace('runs-on: windows-11-arm', 'runs-on: windows-latest')));
+    assert.throws(() => assertNativeBeta2ArchiveWiring(workflow.replace("'macos-26'", "'macos-15-intel'")));
     assert.throws(() => assertNativeBeta2ArchiveWiring(workflow.replace('needs.execute-linux-arm64.outputs.archive_sha256', 'needs.execute-linux-arm64.outputs.other_sha256')));
     assert.throws(() => assertNativeBeta2ArchiveWiring(workflow.replace('sha256sum dist/gotavern-darwin-arm64.tar.gz', 'sha256sum dist/another.tar.gz')));
     assert.throws(() => assertNativeBeta2ArchiveWiring(workflow.replace("binarySha256'] == binary_hash", "binarySha256'] == archive_hash")));

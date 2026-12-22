@@ -450,7 +450,7 @@ jobs:
   darwin-arm64-recorded-downgrade:
     needs: build
     name: Darwin ARM64 package qualification
-    runs-on: ${{ (github.ref_name == 'v0.1.0-beta.2' || inputs.candidate_version == 'v0.1.0-beta.2') && 'macos-15' || 'ubuntu-latest' }}
+    runs-on: ${{ (github.ref_name == 'v0.1.0-beta.2' || inputs.candidate_version == 'v0.1.0-beta.2') && 'macos-26' || 'ubuntu-latest' }}
     env:
       BETA2: ${{ github.ref_name == 'v0.1.0-beta.2' || inputs.candidate_version == 'v0.1.0-beta.2' }}
     outputs:
@@ -1100,8 +1100,13 @@ jobs:
           if git diff --quiet -- docs/generated/facts.json README.md HANDOFF.md docs/compat-matrix.md docs/surface-coverage.md; then
             echo "no generated diff after the tag: nothing to commit"
           else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            if [ "$GITHUB_REPOSITORY" = cocokoishi/GoTavern ] && [ "$GITHUB_REF_NAME" = v0.1.0-beta.2 ]; then
+              git config --local user.name "cocokoishi"
+              git config --local user.email "108864988+cocokoishi@users.noreply.github.com"
+            else
+              git config --local user.name "github-actions[bot]"
+              git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            fi
             # EXPLICIT FILE LIST, never `git add -A`: this repository has already had a mutation commit absorb other
             # lanes' in-flight files through `git add -A`, and a release job runs against main.
             git add docs/generated/facts.json README.md HANDOFF.md docs/compat-matrix.md docs/surface-coverage.md

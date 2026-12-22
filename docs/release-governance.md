@@ -177,13 +177,16 @@ gh api repos/cocokoishi/GoTavern/actions/jobs/127994821648   # the extension gat
 gh api repos/cocokoishi/GoTavern/commits/b548687/check-runs # annotations for that job
 ```
 
-**Why not switch labels.** `macos-14` is the only arm64 macOS label this repository has ever used; `macos-15-intel`
-is already the x64 label, so `macos-15` is the only plausible existing arm64 alternative. Selecting it would be an
-unverified guess that only a dispatch can settle, and a release gate may not be moved to a guessed runner. It is
-recorded here as the restoration candidate instead: if an arm64 macOS runner is available again, restore the
-execution job/leg (and its `executed`-mode marker/evidence) rather than weakening the gate.
+**Beta 2 requires execution.** The [first rehearsal](https://github.com/cocokoishi/GoTavern/actions/runs/50997683604/job/157443592442)
+timed out waiting for a `macos-15` runner. GitHub reported a capacity constraint and ran no steps.
+The Beta 2 jobs request [native `macos-26`](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+They check the host, the executable architecture, the embedded upstream identity and a live boot.
+Publication also requires the digest of the tested archive and its commit. A cancelled job blocks publication.
+The Intel archive has its own job on `macos-15-intel`. The separate extension workflow records its
+own platform coverage.
 
-**The mechanism.** The pure-execution job is replaced by `darwin-arm64-recorded-downgrade` on `ubuntu-latest`. It:
+**Historical inspection path.** For releases other than Beta 2, the
+`darwin-arm64-recorded-downgrade` job runs on `ubuntu-latest` and
 
 1. extracts the archive this run built and **proves the Mach-O CPU type is arm64**: magic `0xfeedfacf`
    (`MH_MAGIC_64`) and cputype `0x0100000c` (`CPU_TYPE_ARM64`), parsed from the binary header, not read from a
