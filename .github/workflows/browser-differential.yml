@@ -443,6 +443,10 @@ jobs:
           CGO_ENABLED: '0'
         run: |
           set -euo pipefail
+          # Helper, asset and preset modes skip the source catalogue step.
+          work="$RUNNER_TEMP/browser-differential"
+          mkdir -p "$work/legs" "$work/committed" "$work/failed"
+          : > "$work/freshness.txt"
           mkdir -p .browser-bin
           go build -trimpath -o .browser-bin/gotavern ./cmd/gotavern
           go build -trimpath -o .browser-bin/mock-provider ./tools/mock-provider
@@ -484,8 +488,6 @@ jobs:
         run: |
           set -uo pipefail
           work="$RUNNER_TEMP/browser-differential"
-          mkdir -p "$work/legs" "$work/committed" "$work/failed"
-          : > "$work/freshness.txt"
 
           list_sources() {
             # The verifier refuses any unreviewed skipped drive.
@@ -1611,6 +1613,12 @@ jobs:
         run: |
           set -uo pipefail
           work="$RUNNER_TEMP/browser-differential"
+          artifact=real-preset-comparison.json
+          if git cat-file -e "HEAD:tests/browser/$artifact" 2>/dev/null; then
+            git show "HEAD:tests/browser/$artifact" > "$work/committed/$artifact" || exit 1
+          else
+            : > "$work/committed/$artifact.absent"
+          fi
           node tests/browser/compare-real-preset-legs.mjs \
             "$work/legs/real-preset-gotavern-a.json" "$work/legs/real-preset-pinned-a.json" \
             "$work/legs/real-preset-gotavern-b.json" "$work/legs/real-preset-pinned-b.json" \
@@ -2303,9 +2311,9 @@ jobs:
       # verdict written to the job summary and the files uploaded.
       - name: Freshness report (committed vs freshly recorded)
         if: ${{ inputs.mode != 'editing' && always() && steps.live-ready.outcome == 'success' }}
-        continue-on-error: true
         run: |
-          set -uo pipefail
+          set -euo pipefail
+          shopt -s nullglob
           work="$RUNNER_TEMP/browser-differential"
           {
             echo '### Browser differential freshness'
@@ -2317,18 +2325,18 @@ jobs:
           stale=0
           fresh=0
           missing=0
+          untracked=0
           for committed in "$work"/committed/*; do
             artifact="$(basename "$committed")"
-            case "$artifact" in
-              *.absent)
-                echo "NOT-COMMITTED ${artifact%.absent}: this run recorded it and the repository does not carry it (nothing to compare against, and nothing here reads as a pass)" | tee -a "$GITHUB_STEP_SUMMARY"
-                missing=$((missing + 1))
-                continue
-                ;;
-            esac
-            if [ ! -f "tests/browser/$artifact" ]; then
-              echo "NOT-RECORDED $artifact (this run did not produce it)" | tee -a "$GITHUB_STEP_SUMMARY"
+            name="${artifact%.absent}"
+            if [ ! -f "tests/browser/$name" ]; then
+              echo "NOT-RECORDED $name" >> "$work/freshness.txt"
               missing=$((missing + 1))
+              continue
+            fi
+            if [ "$name" != "$artifact" ]; then
+              echo "NOT-COMMITTED $name (no historical comparison)" >> "$work/freshness.txt"
+              untracked=$((untracked + 1))
               continue
             fi
             if node tools/browser-evidence/freshness.mjs "$committed" "tests/browser/$artifact" >> "$work/freshness.txt" 2>&1; then
@@ -2337,17 +2345,20 @@ jobs:
               stale=$((stale + 1))
             fi
           done
+          if [ ! -s "$work/freshness.txt" ]; then
+            echo "No historical comparison selected for this mode." >> "$work/freshness.txt"
+          fi
           cat "$work/freshness.txt" >> "$GITHUB_STEP_SUMMARY"
           {
             echo '```'
             echo
-            echo "**$fresh fresh, $stale stale, $missing not re-recorded.**"
+            echo "**$fresh fresh, $stale stale, $untracked without a baseline, $missing not recorded.**"
             echo
             if [ "$stale" -gt 0 ]; then
               echo 'A stale artefact is not a failure of this job by itself: it says the committed evidence no longer describes HEAD. Read the named field, decide whether the change is the product or the harness, and re-record by committing the uploaded file.'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "freshness: $fresh fresh, $stale stale, $missing not re-recorded"
+          echo "freshness: $fresh fresh, $stale stale, $untracked without a baseline, $missing not recorded"
 
       - name: Export the coverage derived from the verified browser reports
         if: success() && steps.verify-fresh.outcome == 'success' && steps.record.outputs.failures == '0'
