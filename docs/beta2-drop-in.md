@@ -31,3 +31,16 @@ The observations below identify the development builds they measured. The [relea
 - **Provider responses.** An earlier Chutes simulation at `4dec59f4` found a negotiation mismatch. Go sent only gzip. [Linux run 51019086182](https://github.com/cocokoishi/GoTavern/actions/runs/51019086182) checks the shared transport on 15 paired custom endpoint and proxy cases, including the stock `gzip, deflate, br` offer, explicit overrides, the first compressed stream event and cancellation. The [recordings](../tests/compat/provider-codings/stock.json) come from a local peer. Individual providers, including Chutes, still need their own evidence.
 - **Horde image cancellation:** On `2e1df763`, closing an authenticated HTTP request while a local mock held the poll or result reply triggered one cancellation for the known generation ID, as observed on stock. Without an ID there is no job identifier to cancel. A sent cancellation is not proof a live provider stopped or refunded the job.
 - **Platforms:** PowerShell tests under Linux exercise installer logic, not Windows filesystem behavior. A cross-compiled executable is not a native runtime test. Use platform-specific release evidence for the exact package, not a successful build alone.
+
+## DeepL formality
+
+Edit the existing `deepl` section in `config.yaml` and restart GoTavern. For example, to request a preference for formal translations, use this setting.
+
+```yaml
+deepl:
+  formality: prefer_more
+```
+
+The [stock defaults](../upstream/default/config.yaml) list `default`, `more`, `less`, `prefer_more` and `prefer_less`. An explicitly set `SILLYTAVERN_DEEPL_FORMALITY` environment variable takes precedence over the file, including when the variable is empty. Unset the variable to use the file again.
+
+Stock sends this field for `de`, `fr`, `it`, `es`, `nl`, `ja`, `ru`, `pt-BR` and `pt-PT`. It maps `zh-CN` and `zh-TW` to `ZH` and omits the field for both. [Linux run 51027415223](https://github.com/cocokoishi/GoTavern/actions/runs/51027415223) replayed all [24 recorded requests](../tests/compat/deepl/stock.json) against Go and stock. They exercise the free and pro endpoints on separate local listeners. They check what the server sends. They cannot tell you whether a paid plan supports a language.
