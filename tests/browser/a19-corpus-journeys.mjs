@@ -613,6 +613,66 @@ async function createCards(page, ctx, round, count) {
 // LOREBOOKS
 // -----------------------------------------------------------------------------------------------------------------
 
+// In stock getChatResult() the first message enters chat before saveChatConditional,
+// printMessages and select_selected_character. The world picker and the edit form
+// can therefore still target the previous card when openCharacter returns.
+async function linkWorld(page, ctx, card, world) {
+    const opened = await openCharacter(page, card.name);
+    if (!opened?.clicked) return { ok: false, opened };
+    const result = await page.evaluate(async ({ name, avatar, chid, world }) => {
+        const script = await import('./script.js');
+        const worldInfo = await import('./scripts/world-info.js');
+        const editor = () => {
+            const id = window.SillyTavern.getContext().characterId;
+            const current = script.characters[id];
+            return {
+                id, name: current?.name, avatar: current?.avatar,
+                menu: script.menu_type,
+                picker: window.jQuery('#set_character_world').data('chid'),
+                action: document.querySelector('#form_create')?.getAttribute('actiontype'),
+                formAvatar: document.querySelector('#avatar_url_pole')?.value,
+                bound: current?.data?.extensions?.world ?? null,
+            };
+        };
+        const ready = state => String(state.id) === chid && String(state.picker) === chid
+            && state.name === name && state.avatar && (!avatar || state.avatar === avatar)
+            && state.menu === 'character_edit' && state.action === 'editcharacter'
+            && state.formAvatar === state.avatar;
+        const first = editor();
+        const deadline = performance.now() + 30000;
+        let before = first;
+        while (!ready(before) && performance.now() < deadline) {
+            await new Promise(resolve => setTimeout(resolve, 50));
+            before = editor();
+        }
+        if (!ready(before)) return { ok: false, reason: 'edit form did not select the requested card', first, before };
+        if (!worldInfo.world_names.includes(world) || before.bound === world) {
+            return { ok: false, reason: 'expected an available, unbound world', first, before };
+        }
+        const staleFormRejected = !ready({ ...before, formAvatar: '' });
+        const stalePickerRejected = !ready({ ...before, picker: -1 });
+        await worldInfo.charUpdatePrimaryWorld(world);
+        const after = editor();
+        return {
+            ok: ready(after) && after.avatar === before.avatar,
+            first, before, after, bound: after.bound, staleFormRejected, stalePickerRejected,
+        };
+    }, { name: card.name, avatar: card.avatar, chid: opened.dataChid, world });
+    if (!result.ok) return result;
+    const saved = await readCharacterCardBytes(ctx.dataRoot, result.after.avatar);
+    const persisted = saved.chara?.data;
+    const receipt = { ...result, storedName: persisted?.name, storedWorld: persisted?.extensions?.world, sha256: saved.sha256 };
+    const matches = r => r.bound === world && r.storedName === card.name && r.storedWorld === world;
+    // Use this actual binding to challenge the independent UI and PNG checks.
+    const refused = {
+        missingUiLink: !matches({ ...receipt, bound: '' }),
+        wrongStoredCard: !matches({ ...receipt, storedName: '' }),
+        missingStoredLink: !matches({ ...receipt, storedWorld: '' }),
+    };
+    const ok = matches(receipt) && result.staleFormRejected && result.stalePickerRejected && Object.values(refused).every(Boolean);
+    return { ...receipt, ok, refused };
+}
+
 function worldEntrySpecsFor(round, bookIndex, count) {
     const specs = [];
     for (let item = 0; item < count; item += 1) {
@@ -1929,18 +1989,10 @@ export async function runRound(page, ctx, round) {
         await ctx.act({ page: 'World Info drawer', control: '#world_info + updateWorldInfoSettings', field: 'global selection', action: `select ${worldNames.slice(0, 3).join(', ')} as global lorebooks`, result: selected });
         ctx.report.step(`worlds-selected-r${round}`, selected.ok === true, selected);
         if (cards[0]) {
-            await openCharacter(page, cards[0].name);
-            const bound = await page.evaluate(async wanted => {
-                const worldInfo = await import('./scripts/world-info.js');
-                await worldInfo.charUpdatePrimaryWorld(wanted);
-                const script = await import('./script.js');
-                const context = window.SillyTavern?.getContext?.() ?? null;
-                const character = context?.characterId !== null && context?.characterId !== undefined ? script.characters?.[context.characterId] : null;
-                return { ok: true, bound: character?.data?.extensions?.world ?? null };
-            }, worldNames[0]);
+            const bound = await linkWorld(page, ctx, cards[0], worldNames[0]);
             await saveSettingsNow(page);
             await ctx.act({ page: 'Character World control path', control: 'charUpdatePrimaryWorld', field: 'character lorebook', action: `bind ${worldNames[0]} to ${cards[0].name}`, result: bound });
-            ctx.report.step(`character-bound-world-r${round}`, bound.bound === worldNames[0], bound);
+            ctx.report.step(`character-bound-world-r${round}`, bound.ok && bound.bound === worldNames[0], bound);
         }
     }
 
