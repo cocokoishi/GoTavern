@@ -6,7 +6,8 @@
 // to happen silently, so this check makes the evidence chain mechanically
 // verifiable instead of a matter of reviewer diligence.
 
-import { existsSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import process from 'node:process';
@@ -22,25 +23,41 @@ const DOCUMENTS = [
     'docs/SEMANTIC-COMPATIBILITY.md',
     'ARCHITECTURE.md',
     'README.md',
+    'README.zh-CN.md',
+    'docs/compatibility-matrix-1.19.1.md',
+    'docs/goal-scorecard.md',
+    'docs/surface-coverage.md',
+    'docs/beta2-drop-in.md',
+    'docs/beta2/oracle.md',
+    'docs/beta2/performance.md',
 ];
 
-// Matches fixture paths mentioned with or without the tests/oracle/ prefix so a
-// short-form citation cannot dodge the check.
-const FIXTURE_PATTERN = /tests\/oracle\/([A-Za-z0-9._-]+\.json)/g;
+// Keep the literal Git path. Normalizing a citation with ".." first
+// could turn a reference outside the oracle into an accepted path.
+const listing = execFileSync('git', ['ls-tree', '-r', '-z', 'HEAD', '--', 'tests/oracle'], {
+    cwd: repositoryRoot, encoding: 'utf8',
+});
+const fixtures = new Set(listing.split('\0')
+    .filter(entry => /^100(?:644|755) blob /.test(entry))
+    .map(entry => entry.slice(entry.indexOf('\t') + 1)));
+
+// A full reference can include a version directory and a Markdown
+// fragment. Also recognize standalone historical filenames. Exclude
+// JSONL data and match a link only once even when its name is historical.
+const FIXTURE_PATTERN = /(?:\btests\/oracle\/([\w./-]+\.json)|(?<![\w./-])(sillytavern-\d+\.\d+\.\d+-[\w.-]+\.json))(?![\w/-])/g;
 
 const problems = [];
 let citations = 0;
 
 for (const document of DOCUMENTS) {
     const documentPath = path.join(repositoryRoot, document);
-    if (!existsSync(documentPath)) continue;
     const contents = readFileSync(documentPath, 'utf8');
     const lines = contents.split(/\r?\n/);
     lines.forEach((line, index) => {
         for (const match of line.matchAll(FIXTURE_PATTERN)) {
             citations += 1;
-            const relative = path.posix.join('tests/oracle', match[1]);
-            if (!existsSync(path.join(repositoryRoot, relative))) {
+            const relative = 'tests/oracle/' + (match[1] ?? match[2]);
+            if (!fixtures.has(relative)) {
                 problems.push(`${document}:${index + 1} cites missing fixture ${relative}`);
             }
         }
