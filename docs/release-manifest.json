@@ -229,7 +229,7 @@
           },
           {
             "path": "controls.length",
-            "equals": 9
+            "equals": 11
           },
           {
             "path": "native.windows-amd64.os",

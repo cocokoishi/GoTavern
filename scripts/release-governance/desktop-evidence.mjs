@@ -9,8 +9,9 @@ import { readUpstreamPin } from '../../tools/lib/upstream-pin.mjs';
 import { loadLock, sha256 } from '../../tests/browser/third-party-extensions.mjs';
 import { settingsContract, settingsVerdict } from '../../tests/browser/extension-settings-contract.mjs';
 
-const [directory, ...extra] = process.argv.slice(2);
-assert.ok(directory && !extra.length, 'usage: desktop-evidence.mjs EXTENSION_ARTIFACT_DIRECTORY');
+const [directory, tier, ...extra] = process.argv.slice(2);
+assert.ok(directory && !extra.length && ['full', 'diagnostic'].includes(tier),
+    'usage: desktop-evidence.mjs EXTENSION_ARTIFACT_DIRECTORY full|diagnostic');
 const repo = path.resolve(import.meta.dirname, '../..');
 const browser = path.join(repo, 'tests/browser');
 const pin = readUpstreamPin(repo);
@@ -174,7 +175,7 @@ for (const [platform, [os, arch]] of Object.entries(platforms)) {
 assert.equal(controls.length, 11);
 const evidence = {
     schemaVersion: 1, kind: 'extension-lifecycle-evidence', headSha, pinnedSha: pin.commit,
-    runId, runAttempt, tier: 'full', ok: true, lockSha256, configSha256,
+    runId, runAttempt, tier, ok: true, lockSha256, configSha256,
     summarySha256: digest(summaryPath), fullCorpus: summary.observed, native, controls,
 };
 writeFileSync(path.join(directory, 'evidence/release-evidence.json'), JSON.stringify(evidence, null, 2) + '\n', { flag: 'wx' });

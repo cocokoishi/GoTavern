@@ -1122,7 +1122,7 @@ test('gate 11: no skipped desktop, marker, estimated verdict or stale receipt qu
             created_at: '2026-10-31T00:01:00Z', workflow_run: { id: 111, head_sha: SHA },
             evidence: {
                 schemaVersion: 1, headSha: SHA, pinnedSha: PINNED, kind: 'extension-lifecycle-evidence',
-                ok: true, tier: 'full', fullCorpus: 20, controls: Array(9).fill('tested'), summarySha256: digest, lockSha256: digest, configSha256: digest,
+                ok: true, tier: 'full', fullCorpus: 20, controls: Array(11).fill('tested'), summarySha256: digest, lockSha256: digest, configSha256: digest,
                 native: Object.fromEntries(names.map(name => [name, {
                     os: name === 'windows-amd64' ? 'win32' : 'darwin', pairs: [{}, {}],
                     ok: true, arch: name === 'macos-arm64' ? 'arm64' : 'x64', shardSha256: digest,
@@ -1148,6 +1148,8 @@ test('gate 11: no skipped desktop, marker, estimated verdict or stale receipt qu
     refuse((_, e) => { e.native['macos-arm64'].arch = 'x64'; }, /native\.macos-arm64\.arch/);
     refuse((_, e) => { e.fullCorpus = 19; }, /fullCorpus/);
     refuse((_, e) => { e.controls.pop(); }, /controls\.length/);
+    refuse((_, e) => { e.controls.length = 9; }, /controls\.length/);
+    refuse((_, e) => { e.tier = 'diagnostic'; }, /tier/);
     refuse((_, e) => { e.native['windows-amd64'].os = 'linux'; }, /native\.windows-amd64\.os/);
     refuse((_, e) => { e.native['macos-amd64'].pairs.pop(); }, /pairs\.length/);
     refuse((_, e) => { e.tier = 'sentinel'; }, /tier/);

@@ -389,7 +389,7 @@ jobs:
           path: ${{ runner.temp }}/ext-compat/macos-arm64
       - name: Verify the Linux corpus and all 24 native lifecycle captures
         if: github.event_name == 'workflow_dispatch'
-        run: bash scripts/run-loopback-only.sh node scripts/release-governance/desktop-evidence.mjs "$RUNNER_TEMP/ext-compat"
+        run: bash scripts/run-loopback-only.sh node scripts/release-governance/desktop-evidence.mjs "$RUNNER_TEMP/ext-compat" "$MODE"
       - name: Upload the release-gate evidence
         if: always()
         uses: actions/upload-artifact@v4
