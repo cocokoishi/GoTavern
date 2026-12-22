@@ -1,5 +1,8 @@
 #!/usr/bin/env node
-// The macOS-arm64 platform limitation for the THIRD-PARTY EXTENSION COMPATIBILITY gate.
+// Historical marker reader for the former macos-14 runner. Beta 2 requires
+// native macos-26 observations through desktop-evidence.mjs. Keep the old
+// refusal cases executable to distinguish a limitation from an observation.
+//
 //
 // WHY THIS EXISTS. The gate's cross-platform job used to have three legs: windows-amd64, macos-amd64 and
 // macos-arm64 (the last on `runs-on: macos-14`). The arm64 leg is the same platform-side failure diagnosed for
@@ -11,13 +14,10 @@
 // 2026-11-05T21:42Z (three re-dispatches: 42237701919, 42242177874, 42247719306), so this is platform-side
 // unavailability, not a repository misconfiguration.
 //
-// THE DECISION IS THE SAME PATTERN AS THE RELEASE ARCHIVE: a TRANSPARENT RECORDED LIMITATION, never a
-// continue-on-error. The arm64 matrix leg is REMOVED; a small `macos-arm64-recorded-limitation` job on a runner
-// that exists (ubuntu-24.04) asserts that the matrix no longer claims the arm64 leg and writes a
-// machine-readable marker plus human-readable evidence. The aggregate job REQUIRES that marker, refuses when it
-// is absent, and copies it into the `extension-compat-evidence` artifact, so the release gate's evidence carries
-// the disclosure instead of hiding the missing leg. The two remaining legs (windows-amd64, macos-amd64) are the
-// cross-platform evidence that still exists; macOS arm64 extension lifecycle remains UNPROVEN.
+// Earlier releases recorded that missing leg in a machine-readable marker
+// alongside actual Windows and Intel Mac results. The historical verifier
+// rejects this marker for any workflow that runs the arm64 leg.
+//
 //
 // USAGE
 //   node scripts/release-governance/macos-arm64-limitation.mjs record \

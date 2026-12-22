@@ -186,7 +186,7 @@
     },
     {
       "workflow": "Third-party extension compatibility",
-      "why": "exactly 20 real, popular, SFW third-party SillyTavern client extensions pinned by commit: each one installed, activated, setting persisted across a real server restart, disabled, re-enabled and uninstalled on stock SillyTavern and on GoTavern, judged by a taxonomy (PASS/FAIL/UPSTREAM_FAIL/N/A). The aggregator requires the observed set to equal the lock's 20 and requires the lock SHA-256, the head SHA and the capability verdicts, so a skipped shard or a dropped extension cannot pass RAIL: aggregate/corpus/soak/overhead are ONLY scheduled when mode=full (a sentinel dispatch leaves them SKIPPED and runs sentinel instead), so their green IN the cited run proves mode=full; the matrix job names (shard (n), cross-platform (...)) are deliberately NOT required because their names carry matrix values and would make the manifest brittle. The extension-compat-evidence artifact is bound by its API digest and freshness; it carries no release-evidence.json member, so no requiredEvidence content contract is named (absence stated rather than assumed).",
+      "why": "The pinned Linux corpus must cover all 20 extensions. Full dispatches must also exercise the two locked settings workflows on native Windows x64, macOS x64 and Apple silicon. Verify the actual before and after captures from stock and Go, the running processes, persisted UI changes and the exact platform and lock digests. A historical platform limitation cannot qualify a missing execution.",
       "requiredEvent": "workflow_dispatch",
       "requiredArtifact": "extension-compat-evidence",
       "requiredJobs": [
@@ -195,18 +195,88 @@
         "corpus",
         "soak",
         "overhead",
-        "macos-arm64-recorded-limitation"
+        "lifecycle-windows-amd64",
+        "lifecycle-macos-amd64",
+        "lifecycle-macos-arm64"
       ],
       "requiredSelection": {
         "jobs": [
           "aggregate",
           "corpus",
           "soak",
-          "overhead"
+          "overhead",
+          "lifecycle-windows-amd64",
+          "lifecycle-macos-amd64",
+          "lifecycle-macos-arm64"
+        ],
+        "evidence": [
+          {
+            "path": "fullCorpus",
+            "equals": 20
+          },
+          {
+            "path": "native.windows-amd64.arch",
+            "equals": "x64"
+          },
+          {
+            "path": "native.macos-amd64.arch",
+            "equals": "x64"
+          },
+          {
+            "path": "native.macos-arm64.arch",
+            "equals": "arm64"
+          },
+          {
+            "path": "controls.length",
+            "equals": 9
+          },
+          {
+            "path": "native.windows-amd64.os",
+            "equals": "win32"
+          },
+          {
+            "path": "native.windows-amd64.pairs.length",
+            "equals": 2
+          },
+          {
+            "path": "native.macos-amd64.os",
+            "equals": "darwin"
+          },
+          {
+            "path": "native.macos-amd64.pairs.length",
+            "equals": 2
+          },
+          {
+            "path": "native.macos-arm64.os",
+            "equals": "darwin"
+          },
+          {
+            "path": "native.macos-arm64.pairs.length",
+            "equals": 2
+          }
         ]
       },
       "requireArtifactDigest": true,
-      "requiredArtifactFresh": true
+      "requiredArtifactFresh": true,
+      "requiredEvidence": {
+        "kind": "extension-lifecycle-evidence",
+        "tier": "full",
+        "requireTruthy": [
+          "ok",
+          "native.windows-amd64.ok",
+          "native.macos-amd64.ok",
+          "native.macos-arm64.ok"
+        ],
+        "requireSha256": [
+          "summarySha256",
+          "lockSha256",
+          "configSha256",
+          "native.windows-amd64.shardSha256",
+          "native.macos-amd64.shardSha256",
+          "native.macos-arm64.shardSha256"
+        ]
+      },
+      "requiredPinnedSha": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
     },
     {
       "workflow": "GoTavern long-lived corpus qualification",

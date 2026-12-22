@@ -1059,36 +1059,75 @@ test('darwin/arm64: the planted limitation cases hold', () => {
     assert.equal(darwinArm64SelfTest(), 0);
 });
 
-// ---- third-party extension compatibility: the macos/arm64 recorded platform limitation ---------------------------
-// Gate #11 was blocked by the ONLY cancelled job in run 42247719306: the cross-platform macos-14 arm64 leg. The
-// workflow now records the limitation instead of claiming the leg, and the aggregate job (which writes the
-// extension-compat-evidence artifact the release gate consumes) refuses evidence without that record. These cases
-// plant the refusals: a workflow that still executes the leg, an aggregate without the marker, a marker that
-// claims the leg ran, and the wiring that keeps the disclosure inside the evidence artifact.
+// Gate 11 requires native observations. The old macOS 14 marker remains
+// testable as a historical record and cannot satisfy the active contract.
 const THIRD_PARTY_WORKFLOW = path.join(ROOT, '.github', 'workflows', 'third-party-extension-compat.yml');
 
-test('third-party: the workflow no longer declares a macos-14 arm64 cross-platform execution leg', () => {
-    const workflow = readFileSync(THIRD_PARTY_WORKFLOW, 'utf8');
+test('third-party: representative lifecycle requires three real desktop targets', () => {
+    const workflow = readFileSync(THIRD_PARTY_WORKFLOW, 'utf8').replaceAll('\r\n', '\n');
     const parsed = parseThirdPartyCrossPlatform(workflow);
     assert.equal(parsed.ok, true);
-    assert.deepEqual(parsed.platforms, ['windows-amd64', 'macos-amd64'], 'the cross-platform matrix must keep only the two runnable legs');
-    assert.equal(parsed.hasArm64Leg, false, 'the workflow still declares os: macos-14 / platform: macos-arm64');
-    assert.doesNotMatch(workflow, /^\s+platform: macos-arm64\s*$/m, 'a macos-arm64 matrix leg is still present');
+    assert.deepEqual(parsed.platforms, ['windows-amd64', 'macos-amd64', 'macos-arm64']);
+    assert.match(workflow, /- os: macos-26\n +platform: macos-arm64/);
+    assert.match(workflow, /name: lifecycle-\$\{\{ matrix\.platform \}\}/);
+    assert.match(workflow, /test "\$RUNNER_ARCH" = ARM64/);
+    assert.match(workflow, /go version -m \.browser-bin\/gotavern .*GOARCH=arm64/);
+    assert.doesNotMatch(workflow, /^  macos-arm64-recorded-limitation:/m);
+    const aggregate = workflow.slice(workflow.indexOf('\n  aggregate:'), workflow.indexOf('\n  cross-platform:'));
+    assert.match(aggregate, /needs: \[shard, cross-platform\]/);
+    for (const target of parsed.platforms) assert.ok(aggregate.includes('name: extension-compat-' + target));
+    assert.match(aggregate, /node scripts\/release-governance\/desktop-evidence\.mjs/);
+    assert.doesNotMatch(aggregate, /continue-on-error/);
 });
 
-test('third-party: the recorded-limitation job records a marker and the aggregate requires it', () => {
-    const workflow = readFileSync(THIRD_PARTY_WORKFLOW, 'utf8');
-    assert.match(workflow, /^  macos-arm64-recorded-limitation:/m, 'the recorded-limitation job is missing');
-    assert.match(workflow, /macos-arm64-limitation\.mjs record/, 'the recorded-limitation job no longer records a marker');
-    const aggregate = workflow.slice(workflow.indexOf('  aggregate:'), workflow.indexOf('  cross-platform:'));
-    assert.match(aggregate, /needs: \[shard, macos-arm64-recorded-limitation\]/, 'the aggregate no longer depends on the limitation record');
-    assert.match(aggregate, /name: macos-arm64-recorded-limitation/, 'the aggregate no longer downloads the limitation record');
-    assert.match(aggregate, /macos-arm64-limitation\.mjs verify/, 'the aggregate no longer verifies the limitation record');
-    assert.match(
-        aggregate,
-        /evidence-out "\$RUNNER_TEMP\/ext-compat\/evidence\/macos-arm64-platform-limitation\.json"/,
-        'the limitation record is no longer copied into the extension-compat-evidence directory',
-    );
+test('gate 11: no skipped desktop, marker, estimated verdict or stale receipt qualifies', () => {
+    const manifest = JSON.parse(readFileSync(path.join(ROOT, 'docs', 'release-manifest.json')));
+    const gate = manifest.requiredGates.find(entry => entry.workflow === 'Third-party extension compatibility');
+    const one = { ...manifest, requiredGates: [gate] };
+    const names = ['windows-amd64', 'macos-amd64', 'macos-arm64'];
+    const digest = '1'.repeat(64);
+    const build = () => ({
+        ...run(gate.workflow, { id: 111 }),
+        jobs: ['selftest', 'aggregate', 'corpus', 'soak', 'overhead', ...names.map(n => 'lifecycle-' + n)]
+            .map(name => ({ name, status: 'completed', conclusion: 'success' })),
+        artifacts: [{
+            name: 'extension-compat-evidence', expired: false, digest: 'sha256:' + digest,
+            created_at: '2026-10-31T00:01:00Z', workflow_run: { id: 111, head_sha: SHA },
+            evidence: {
+                schemaVersion: 1, headSha: SHA, pinnedSha: PINNED, kind: 'extension-lifecycle-evidence',
+                ok: true, tier: 'full', fullCorpus: 20, controls: Array(9).fill('tested'), summarySha256: digest, lockSha256: digest, configSha256: digest,
+                native: Object.fromEntries(names.map(name => [name, {
+                    os: name === 'windows-amd64' ? 'win32' : 'darwin', pairs: [{}, {}],
+                    ok: true, arch: name === 'macos-arm64' ? 'arm64' : 'x64', shardSha256: digest,
+                }])),
+            },
+        }],
+    });
+    const judge = sample => evaluateGates({ manifest: one, sha: SHA, runs: [sample] });
+    const before = judge(build());
+    assert.equal(before.ok, true, JSON.stringify(before.problems));
+    function refuse(mutate, reason) {
+        const sample = build();
+        mutate(sample, sample.artifacts[0].evidence);
+        const verdict = judge(sample);
+        assert.equal(verdict.ok, false);
+        assert.match(verdict.problems.join('\n'), reason);
+    }
+    for (const target of names) {
+        refuse(sample => { sample.jobs.find(job => job.name === 'lifecycle-' + target).conclusion = 'skipped'; }, /job-not-green|skipped/);
+        refuse((_, e) => { e.native[target].ok = false; }, /native\..+\.ok/);
+        refuse((_, e) => { delete e.native[target].shardSha256; }, /shardSha256/);
+    }
+    refuse((_, e) => { e.native['macos-arm64'].arch = 'x64'; }, /native\.macos-arm64\.arch/);
+    refuse((_, e) => { e.fullCorpus = 19; }, /fullCorpus/);
+    refuse((_, e) => { e.controls.pop(); }, /controls\.length/);
+    refuse((_, e) => { e.native['windows-amd64'].os = 'linux'; }, /native\.windows-amd64\.os/);
+    refuse((_, e) => { e.native['macos-amd64'].pairs.pop(); }, /pairs\.length/);
+    refuse((_, e) => { e.tier = 'sentinel'; }, /tier/);
+    refuse((_, e) => { e.pinnedSha = OTHER_SHA; }, /pinnedSha/);
+    refuse((_, e) => { e.headSha = OTHER_SHA; }, /headSha/);
+    refuse(sample => { sample.artifacts[0].evidence = JSON.parse(macosArm64Marker()); }, /kind/);
+    assert.equal(judge(build()).ok, true);
 });
 
 function macosArm64Marker(overrides = {}) {
@@ -1135,26 +1174,13 @@ test('third-party: a limitation record claiming execution without evidence is re
     assert.ok(verdict.problems.some((problem) => problem.includes('execution-claim-without-evidence')), JSON.stringify(verdict.problems));
 });
 
-test('third-party: a workflow that still declares the arm64 leg is refused even with a marker', () => {
-    // Normalise a CRLF work tree before the structural edit: the assertion is about the workflow's shape, not about
-    // the checkout's line endings.
-    const workflow = readFileSync(THIRD_PARTY_WORKFLOW, 'utf8')
-        .replace(/\r\n/g, '\n')
-        .replace(
-            '          - os: macos-15-intel\n            platform: macos-amd64',
-            '          - os: macos-15-intel\n            platform: macos-amd64\n          - os: macos-14\n            platform: macos-arm64',
-        );
-    const verdict = evaluateMacosArm64Limitation({ markerText: macosArm64Marker(), workflowText: workflow });
-    assert.equal(verdict.ok, false);
-    assert.ok(verdict.problems.some((problem) => problem.includes('workflow-still-has-arm64-leg')), JSON.stringify(verdict.problems));
-});
-
-test('third-party: a valid recorded limitation is accepted with the real workflow', () => {
+test('third-party: the historical platform refusal cannot describe this native matrix', () => {
     const verdict = evaluateMacosArm64Limitation({
         markerText: macosArm64Marker(),
         workflowText: readFileSync(THIRD_PARTY_WORKFLOW, 'utf8'),
     });
-    assert.equal(verdict.ok, true, JSON.stringify(verdict.problems));
+    assert.equal(verdict.ok, false);
+    assert.ok(verdict.problems.some(problem => problem.includes('workflow-still-has-arm64-leg')), JSON.stringify(verdict.problems));
 });
 
 test('third-party: the planted limitation cases hold', () => {
@@ -1436,7 +1462,7 @@ test('manifest: the applied alpha.18 rails are present on all thirteen gates, an
     assert.equal(byWorkflow['GoTavern long-lived corpus qualification'].requiredEvidence.pinnedShaField, 'pinnedCommit');
     assert.equal(byWorkflow['GoTavern Node stock tree round trip'].requiredPinnedSha, PINNED);
     assert.equal(byWorkflow['GoTavern Node stock tree round trip'].requiredEvidence.pinnedShaField, 'pinnedCommit');
-    // The four artifact gates bind the bytes (API sha256 digest) and the run identity (freshness).
+    // The five artifact gates bind the bytes (API sha256 digest) and the run identity (freshness).
     for (const workflow of [
         'Combination journey differential',
         'Third-party extension compatibility',

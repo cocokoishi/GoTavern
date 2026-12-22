@@ -28,7 +28,7 @@ Select `v0.1.0-beta.2` explicitly. Unpinned installers and the Docker `latest` t
 ## Known limitations
 
 - The [private installation check in GOAL.md §14](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/GOAL.md) remains **not met** (`PRIVATE_NOT_RUN`). The tests use synthetic data, installations created by stock Node and browser-created content. Scope varies by provider and extension.
-- Arbitrary Node server plugins and in-process ML inference require the original runtime. The macOS ARM64 third-party extension lifecycle has not been verified.
+- Arbitrary Node server plugins and in-process ML inference require the original runtime. Native desktop extension checks on Windows x64, Intel Mac and Apple silicon cover two examples, RPG Companion and Horae. The 20-extension checks run on Linux.
 - First start can update configuration and seed missing files. As in stock, a fully received but rejected persona upload can occupy space in `data/_uploads/` until the next start. Image checks describe tested formats, dimensions, colors and metadata. Encoded bytes can differ from Jimp.
 - Crash tests cover application-level saves. Keep independent backups for power loss, storage failures and operator mistakes.
 

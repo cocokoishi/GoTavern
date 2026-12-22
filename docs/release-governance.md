@@ -140,22 +140,16 @@ release event making `main` red is a process defect, not a test defect.
 The tag itself never moves and no asset is re-uploaded: the generated-facts commit is a descendant of the released
 commit, on `main` only.
 
-## 4. Recorded platform limitations: darwin/arm64 in two workflows
+## 4. Native execution on Apple silicon
 
-**The gap.** Two workflows depended on the GitHub-hosted arm64 macOS runner configuration (`runs-on: macos-14`)
-and both became unpassable on 2026-11-06 when the platform stopped provisioning it: the runner is never
-assigned, the job is cancelled with zero steps, and the check-run annotation says
-`The configuration 'macos-14-arm64-us-default' is not supported`. The alternatives were a silent waiver (a hidden
-gap) or an unverified label guess. Both are refused, in both workflows, by the same recorded-limitation pattern.
+**Beta 2 requires two separate checks.** The release workflow runs the packaged binary on an Apple silicon Mac.
+The extension workflow drives the same two extensions on native Apple silicon, Intel macOS and Windows x64.
+An unavailable runner leaves the check incomplete. Neither the older macOS 14 limitation marker nor a
+cross-compiled binary can substitute for either execution.
 
-- **`release.yml`** used to have one job, `execute-darwin-arm64` on `runs-on: macos-14`, that ran the built
-  darwin/arm64 archive and polled its own `/version`, and the publish job's `needs` list included it. A skipped
-  `publish` cannot release.
-- **`third-party-extension-compat.yml`** used to have a third `cross-platform` matrix leg
-  (`os: macos-14` / `platform: macos-arm64`) in the same representative lifecycle differential as
-  windows-amd64 and macos-amd64. A cancelled job makes the workflow conclusion `cancelled`, so the release
-  manifest's gate #11 cannot be green. In run `42247719306` every other job succeeded (selftest, soak,
-  overhead, shards 1-4, corpus, aggregate, windows-amd64, macos-amd64); the arm64 leg was the ONLY cancelled job.
+**Why earlier releases used a marker.** On 2026-11-06 the hosted runner stopped assigning the
+`macos-14-arm64-us-default` configuration. In [run 42247719306](https://github.com/cocokoishi/GoTavern/actions/runs/42247719306)
+every other job succeeded. The extension workflow recorded that missing execution until the native pilot below.
 
 **The evidence, re-readable.** The release-archive attempt is `GoTavern Release` run `42242191281`, job
 `127975851110` (labels `macos-14`, `runner_name` empty, `steps: []`, started `2026-11-06T15:22:23Z`, cancelled
@@ -210,49 +204,27 @@ contract and records at least one real platform attempt, **and** a curated note 
 limitation line (the note must name `darwin/arm64` and say it is NOT runtime-qualified / not executed). A
 downgrade that is not stated in what users read is refused exactly like a missing marker.
 
-**The same limitation in the extension gate's evidence.** `third-party-extension-compat.yml` removes the
-`os: macos-14` / `platform: macos-arm64` matrix leg and replaces it with `macos-arm64-recorded-limitation` on
-`ubuntu-latest`. That job asserts the cross-platform matrix declares only the two remaining legs
-(`windows-amd64`, `macos-amd64`), then records `macos-arm64-platform-limitation.json` (schemaVersion 1, kind
-`gotavern-macos-arm64-platform-limitation`, workflow `Third-party extension compatibility`, target `macos/arm64`,
-`mode: recorded-limitation`, `execution: {performed: false}`, the matrix's present/removed legs and workflow
-sha256, and the recorded platform attempts with run/job ids and the platform annotation) and uploads it as the
-fixed-name artifact `macos-arm64-recorded-limitation`. The `aggregate` job — the one that writes the
-`extension-compat-evidence` artifact the release gate consumes — depends on that job, downloads the marker by
-fixed name (no `continue-on-error`), and runs `verify`. A marker that is absent, malformed, still claims the arm64
-leg, records a different workflow, or claims execution without evidence fails the aggregate; a workflow that still
-declares the arm64 leg fails the recorder and the verifier. `verify` writes the published record into the evidence
-directory, so the artifact gate #11 reads carries the limitation with it instead of hiding the removed leg. The
-two remaining legs are the cross-platform evidence that still exists; **macOS arm64 extension lifecycle remains
-UNPROVEN**, and the release notes' Known limitations section says so.
+### Extension lifecycle on native desktops
 
-**What blocks publication, by name** (each is a case in `scripts/release-governance/darwin-arm64-qualification.mjs
---self-test`, run in the publish job before the real marker): a missing or unreadable marker (`missing-marker`);
-malformed JSON (`marker-invalid`); wrong schema/kind/target/archive/version; an archive whose sha256 differs from
-the marker (`archive-sha-mismatch`); an unexplained downgrade (`reason-code-unknown`); a marker without the arm64
-Mach-O proof (`mach-o-not-arm64`) or without the darwin/arm64 build-info target; a downgrade with no recorded
-platform attempt (`platform-evidence-missing`); a `recorded-downgrade` marker claiming execution
-(`execution-claim-without-evidence`); an unknown mode (`unknown-mode`); an executed marker without execution
-evidence (`execution-evidence-missing`); and a curated note without the limitation line
-(`notes-limitation-missing`). There is no override flag and no `continue-on-error`: the job is a normal required
-dependency of `publish`, and the marker check is a normal failing step.
+[The macOS 26 pilot](https://github.com/cocokoishi/GoTavern/actions/runs/51023516981/job/157545783543)
+at `a6c202049` exercised the locked RPG Companion and Horae extensions. On both stock 1.19.1 and GoTavern,
+the actual `showUserStats` and `showTopIcon` controls changed from true to false. The value in the
+saved file agreed with the checkbox and both retained it across a process restart. Each extension then
+passed disable, re-enable and uninstall. The [first attempt](https://github.com/cocokoishi/GoTavern/actions/runs/51023516981/job/157535680107)
+acquired no runner. The pilot established availability. Release qualification requires a fresh full dispatch.
 
-**What it does NOT prove.** Nothing here executes darwin/arm64, and nothing here runs the extension lifecycle on
-macos/arm64. Dynamic linking, process and file semantics, startup latency and the `/version` handshake on an arm64
-Mac remain **UNPROVEN**, as does the extension install/activate/persist/disable/uninstall lifecycle on that
-platform. The release notes' Known limitations section must say so (and does, or `notes-limitation-missing` blocks
-the release). What is proven is narrower and stated as such: the published archive is a thin arm64 Mach-O built by
-this run, it carries this release's version and tokenizer tree, it was not swapped after inspection (sha256), the
-Windows and macOS-x64 extension legs still run, and the platform's refusal to provide the runner was recorded with
-ids and re-read from the API rather than asserted in prose.
+For gate 11 the [desktop verifier](../scripts/release-governance/desktop-evidence.mjs) reads 24 raw observations
+from three native jobs, two extensions, two servers and two processes per server. It recomputes the six
+comparisons, checks the settings on disk and in the UI, and verifies the installed revisions, platform,
+configuration, lock file, candidate commit, upstream pin, run and attempt. All four Linux shards must cover
+the 20 entries in the lock. The Linux jobs also own generation, simultaneous loading, soak and overhead.
+Desktop coverage is limited to the two lifecycle examples.
 
-**Teeth.** `scripts/release-governance.test.mjs` includes the refusal cases and workflow-wiring cases that fail if
-the publish job stops waiting for the recorded-downgrade job or stops running `--self-test`/`verify`; if a
-pure-execution `execute-darwin-arm64` job is reintroduced without an execution marker; if the third-party workflow
-regains a `macos-arm64` execution leg; if its recorded-limitation job or aggregate `verify` step disappears; or if
-the aggregate stops copying the record into `extension-compat-evidence`. The planted programs themselves run on
-every release/aggregate (`darwin-arm64-qualification.mjs --self-test`, 11 cases; `macos-arm64-limitation.mjs
---self-test`, 8 cases), so a refusal path cannot rot into a step that only ever sees a good input.
+The aggregate publishes `extension-compat-evidence/release-evidence.json` with the verified receipt and the
+digests of the source reports. The [manifest](release-manifest.json) requires the three named desktop jobs,
+observed architectures and pair counts. The verifier rejects nine corruptions of the live evidence.
+The [governance tests](../scripts/release-governance.test.mjs) also reject skipped jobs, missing content,
+a stale commit or pin, a smaller corpus, and the historical platform marker.
 
 ## 5. What this deliberately does not do
 
