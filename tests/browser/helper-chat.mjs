@@ -88,11 +88,17 @@ export async function connectHelperPeer(page, baseURL, port) {
         source.value = 'custom';
         source.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await page.waitForFunction(async () => {
-        const { oai_settings: settings } = await import('./scripts/openai.js');
-        return settings.chat_completion_source === 'custom' && settings.max_context_unlocked === true
-            && settings.openai_max_context === 2000000;
-    });
+    // Playwright 1.56.1 tests the predicate's return value immediately.
+    // A Promise for false is truthy and stops polling. Import once, then
+    // read the live module binding synchronously on every animation frame.
+    const openai = await page.evaluateHandle(() => import('./scripts/openai.js'));
+    try {
+        await page.waitForFunction(({ oai_settings: settings }) =>
+            settings.chat_completion_source === 'custom' && settings.max_context_unlocked === true
+            && settings.openai_max_context === 2000000, openai);
+    } finally {
+        await openai.dispose();
+    }
     let connection = await page.evaluate(async config => {
         const { oai_settings: settings } = await import('./scripts/openai.js');
         // Sample in the same browser task that enters the URL. A later

@@ -66,6 +66,7 @@ const cases = [
             }
         }],
         ['completeTranscript', legs => { delete legs['gotavern-off'].connection.beforeEndpoint; }],
+        ['completeTranscript', legs => { legs['pinned-on'].connection.beforeEndpoint.unlocked = false; }],
         ['completeTranscript', legs => {
             for (const key of ['pinned-on', 'gotavern-on']) {
                 legs[key].peerRequests[0].fields.find(([name]) => name === 'authorization')[1] = 'sha256:wrong';

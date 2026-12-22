@@ -23,11 +23,24 @@ export async function selectFilePreset(page, name, fixture, answers) {
         await dialog.locator('.popup-button-cancel').click();
         answers.push('decline-preset-regex');
     }
-    await page.waitForFunction(async selected => {
+    // Selection is synchronous, but stock assigns the application promise
+    // before it starts running preset listeners. Await that exact promise.
+    const applied = await page.evaluate(async () => {
         const openai = await import('./scripts/openai.js');
-        await openai.getPresetApplicationPromise();
-        return openai.oai_settings.preset_settings_openai === selected;
-    }, name);
+        let timer;
+        try {
+            await Promise.race([
+                openai.getPresetApplicationPromise(),
+                new Promise((_, reject) => {
+                    timer = setTimeout(() => reject(Error('Preset application timed out')), 30000);
+                }),
+            ]);
+            return openai.oai_settings.preset_settings_openai;
+        } finally {
+            clearTimeout(timer);
+        }
+    });
+    if (applied !== name) throw Error('Expected preset ' + name + ', got ' + applied);
 
     // The Helper prompts separately for preset scripts. Only the accept
     // button is emphasized (use_check_enablement_popup.ts:19-49, Popup.vue).

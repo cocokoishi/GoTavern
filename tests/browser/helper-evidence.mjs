@@ -29,6 +29,8 @@ export function selectedChatSaved(leg) {
 
 export function helperTranscript(leg, enabled) {
     const rows = leg?.peerRequests;
+    const before = leg?.connection?.beforeEndpoint;
+    if (before?.source !== 'custom' || before.unlocked !== true || before.maxContext !== 2000000) return false;
     const ready = leg?.connection?.ready;
     if (ready?.model !== 'probe-model' || ready.unlocked !== true || ready.maxContext !== 2000000) return false;
     if (!Array.isArray(rows) || rows.length !== (enabled ? 3 : 1)) return false;
