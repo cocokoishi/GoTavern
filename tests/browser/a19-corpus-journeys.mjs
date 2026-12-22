@@ -1021,22 +1021,45 @@ async function findChatFileWithMarker(dataRoot, marker) {
 export async function swipeLastMessage(page) {
     return page.evaluate(async () => {
         const script = await import('./script.js');
-        const chat = script.chat ?? [];
-        const last = chat[chat.length - 1] ?? null;
-        const before = { chatLength: chat.length, lastIsUser: last?.is_user === true, lastText: String(last?.mes ?? '').slice(0, 120), swipeId: last?.swipe_id ?? null };
-        const control = document.querySelector('.last_mes .swipe_right');
-        if (!control) return { ok: false, reason: 'no swipe control on the last message', before };
-        control.click();
+        // The real click handler refuses mid-generation clicks and concurrent
+        // swipes (script.js:9162, 9977-9989). Share one deadline between
+        // readiness and completion and never issue a second click.
         const deadline = Date.now() + 60000;
+        const state = () => {
+            const chat = script.chat;
+            const last = chat.at(-1);
+            return {
+                chatLength: chat.length, lastIsUser: last?.is_user === true,
+                lastText: String(last?.mes ?? '').slice(0, 120), swipeId: last?.swipe_id ?? null,
+                swipes: last?.swipes?.length ?? 0, isGenerating: script.isGenerating(),
+                allowed: script.isSwipingAllowed(), isSendPress: script.is_send_press,
+            };
+        };
+        const initial = state();
+        let before, control;
+        while (Date.now() < deadline) {
+            before = state();
+            control = document.querySelector('#chat .last_mes .swipe_right');
+            if (before.allowed && !before.isGenerating && control &&
+                control.closest('.mes')?.getAttribute('mesid') === String(before.chatLength - 1)) break;
+            control = null;
+            await new Promise(resolve => setTimeout(resolve, 60));
+        }
+        if (!control) return { ok: false, reason: 'stock swipe guard or last message control never ready', initial, before };
+        const text = script.chat.at(-1).mes;
+        control.click();
         let after = null;
         while (Date.now() < deadline) {
-            const live = script.chat ?? [];
-            const tail = live[live.length - 1] ?? null;
-            after = { chatLength: live.length, lastText: String(tail?.mes ?? '').slice(0, 120), swipeId: tail?.swipe_id ?? null, swipes: Array.isArray(tail?.swipes) ? tail.swipes.length : null, isSendPress: script.is_send_press ?? null };
-            if (script.is_send_press !== true && after.lastText !== before.lastText) return { ok: true, before, after };
+            after = state();
+            const next = script.chat.at(-1);
+            if (after.allowed && !after.isGenerating && !after.lastIsUser && after.chatLength === before.chatLength &&
+                after.swipeId !== before.swipeId && after.swipeId >= 0 && after.swipeId < after.swipes &&
+                next?.mes && next.mes !== text && next.swipes[after.swipeId] === next.mes) {
+                return { ok: true, initial, before, after };
+            }
             await new Promise(resolve => setTimeout(resolve, 250));
         }
-        return { ok: false, reason: 'the swipe produced no new text', before, after };
+        return { ok: false, reason: 'swipe did not settle on a different stored reply', initial, before, after };
     });
 }
 
@@ -1523,11 +1546,12 @@ export async function groupTurn(page, ctx, text) {
     const requestsAfterFirst = (await ctx.provider.stats()).requests;
     const attempts = [{ attempt: 1, ok: first.ok === true, timeoutMs: groupTimeoutMs, requestsBefore, requestsAfter: requestsAfterFirst, beforeState, elapsedMs: first.elapsedMs ?? null, after: first.after ?? null, isGroupGenerating: beforeState.isGroupGenerating }];
     if (first.ok === true) {
-        return { ok: true, attempts, requestsBefore, requestsAfter: requestsAfterFirst, retried: false, boundMs: groupTimeoutMs };
+        return { ok: true, before: first.before, after: first.after, attempts, requestsBefore, requestsAfter: requestsAfterFirst, retried: false, boundMs: groupTimeoutMs };
     }
     // WAIT FOR THE GENERATION FLAG TO CLEAR BEFORE RESENDING (a resend while the page still believes it is
     // generating would be swallowed by the same guard).
     const idle = await waitGroupIdle(30000);
+    if (!idle.ok) return { ok: false, attempts, retried: false, reason: 'group still generating', after: idle.state };
     const retryBefore = await generatingState();
     const retry = await fastChatTurn(page, text, { timeoutMs: groupTimeoutMs });
     const requestsAfter = (await ctx.provider.stats()).requests;
@@ -1535,6 +1559,8 @@ export async function groupTurn(page, ctx, text) {
     const ok = retry.ok === true;
     return {
         ok,
+        before: retry.before,
+        after: retry.after,
         attempts,
         requestsBefore,
         requestsAfter,

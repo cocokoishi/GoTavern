@@ -1034,7 +1034,7 @@ export async function chatTurn(page, text) {
 
 /**
  * The tight-loop send used by the corpus matrix: one real press through #send_but, then a BOUNDED poll
- * of the product's own state at 120 ms. It is not a looser `chatTurn`: the acceptance condition is the
+ * of the product's own state at 60 ms. It is not a looser `chatTurn`: the acceptance condition is the
  * same one correctness needs (a message was appended, the page is not generating, the last message is
  * an assistant message with text), only the polling interval is tighter than the shared helper's 250 ms
  * because the recording peer answers instantly and the corpus has ~1000 turns.
@@ -1050,7 +1050,8 @@ export async function fastChatTurn(page, text, { timeoutMs } = {}) {
     if (sent?.clicked !== true) return { ok: false, reason: 'send control not reachable', before, sent, elapsedMs: Date.now() - startedMs };
     // THE COMPLETION SIGNAL IS THE PAGE'S OWN POST-SEND STATE: the chat grew by BOTH messages
     // (chatLength >= before + 2), the page is not generating, and the send button is not disabled.
-    // 60 ms poll, 15 s bound: a turn against the deterministic JSON peer is sub-second, and a turn that
+    // In a group is_send_press may clear between members. The exported
+    // isGenerating() at script.js:604 also checks is_group_generating.
     // 60 ms poll; a turn that does not complete is a NAMED failure carrying the pre-click state.
     // THE BOUND IS CONFIGURABLE: a shared CI runner is several times slower than this host.
     const turnTimeoutMs = Number(timeoutMs ?? process.env.A19_TURN_TIMEOUT_MS ?? '45000') || 45000;
@@ -1067,19 +1068,19 @@ export async function fastChatTurn(page, text, { timeoutMs } = {}) {
                 lastTextLength: String(tail?.mes ?? '').length,
                 lastText: String(tail?.mes ?? '').slice(0, 120),
                 isSendPress: script.is_send_press ?? null,
-                isGenerating: script.isGenerating ?? null,
+                isGenerating: script.isGenerating(),
                 streamingProcessor: Boolean(script.streamingProcessor),
                 sendDisabled: document.querySelector('#send_but')?.disabled ?? null,
             };
         });
         const grew = last.chatLength >= before.chatLength + 2;
-        const settled = last.isSendPress !== true && last.streamingProcessor !== true && last.sendDisabled !== true;
-        if (grew && last.lastIsUser === false && settled) {
+        const settled = last.isGenerating === false && last.isSendPress !== true && last.streamingProcessor !== true && last.sendDisabled !== true;
+        if (grew && last.lastIsUser === false && last.lastTextLength > 0 && settled) {
             return { ok: true, before, sent, after: last, elapsedMs: Date.now() - startedMs };
         }
         await page.waitForTimeout(60);
     }
-    return { ok: false, reason: 'turn did not complete within 15 s', before, sent, after: last, elapsedMs: Date.now() - startedMs };
+    return { ok: false, reason: 'turn did not complete within ' + turnTimeoutMs + ' ms', before, sent, after: last, elapsedMs: Date.now() - startedMs };
 }
 // -----------------------------------------------------------------------------------------------------------------
 // DISK CENSUS + MANIFEST
