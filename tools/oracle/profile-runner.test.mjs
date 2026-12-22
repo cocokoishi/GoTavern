@@ -151,3 +151,25 @@ test('startup config cases use only their observed stock initialization recorder
         assert.throws(() => plan('1.19.0', [name]), /no verified scoped recorder/);
     }
 });
+
+test('active sweep aliases select the exact script, file and mode without changing input roots', () => {
+    const version = '1.19.1';
+    for (const [name, script, mode] of [
+        ['provider-wire', 'provider-wire', []],
+        ['assets', 'assets', []], ['backups', 'assets', ['backups']],
+        ['backends-deferred', 'backends', ['deferred']],
+        ['csrf-disabled', 'csrf-session', ['disabled']],
+        ['sd-workflows', 'sd-routes', ['workflows']],
+        ['worldinfo-routes', 'worldinfo-routes', []],
+    ]) {
+        const [row] = plan(version, [name]);
+        assert.equal(row.file, version + '/' + name + '.json');
+        assert.equal(row.recorder, 'tools/probe-' + script + '.mjs');
+        assert.equal(row.environment, true);
+        assert.deepEqual(captureArguments(row, 'scratch', 'source').args, ['scratch', ...mode]);
+        assert.throws(() => verifyOwner({ scopedProfiles: [] }, version, row), /not registered/);
+        assert.throws(() => plan('1.19.0', [name]), /no verified scoped recorder/);
+    }
+    assert.deepEqual(plan(version, ['worldinfo-ordinary'])[0].args, ['--ordinary', version]);
+    assert.throws(() => plan(version, ['sd-workflow']), /no verified scoped recorder/);
+});

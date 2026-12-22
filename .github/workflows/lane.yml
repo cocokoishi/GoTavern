@@ -55,6 +55,18 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - name: Check stock recording owners and compatibility receipts
+        run: |
+          set -euo pipefail
+          node --test tools/oracle/profile-runner.test.mjs tools/oracle/profile-coverage.test.mjs \
+            tests/oracle/baseline-preflight.test.mjs tools/compat-matrix/provisional.test.mjs tools/compat-matrix/active-ledger.test.mjs
+          node tools/compat-matrix/active-ledger.mjs --candidate "$GITHUB_SHA"
+          node tools/oracle/profile-coverage.mjs --require-complete > "$RUNNER_TEMP/selector-coverage.json" || {
+            jq '.profiles[] | {version, counts, unresolved: [.rows[] | select(.status != "selectable")]}' "$RUNNER_TEMP/selector-coverage.json"
+            exit 1
+          }
+          jq '.profiles[] | {version, counts}' "$RUNNER_TEMP/selector-coverage.json"
+
       - name: Check release commands, links and performance evidence in both guides
         run: node --test tests/docs/check-perf-docs.test.mjs
       - name: Verify Go formatting

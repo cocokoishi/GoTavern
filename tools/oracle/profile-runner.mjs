@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkEvidence } from './evidence-profiles.mjs';
+import { environmentRecorder } from './baseline-preflight.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const profiles = {
@@ -144,6 +145,8 @@ export function plan(version, names) {
             name, recorder: 'tools/scoped/record-world-import-edit.mjs', file: version + '/world-import-edit.json', outputFile: true, args: [],
         };
         if (name === 'worldinfo-ordinary' && version === '1.19.1') return { name, recorder: 'tools/probe-worldinfo-routes.mjs', file: '1.19.1/worldinfo-ordinary.json', args: ['--ordinary', version] };
+        const recording = environmentRecorder(version, name);
+        if (recording) return recording;
         throw Error('no verified scoped recorder for ' + version + '/' + name);
     });
 }
@@ -231,7 +234,14 @@ export function run(version, checkout, names) {
             }
             const capture = captureArguments(row, out, root);
             if (capture.mkdir) mkdirSync(capture.mkdir, { recursive: true });
-            execFileSync(process.execPath, [recorder, src, ...capture.args], { cwd: tmp, stdio: 'inherit' });
+            const env = { ...process.env };
+            delete env.GOTAVERN_RECORDING_VERSION;
+            delete env.GOTAVERN_RECORDING_SOURCE;
+            if (row.environment) {
+                env.GOTAVERN_RECORDING_VERSION = version;
+                env.GOTAVERN_RECORDING_SOURCE = root;
+            }
+            execFileSync(process.execPath, [recorder, src, ...capture.args], { cwd: tmp, stdio: 'inherit', env });
             const receipt = { version, upstream: profile.sha, fixture: row.file, sha256: verifyOutput(out, row.file, expected, inputs) };
             captured.push(receipt);
             console.log(JSON.stringify(receipt));

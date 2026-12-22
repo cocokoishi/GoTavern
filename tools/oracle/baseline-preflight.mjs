@@ -13,12 +13,12 @@ const prepared = new Map();
 // The key includes the mode. Several scripts record more than one file.
 // Record both sides of the argv contract so a narrowed variant cannot
 // masquerade as its sibling just by changing a destination filename.
-function register(name, { recorder = name, before = [], after = [active.version] } = {}) {
+function register(name, { recorder = name, before = [], after = [active.version], environment = false } = {}) {
     const script = `probe-${recorder}.mjs`;
     const fixture = `sillytavern-${historical.version}-${name}.json`;
     const output = `${active.version}/${name}.json`;
     if (prepared.has(output)) throw Error('duplicate recorder for ' + output);
-    prepared.set(output, { script, fixture, before, after });
+    prepared.set(output, { script, fixture, before, after, environment });
 }
 
 for (const name of [
@@ -57,13 +57,24 @@ for (const name of [
     'sd-generate', 'sd-routes', 'sd-zai', 'search', 'secrets', 'settings-snapshots', 'speech',
     'sprites-delete', 'sprites-get', 'sprites', 'stream-termination', 'textgen', 'themes',
     'tokenizer-textgen-remote', 'tokenizers', 'translate', 'vector', 'worldinfo-routes',
-]) register(name, { after: [] });
+]) register(name, { after: [], environment: true });
 for (const [recorder, name, mode] of [
     ['assets', 'backups', 'backups'],
     ['backends', 'backends-deferred', 'deferred'],
     ['csrf-session', 'csrf-disabled', 'disabled'],
     ['sd-routes', 'sd-workflows', 'workflows'],
-]) register(name, { recorder, before: [mode], after: [mode] });
+]) register(name, { recorder, before: [mode], after: [mode], environment: true });
+
+// The scoped selector and full sweep must invoke the same recorder mode.
+// Only rows that explicitly take the pin from their environment use this
+// fallback. verifyOwner still checks the independent capture registry.
+export function environmentRecorder(version, name) {
+    if (version !== active.version) return null;
+    const file = version + '/' + name + '.json';
+    const binding = prepared.get(file);
+    if (!binding?.environment) return null;
+    return { name, file, recorder: 'tools/' + binding.script, args: [...binding.after], environment: true };
+}
 
 const sameArgs = (args, expected) => Array.isArray(args) && args.length === expected.length
     && expected.every((arg, i) => arg === args[i]);
