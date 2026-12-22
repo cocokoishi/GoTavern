@@ -36,7 +36,18 @@ inside its own Linux amd64 archive. To repeat this check before tagging, run
 `GITHUB_REPOSITORY=cocokoishi/GoTavern bash scripts/check-beta2-paired-archive.sh COMMIT RELEASE_LINUX_TAR VERIFIED_RELEASE_EVIDENCE OUTPUT`
 with the final dry-run archive and unified same-SHA evidence from the live verifier.
 
-Pre-tag rehearsal (no tag or release creation): first finish the same-commit
+## Pre-tag rehearsal
+
+The hosted read-only path runs after the 14 required dispatches, the release rehearsal and the
+mixed workload finish at one SHA. Dispatch `m5-measurements.yml` on that SHA with
+`which=beta2-preflight`, `rehearsal_run` set to the release rehearsal's numeric ID and
+`mixed_run` set to the independent workload's numeric ID. The [checker](../scripts/beta2-preflight.sh)
+downloads the two artifacts by ID, verifies the Actions digests and member lists, compares
+the Linux binary to the raw workload and restart reports, and runs the live manifest and
+paired measurement checks. Inspect the `beta2-preflight` artifact and the original workload
+before recording the protected digest. The workflow cannot set that value or publish a release.
+
+For a manual check on Linux, first finish the same-commit
 gate wave and the branch dispatch of `release.yml` with `ref` set to that
 commit and `candidate_version=v0.1.0-beta.2`. On Linux, in a checkout at
 that exact SHA, with a read-only GitHub token available to both commands:

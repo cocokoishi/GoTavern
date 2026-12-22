@@ -68,8 +68,14 @@ on:
       which:
         description: 'Which measurement row(s) to run'
         type: choice
-        options: [all, eight-users, soak, scale, beta2-mixed]
+        options: [all, eight-users, soak, scale, beta2-mixed, beta2-preflight]
         default: all
+      rehearsal_run:
+        description: 'Beta 2 preflight only. Run ID of the successful release rehearsal at this commit.'
+        type: string
+      mixed_run:
+        description: 'Beta 2 preflight only. Run ID of the independently measured mixed workload at this commit.'
+        type: string
       soak_minutes:
         description: 'Soak duration in minutes (must be 5..60; the job refuses outside that)'
         type: number
@@ -103,6 +109,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  beta2-preflight:
+    if: inputs.which == 'beta2-preflight'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - name: Check the same-commit archive and raw evidence with read-only credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REHEARSAL: ${{ inputs.rehearsal_run }}
+          MIXED: ${{ inputs.mixed_run }}
+        shell: bash
+        run: bash scripts/beta2-preflight.sh "$REHEARSAL" "$MIXED" "$RUNNER_TEMP/preflight"
+      - name: Retain verified evidence and provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: beta2-preflight
+          path: ${{ runner.temp }}/preflight/
+          if-no-files-found: error
+
   # A separate run with no credentials and no publishing authority. An
   # independent reviewer binds this report to the rehearsed archive.
   beta2-mixed:
