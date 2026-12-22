@@ -160,6 +160,14 @@ jobs:
       - name: Check the stock proxy recording
         run: cmp "$RUNNER_TEMP/proxy-compression-1.json" tests/oracle/1.19.1/proxy-compression.json
 
+      - name: Require a decoding failure on raw Brotli bytes and a green restored replay
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          set -euo pipefail
+          go mod download
+          bash scripts/run-loopback-only.sh bash scripts/check-proxy-decoding.sh
+
       - name: Generate the Node-originated stock tree (with the determinism self-check)
         # TWO builds with the same seed. The first tree is the evidence; the second exists to prove the
         # generator is deterministic where the pinned server allows, and that every difference it cannot control

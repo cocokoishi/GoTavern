@@ -16,6 +16,7 @@
         "compression-ordinary.json",
         "compression-brotli.json",
         "compression-preferences.json",
+        "proxy-compression.json",
         "ui-read-aliases.json",
         "chats-static-validators.json",
         "icon-cache.json",

@@ -1,0 +1,231 @@
+{
+  "baseline": {
+    "version": "1.19.1",
+    "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17"
+  },
+  "cases": [
+    {
+      "name": "GET-200",
+      "method": "GET",
+      "target": "/fixtures/GET-200?value=a%2Fb%3Fx%3D1&literal=%2520",
+      "headers": {
+        "Accept-Encoding": "identity",
+        "User-Agent": "compression-fixture",
+        "Connection": "close"
+      },
+      "input": "",
+      "peer": {
+        "method": "GET",
+        "target": "/fixtures/GET-200?value=a%2Fb%3Fx%3D1&literal=%2520",
+        "headers": {
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate, br",
+          "connection": "close",
+          "user-agent": "compression-fixture",
+          "host": "<peer-authority>"
+        },
+        "bodyLength": 0,
+        "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "status": 200,
+      "encoded": "Gw8OAEQn5xc6WMitLaM0TLKEM2jFgyG0WwBwGV9NoanvAA==",
+      "browser": {
+        "status": 200,
+        "bytes": 3600,
+        "sha256": "c13d7aeb05a8fc3e0e3a1b2a0062475d4e98b7432a82210911279f72ec75c25a"
+      }
+    },
+    {
+      "name": "POST-201",
+      "method": "POST",
+      "target": "/fixtures/POST-201?value=a%2Fb%3Fx%3D1&literal=%2520",
+      "headers": {
+        "Accept-Encoding": "identity",
+        "User-Agent": "compression-fixture",
+        "Connection": "close",
+        "Content-Type": "application/json"
+      },
+      "input": "{\"z\":\"茶\",\"a\":2,\"unknown\":true}",
+      "peer": {
+        "method": "POST",
+        "target": "/fixtures/POST-201?value=a%2Fb%3Fx%3D1&literal=%2520",
+        "headers": {
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate, br",
+          "connection": "close",
+          "content-length": "32",
+          "content-type": "application/json",
+          "user-agent": "compression-fixture",
+          "host": "<peer-authority>"
+        },
+        "bodyLength": 32,
+        "bodySha256": "c6a88e302ef54fa75a2e403ef1fd2c786b4194155f79e30323f8f0db157d1cd8"
+      },
+      "status": 201,
+      "encoded": "CweAeyJzYXZlZCI6IumbqiJ9Aw==",
+      "browser": {
+        "status": 201,
+        "bytes": 15,
+        "sha256": "b57e3072b74c2c9a4498cfdeff7fd7921a92c803ee2387bc81f9c7533be92026"
+      }
+    },
+    {
+      "name": "GET-401",
+      "method": "GET",
+      "target": "/fixtures/GET-401?value=a%2Fb%3Fx%3D1&literal=%2520",
+      "headers": {
+        "Accept-Encoding": "identity",
+        "User-Agent": "compression-fixture",
+        "Connection": "close"
+      },
+      "input": "",
+      "peer": {
+        "method": "GET",
+        "target": "/fixtures/GET-401?value=a%2Fb%3Fx%3D1&literal=%2520",
+        "headers": {
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate, br",
+          "connection": "close",
+          "user-agent": "compression-fixture",
+          "host": "<peer-authority>"
+        },
+        "bodyLength": 0,
+        "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "status": 401,
+      "encoded": "CwuAdW5hdXRob3JpemVkIOKAlCDmtYvor5UD",
+      "browser": {
+        "status": 400,
+        "bytes": 23,
+        "sha256": "72f03373eba44be9d5b272c9222f330e2b46199abec39be8efb5b50a704caea9"
+      }
+    },
+    {
+      "name": "POST-429",
+      "method": "POST",
+      "target": "/fixtures/POST-429?value=a%2Fb%3Fx%3D1&literal=%2520",
+      "headers": {
+        "Accept-Encoding": "identity",
+        "User-Agent": "compression-fixture",
+        "Connection": "close",
+        "Content-Type": "application/json"
+      },
+      "input": "{\"z\":\"茶\",\"a\":2,\"unknown\":true}",
+      "peer": {
+        "method": "POST",
+        "target": "/fixtures/POST-429?value=a%2Fb%3Fx%3D1&literal=%2520",
+        "headers": {
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate, br",
+          "connection": "close",
+          "content-length": "32",
+          "content-type": "application/json",
+          "user-agent": "compression-fixture",
+          "host": "<peer-authority>"
+        },
+        "bodyLength": 32,
+        "bodySha256": "c6a88e302ef54fa75a2e403ef1fd2c786b4194155f79e30323f8f0db157d1cd8"
+      },
+      "status": 429,
+      "encoded": "iwWA56iN5ZCO6YeN6K+VAw==",
+      "browser": {
+        "status": 429,
+        "bytes": 12,
+        "sha256": "7b0fe85cc2eed27b52f38174438568dffdef15b02aa18dcbe57bae176e67a209"
+      }
+    },
+    {
+      "name": "HEAD-200",
+      "method": "HEAD",
+      "target": "/fixtures/HEAD-200?value=a%2Fb%3Fx%3D1&literal=%2520",
+      "headers": {
+        "Accept-Encoding": "identity",
+        "User-Agent": "compression-fixture",
+        "Connection": "close"
+      },
+      "input": "",
+      "peer": {
+        "method": "HEAD",
+        "target": "/fixtures/HEAD-200?value=a%2Fb%3Fx%3D1&literal=%2520",
+        "headers": {
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate, br",
+          "connection": "close",
+          "user-agent": "compression-fixture",
+          "host": "<peer-authority>"
+        },
+        "bodyLength": 0,
+        "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "status": 200,
+      "encoded": "",
+      "browser": {
+        "status": 200,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "GET-204",
+      "method": "GET",
+      "target": "/fixtures/GET-204?value=a%2Fb%3Fx%3D1&literal=%2520",
+      "headers": {
+        "Accept-Encoding": "identity",
+        "User-Agent": "compression-fixture",
+        "Connection": "close"
+      },
+      "input": "",
+      "peer": {
+        "method": "GET",
+        "target": "/fixtures/GET-204?value=a%2Fb%3Fx%3D1&literal=%2520",
+        "headers": {
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate, br",
+          "connection": "close",
+          "user-agent": "compression-fixture",
+          "host": "<peer-authority>"
+        },
+        "bodyLength": 0,
+        "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "status": 204,
+      "encoded": "",
+      "browser": {
+        "status": 204,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "GET-304",
+      "method": "GET",
+      "target": "/fixtures/GET-304?value=a%2Fb%3Fx%3D1&literal=%2520",
+      "headers": {
+        "Accept-Encoding": "identity",
+        "User-Agent": "compression-fixture",
+        "Connection": "close"
+      },
+      "input": "",
+      "peer": {
+        "method": "GET",
+        "target": "/fixtures/GET-304?value=a%2Fb%3Fx%3D1&literal=%2520",
+        "headers": {
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate, br",
+          "connection": "close",
+          "user-agent": "compression-fixture",
+          "host": "<peer-authority>"
+        },
+        "bodyLength": 0,
+        "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "status": 304,
+      "encoded": "",
+      "browser": {
+        "status": 304,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ]
+}

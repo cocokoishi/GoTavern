@@ -10,7 +10,7 @@ package server
 //     "u":"\u00e9","dup":2}` for the fixture below (JSON.stringify order and number normalisation);
 //   - a successful proxied response has NO Content-Type and NO upstream header, and is chunked;
 //   - an upstream 401 becomes 400 with its body; a 404 keeps status/body;
-//   - gzip and br are decompressed by node-fetch; br is this build's named divergence;
+//   - gzip and br are decompressed before forwarding the response;
 //   - /proxy (bare) is the pinned 404 page, /proxy/ (empty target) is 500;
 //   - the forced accept-encoding is exactly "gzip, deflate, br".
 //
@@ -22,8 +22,10 @@ import (
 	"compress/gzip"
 	"compress/zlib"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -38,6 +40,7 @@ import (
 	"time"
 
 	"github.com/cocokoishi/gotavern/internal/outbound"
+	"github.com/cocokoishi/gotavern/upstream"
 )
 
 type corsProxyObservedRequest struct {
@@ -646,70 +649,123 @@ func TestCorsProxyDecompressesADeflateUpstreamResponse(t *testing.T) {
 	corsProxyAssertNoContentType(t, response, "deflate response")
 }
 
-// NAMED DIVERGENCE: pinned's node-fetch decodes br, so pinned answers 200 with the decompressed body.
-// Go's standard library has no brotli decoder and this project may not add a dependency. The forced
-// accept-encoding still advertises br (that is the pinned wire value); a br reply to a SAFE method is
-// retried once without br (the next test), and a request with side effects is refused with the same 500
-// shape as any other upstream failure instead of being served as compressed garbage or re-sent.
-func TestCorsProxyRefusesABrotliResponseItCannotDecodeForAMutatingMethod(t *testing.T) {
-	upstream := newCorsProxyTestUpstream(t, func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Encoding", "br")
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte{0x1b, 0x2e, 0x00, 0xe2, 0x9c, 0x00, 0xde, 0xad})
-	})
-	handler := newCorsProxyTestHandler(t, true)
-	response, body := corsProxyPerform(t, handler, http.MethodPost,
-		corsProxyTargetPath(handler, upstream.server.URL+"/brotli"),
-		map[string]string{"Content-Type": "application/json"}, []byte(`{"a":1}`))
-	if response.StatusCode != http.StatusInternalServerError || string(body) != "Internal Server Error" {
-		t.Fatalf("br response to POST = %d %q; this build cannot decode br and refuses it instead of re-sending a mutating request", response.StatusCode, body)
+// Stock boots an authenticated session with the proxy explicitly enabled.
+// The capture includes compressed peer replies, the exact peer request and
+// the bytes delivered to a client that asked for identity. A second request
+// for a different encoding would fail even if the final body were right.
+func TestCorsProxyStockBrotliResponses(t *testing.T) {
+	var capture struct {
+		Baseline struct{ Version, Commit string }
+		Cases    []struct {
+			Name, Method, Target, Input string
+			Headers                     map[string]string
+			Status                      int
+			Encoded                     []byte
+			Peer                        struct {
+				Method, Target, BodySHA256 string
+				BodyLength                 int
+				Headers                    map[string]string
+			}
+			Browser struct {
+				Status, Bytes int
+				SHA256        string
+			}
+		}
 	}
-	if observed := upstream.observed(); len(observed) != 1 {
-		t.Fatalf("the upstream observed %d requests; a POST whose reply is br must NOT be retried (a second POST could duplicate the mutation)", len(observed))
+	file := filepath.Join("..", "..", "tests", "oracle", upstream.SillyTavernVersion, "proxy-compression.json")
+	raw, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &capture); err != nil {
+		t.Fatal(err)
+	}
+	if capture.Baseline.Version != upstream.SillyTavernVersion || capture.Baseline.Commit != upstream.SillyTavernCommit {
+		t.Fatal("proxy capture has a different upstream identity")
+	}
+	names := []string{"GET-200", "POST-201", "GET-401", "POST-429", "HEAD-200", "GET-204", "GET-304"}
+	if len(capture.Cases) != len(names) {
+		t.Fatalf("expected %d stock responses, got %d", len(names), len(capture.Cases))
+	}
+	handler := newCorsProxyTestHandler(t, true)
+	for i, item := range capture.Cases {
+		t.Run(names[i], func(t *testing.T) {
+			if item.Name != names[i] || fmt.Sprintf("%s-%d", item.Method, item.Status) != item.Name ||
+				(item.Browser.Bytes > 0) != (len(item.Encoded) > 0) {
+				t.Fatal("unexpected or incomplete stock response")
+			}
+			peer := newCorsProxyTestUpstream(t, func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Encoding", "br")
+				w.Header().Set("Content-Type", "application/octet-stream")
+				w.Header().Set("X-Peer-Only", "fixture")
+				w.WriteHeader(item.Status)
+				if len(item.Encoded) > 0 {
+					_, _ = w.Write(item.Encoded)
+				}
+			})
+			response, body := corsProxyPerform(t, handler, item.Method,
+				corsProxyTargetPath(handler, peer.server.URL+item.Target), item.Headers, []byte(item.Input))
+			rows := peer.observed()
+			if len(rows) != 1 {
+				t.Fatalf("peer received %d requests, expected exactly one", len(rows))
+			}
+			got, want := rows[0], item.Peer
+			if got.Method != want.Method || got.RequestURI != want.Target || len(got.Body) != want.BodyLength ||
+				compressionSha256Hex(got.Body) != want.BodySHA256 {
+				t.Fatalf("unexpected outbound request %s %s (%d bytes)", got.Method, got.RequestURI, len(got.Body))
+			}
+			// Node exposes lowercase names. The two peers use different
+			// ephemeral ports. Verify each authority before substituting it.
+			if got.Host != peer.server.Listener.Addr().String() {
+				t.Fatalf("wrong peer authority %q", got.Host)
+			}
+			headers := map[string]string{"host": "<peer-authority>"}
+			for name, values := range got.Header {
+				if len(values) != 1 {
+					t.Fatalf("unexpected repeated header %s", name)
+				}
+				headers[strings.ToLower(name)] = values[0]
+			}
+			if !maps.Equal(headers, want.Headers) {
+				t.Fatalf("peer headers %v, stock %v", headers, want.Headers)
+			}
+			if response.StatusCode != item.Browser.Status || len(body) != item.Browser.Bytes || compressionSha256Hex(body) != item.Browser.SHA256 {
+				t.Fatalf("client got %d (%d bytes), stock %d (%d bytes)", response.StatusCode, len(body), item.Browser.Status, item.Browser.Bytes)
+			}
+			corsProxyAssertNoContentType(t, response, item.Name)
+			for _, name := range []string{"Content-Encoding", "X-Peer-Only"} {
+				if _, ok := response.Header[name]; ok {
+					t.Errorf("forwarded peer header %s", name)
+				}
+			}
+		})
 	}
 }
 
-// The Cloudflare case: an origin chooses br when it is offered. The pinned wire value offers br on the
-// first request, and a GET/HEAD reply in br is retried once with `gzip, deflate`, so the client gets a
-// decodable body instead of a 500. A side-effect-free method may be re-sent; the retry's accept-encoding
-// is the only header that changes.
-func TestCorsProxyRetriesASafeRequestWithoutBrotliWhenTheUpstreamAnswersBr(t *testing.T) {
-	var mutex sync.Mutex
-	encodings := make([]string, 0, 2)
-	upstream := newCorsProxyTestUpstream(t, func(w http.ResponseWriter, r *http.Request) {
-		accepted := r.Header.Get("Accept-Encoding")
-		mutex.Lock()
-		encodings = append(encodings, accepted)
-		mutex.Unlock()
-		if strings.Contains(accepted, "br") {
-			w.Header().Set("Content-Encoding", "br")
-			w.WriteHeader(http.StatusOK)
-			_, _ = w.Write([]byte{0x1b, 0x2e, 0x00, 0xe2, 0x9c, 0x00, 0xde, 0xad})
-			return
-		}
-		w.WriteHeader(http.StatusOK)
-		_, _ = io.WriteString(w, "fallback plain")
-	})
-	handler := newCorsProxyTestHandler(t, true)
-	response, body := corsProxyPerform(t, handler, http.MethodGet,
-		corsProxyTargetPath(handler, upstream.server.URL+"/cdn"), nil, nil)
-	if response.StatusCode != http.StatusOK {
-		t.Fatalf("GET through a br-answering origin answered %d %q; a safe request must be retried without br", response.StatusCode, body)
+type proxyCloseProbe struct {
+	*bytes.Reader
+	closed bool
+}
+
+func (source *proxyCloseProbe) Close() error {
+	source.closed = true
+	return nil
+}
+
+// Resource ownership is a local transport invariant. The stock fixture
+// covers valid messages, not failure timing on a truncated stream.
+func TestCorsProxyCorruptBrotliClosesSource(t *testing.T) {
+	source := &proxyCloseProbe{Reader: bytes.NewReader([]byte{0xff, 0xff, 0xff, 0xff})}
+	response := &http.Response{StatusCode: 200, Header: http.Header{"Content-Encoding": {"br"}}, Body: source}
+	body, err := corsProxyResponseBody(response, http.MethodGet)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if string(body) != "fallback plain" {
-		t.Fatalf("client body = %q; want the retry's decodable %q", body, "fallback plain")
+	if _, err := io.ReadAll(body); err == nil {
+		t.Fatal("invalid Brotli payload was accepted")
 	}
-	mutex.Lock()
-	observedEncodings := append([]string(nil), encodings...)
-	mutex.Unlock()
-	if len(observedEncodings) != 2 {
-		t.Fatalf("upstream observed %d requests (%v); want exactly 2: the br attempt and the retry", len(observedEncodings), observedEncodings)
-	}
-	if observedEncodings[0] != pinnedCorsProxyAcceptEncoding {
-		t.Fatalf("first attempt Accept-Encoding = %q; pinned forces %q", observedEncodings[0], pinnedCorsProxyAcceptEncoding)
-	}
-	if observedEncodings[1] != "gzip, deflate" {
-		t.Fatalf("retry Accept-Encoding = %q; the retry must drop only br", observedEncodings[1])
+	if err := body.Close(); err != nil || !source.closed {
+		t.Fatalf("source was not released: closed=%t err=%v", source.closed, err)
 	}
 }
 

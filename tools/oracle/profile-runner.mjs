@@ -49,6 +49,10 @@ export function plan(version, names) {
             name, recorder: 'tools/scoped/record-chats-ordinary.mjs', file: version + '/' + name + '.json', outputFile: true,
             args: name === 'chats-ordinary' ? [] : [name.slice('chat-'.length)],
         };
+        if (name === 'proxy-compression' && version === '1.19.1') return {
+            name, recorder: 'tools/scoped/record-proxy-compression.mjs', file: version + '/' + name + '.json',
+            outputFile: true, args: [],
+        };
         if (name === 'compression-brotli' && version === '1.19.1') return {
             name, recorder: 'tools/scoped/record-compression-preferences.mjs', file: version + '/' + name + '.json',
             outputFile: true, args: [version, 'brotli'],

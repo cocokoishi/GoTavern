@@ -68,9 +68,7 @@ const pinnedCorsProxyDisabledMessage = "CORS proxy is disabled. Enable it in con
 // pinnedCorsProxyCircularMessage is corsProxy.js:15 verbatim.
 const pinnedCorsProxyCircularMessage = "Circular requests are not allowed"
 
-// pinnedCorsProxyAcceptEncoding is forced over whatever the client sent (corsProxy.js:33). The value is
-// the pinned wire value; gzip and deflate are decoded by cors_proxy_transport.go, and br is a recorded
-// divergence (Go's standard library has no brotli decoder and this project may not add a dependency).
+// corsProxy.js:33 overrides the browser offer. Decode these three encodings on the response path.
 const pinnedCorsProxyAcceptEncoding = "gzip, deflate, br"
 
 // pinnedCorsProxyRemovedRequestHeaders is corsProxy.js:20-25, exactly, in the pinned order.
@@ -145,7 +143,7 @@ func serveCorsProxyRequest(w http.ResponseWriter, request *http.Request, options
 		return
 	}
 
-	response, err := corsProxyDoWithBrotliFallback(request.Context(), corsProxyMethod(request.Method), targetURL,
+	response, err := corsProxyDo(request.Context(), corsProxyMethod(request.Method), targetURL,
 		corsProxyOutboundHeaders(request, body), body)
 	if err != nil {
 		corsProxyLogFailure(corsProxyFailureReason(err))
@@ -157,66 +155,7 @@ func serveCorsProxyRequest(w http.ResponseWriter, request *http.Request, options
 	corsProxyForwardResponse(w, request, response)
 }
 
-// corsProxyBrotliRefusal is the named reason a br-encoded reply is not served: this build has no brotli
-// decoder and may not add a dependency. A GET/HEAD is retried once without br (corsProxyDoWithBrotliFallback);
-// a request with side effects is NOT re-sent, because a second POST could duplicate the mutation.
-type corsProxyBrotliRefusal struct {
-	Method string
-}
-
-func (refusal *corsProxyBrotliRefusal) Error() string {
-	return "CORS proxy refused a brotli-encoded upstream response that this build cannot decode (method " + refusal.Method + ")"
-}
-
-// corsProxyDoWithBrotliFallback performs the outbound request and handles the one encoding pinned decodes
-// that this build cannot: brotli. The pinned wire value `gzip, deflate, br` is advertised on the FIRST
-// request (that is the pinned request header), and a br reply to a GET or HEAD is retried ONCE with
-// `Accept-Encoding: gzip, deflate` -- the protocol does not forbid re-sending a safe method, and refusing
-// instead would break exactly the Cloudflare-fronted origins (which choose br when it is offered) that the
-// proxy exists for. A POST/PUT/PATCH/DELETE reply is never retried; it answers the same 500 as any other
-// upstream failure. If the retry itself is br-encoded the request gives up rather than loop.
-func corsProxyDoWithBrotliFallback(ctx context.Context, method string, target *url.URL, headers http.Header, body []byte) (*http.Response, error) {
-	response, err := corsProxyDo(ctx, method, target, headers, body)
-	if err != nil {
-		return nil, err
-	}
-	if !corsProxyResponseIsBrotli(response) {
-		return response, nil
-	}
-	_ = response.Body.Close()
-	switch method {
-	case http.MethodGet, http.MethodHead:
-	default:
-		return nil, &corsProxyBrotliRefusal{Method: method}
-	}
-	retryHeaders := headers.Clone()
-	retryHeaders.Set("Accept-Encoding", "gzip, deflate")
-	retried, err := corsProxyDo(ctx, method, target, retryHeaders, body)
-	if err != nil {
-		return nil, err
-	}
-	if corsProxyResponseIsBrotli(retried) {
-		_ = retried.Body.Close()
-		return nil, &corsProxyBrotliRefusal{Method: method}
-	}
-	return retried, nil
-}
-
-// corsProxyResponseIsBrotli reports a br Content-Encoding, including the layered form ("gzip, br") that
-// node-fetch would decode both layers of.
-func corsProxyResponseIsBrotli(response *http.Response) bool {
-	for _, value := range response.Header.Values("Content-Encoding") {
-		for _, coding := range strings.Split(value, ",") {
-			if strings.EqualFold(strings.TrimSpace(coding), "br") {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-// corsProxyDo builds and performs one outbound request. The body is a []byte so a retry can rebuild the
-// reader; the headers are cloned because a retry must not inherit a mutation and net/http may mutate them.
+// Send one request. Decoding the response never triggers a second request.
 func corsProxyDo(ctx context.Context, method string, target *url.URL, headers http.Header, body []byte) (*http.Response, error) {
 	var reader io.Reader
 	if body != nil {

@@ -11,11 +11,8 @@ package server
 // timeouts, environment proxy support, no HTTP/2 (node-fetch is HTTP/1.1), node-fetch's redirect contract,
 // and a shared client so keep-alive is real.
 //
-// WHAT THIS CLIENT DOES NOT DO, recorded so nobody assumes it does:
-//   - it does NOT support brotli. The pinned accept-encoding is forced verbatim, and a br reply is retried
-//     once without br for GET/HEAD (see corsProxyDoWithBrotliFallback in cors_proxy.go); a non-idempotent
-//     request is refused with 500 "Internal Server Error" rather than re-sent, because a second POST could
-//     duplicate a side effect. This is the one encoding pinned decodes that Go's standard library cannot.
+// The proxy keeps the original request policy and decodes each supported
+// response encoding on the existing idle-bounded source stream.
 //   - requestProxy.* and privateAddressWhitelist.* ARE applied, through the exported
 //     outbound.UserURLDialContext / outbound.UserURLProxy policy: pinned installs both on the global
 //     agents, so /proxy traffic is covered there too. A config change reaches this client without a
@@ -54,6 +51,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/andybalholm/brotli"
 	"github.com/cocokoishi/gotavern/internal/outbound"
 )
 
@@ -291,8 +289,7 @@ func corsProxyResponseBody(response *http.Response, method string) (io.ReadClose
 		}
 		return &corsProxyDecodedBody{reader: flate.NewReader(buffered), source: source}, nil
 	case "br":
-		_ = source.Close()
-		return nil, fmt.Errorf("upstream answered content-encoding br, which this build cannot decode")
+		return &corsProxyDecodedBody{reader: brotli.NewReader(source), source: source}, nil
 	default:
 		_ = source.Close()
 		return nil, fmt.Errorf("upstream answered an unsupported content-encoding %q", encoding)
