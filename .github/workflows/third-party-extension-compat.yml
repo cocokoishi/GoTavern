@@ -608,8 +608,16 @@ jobs:
         with:
           name: extension-compat-corpus
           path: |
-            ${{ runner.temp }}/ext-corpus-all20
-            ${{ runner.temp }}/ext-corpus-clusters
+            ${{ runner.temp }}/ext-corpus-all20/*.json
+            ${{ runner.temp }}/ext-corpus-all20/legs/*.json
+            ${{ runner.temp }}/ext-corpus-all20/comparisons/*.json
+            ${{ runner.temp }}/ext-corpus-all20/failure-bundles/*/*.json
+            ${{ runner.temp }}/ext-corpus-all20/failure-bundles/*/*.log
+            ${{ runner.temp }}/ext-corpus-clusters/*.json
+            ${{ runner.temp }}/ext-corpus-clusters/legs/*.json
+            ${{ runner.temp }}/ext-corpus-clusters/comparisons/*.json
+            ${{ runner.temp }}/ext-corpus-clusters/failure-bundles/*/*.json
+            ${{ runner.temp }}/ext-corpus-clusters/failure-bundles/*/*.log
           if-no-files-found: warn
           retention-days: 30
 
@@ -702,7 +710,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: extension-compat-soak
-          path: ${{ runner.temp }}/ext-corpus-soak
+          path: |
+            ${{ runner.temp }}/ext-corpus-soak/*.json
+            ${{ runner.temp }}/ext-corpus-soak/legs/*.json
+            ${{ runner.temp }}/ext-corpus-soak/comparisons/*.json
+            ${{ runner.temp }}/ext-corpus-soak/failure-bundles/*/*.json
+            ${{ runner.temp }}/ext-corpus-soak/failure-bundles/*/*.log
           if-no-files-found: warn
           retention-days: 30
   # THE COST OF THE CORPUS, measured rather than guessed. Four fresh conditions on one runner: GoTavern
@@ -794,6 +807,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: extension-compat-overhead
-          path: ${{ runner.temp }}/ext-overhead
+          path: ${{ runner.temp }}/ext-overhead/extension-overhead.json
           if-no-files-found: warn
           retention-days: 30
