@@ -82,6 +82,8 @@ function beta2Report(commit = '1'.repeat(40), binary = '2'.repeat(64)) {
     const r = fresh();
     Object.assign(r.measurement,{commit,binaryCommit:commit,binaryVersion:'v0.1.0-beta.2',binarySha256:binary,runAttempt:'2'});
     r.rounds=3; r.requestsPerRound=30;
+    // The Linux trial in run 51033840193 used this configuration.
+    r.seedConfigSha256 = '1e62592d24062e2badd3207e419e5bff5a0b469541ec97edbb8c691ee22e2b2f';
     for (const subject of ['pinned','gotavern']) {
         const first=r.samples.find(s=>s.subject===subject);
         r.samples.push({...structuredClone(first),round:2});
@@ -94,6 +96,10 @@ function beta2Report(commit = '1'.repeat(40), binary = '2'.repeat(64)) {
         row.latencyVersion=Array(10).fill(row.latencyVersion).flat();
         row.latencyRoot=Array(10).fill(row.latencyRoot).flat();
     }
+    // Round two starts with Go. Preserve the order of each subject's
+    // rounds even in controls that intentionally disturb the interleave.
+    const [n0, n1, g0, g1, n2, g2] = r.samples;
+    r.samples = [n0, g0, g1, n1, n2, g2];
     return r;
 }
 const releaseFlags=['--beta2-linux-sha256','2'.repeat(64),'--beta2-run-attempt','2'];
@@ -118,6 +124,19 @@ for (const [name,edit] of [
     const r=beta2Report();edit(r);
     const got=record(t,r,{flags:releaseFlags}); assert.notEqual(got.status,0);
     assert.equal(got.baseline,null);
+});
+for (const [name, edit, reason] of [
+    ['missing seed', r => { delete r.seedConfigSha256; }, /Beta 2 Q22 configuration/],
+    ['different valid seed digest', r => { r.seedConfigSha256 = 'f'.repeat(64); }, /Beta 2 Q22 configuration/],
+    ['fixed start order', r => { [r.samples[2], r.samples[3]] = [r.samples[3], r.samples[2]]; }, /Beta 2 Q22 subject order/],
+    ['one subject at a time', r => { r.samples.sort((a, b) => a.subject.localeCompare(b.subject)); }, /Beta 2 Q22 subject order/],
+]) test('archive mode rejects ' + name + ' despite identical medians', t => {
+    const r = beta2Report();
+    edit(r);
+    const got = record(t, r, { flags: releaseFlags });
+    assert.notEqual(got.status, 0, name);
+    assert.match(got.err, reason);
+    assert.equal(got.baseline, null);
 });
 test('archive verifier binds the same-SHA selected remote run/attempt to extracted binary and refuses mismatches',
     {skip:process.platform!=='linux'},t=>{
