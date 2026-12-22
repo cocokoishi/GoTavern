@@ -279,7 +279,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: longlived-small-${{ github.run_id }}
-          path: ${{ runner.temp }}/longlived-small/**
+          path: |
+            ${{ runner.temp }}/longlived-small/longlived-*.json
+            ${{ runner.temp }}/longlived-small/legs/longlived-*.json
           retention-days: 14
           if-no-files-found: warn
 
@@ -428,7 +430,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: longlived-medium-${{ github.run_id }}
-          path: ${{ runner.temp }}/longlived-medium/**
+          path: |
+            ${{ runner.temp }}/longlived-medium/longlived-*.json
+            ${{ runner.temp }}/longlived-medium/legs/longlived-*.json
           retention-days: 14
           if-no-files-found: warn
       # =============================================================================================================

@@ -613,7 +613,8 @@ jobs:
             .dropin-work/*/*.diff
             .dropin-work/*/*.before
             .dropin-work/*/*.after
-            ${{ runner.temp }}/dropin-q21/**
+            ${{ runner.temp }}/dropin-q21/legs/*.json
+            ${{ runner.temp }}/dropin-q21/*.log
           if-no-files-found: warn
           retention-days: 7
 

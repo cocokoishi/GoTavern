@@ -320,6 +320,7 @@ jobs:
           name: whole-session-${{ github.run_id }}
           path: |
             tests/browser/whole-session-comparison.json
-            ${{ runner.temp }}/whole-session/**
+            ${{ runner.temp }}/whole-session/legs/whole-session-*.json
+            ${{ runner.temp }}/whole-session/whole-session-*.json
           retention-days: 14
           if-no-files-found: warn

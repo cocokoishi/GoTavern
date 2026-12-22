@@ -2349,6 +2349,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/browser-differential/coverage"
           cp docs/generated/coverage-matrix.json docs/surface-coverage.md "$RUNNER_TEMP/browser-differential/coverage/"
 
+      # Keep all observations and diagnostic comparisons. Scratch trees
+      # include generated cookies, secret files, binaries and extension copies.
       - name: Upload the freshly recorded artefacts and legs
         if: ${{ always() && steps.live-ready.outcome == 'success' }}
         uses: actions/upload-artifact@v4
@@ -2358,7 +2360,18 @@ jobs:
             tests/browser/*-comparison.json
             tests/browser/fixtures/preset-*.json
             tests/browser/fixtures/authors-note-pinned.json
-            ${{ runner.temp }}/browser-differential/**
+            ${{ runner.temp }}/browser-differential/legs/*.json
+            ${{ runner.temp }}/browser-differential/legs/*.log
+            ${{ runner.temp }}/browser-differential/legs/*.txt
+            ${{ runner.temp }}/browser-differential/committed/*
+            ${{ runner.temp }}/browser-differential/failed/*
+            ${{ runner.temp }}/browser-differential/coverage/*.json
+            ${{ runner.temp }}/browser-differential/coverage/*.md
+            ${{ runner.temp }}/browser-differential/preset-boundary.json
+            ${{ runner.temp }}/browser-differential/freshness.txt
+            ${{ runner.temp }}/browser-differential/a15-gen/report-*.json
+            ${{ runner.temp }}/browser-differential/a15-gen/*.txt
+            ${{ runner.temp }}/browser-differential/extension-assets/reports/*.json
           retention-days: 14
           if-no-files-found: warn
 
@@ -2637,7 +2650,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: q21-handback-stability-${{ github.run_id }}
-          path: ${{ runner.temp }}/handback-stability/**
+          path: |
+            ${{ runner.temp }}/handback-stability/results.jsonl
+            ${{ runner.temp }}/handback-stability/stability-summary.json
+            ${{ runner.temp }}/handback-stability/iter-*/*.json
+            ${{ runner.temp }}/handback-stability/iter-*/*.txt
+            ${{ runner.temp }}/handback-stability/iter-*/*.log
           retention-days: 14
           if-no-files-found: warn
 
