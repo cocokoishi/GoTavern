@@ -1,3 +1,5 @@
+import { checkAccountRoute } from './account-route.mjs';
+
 // PER-SOURCE CHECKS THAT THE GENERIC INVARIANTS CANNOT EXPRESS.
 //
 // The catalogue names these (`hooks: ['ai21-request-framing']`) and the verifier runs exactly the ones
@@ -63,5 +65,26 @@ export const SOURCE_HOOKS = {
     // so a re-recorded ai21 artefact WITHOUT the block passed the gate silently: the exact
     // absent-check-is-a-pass failure this lane removed everywhere else. Run 40068803201's fresh ai21
     // artefact has no `requestFraming` at all, and the gate said nothing.
+    'workers-account-route': { surfaces: ['generation', 'streaming'], check: checkAccountRoute },
     'ai21-request-framing': { surfaces: ['generation'], check: ai21RequestFraming },
 };
+
+/**
+ * Runs the hooks a source declares FOR THIS SURFACE.
+ *
+ * A hook applicable to this surface MUST run and MUST find the data it checks; a hook for the other
+ * surface is not applicable. That distinction is the whole point: the previous version ran hooks only
+ * when a field they wanted happened to exist, so an artefact could lose that field and pass -- which is
+ * the absent-check-is-a-pass failure this lane exists to remove, reintroduced one level up.
+ */
+export function runHooks(ctx, source, artifact, surface) {
+    for (const hook of source.hooks ?? []) {
+        const entry = SOURCE_HOOKS[hook];
+        if (!entry) {
+            ctx.fail(`declares the hook ${JSON.stringify(hook)}, which tools/browser-evidence/source-hooks.mjs does not implement`);
+            continue;
+        }
+        if (!entry.surfaces.includes(surface)) continue;
+        entry.check(ctx, artifact, source, surface);
+    }
+}

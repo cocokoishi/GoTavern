@@ -3,26 +3,29 @@
   "driveParameters": {
     "streamFrameCount": "14",
     "customArtifactFrameCount": "different: streaming-comparison.json records 9 render snapshots per leg, so the two documents describe different drives and neither supersedes the other",
-    "pinnedRedirectRequired": "PROBE_PINNED_REDIRECT_FILE is NOT optional for a source the frontend marks proxy:false. Without it run-against-pinned.mjs installs no transport redirect hook, the pinned server fetches the REAL provider, and the peer log stays EMPTY -- which reads exactly like a product hang or a product defect, and did for two rounds here. GOTAVERN_GROQ_CHAT_URL aims the GoTavern leg and the redirect aims the pinned leg; both are required, and proxyPasswordPresent false on BOTH legs is the evidence that neither leg could have reached a peer through a reverse proxy instead.",
-    "accountIdMode": "typed through #workers_ai_account_id, the control a user types it into",
-    "peerPathShape": "both legs asked the peer for /<account>/ai/models/search?task=Text+Generation&per_page=1000 then /<account>/ai/v1/chat/completions",
-    "peerKeying": "the scripted mock provider matches POSITIONALLY and fails in BOTH directions, so the COUNT of model-list answers is not the axis: with ONE entry the pinned generate never arrives (the second status call consumes it and the send is refused with online_status no_connection); with THREE the generate arrives but receives a MODELS body and renders an empty string while the other leg renders text -- an equal-empty that finalTextNonEmpty exists to catch. This drive therefore uses a peer that answers by REQUEST (GET -> model list every time, completion POST -> completion, SSE when streaming and JSON when not), which is correct for any number of status calls."
+    "seamEnvVar": "GOTAVERN_WORKERS_AI_CHAT_URL",
+    "pinnedRedirectRequired": "PROBE_PINNED_REDIRECT_FILE is NOT optional for a source the frontend marks proxy:false. Without it run-against-pinned.mjs installs no transport redirect hook, the pinned server fetches the REAL provider, and the peer log stays EMPTY -- which reads exactly like a product hang or a product defect, and did for two rounds in this lane. The seam named in seamEnvVar aims the GoTavern leg and the redirect aims the pinned leg; both are required, and proxyPasswordPresent false on BOTH legs is the evidence that neither leg could have reached a peer through a reverse proxy instead.",
+    "peerKeying": "the mock script is POSITIONAL and fails in BOTH directions, so the COUNT of model-list answers is not the axis: with ONE entry the pinned generate never arrives (the second status call consumes it and the send is refused with online_status no_connection); with THREE the generate arrives but receives a MODELS body and renders an empty string while the other leg renders text -- an equal-empty that finalTextNonEmpty exists to catch. The peer therefore answers by REQUEST (GET -> model list, completion POST -> completion, SSE when streaming and JSON when not), which is correct for any number of status calls.",
+    "accountIdMode": "typed",
+    "accountIdControl": "#workers_ai_account_id",
+    "accountIdValue": "  edge/a?x=1&y=2#u%20 + 雪  ",
+    "peerPathShape": "the peer saw accounts-prefix + the account id + /ai/v1/chat/completions, and the model list at /<account>/ai/models/search?task=Text+Generation&per_page=1000, because the seam replaces the PREFIX only and the id stays in the path where the product puts it"
   },
   "question": "do the same browser drives produce identical streaming, cancellation and non-streaming observations on GoTavern and pinned?",
   "captures": {
-    "streamGotavern": "stream-a.json",
-    "streamPinned": "stream-p.json",
-    "cancelGotavern": "cancel-a.json",
-    "cancelPinned": "cancel-p.json",
-    "nonstreamGotavern": "nonstream-a.json",
-    "nonstreamPinned": "nonstream-p.json"
+    "streamGotavern": "stream-workers_ai-gotavern.json",
+    "streamPinned": "stream-workers_ai-pinned.json",
+    "cancelGotavern": "cancel-workers_ai-gotavern.json",
+    "cancelPinned": "cancel-workers_ai-pinned.json",
+    "nonstreamGotavern": "nonstream-workers_ai-gotavern.json",
+    "nonstreamPinned": "nonstream-workers_ai-pinned.json"
   },
   "streaming": {
     "gotavern": {
       "providerRequests": [
         {
           "method": "POST",
-          "path": "/probe-account/ai/v1/chat/completions",
+          "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/v1/chat/completions",
           "bodyLength": 7423,
           "bodySha256": "a8e874fe98dbb48375fd4da61c44a3aac670dc93c0b8848ea696156e3e6ed89e",
           "clientDisconnected": false,
@@ -32,10 +35,16 @@
       "renderTexts": [
         "probe user marker",
         "…",
+        "Hello from",
         "Hello from the",
+        "Hello from the stream",
+        "Hello from the stream?",
         "Hello from the stream? incremental",
+        "Hello from the stream? incremental rendering",
         "Hello from the stream? incremental rendering is",
+        "Hello from the stream? incremental rendering is genuinely",
         "Hello from the stream? incremental rendering is genuinely observed",
+        "Hello from the stream? incremental rendering is genuinely observed and",
         "Hello from the stream? incremental rendering is genuinely observed and paced",
         "Hello from the stream? incremental rendering is genuinely observed and paced by",
         "Hello from the stream? incremental rendering is genuinely observed and paced by the"
@@ -51,7 +60,7 @@
       "providerRequests": [
         {
           "method": "POST",
-          "path": "/probe-account/ai/v1/chat/completions",
+          "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/v1/chat/completions",
           "bodyLength": 7423,
           "bodySha256": "a8e874fe98dbb48375fd4da61c44a3aac670dc93c0b8848ea696156e3e6ed89e",
           "clientDisconnected": false,
@@ -61,13 +70,18 @@
       "renderTexts": [
         "probe user marker",
         "…",
+        "Hello from",
         "Hello from the",
+        "Hello from the stream",
         "Hello from the stream?",
         "Hello from the stream? incremental",
         "Hello from the stream? incremental rendering",
+        "Hello from the stream? incremental rendering is",
         "Hello from the stream? incremental rendering is genuinely",
         "Hello from the stream? incremental rendering is genuinely observed",
+        "Hello from the stream? incremental rendering is genuinely observed and",
         "Hello from the stream? incremental rendering is genuinely observed and paced",
+        "Hello from the stream? incremental rendering is genuinely observed and paced by",
         "Hello from the stream? incremental rendering is genuinely observed and paced by the"
       ],
       "finalAssistantText": "Hello from the stream? incremental rendering is genuinely observed and paced by the",
@@ -83,8 +97,8 @@
       "providerRequestMethodsAndPathsEqual": true,
       "providerBodyEqual": true,
       "finalTextEqual": true,
-      "finalTextNonEmpty": true,
       "streamedRenderPrefixes": true,
+      "finalTextNonEmpty": true,
       "pagesHaveNoErrors": true,
       "requestStreamFlagMatches": true,
       "clientDisconnectedMatches": true,
@@ -92,7 +106,7 @@
       "framesWrittenEqual": true
     },
     "renderTickAlignment": {
-      "tickByTickEqual": false,
+      "tickByTickEqual": true,
       "note": "recorded, not asserted: the tick boundary races on a single leg across repeats"
     },
     "proven": true
@@ -102,7 +116,7 @@
       "providerRequests": [
         {
           "method": "POST",
-          "path": "/probe-account/ai/v1/chat/completions",
+          "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/v1/chat/completions",
           "bodyLength": 7423,
           "bodySha256": "a8e874fe98dbb48375fd4da61c44a3aac670dc93c0b8848ea696156e3e6ed89e",
           "clientDisconnected": true,
@@ -120,7 +134,7 @@
         "contentSnapshotsBeforeEnd": 1,
         "snapshotsBeforeEnd": 3,
         "stopPresent": true,
-        "stopClickedAt": 17051,
+        "stopClickedAt": 5159,
         "snapshotsAtStopPlus1200": 3,
         "textAfterStop": "Hello from",
         "snapshotsLater": 3,
@@ -131,7 +145,7 @@
       "providerRequests": [
         {
           "method": "POST",
-          "path": "/probe-account/ai/v1/chat/completions",
+          "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/v1/chat/completions",
           "bodyLength": 7423,
           "bodySha256": "a8e874fe98dbb48375fd4da61c44a3aac670dc93c0b8848ea696156e3e6ed89e",
           "clientDisconnected": true,
@@ -141,19 +155,19 @@
       "renderTexts": [
         "probe user marker",
         "…",
-        "Hello from the stream?"
+        "Hello from"
       ],
-      "finalAssistantText": "Hello from the stream?",
+      "finalAssistantText": "Hello from",
       "streamState": {
         "sawIncremental": true,
         "contentSnapshotsBeforeEnd": 1,
         "snapshotsBeforeEnd": 3,
         "stopPresent": true,
-        "stopClickedAt": 21245,
+        "stopClickedAt": 5318,
         "snapshotsAtStopPlus1200": 3,
-        "textAfterStop": "Hello from the stream?",
+        "textAfterStop": "Hello from",
         "snapshotsLater": 3,
-        "textLater": "Hello from the stream?"
+        "textLater": "Hello from"
       }
     },
     "checks": {
@@ -161,8 +175,8 @@
       "providerRequestCountEqual": true,
       "providerRequestMethodsAndPathsEqual": true,
       "providerBodyEqual": true,
-      "finalTextNonEmpty": true,
       "streamedRenderPrefixes": true,
+      "finalTextNonEmpty": true,
       "pagesHaveNoErrors": true,
       "requestStreamFlagMatches": true,
       "clientDisconnectedMatches": true,
@@ -173,7 +187,7 @@
       "finalTextEqualsAfterAbortState": true
     },
     "renderTickAlignment": {
-      "tickByTickEqual": false,
+      "tickByTickEqual": true,
       "note": "recorded, not asserted: the tick boundary races on a single leg across repeats"
     },
     "proven": true,
@@ -185,7 +199,7 @@
         ]
       },
       "pinned": {
-        "text": "Hello from the stream?",
+        "text": "Hello from",
         "framesWritten": [
           14
         ]
@@ -198,7 +212,7 @@
       "providerRequests": [
         {
           "method": "POST",
-          "path": "/probe-account/ai/v1/chat/completions",
+          "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/v1/chat/completions",
           "bodyLength": 7424,
           "bodySha256": "f0e6cfe27301b1980ceceb44ab32da682a6d898b2fe76f211aae50e16288f241",
           "clientDisconnected": false,
@@ -216,7 +230,7 @@
       "providerRequests": [
         {
           "method": "POST",
-          "path": "/probe-account/ai/v1/chat/completions",
+          "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/v1/chat/completions",
           "bodyLength": 7424,
           "bodySha256": "f0e6cfe27301b1980ceceb44ab32da682a6d898b2fe76f211aae50e16288f241",
           "clientDisconnected": false,
@@ -236,8 +250,8 @@
       "providerRequestMethodsAndPathsEqual": true,
       "providerBodyEqual": true,
       "finalTextEqual": true,
-      "finalTextNonEmpty": true,
       "streamedRenderPrefixes": true,
+      "finalTextNonEmpty": true,
       "pagesHaveNoErrors": true,
       "requestStreamFlagMatches": true,
       "singleContentStateOnly": true
@@ -248,11 +262,558 @@
     },
     "proven": true
   },
+  "providerRoutes": {
+    "streaming": {
+      "gotavern": {
+        "control": {
+          "mode": "typed",
+          "control": "#workers_ai_account_id",
+          "value": "  edge/a?x=1&y=2#u%20 + 雪  ",
+          "setting": "  edge/a?x=1&y=2#u%20 + 雪  ",
+          "available": [
+            "probe-model"
+          ],
+          "selected": "probe-model",
+          "model": "probe-model"
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/models/search?task=Text+Generation&per_page=1000",
+            "status": 200,
+            "fields": [
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate, br"
+              ],
+              [
+                "authorization",
+                "sha256:c5c2be4b1bdf8dd40b3844e713e8bc6c402df5864a53f0febb6181d3c85ac58d"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "host",
+                "<peer-authority>"
+              ],
+              [
+                "user-agent",
+                "node-fetch"
+              ]
+            ],
+            "bodyLength": 0,
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "method": "POST",
+            "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/v1/chat/completions",
+            "status": 200,
+            "fields": [
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate, br"
+              ],
+              [
+                "authorization",
+                "sha256:c5c2be4b1bdf8dd40b3844e713e8bc6c402df5864a53f0febb6181d3c85ac58d"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "content-length",
+                "7423"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "host",
+                "<peer-authority>"
+              ],
+              [
+                "user-agent",
+                "node-fetch"
+              ]
+            ],
+            "bodyLength": 7423,
+            "bodySha256": "a8e874fe98dbb48375fd4da61c44a3aac670dc93c0b8848ea696156e3e6ed89e"
+          }
+        ]
+      },
+      "pinned": {
+        "control": {
+          "mode": "typed",
+          "control": "#workers_ai_account_id",
+          "value": "  edge/a?x=1&y=2#u%20 + 雪  ",
+          "setting": "  edge/a?x=1&y=2#u%20 + 雪  ",
+          "available": [
+            "probe-model"
+          ],
+          "selected": "probe-model",
+          "model": "probe-model"
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/models/search?task=Text+Generation&per_page=1000",
+            "status": 200,
+            "fields": [
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate, br"
+              ],
+              [
+                "authorization",
+                "sha256:c5c2be4b1bdf8dd40b3844e713e8bc6c402df5864a53f0febb6181d3c85ac58d"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "host",
+                "<peer-authority>"
+              ],
+              [
+                "user-agent",
+                "node-fetch"
+              ]
+            ],
+            "bodyLength": 0,
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "method": "POST",
+            "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/v1/chat/completions",
+            "status": 200,
+            "fields": [
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate, br"
+              ],
+              [
+                "authorization",
+                "sha256:c5c2be4b1bdf8dd40b3844e713e8bc6c402df5864a53f0febb6181d3c85ac58d"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "content-length",
+                "7423"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "host",
+                "<peer-authority>"
+              ],
+              [
+                "user-agent",
+                "node-fetch"
+              ]
+            ],
+            "bodyLength": 7423,
+            "bodySha256": "a8e874fe98dbb48375fd4da61c44a3aac670dc93c0b8848ea696156e3e6ed89e"
+          }
+        ]
+      }
+    },
+    "cancellation": {
+      "gotavern": {
+        "control": {
+          "mode": "typed",
+          "control": "#workers_ai_account_id",
+          "value": "  edge/a?x=1&y=2#u%20 + 雪  ",
+          "setting": "  edge/a?x=1&y=2#u%20 + 雪  ",
+          "available": [
+            "probe-model"
+          ],
+          "selected": "probe-model",
+          "model": "probe-model"
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/models/search?task=Text+Generation&per_page=1000",
+            "status": 200,
+            "fields": [
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate, br"
+              ],
+              [
+                "authorization",
+                "sha256:c5c2be4b1bdf8dd40b3844e713e8bc6c402df5864a53f0febb6181d3c85ac58d"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "host",
+                "<peer-authority>"
+              ],
+              [
+                "user-agent",
+                "node-fetch"
+              ]
+            ],
+            "bodyLength": 0,
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "method": "POST",
+            "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/v1/chat/completions",
+            "status": 200,
+            "fields": [
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate, br"
+              ],
+              [
+                "authorization",
+                "sha256:c5c2be4b1bdf8dd40b3844e713e8bc6c402df5864a53f0febb6181d3c85ac58d"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "content-length",
+                "7423"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "host",
+                "<peer-authority>"
+              ],
+              [
+                "user-agent",
+                "node-fetch"
+              ]
+            ],
+            "bodyLength": 7423,
+            "bodySha256": "a8e874fe98dbb48375fd4da61c44a3aac670dc93c0b8848ea696156e3e6ed89e"
+          }
+        ]
+      },
+      "pinned": {
+        "control": {
+          "mode": "typed",
+          "control": "#workers_ai_account_id",
+          "value": "  edge/a?x=1&y=2#u%20 + 雪  ",
+          "setting": "  edge/a?x=1&y=2#u%20 + 雪  ",
+          "available": [
+            "probe-model"
+          ],
+          "selected": "probe-model",
+          "model": "probe-model"
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/models/search?task=Text+Generation&per_page=1000",
+            "status": 200,
+            "fields": [
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate, br"
+              ],
+              [
+                "authorization",
+                "sha256:c5c2be4b1bdf8dd40b3844e713e8bc6c402df5864a53f0febb6181d3c85ac58d"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "host",
+                "<peer-authority>"
+              ],
+              [
+                "user-agent",
+                "node-fetch"
+              ]
+            ],
+            "bodyLength": 0,
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "method": "POST",
+            "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/v1/chat/completions",
+            "status": 200,
+            "fields": [
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate, br"
+              ],
+              [
+                "authorization",
+                "sha256:c5c2be4b1bdf8dd40b3844e713e8bc6c402df5864a53f0febb6181d3c85ac58d"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "content-length",
+                "7423"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "host",
+                "<peer-authority>"
+              ],
+              [
+                "user-agent",
+                "node-fetch"
+              ]
+            ],
+            "bodyLength": 7423,
+            "bodySha256": "a8e874fe98dbb48375fd4da61c44a3aac670dc93c0b8848ea696156e3e6ed89e"
+          }
+        ]
+      }
+    },
+    "nonstream": {
+      "gotavern": {
+        "control": {
+          "mode": "typed",
+          "control": "#workers_ai_account_id",
+          "value": "  edge/a?x=1&y=2#u%20 + 雪  ",
+          "setting": "  edge/a?x=1&y=2#u%20 + 雪  ",
+          "available": [
+            "probe-model"
+          ],
+          "selected": "probe-model",
+          "model": "probe-model"
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/models/search?task=Text+Generation&per_page=1000",
+            "status": 200,
+            "fields": [
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate, br"
+              ],
+              [
+                "authorization",
+                "sha256:c5c2be4b1bdf8dd40b3844e713e8bc6c402df5864a53f0febb6181d3c85ac58d"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "host",
+                "<peer-authority>"
+              ],
+              [
+                "user-agent",
+                "node-fetch"
+              ]
+            ],
+            "bodyLength": 0,
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "method": "POST",
+            "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/v1/chat/completions",
+            "status": 200,
+            "fields": [
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate, br"
+              ],
+              [
+                "authorization",
+                "sha256:c5c2be4b1bdf8dd40b3844e713e8bc6c402df5864a53f0febb6181d3c85ac58d"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "content-length",
+                "7424"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "host",
+                "<peer-authority>"
+              ],
+              [
+                "user-agent",
+                "node-fetch"
+              ]
+            ],
+            "bodyLength": 7424,
+            "bodySha256": "f0e6cfe27301b1980ceceb44ab32da682a6d898b2fe76f211aae50e16288f241"
+          }
+        ]
+      },
+      "pinned": {
+        "control": {
+          "mode": "typed",
+          "control": "#workers_ai_account_id",
+          "value": "  edge/a?x=1&y=2#u%20 + 雪  ",
+          "setting": "  edge/a?x=1&y=2#u%20 + 雪  ",
+          "available": [
+            "probe-model"
+          ],
+          "selected": "probe-model",
+          "model": "probe-model"
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/models/search?task=Text+Generation&per_page=1000",
+            "status": 200,
+            "fields": [
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate, br"
+              ],
+              [
+                "authorization",
+                "sha256:c5c2be4b1bdf8dd40b3844e713e8bc6c402df5864a53f0febb6181d3c85ac58d"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "host",
+                "<peer-authority>"
+              ],
+              [
+                "user-agent",
+                "node-fetch"
+              ]
+            ],
+            "bodyLength": 0,
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "method": "POST",
+            "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/v1/chat/completions",
+            "status": 200,
+            "fields": [
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate, br"
+              ],
+              [
+                "authorization",
+                "sha256:c5c2be4b1bdf8dd40b3844e713e8bc6c402df5864a53f0febb6181d3c85ac58d"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "content-length",
+                "7424"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "host",
+                "<peer-authority>"
+              ],
+              [
+                "user-agent",
+                "node-fetch"
+              ]
+            ],
+            "bodyLength": 7424,
+            "bodySha256": "f0e6cfe27301b1980ceceb44ab32da682a6d898b2fe76f211aae50e16288f241"
+          }
+        ]
+      }
+    }
+  },
   "compatibleReady": true,
+  "proxyPasswordPresent": {
+    "gotavern": false,
+    "pinned": false
+  },
   "notes": [
     "The probe previously awaited response.clone().text() for EVERY response before returning it to the frontend, so a streamed generate response was fully buffered before the fetch promise resolved: incremental rendering was impossible to observe and an aborted stream observed an empty message. That was a probe defect on both legs (rule 10), fixed by skipping the clone read for text/event-stream and for the generate route. Earlier captures in this directory were taken with that defect; these captures are not.",
     "The peer records clientDisconnected only when the caller closes before the scripted stream finishes; it is the provider-side proof of cancellation.",
     "framesWritten in cancellation mode depends on how many paced frames were written before the abort arrived, so it is recorded for information, not asserted.",
     "Pinned emits extra prompt-manager dry generations (visible as duplicate GENERATE_AFTER_DATA dryRun=true entries); they never issue a provider request and are not part of the comparison."
-  ]
+  ],
+  "legFailures": []
 }

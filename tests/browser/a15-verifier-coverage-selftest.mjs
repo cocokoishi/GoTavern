@@ -154,12 +154,12 @@ addCase('a freshness comparison over two empty documents is STALE, not FRESH', (
 });
 
 addCase('a driveSupported:false exemption must be on the reviewed allowlist, and the allowlist cannot go stale', () => {
-    const reviewed = new Map([['workers_ai', 'the current probe cannot select workers_ai; its two committed artefacts predate that']]);
-    const source = { id: 'workers_ai', driveSupported: false, unproven: 'the current probe cannot select workers_ai; its two committed artefacts predate that and stay gate-checked' };
+    const reviewed = new Map([['example', 'the driver lacks a control']]);
+    const source = { id: 'example', driveSupported: false, unproven: 'the driver lacks a control for the fixture' };
     expectClean('reviewed exemption', exemptionProblems([source], reviewed));
     expectProblems('unreviewed exemption', exemptionProblems([source, { id: 'sneaky', driveSupported: false, unproven: 'a reason nobody reviewed' }], reviewed), 'sneaky');
     expectProblems('stale allowlist', exemptionProblems([], reviewed), 'not exempt any more');
-    expectProblems('moved justification', exemptionProblems([{ id: 'workers_ai', driveSupported: false, unproven: 'a different reason' }], reviewed), 'does not carry the reviewed text');
+    expectProblems('moved justification', exemptionProblems([{ id: 'example', driveSupported: false, unproven: 'a different reason' }], reviewed), 'does not carry the reviewed text');
 });
 
 // ---------------------------------------------------------------------------------------------------
@@ -233,6 +233,16 @@ if (healthy.status !== 0) {
 }
 
 const mutations = [
+    {
+        description: 'Workers AI needs the same account path on cancellation as on the completed stream',
+        needle: 'missing account route for cancellation',
+        apply: root => {
+            const file = path.join(root, 'tests', 'browser', 'streaming-workersai-comparison.json');
+            const artifact = JSON.parse(readFileSync(file, 'utf8'));
+            delete artifact.providerRoutes.cancellation;
+            writeFileSync(file, JSON.stringify(artifact, null, 2) + '\n');
+        },
+    },
     {
         description: 'an unclaimed committed artefact is caught BY NAME',
         needle: 'zzz-unclaimed-comparison.json',

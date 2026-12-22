@@ -39,7 +39,7 @@ import { claimProblems, evidenceFloorProblems, exemptionProblems, externalClaimP
 import { comparisonPin } from './browser-evidence/comparison-pin.mjs';
 import { streamingFramingSurface } from './browser-evidence/streaming-framing.mjs';
 import { historicalWorldInfoFile,historicalWorldInfoProblems } from './browser-evidence/historical-worldinfo.mjs';
-import { SOURCE_HOOKS } from './browser-evidence/source-hooks.mjs';
+import { runHooks } from './browser-evidence/source-hooks.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const browserDir = path.resolve(here, '..', 'tests', 'browser');
@@ -137,26 +137,6 @@ function checkStreaming(ctx, source, artifact) {
         ]),
     });
     runHooks(ctx, source, artifact, 'streaming');
-}
-
-/**
- * Runs the hooks a source declares FOR THIS SURFACE.
- *
- * A hook applicable to this surface MUST run and MUST find the data it checks; a hook for the other
- * surface is not applicable. That distinction is the whole point: the previous version ran hooks only
- * when a field they wanted happened to exist, so an artefact could lose that field and pass -- which is
- * the absent-check-is-a-pass failure this lane exists to remove, reintroduced one level up.
- */
-function runHooks(ctx, source, artifact, surface) {
-    for (const hook of source.hooks ?? []) {
-        const entry = SOURCE_HOOKS[hook];
-        if (!entry) {
-            ctx.fail(`declares the hook ${JSON.stringify(hook)}, which tools/browser-evidence/source-hooks.mjs does not implement`);
-            continue;
-        }
-        if (!entry.surfaces.includes(surface)) continue;
-        entry.check(ctx, artifact, source);
-    }
 }
 
 /**

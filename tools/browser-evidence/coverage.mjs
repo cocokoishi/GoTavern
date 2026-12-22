@@ -104,11 +104,9 @@ export function claimProblems({ files, catalogueClaims = [], handledFiles = [], 
 }
 
 /**
- * A decided exclusion must be PINNED, not implied by a flag. `driveSupported: false` removes a catalogued
- * source from every drive and (in the verifier) from the catalogue checks; today it is one source
- * (workers_ai) with a stated reason, but nothing stops a second source from acquiring the flag and quietly
- * leaving the sweep. The allowlist is the reviewed set; a source that is exempt must be listed with a
- * reason, a listed source must still be exempt, and the reason must survive.
+ * Every disabled drive needs an explicit reviewed reason. The list stays
+ * empty while all catalogued drives run. Retaining a stale exception is an
+ * error even if the source can once again be selected.
  */
 export function exemptionProblems(sources, allowlist) {
     const problems = [];

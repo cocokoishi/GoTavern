@@ -540,6 +540,7 @@ export const SOURCES = [
     }),
     define({
         id: 'workers_ai',
+        hooks: ['workers-account-route'],
         label: 'workers_ai (account id in the PATH, proxy:false)',
         browserSource: 'workers_ai',
         probe: {

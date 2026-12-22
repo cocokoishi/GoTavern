@@ -18,6 +18,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runHooks } from '../../tools/browser-evidence/source-hooks.mjs';
 import { SOURCES, validateCatalog, sourceForArtifact, PINNED_ROUTE, PEER_CIRCUIT } from './sources.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -39,6 +40,7 @@ test('the validator itself rejects an incomplete entry (a passing validator that
     const cases = [
         [{ probe: withoutKey(SOURCES[0].probe, 'secretKey') }, 'probe.secretKey'],
         [{ probe: { ...seamOnly.probe, seams: [], redirectFrom: [] }, pinnedRoute: PINNED_ROUTE.DIRECT_LITERAL }, 'can reach the real provider'],
+        [{ probe: { ...seamOnly.probe, seams: [], redirectFrom: [] }, pinnedRoute: PINNED_ROUTE.BODY_DERIVED }, 'can reach the real provider'],
         [{ capabilities: { ...SOURCES[0].capabilities, streaming: 'yes' } }, 'capabilities.streaming'],
         [{ evidence: { generation: null, streaming: null } }, 'no committed artefact'],
         [{ expectedBody: 'probe reply' }, 'expectation-shaped'],
@@ -262,4 +264,47 @@ test('automatic checks validate committed declarations only; live modes require 
     const modeHelperAfterFailure = blocks.differential.split('\n').filter(line => line.includes('!cancelled()') && line.includes('env.MODE_HELPER'));
     assert.equal(modeHelperAfterFailure.length, 4);
     assert.ok(modeHelperAfterFailure.every(line => line.includes("steps.live-ready.outcome == 'success'")));
+});
+
+test('Workers AI cannot lose a lookup, a typed account or a single request field in any drive', () => {
+    const source = SOURCES.find(item => item.id === 'workers_ai');
+    assert.ok(source && source.driveSupported !== false && !source.unproven);
+    assert.ok(source.hooks.includes('workers-account-route'));
+    const cases = [
+        ['generation', ['generation']],
+        ['streaming', ['streaming', 'cancellation', 'nonstream']],
+    ];
+    for (const [surface, modes] of cases) {
+        const original = JSON.parse(readFileSync(path.join(here, source.evidence[surface])));
+        const check = artifact => {
+            const errors = [];
+            runHooks({ fail: message => errors.push(message) }, source, artifact, surface);
+            return errors;
+        };
+        assert.deepEqual(check(original), []);
+        for (const mode of modes) {
+            const refuse = (cause, change) => {
+                const artifact = structuredClone(original);
+                change(artifact.providerRoutes[mode]);
+                assert.notDeepEqual(artifact, original, 'no-op mutation ' + cause);
+                const errors = check(artifact);
+                assert.ok(errors.some(error => error.includes(mode) && error.includes(cause)), errors.join('\n'));
+            };
+            refuse('missing account route', pair => { delete pair.pinned; });
+            refuse('account control', pair => { pair.gotavern.control.setting = pair.gotavern.control.value.trim(); });
+            refuse('model discovery', pair => { pair.gotavern.control.selected = 'peer-model-id'; });
+            refuse('model query and one completion', pair => { pair.pinned.requests.shift(); });
+            refuse('wrong model query', pair => {
+                for (const leg of Object.values(pair)) leg.requests[0].path = leg.requests[0].path.replace('%2F', '/');
+            });
+            refuse('wrong generation request', pair => { pair.gotavern.requests[1].path = '/v1/chat/completions'; });
+            refuse('generation bytes', pair => {
+                for (const leg of Object.values(pair)) leg.requests[1].bodySha256 = '0'.repeat(64);
+            });
+            refuse('HTTP fields', pair => { pair.gotavern.requests[0].fields.push(['x-extra', 'unobserved']); });
+            refuse('HTTP fields', pair => { pair.pinned.requests[1].fields[2][1] = 'sha256:' + '0'.repeat(64); });
+            refuse('different account route observations', pair => { pair.pinned.requests[0].status = 400; });
+            assert.deepEqual(check(original), []);
+        }
+    }
 });

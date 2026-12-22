@@ -11,7 +11,7 @@
 // status (`stale`, `absent`) instead of silently becoming `no`. The staleness signature is the one the
 // browser verifier uses: a required generation guard/trail field missing, a required streaming check
 // missing, or a catalogue drive-parameter that the artifact does not carry. A catalogue `unproven`
-// source (workers_ai cannot be re-recorded today) is `stale` for every browser surface.
+// source is `stale` for every browser surface.
 //
 // Usage:
 //   node tools/generate-coverage-matrix.mjs            # write docs/generated/coverage-matrix.json + block
@@ -25,6 +25,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { SOURCES } from '../tests/browser/sources.mjs';
 import { EVIDENCE_KEYS, requiredDriveParameters } from './browser-evidence/catalog-checks.mjs';
+import { runHooks } from './browser-evidence/source-hooks.mjs';
 import { REQUIRED_GENERATION_GUARDS } from './browser-evidence/invariants.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -195,6 +196,9 @@ function classifyArtefact(source, surface) {
         }
     }
 
+    // Require the same measured fields for the published matrix and the
+    // verifier. A missing or inconsistent route must never count as covered.
+    runHooks({ fail: message => stale.push(message), observe: () => {} }, source, artifact, surface);
     if (stale.length > 0) return { status: 'stale', path: relativePath, reason: stale.join('; ') };
     if (surface === 'generation' && artifact.providerRequestEqual !== true) {
         return { status: 'no', path: relativePath, reason: 'providerRequestEqual is not true' };

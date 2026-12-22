@@ -72,20 +72,7 @@
     "productOnly": []
   },
   "generatedBy": "tools/generate-coverage-matrix.mjs",
-  "notReRecordable": [
-    {
-      "path": "tests/browser/generation-workersai-comparison.json",
-      "reason": "the current probe cannot select workers_ai; its two committed artefacts predate that and stay gate-checked but cannot be re-recorded until the account-id drive is exercised",
-      "source": "workers_ai",
-      "surface": "E"
-    },
-    {
-      "path": "tests/browser/streaming-workersai-comparison.json",
-      "reason": "the current probe cannot select workers_ai; its two committed artefacts predate that and stay gate-checked but cannot be re-recorded until the account-id drive is exercised",
-      "source": "workers_ai",
-      "surface": "streaming"
-    }
-  ],
+  "notReRecordable": [],
   "presetEvidence": {
     "bodyDifferencesEmpty": true,
     "comparison": "tests/browser/preset-complex-comparison.json",
@@ -1015,8 +1002,7 @@
     {
       "E": {
         "path": "tests/browser/generation-workersai-comparison.json",
-        "reason": "the current probe cannot select workers_ai; its two committed artefacts predate that and stay gate-checked but cannot be re-recorded until the account-id drive is exercised",
-        "status": "stale"
+        "status": "yes"
       },
       "P": {
         "fixture": "tests/oracle/sillytavern-1.19.0-provider-wire.json",
@@ -1032,9 +1018,9 @@
         "status": "yes"
       },
       "cancellation": {
+        "evidence": "cancellation.clientDisconnected true on both legs",
         "path": "tests/browser/streaming-workersai-comparison.json",
-        "reason": "streaming artefact: the current probe cannot select workers_ai; its two committed artefacts predate that and stay gate-checked but cannot be re-recorded until the account-id drive is exercised",
-        "status": "stale"
+        "status": "yes"
       },
       "pinnedScenarioInputs": true,
       "preset": {
@@ -1045,8 +1031,7 @@
       "source": "workers_ai",
       "streaming": {
         "path": "tests/browser/streaming-workersai-comparison.json",
-        "reason": "the current probe cannot select workers_ai; its two committed artefacts predate that and stay gate-checked but cannot be re-recorded until the account-id drive is exercised",
-        "status": "stale"
+        "status": "yes"
       }
     },
     {
@@ -1124,21 +1109,21 @@
   "schemaVersion": 1,
   "summary": {
     "cancellationNo": 11,
-    "cancellationStale": 1,
-    "cancellationYes": 14,
+    "cancellationStale": 0,
+    "cancellationYes": 15,
     "documentationOnlyNotes": 1,
     "generationNo": 11,
-    "generationStale": 1,
-    "generationYes": 14,
-    "notReRecordable": 2,
+    "generationStale": 0,
+    "generationYes": 15,
+    "notReRecordable": 0,
     "presetYes": 1,
     "providerWireExcluded": 1,
     "providerWireYes": 25,
     "reRecordQueue": 0,
     "rows": 26,
-    "staleArtefacts": 2,
+    "staleArtefacts": 0,
     "streamingNo": 11,
-    "streamingStale": 1,
-    "streamingYes": 14
+    "streamingStale": 0,
+    "streamingYes": 15
   }
 }
