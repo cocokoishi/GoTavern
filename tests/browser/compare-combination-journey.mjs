@@ -613,13 +613,30 @@ export function compareCombinationJourney({ goDrive, pinnedDrive, goRestart = nu
     // only red was that inherited error on a five-leg-green run; recording it as inherited is the honest parity
     // claim, and the stricter-than-before asymmetry rule is what keeps it discriminating.
     const normalizePageError = entry => String(entry).replace(/https?:\/\/127\.0\.0\.1:\d+/g, '[origin]');
-    const goPageErrors = (goDrive.pageErrors ?? []).map(normalizePageError);
-    const pinnedPageErrors = (pinnedDrive.pageErrors ?? []).map(normalizePageError);
-    const pinnedPageErrorSet = new Set(pinnedPageErrors);
-    const inheritedPageErrors = goPageErrors.filter(entry => pinnedPageErrorSet.has(entry));
-    const asymmetricPageErrors = goPageErrors.filter(entry => !pinnedPageErrorSet.has(entry));
-    add('page-errors-are-not-gotavern-specific', asymmetricPageErrors.length === 0, asymmetricPageErrors.length === 0,
-        { gotavern: (goDrive.pageErrors ?? []).slice(0, 4), pinned: (pinnedDrive.pageErrors ?? []).slice(0, 4), inherited: inheritedPageErrors.length, asymmetric: asymmetricPageErrors.slice(0, 4) });
+    // Each stock occurrence can explain only one occurrence on Go.
+    // A set let a single stock trace excuse arbitrarily many copies.
+    const recorded = list => Array.isArray(list) && list.every(error => typeof error === 'string' && error.length > 0);
+    const goRecorded = recorded(goDrive.pageErrors);
+    const pinnedRecorded = recorded(pinnedDrive.pageErrors);
+    const stock = new Map();
+    for (const error of pinnedRecorded ? pinnedDrive.pageErrors : []) {
+        const key = normalizePageError(error);
+        stock.set(key, (stock.get(key) ?? 0) + 1);
+    }
+    const extra = [];
+    let inherited = 0;
+    for (const error of goRecorded ? goDrive.pageErrors : []) {
+        const key = normalizePageError(error);
+        const remaining = stock.get(key) ?? 0;
+        if (remaining > 0) {
+            stock.set(key, remaining - 1);
+            inherited++;
+        } else {
+            extra.push(error);
+        }
+    }
+    add('page-errors-are-not-gotavern-specific', goRecorded && extra.length === 0, pinnedRecorded,
+        { gotavern: goDrive.pageErrors, pinned: pinnedDrive.pageErrors, inherited, asymmetric: extra });
     add('fixture-and-extension-recorded',
         Boolean(goDrive.fixture?.card?.sha256) && goDrive.fixture?.apiSurface?.pinned === true,
         Boolean(pinnedDrive.fixture?.card?.sha256) && pinnedDrive.fixture?.apiSurface?.pinned === true);
