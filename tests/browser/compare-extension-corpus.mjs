@@ -287,26 +287,37 @@ const beforeFinal = compareFinalState(goBefore, pinBefore, 'before');
 const afterFinal = goAfter && pinAfter ? compareFinalState(goAfter, pinAfter, 'after') : null;
 add('final-page-state-equal', beforeFinal.equal && (afterFinal === null || afterFinal.equal), { before: beforeFinal, after: afterFinal });
 
-// After a restart BOTH legs must have reopened the same saved chat (the corpus leg sends a turn before
-// the restart; a page that comes back on a new/empty chat is a restart-survival difference).
-function chatState(leg) { return leg.chat ?? {}; }
+// The two installations have their own timestamped chat IDs. Each must
+// first reopen its own saved turn, then add a new turn to that same chat.
+// Equality of two fresh greetings would not demonstrate persistence.
+function resumedChat(before, after) {
+    const saved = before.chat;
+    const reopened = after.reopened;
+    const final = after.chat;
+    return [saved, reopened, final].every(chat => chat?.opened === true
+        && typeof chat.chatId === 'string' && chat.chatId.length > 0 && chat.chatId === saved.chatId
+        && chat.avatar === 'Real Structure Card.png'
+        && typeof chat.marker === 'string' && chat.marker.length > 0 && chat.markerPresent === true
+        && Number.isSafeInteger(chat.chatLength) && chat.chatLength > 1)
+        && reopened.chatLength === saved.chatLength && reopened.marker === saved.marker
+        && final.marker !== saved.marker && final.chatLength > reopened.chatLength;
+}
 if (goAfter && pinAfter) {
-    const a = chatState(goAfter); const b = chatState(pinAfter);
-    // THE AFTER-PHASE CHAT IS THE LOAD DRIVE'S EVIDENCE, NOT THE SOAK'S. The load drive sends one turn and
-    // restarts, so a page that comes back on a new/empty chat is a restart-survival difference and the two
-    // lengths must be equal. The soak's after phase runs its own 2-minute loop, so its chat length depends
-    // on how many iterations fit (91 vs 127 in run 41595903508) and on whether the last iteration's send
-    // was a retry whose reply had not arrived -- GoTavern's after chat held the retry's user message only
-    // (length 1, last role user) while stock's held 3 (last role assistant). Neither is a restart-persistence
-    // fact: the load drive and the per-extension lifecycle legs own that claim. In soak mode the guard is
-    // that the page came back with an open, non-empty chat on BOTH legs; lengths and roles are recorded.
-    if (mode === 'soak') {
-        add('restart-chat-present', a.opened === true && b.opened === true && Number(a.chatLength) >= 1 && Number(b.chatLength) >= 1, { go: { chatLength: a.chatLength ?? null, lastIsUser: a.lastIsUser ?? null }, pinned: { chatLength: b.chatLength ?? null, lastIsUser: b.lastIsUser ?? null }, note: 'soak after-phase chat length depends on iteration count and retry placement; recorded, not asserted equal or role-matched' });
-    } else {
-        add('restart-reopened-the-chat', a.opened === true && b.opened === true && Number(a.chatLength) > 1 && Number(b.chatLength) > 1, { go: a, pinned: b });
-        add('restart-chat-length-equal', Number(a.chatLength) === Number(b.chatLength), { go: a.chatLength ?? null, pinned: b.chatLength ?? null });
+    const legs = [[goBefore, goAfter], [pinBefore, pinAfter]];
+    // Different iteration counts can produce different final lengths in
+    // timed sessions. The one-turn load drive has no such variation.
+    add(mode === 'soak' ? 'restart-chat-present' : 'restart-reopened-the-chat',
+        legs.every(([before, after]) => resumedChat(before, after)),
+        legs.map(([before, after]) => ({
+            subject: before.subject, saved: before.chat, reopened: after.reopened, final: after.chat,
+        })));
+    if (mode !== 'soak') {
+        const go = goAfter.chat?.chatLength;
+        const pinned = pinAfter.chat?.chatLength;
+        add('restart-chat-length-equal', Number.isSafeInteger(go) && go === pinned, { go, pinned });
     }
 }
+
 
 // ---- SOAK METRICS -----------------------------------------------------------------------------------
 // Reconstruct the counts from individual responses. Adding snapshots of
@@ -356,6 +367,10 @@ function accountingErrors(leg) {
         if (sample.iteration !== i + 1 || sample.sendOk !== true || send?.name !== 'send'
             || !(send.ok === true || (send.ok === false && retry?.name === 'send-retry' && retry.ok === true))) {
             problems.push(label + ' missing send or successful retry');
+        }
+        const successful = send?.ok ? send : retry;
+        if (!Number.isSafeInteger(successful?.providerRequests) || successful.providerRequests < 1) {
+            problems.push(label + ' no completion at the peer');
         }
         check(sample, groups[i + 1], label);
     }
