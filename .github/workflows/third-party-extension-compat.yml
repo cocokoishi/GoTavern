@@ -73,16 +73,16 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'full includes soak, diagnostic skips soak, sentinel runs the Linux pair'
+        description: 'full includes soak, diagnostic skips soak, desktop runs the native pair, sentinel runs the Linux pair'
         type: choice
-        options: [full, diagnostic, sentinel]
+        options: [full, diagnostic, desktop, sentinel]
         default: full
 
 permissions:
   contents: read
 
 concurrency:
-  group: third-party-extension-compat-${{ github.ref }}
+  group: third-party-extension-compat-${{ github.ref }}-${{ inputs.mode == 'desktop' && 'desktop' || 'suite' }}
   cancel-in-progress: false
 
 env:
@@ -402,7 +402,7 @@ jobs:
   cross-platform:
     name: lifecycle-${{ matrix.platform }}
     needs: selftest
-    if: ${{ github.event_name == 'workflow_dispatch' && ((inputs.mode || 'full') == 'full' || inputs.mode == 'diagnostic') }}
+    if: ${{ github.event_name == 'workflow_dispatch' && ((inputs.mode || 'full') == 'full' || inputs.mode == 'diagnostic' || inputs.mode == 'desktop') }}
     strategy:
       fail-fast: false
       matrix:

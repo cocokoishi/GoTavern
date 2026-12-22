@@ -7,13 +7,20 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hoste
 if (-not $env:GOTAVERN_EXTENSION_SEED_ROOT -or $env:GIT_ALLOW_PROTOCOL -ne 'file') {
     throw 'Missing pinned, local-only extension inputs'
 }
-$node = (Get-Command 'node.exe' -CommandType Application).Source
+# Several Node installations can be on PATH. Ask the selected runtime
+# for its own image path instead of collecting every application match.
+$node = & node.exe --print process.execPath
+if ($LASTEXITCODE -ne 0 -or $node -isnot [string]) { throw 'Cannot resolve the active Node executable' }
 $server = (Resolve-Path -LiteralPath '.browser-bin/gotavern.exe').Path
 $cache = Join-Path $env:LOCALAPPDATA 'ms-playwright'
 $browsers = @(Get-ChildItem -LiteralPath $cache -File -Recurse |
     Where-Object { $_.Name -in @('chrome.exe', 'headless_shell.exe', 'chrome-headless-shell.exe') })
 if ($browsers.Count -eq 0) { throw 'Missing Chromium binaries' }
-$programs = @($node, $server) + $browsers.FullName
+$programs = @(
+    $node
+    $server
+    foreach ($browser in $browsers) { $browser.FullName }
+) | Sort-Object -Unique
 $profiles = Get-NetFirewallProfile -PolicyStore ActiveStore
 if (-not $profiles -or ($profiles | Where-Object { $_.Enabled -ne 'True' })) {
     throw 'The hosted firewall must be active before the browser starts'
@@ -22,6 +29,10 @@ $remote = @('0.0.0.0-126.255.255.255', '128.0.0.0-255.255.255.255', '::2-ffff:ff
 $created = @()
 try {
     foreach ($program in $programs) {
+        if ($program -isnot [string] -or -not (Test-Path -LiteralPath $program -PathType Leaf)) {
+            throw 'A lifecycle executable path is missing or ambiguous'
+        }
+        Write-Host "Restricting $(Split-Path -Leaf $program)"
         $name = 'GoTavern-' + [guid]::NewGuid().ToString()
         New-NetFirewallRule -Name $name -DisplayName $name -Program $program -Profile Any `
             -Direction Outbound -RemoteAddress $remote -Action Block -Enabled True | Out-Null
