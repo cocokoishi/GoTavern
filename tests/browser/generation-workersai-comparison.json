@@ -13,7 +13,7 @@
     "gotavern": [
       {
         "method": "POST",
-        "path": "/probe-account/ai/v1/chat/completions",
+        "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/v1/chat/completions",
         "bodyLength": 7424,
         "bodySha256": "f0e6cfe27301b1980ceceb44ab32da682a6d898b2fe76f211aae50e16288f241"
       }
@@ -21,7 +21,7 @@
     "pinned": [
       {
         "method": "POST",
-        "path": "/probe-account/ai/v1/chat/completions",
+        "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/v1/chat/completions",
         "bodyLength": 7424,
         "bodySha256": "f0e6cfe27301b1980ceceb44ab32da682a6d898b2fe76f211aae50e16288f241"
       }
@@ -57,32 +57,28 @@
         "dryAfterData": 0
       },
       "afterSend": {
-        "events": 10,
-        "dryGenerationStarted": 2,
-        "dryAfterData": 2
+        "events": 5,
+        "dryGenerationStarted": 1,
+        "dryAfterData": 1
       },
       "wholeDrive": {
-        "started": 4,
-        "dryStarted": 3,
+        "started": 3,
+        "dryStarted": 2,
         "realStarted": 1,
-        "dryAfterData": 3,
+        "dryAfterData": 2,
         "ended": 1,
         "invocations": [
           {
             "dryRun": true,
-            "t": 13767
+            "t": 3371
           },
           {
             "dryRun": false,
-            "t": 16865
+            "t": 4361
           },
           {
             "dryRun": true,
-            "t": 17884
-          },
-          {
-            "dryRun": true,
-            "t": 18722
+            "t": 6089
           }
         ]
       }
@@ -110,15 +106,15 @@
         "invocations": [
           {
             "dryRun": true,
-            "t": 15076
+            "t": 3755
           },
           {
             "dryRun": false,
-            "t": 17126
+            "t": 4723
           },
           {
             "dryRun": true,
-            "t": 19056
+            "t": 6112
           }
         ]
       }
@@ -129,32 +125,38 @@
       "eventsBeforeClick": 5,
       "quiescence": {
         "quiesced": true,
-        "waitedMs": 1981,
+        "waitedMs": 526,
         "inFlightMaxBeforeSend": 1,
         "inFlightAtClick": 0,
         "generateInvocationsBeforeSend": 1
       },
       "settle": {
         "settledIdle": true,
-        "waitedMs": 1698,
+        "waitedMs": 1503,
         "completions": 1,
-        "inFlightAtRead": 0
+        "inFlightAtRead": 0,
+        "endReason": "settle-window-closed",
+        "stoppedEmitted": false,
+        "quietState": null
       }
     },
     "pinned": {
       "eventsBeforeClick": 5,
       "quiescence": {
         "quiesced": true,
-        "waitedMs": 659,
+        "waitedMs": 502,
         "inFlightMaxBeforeSend": 1,
         "inFlightAtClick": 0,
         "generateInvocationsBeforeSend": 1
       },
       "settle": {
         "settledIdle": true,
-        "waitedMs": 1572,
+        "waitedMs": 1503,
         "completions": 1,
-        "inFlightAtRead": 0
+        "inFlightAtRead": 0,
+        "endReason": "settle-window-closed",
+        "stoppedEmitted": false,
+        "quietState": null
       }
     }
   },
@@ -166,9 +168,12 @@
     "mode": "nonstream",
     "frameCount": "n/a (non-stream drive; the streaming artifacts carry PROBE_FRAME_COUNT)",
     "invocationPairing": "a non-dry AFTER_DATA belongs to the last non-dry STARTED; a dry one to the last dry STARTED; an unmatched assembly, or two assemblies in one invocation, fails",
+    "seamEnvVar": "GOTAVERN_WORKERS_AI_CHAT_URL",
+    "pinnedRedirectRequired": "PROBE_PINNED_REDIRECT_FILE is NOT optional for a source the frontend marks proxy:false. Without it run-against-pinned.mjs installs no transport redirect hook, the pinned server fetches the REAL provider, and the peer log stays EMPTY -- which reads exactly like a product hang or a product defect, and did for two rounds in this lane. The seam named in seamEnvVar aims the GoTavern leg and the redirect aims the pinned leg; both are required, and proxyPasswordPresent false on BOTH legs is the evidence that neither leg could have reached a peer through a reverse proxy instead.",
+    "peerKeying": "the mock script is POSITIONAL and fails in BOTH directions, so the COUNT of model-list answers is not the axis: with ONE entry the pinned generate never arrives (the second status call consumes it and the send is refused with online_status no_connection); with THREE the generate arrives but receives a MODELS body and renders an empty string while the other leg renders text -- an equal-empty that finalTextNonEmpty exists to catch. The peer therefore answers by REQUEST (GET -> model list, completion POST -> completion, SSE when streaming and JSON when not), which is correct for any number of status calls.",
     "accountIdMode": "typed",
     "accountIdControl": "#workers_ai_account_id",
-    "accountIdValue": "probe-account",
+    "accountIdValue": "  edge/a?x=1&y=2#u%20 + 雪  ",
     "peerPathShape": "the peer saw accounts-prefix + the account id + /ai/v1/chat/completions, and the model list at /<account>/ai/models/search?task=Text+Generation&per_page=1000, because the seam replaces the PREFIX only and the id stays in the path where the product puts it"
   },
   "guards": {
@@ -178,6 +183,188 @@
     "bothWindowsHoldCompleteGenerations": true,
     "sendWindowHoldsExactlyOneRealSendAndNoDryAssembly": true
   },
+  "providerRoutes": {
+    "generation": {
+      "gotavern": {
+        "control": {
+          "mode": "typed",
+          "control": "#workers_ai_account_id",
+          "value": "  edge/a?x=1&y=2#u%20 + 雪  ",
+          "setting": "  edge/a?x=1&y=2#u%20 + 雪  ",
+          "available": [
+            "probe-model"
+          ],
+          "selected": "probe-model",
+          "model": "probe-model"
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/models/search?task=Text+Generation&per_page=1000",
+            "status": 200,
+            "fields": [
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate, br"
+              ],
+              [
+                "authorization",
+                "sha256:c5c2be4b1bdf8dd40b3844e713e8bc6c402df5864a53f0febb6181d3c85ac58d"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "host",
+                "<peer-authority>"
+              ],
+              [
+                "user-agent",
+                "node-fetch"
+              ]
+            ],
+            "bodyLength": 0,
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "method": "POST",
+            "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/v1/chat/completions",
+            "status": 200,
+            "fields": [
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate, br"
+              ],
+              [
+                "authorization",
+                "sha256:c5c2be4b1bdf8dd40b3844e713e8bc6c402df5864a53f0febb6181d3c85ac58d"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "content-length",
+                "7424"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "host",
+                "<peer-authority>"
+              ],
+              [
+                "user-agent",
+                "node-fetch"
+              ]
+            ],
+            "bodyLength": 7424,
+            "bodySha256": "f0e6cfe27301b1980ceceb44ab32da682a6d898b2fe76f211aae50e16288f241"
+          }
+        ]
+      },
+      "pinned": {
+        "control": {
+          "mode": "typed",
+          "control": "#workers_ai_account_id",
+          "value": "  edge/a?x=1&y=2#u%20 + 雪  ",
+          "setting": "  edge/a?x=1&y=2#u%20 + 雪  ",
+          "available": [
+            "probe-model"
+          ],
+          "selected": "probe-model",
+          "model": "probe-model"
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/models/search?task=Text+Generation&per_page=1000",
+            "status": 200,
+            "fields": [
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate, br"
+              ],
+              [
+                "authorization",
+                "sha256:c5c2be4b1bdf8dd40b3844e713e8bc6c402df5864a53f0febb6181d3c85ac58d"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "host",
+                "<peer-authority>"
+              ],
+              [
+                "user-agent",
+                "node-fetch"
+              ]
+            ],
+            "bodyLength": 0,
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "method": "POST",
+            "path": "/accounts/edge%2Fa%3Fx%3D1%26y%3D2%23u%2520%20%2B%20%E9%9B%AA/ai/v1/chat/completions",
+            "status": 200,
+            "fields": [
+              [
+                "accept",
+                "*/*"
+              ],
+              [
+                "accept-encoding",
+                "gzip, deflate, br"
+              ],
+              [
+                "authorization",
+                "sha256:c5c2be4b1bdf8dd40b3844e713e8bc6c402df5864a53f0febb6181d3c85ac58d"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "content-length",
+                "7424"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "host",
+                "<peer-authority>"
+              ],
+              [
+                "user-agent",
+                "node-fetch"
+              ]
+            ],
+            "bodyLength": 7424,
+            "bodySha256": "f0e6cfe27301b1980ceceb44ab32da682a6d898b2fe76f211aae50e16288f241"
+          }
+        ]
+      }
+    }
+  },
   "guardMeaning": {
     "sendWindowHoldsExactlyOneRealSendAndNoDryAssembly": "exactly one non-dry invocation in the window, with exactly one non-dry AFTER_DATA and none dry, and independent counting invocations recorded but not attributed"
   },
@@ -185,7 +372,7 @@
     "gotavern": [
       {
         "dryRun": false,
-        "t": 16866,
+        "t": 4361,
         "afterData": [
           false
         ]
@@ -194,7 +381,7 @@
     "pinned": [
       {
         "dryRun": false,
-        "t": 17126,
+        "t": 4723,
         "afterData": [
           false
         ]
@@ -209,33 +396,29 @@
     "gotavern": [
       {
         "dryRun": true,
-        "t": 13767
+        "t": 3371
       },
       {
         "dryRun": false,
-        "t": 16865
+        "t": 4361
       },
       {
         "dryRun": true,
-        "t": 17884
-      },
-      {
-        "dryRun": true,
-        "t": 18722
+        "t": 6089
       }
     ],
     "pinned": [
       {
         "dryRun": true,
-        "t": 15076
+        "t": 3755
       },
       {
         "dryRun": false,
-        "t": 17126
+        "t": 4723
       },
       {
         "dryRun": true,
-        "t": 19056
+        "t": 6112
       }
     ]
   },
@@ -268,11 +451,11 @@
       "emitPending": [],
       "renderSnapshots": [
         {
-          "t": 17171,
+          "t": 4481,
           "text": "probe user marker"
         },
         {
-          "t": 17648,
+          "t": 4616,
           "text": "probe reply"
         }
       ],
@@ -291,11 +474,11 @@
       "emitPending": [],
       "renderSnapshots": [
         {
-          "t": 17341,
+          "t": 4847,
           "text": "probe user marker"
         },
         {
-          "t": 17971,
+          "t": 4947,
           "text": "probe reply"
         }
       ],
