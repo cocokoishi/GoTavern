@@ -14,6 +14,15 @@ A maintainer independently validates the actual schema-5 report and its bytes
 before recording the value; the tag checks this binding, not the raw report.
 Legacy triples and smoke reports do not qualify.
 
+Dispatch `m5-measurements.yml` with `which=beta2-mixed` and `soak_minutes=60` for the candidate.
+The run builds the stamped Linux binary from the exact checkout. It checks the workload report
+and separately checks restart on another eight-account tree. Download
+`beta2-mixed-work`, verify its Actions ZIP digest and the enclosed checksums, compare the
+binary digest with `./gotavern` from the independent release rehearsal, then run
+`node tests/perf/verify-beta2-soak.mjs soak.json "$SHA" "$BINARY_SHA256"`.
+Review the counters and resource samples before binding the bytes. The job has no
+write permissions and cannot set the protected attestation.
+
 Do not tag an ordinary preview. A short diagnostic, a run on a different
 commit, or a partial report cannot satisfy the continuous test. Complete any
 candidate changes before binding the report to the final Linux amd64 build.
