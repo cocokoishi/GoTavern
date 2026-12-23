@@ -29,19 +29,8 @@
 # The safe direction is deliberate: an unrecognised-but-version-shaped tag becomes a PRERELEASE, which is loud
 # and reversible, rather than a stable release, which silently becomes `latest`.
 #
-# THE GRADUATIONS ARE CONSTANTS SO THE LIST CANNOT WIDEN. The rule above is a shape rule; a graduation is a
-# decision about ONE tag. Written as equality tests on named constants the list graduates `v0.1.0-alpha.9` (the
-# historical first stable-channel release), `v0.1.0-alpha.12` (the production release of the 0.1.0 line),
-# `v0.1.0-alpha.13` (the third-party extension compatibility release), `v0.1.0-alpha.14` (the engineering-program
-# release), `v0.1.0-alpha.15` (the evidence-rail release), `v0.1.0-alpha.16` (the synthetic adversarial
-# qualification and release-rehearsal release) and `v0.1.0-alpha.17` (the niche qualification and performance
-# release) and nothing else: v0.1.0-alpha.10, v0.1.0-alpha.11, v0.1.0-alpha.18, v0.1.0-alpha.170,
-# v0.1.0-alpha.17-rc1, v0.1.0-alpha.17+build.1, v0.1.0-alpha.160, v0.1.0-alpha.16-rc1,
-# v0.1.0-alpha.16+build.1, v0.1.0-alpha.150, v0.1.0-alpha.15-rc1, v0.1.0-alpha.15+build.1,
-# v0.1.0-alpha.14-rc1, v0.1.0-alpha.140, v0.1.0-alpha.130, v0.1.0-alpha.13-rc1, v0.1.0-alpha.09,
-# v0.1.1-alpha.9 and v0.2.0-alpha.1 all stay prereleases, and each of those is an assertion in
-# scripts/test-classify-version-tag.sh so a future editor who turns the list into a regex, a prefix or a
-# "series >= N" rule breaks a named case instead of quietly graduating an unqualified tag.
+# Each graduation applies to one exact spelling. Keep the neighbouring versions
+# in scripts/test-classify-version-tag.sh to catch a prefix or range match.
 
 set -eu
 
@@ -120,18 +109,10 @@ fi
 #                     archive checksums, the unpacked-binary data request and the container digest verification are
 #                     the qualification.
 #
-# THE LIST IS EQUALITY, NOT A RANGE. It cannot widen by accident: v0.1.0-alpha.10, v0.1.0-alpha.11,
-# v0.1.0-alpha.190, v0.1.0-alpha.180, v0.1.0-alpha.18-rc1, v0.1.0-alpha.18+build.1, v0.1.0-alpha.170,
-# v0.1.0-alpha.17-rc1, v0.1.0-alpha.17+build.1, v0.1.0-alpha.160,
-# v0.1.0-alpha.16-rc1, v0.1.0-alpha.16+build.1, v0.1.0-alpha.150, v0.1.0-alpha.15-rc1,
-# v0.1.0-alpha.15+build.1, v0.1.0-alpha.140, v0.1.0-alpha.14-rc1, v0.1.0-alpha.130, v0.1.0-alpha.13-rc1,
-# v0.1.0-alpha.09, v0.1.1-alpha.9, v0.2.0-alpha.1 and v0.1.0-alpha.13+build.1 all stay
-# prereleases, and each of those is an assertion in scripts/test-classify-version-tag.sh so a future editor who
-# turns this into a regex, a prefix comparison or a "series >= N" test breaks a named case instead of quietly
-# graduating an unqualified tag. Each entry is added by its own commit that cites the qualification evidence for
-# that tag.
-# =============================================================================================================
-GRADUATED_STABLE_TAGS='v0.1.0-alpha.9 v0.1.0-alpha.12 v0.1.0-alpha.13 v0.1.0-alpha.14 v0.1.0-alpha.15 v0.1.0-alpha.16 v0.1.0-alpha.17 v0.1.0-alpha.18 v0.1.0-alpha.19 v0.1.0-alpha.20'
+#   v0.1.0-beta.2    promoted on 2026-12-23 after the 14 required checks, six public
+#                     archive checks and published image smoke test. See
+#                     docs/beta2/same-sha-evidence.md. Beta 1 keeps its original channel.
+GRADUATED_STABLE_TAGS='v0.1.0-alpha.9 v0.1.0-alpha.12 v0.1.0-alpha.13 v0.1.0-alpha.14 v0.1.0-alpha.15 v0.1.0-alpha.16 v0.1.0-alpha.17 v0.1.0-alpha.18 v0.1.0-alpha.19 v0.1.0-alpha.20 v0.1.0-beta.2'
 
 for graduated_tag in $GRADUATED_STABLE_TAGS; do
   if [ "$tag" = "$graduated_tag" ]; then

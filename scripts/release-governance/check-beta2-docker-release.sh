@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Read-only: verify the published prerelease, uploaded archive and actual
+# Read-only: verify the promoted release, uploaded archive and actual
 # live tag. The release's target_commitish can legitimately be a branch label.
 set -euo pipefail
 tag=v0.1.0-beta.2
@@ -8,15 +8,14 @@ tag=v0.1.0-beta.2
 [[ "$(git rev-parse HEAD)" == "$RELEASE_COMMIT" ]]
 base="repos/${GITHUB_REPOSITORY:?}"
 
-# This handoff may publish only the versioned image after GitHub exposes
-# the matching prerelease. Reject a classifier or stable-channel regression.
-[[ "$(bash scripts/classify-version-tag.sh "$tag")" == prerelease ]]
+# The owner promoted the existing Beta 2 tag after publication. Require both
+# views of the release to agree before allowing the stable image alias to move.
+[[ "$(bash scripts/classify-version-tag.sh "$tag")" == stable ]]
 gh api "$base/releases/latest" | jq -e --arg tag "$tag" '
-  (.tag_name | type == "string" and length > 0) and .tag_name != $tag and
-  .draft == false and .prerelease == false
+  .tag_name == $tag and .draft == false and .prerelease == false
 ' >/dev/null
 gh api "$base/releases/tags/$tag" | jq -e --arg tag "$tag" --arg digest "$RELEASE_LINUX_DIGEST" '
-  .tag_name == $tag and .draft == false and .prerelease == true and
+  .tag_name == $tag and .draft == false and .prerelease == false and
   (.published_at | type == "string" and length > 0) and
   ([.assets[] | select(.name == "gotavern-linux-amd64.tar.gz")] |
     length == 1 and .[0].state == "uploaded" and .[0].digest == $digest)
