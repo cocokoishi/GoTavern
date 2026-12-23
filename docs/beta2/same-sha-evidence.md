@@ -106,8 +106,18 @@ a cold read and a second save. A bounded run cannot exclude slower leaks.
 
 The published archives passed [installation checks](https://github.com/cocokoishi/GoTavern/actions/runs/51218623401)
 on Linux and Windows. All six downloads were checked against the
-[archive checksums](checksums.txt). The executable inside each matched its
-rehearsal counterpart. The digests below identify **extracted executables**.
+[archive checksums](checksums.txt). Use that list to verify a download
+before extraction.
+
+The [file inventory](archive-members.tsv) compares the six downloads with
+the corresponding packages from the [rehearsal](https://github.com/cocokoishi/GoTavern/actions/runs/51182473566).
+All 168 files matched by relative path, size, permission bits and SHA-256.
+All 168 modification times changed, and each compressed archive has a
+different digest from its rehearsal copy. The inventory shows tar times in
+UTC and ZIP times as stored, without assuming a time zone. It omits directory
+entries and strips the leading `./` from tar paths.
+
+The digests below identify **extracted executables**.
 
 | Archive | Archive bytes | Executable SHA-256 |
 |---|---:|---|
@@ -162,12 +172,18 @@ The [first attempt at the preset case in a push run](https://github.com/cocokois
 exported before the last save completed. It failed the temperature check.
 The [retry](https://github.com/cocokoishi/GoTavern/actions/runs/51182452088/job/158106856979)
 and the successful dispatch above retained the expected hashes in both phases.
-A [supplemental experiment](https://github.com/cocokoishi/GoTavern/actions/runs/51185513905/job/158090858367)
-used the same released executable and a [later browser driver](../../tools/scoped/browser-openai-preset-export.mjs).
+The [supplemental Chromium job](https://github.com/cocokoishi/GoTavern/actions/runs/51185513905/job/158090858367)
+passed in **GoTavern Lane CI 51185513905, which failed overall**. The
+[workflow count check](https://github.com/cocokoishi/GoTavern/actions/runs/51185513905/job/158090858863)
+detected the temporary rehearsal job (75 jobs instead of 74). After its
+removal, [GoTavern Lane CI 51186673177](https://github.com/cocokoishi/GoTavern/actions/runs/51186673177/job/158094908992)
+passed. Neither run contributed to the 14 required workflows.
+
+The experiment used the same released executable and a
+[later browser driver](../../tools/scoped/browser-openai-preset-export.mjs).
 Pausing the last save yielded the same 24-byte file
 on both servers. After the update both yielded 9,266 bytes.
 [Wait for the update notice](oracle.md#export-after-rename) before exporting.
-The supplemental job is separate from the 14 required workflows.
 
 The [stock installation check](https://github.com/cocokoishi/GoTavern/actions/runs/51182544377)
 traced 187 steps across a 1,044-file installation.
