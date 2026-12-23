@@ -15,6 +15,8 @@ const [sourceArg, packageArg, expectedGo, reportArg, pwRoot, requestedScenario =
 const aliases = {
     'persona-lock-avatar-handoff': 'persona-chat-lock-handoff',
     'openai-preset-collision-handoff': 'openai-preset-export',
+    'openai-rename-stock-control': 'openai-preset-export',
+    'openai-rename-go-control': 'openai-preset-export',
     'group-mute-handoff': 'group-history',
 };
 const scenario = Object.hasOwn(aliases, requestedScenario) ? aliases[requestedScenario] : requestedScenario;
@@ -187,7 +189,10 @@ try {
                     phases=await checkLiveThemeExport({page,origin,data,boot,stop});
                 } else if (scenario === 'openai-preset-export') {
                     const {checkOpenAIPresetExport}=await import('./browser-openai-preset-export.mjs');
-                    phases=await checkOpenAIPresetExport({page,boot,stop,data,origin, rejectCollision:requestedScenario==='openai-preset-collision-handoff'});
+                    const control = requestedScenario === 'openai-rename-stock-control' ? 'stock'
+                        : requestedScenario === 'openai-rename-go-control' ? 'go' : null;
+                    phases = await checkOpenAIPresetExport({page, boot, stop, data, origin, control,
+                        rejectCollision: requestedScenario === 'openai-preset-collision-handoff'});
                 } else if (scenario === 'preset-reindex') {
                     const {checkPresetReindex}=await import('./browser-preset-reindex.mjs');
                     phases=await checkPresetReindex({page,boot,stop,data,origin});
@@ -244,7 +249,9 @@ try {
                 }
                 await stop(); // no receipt before the final process exit
                 await fs.writeFile(report, JSON.stringify({scenario:requestedScenario, stock, goCommit: expectedGo, browser: browser.version(), goBinarySHA256: digest(await fs.readFile(go)), phases}, null, 2) + '\n', {flag: 'wx'});
-                if (['preset-history-wire', 'worldinfo-same-history'].includes(scenario)) {
+                if (requestedScenario === 'openai-rename-stock-control') {
+                    console.log('Real Chromium: stock-only preset rename control passed.');
+                } else if (['preset-history-wire', 'worldinfo-same-history'].includes(scenario)) {
                     console.log('Real Chromium: %s stock and Go model requests compared.', scenario);
                 } else {
                     console.log('Real Chromium: %s stock -> Go -> stock handoff passed.', scenario);

@@ -272,6 +272,48 @@ when the later one was correct. The [new comparison rejected it](https://github.
 In all four original legs the browser reported an unlocked 2,000,000-token context
 at both observations. Request bytes matched the earlier pinned captures.
 
+## Export after rename
+
+**Wait for the Preset updated notification before exporting a renamed
+OpenAI preset.** If you exported immediately, check the file for your
+saved settings. Export again once the notification appears if they are
+missing. A new filename in the menu does not establish that the update
+has finished.
+
+The [first automated run](https://github.com/cocokoishi/GoTavern/actions/runs/51182452088/job/158080171987)
+expected `temperature: 0.41` and found the field missing. The
+[separate candidate run](https://github.com/cocokoishi/GoTavern/actions/runs/51182550557/job/158080539908)
+exported the same preset successfully. Both used the same Go build.
+
+1. The [rename handler](../../upstream/public/scripts/preset-manager.js#L1069-L1079)
+   saves the new name, removes the old one, writes the extension field and
+   emits `PRESET_RENAMED`. It then clicks the OpenAI update button.
+2. The [update](../../upstream/public/scripts/openai.js#L6901-L6905)
+   [saves the full preset](../../upstream/public/scripts/openai.js#L4598-L4628)
+   and replaces its in-memory values. Only then does the notification appear.
+3. [Export](../../upstream/public/scripts/openai.js#L4850-L4891) clones the
+   current in-memory entry. The earlier test checked the selected name and
+   the delete response, both of which precede the final write.
+
+A [targeted Chromium job](https://github.com/cocokoishi/GoTavern/actions/runs/51185513905/job/158090858367)
+verified the [Linux rehearsal archive](https://github.com/cocokoishi/GoTavern/actions/runs/51182473566)
+for `75506bc7` and ran the experiment on separate test copies. This job
+passed. A separate job in the same workflow refused the temporary change
+to its job count. The focused check used the rehearsal executable with a
+later test driver.
+
+| Timing | Stock Node 1.19.1 | GoTavern |
+|---|---|---|
+| Final save held, original name already gone | 24 bytes, only `extensions` | Same bytes |
+| Update acknowledged, live temperature changed to 0.88 without saving | 9,266 bytes, saved temperature 0.41 | Same bytes |
+| Stock reopened the saved preset | Same settings, different key order | Same result after switching back to stock |
+
+The [driver](../../tools/scoped/browser-openai-preset-export.mjs)
+retains both independent file hashes and checks that a sibling preset
+does not change. The two controls hold only the final request and let
+it proceed unchanged. The ordinary handoff runs without interception.
+The sizes above describe this particular preset.
+
 ## Editing file presets
 
 [Run 51054505763](https://github.com/cocokoishi/GoTavern/actions/runs/51054505763)

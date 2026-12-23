@@ -78,6 +78,7 @@ curl --noproxy '*' -fsS --max-time 5 --retry 10 --retry-delay 1 --retry-all-erro
 
 - **对齐范围**以 [1.19.1 的原版记录](tests/oracle/1.19.1/)、[两版差异](docs/beta2/oracle.md)和[兼容性清单](docs/compatibility-matrix-1.19.1.md)为准。`/version` 返回浏览器所需的 SillyTavern 信息。查看 GoTavern 构建信息请运行 `gotavern version --json`。
 - **扩展**覆盖[锁定版本的测试集](tests/browser/third-party-extensions.lock.json)与[部分实用场景](docs/extension-route-coverage.md)。同时启用 [Horae 和 Narrative Agent](docs/beta2/oracle.md#why-the-relay-request-can-change-size) 时，刷新页面可能改变提示词内容。任意 Node 服务端插件、依赖这些插件的 LittleWhiteBox 后台任务与 Exa 代理、进程内本地模型推理仍需原版环境。
+- **重命名 OpenAI 预设**后，请等页面提示“预设已更新”（`Preset updated`）再导出。过早下载的文件可能只有 `extensions`，缺少温度等设置。详见[导出对照](docs/beta2/oracle.md#export-after-rename)。
 - **停止生成**时，浏览器和测试服务分别检查停止事件与断连。[分步生成扩展](docs/beta2/oracle.md#follow-up-generations)可能发起后续请求，重试前请先检查聊天中有没有新回复。
 - **翻译**支持 [DeepL 正式程度](docs/beta2-drop-in.md#deepl-formality)。修改 `config.yaml` 中的 `deepl.formality` 后需重启。环境变量 `SILLYTAVERN_DEEPL_FORMALITY` 优先，即使值为空也会覆盖配置。另见[六种翻译服务的实测范围](docs/beta2-drop-in.md#translation-services)。Google 和 Bing 翻译接口尚未实现。
 - **角色与个人头像**可以上传 [AVIF 静态图](docs/beta2-drop-in.md#what-the-checks-cover)。测试已核对透明度、普通裁剪、重启和切回原版后的读取。动画与 HDR 图片请另行检查。
