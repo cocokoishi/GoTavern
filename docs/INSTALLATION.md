@@ -17,8 +17,8 @@ Stable releases provide three first-class paths:
    Both workflows use [the same tag classifier](../scripts/classify-version-tag.sh). A plain
    `v<major>.<minor>.<patch>` tag is stable, as is an exact version explicitly listed by that classifier.
    Other version tags with an alpha, beta, release-candidate, or build suffix are prereleases.
-   Both `v0.1.0-beta.1` and `v0.1.0-beta.2` require a version-pinned install. Installing without
-   a version selects the latest stable release.
+   `v0.1.0-beta.2` was promoted to stable on 2026-12-23. The default installers now select it.
+   Pin a tag to keep a specific build or to install the earlier `v0.1.0-beta.1` prerelease.
 
 Building from source is a developer workflow and must never be required as an implicit fallback when a release asset is missing.
 
@@ -507,7 +507,7 @@ Do not promise safe arbitrary downgrade across upstream migrations that SillyTav
 ## 10. Docker
 
 The published image targets **Linux amd64**. On an ARM host, use a matching native archive.
-For Beta 2, use the explicit image tag once it appears in the
+The example pins the Beta 2 image from the
 [package registry](https://github.com/cocokoishi/GoTavern/pkgs/container/gotavern).
 
 ```sh

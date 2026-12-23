@@ -1,6 +1,6 @@
 # SillyTavern 1.19.1 evidence ledger
 
-For the published prerelease, see [Beta 2 release verification](beta2/same-sha-evidence.md).
+For the published build, see [Beta 2 release verification](beta2/same-sha-evidence.md).
 The two OPEN entries below describe the earlier previews. The release
 report lists the later archive, installation and whole-session results
 for the tagged build, together with its remaining limits.

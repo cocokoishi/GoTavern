@@ -1,6 +1,10 @@
 # Beta 2 release verification
 
-[GoTavern v0.1.0-beta.2](https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.2) was published as a **prerelease** on 2026-12-23 01:27:14 UTC.
+[GoTavern v0.1.0-beta.2](https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.2) is the **current stable release**.
+GitHub first published it as a prerelease on 2026-12-23 at 01:27:14 UTC.
+At 03:13 UTC the same release became GitHub’s [Latest](https://github.com/cocokoishi/GoTavern/releases/latest).
+All seven asset IDs, file sizes and digests stayed the same. The public
+`latest/download` links served the six archives and checksum file listed below.
 The [tagged source](https://github.com/cocokoishi/GoTavern/tree/v0.1.0-beta.2) is [`75506bc7cf3c`](https://github.com/cocokoishi/GoTavern/commit/75506bc7cf3cfee6e8c72f1be5e5e68ca89336ee).
 The baseline is [SillyTavern 1.19.1](https://github.com/SillyTavern/SillyTavern/tree/82b64a45c34facbc98ff4b9f33c067d3ccab6a17).
 The [installation guide](../INSTALLATION.md) covers updates, testing on a copy and rollback.
@@ -132,8 +136,9 @@ The [standalone tag check](https://github.com/cocokoishi/GoTavern/actions/runs/5
 built and tested the image. After GitHub published the archives, the
 [release job](https://github.com/cocokoishi/GoTavern/actions/runs/51217868511/job/158202373340) published
 `ghcr.io/cocokoishi/gotavern:v0.1.0-beta.2` for Linux amd64.
-The registry returned `sha256:64e8f01f8ccd152bb9fccbef8c9f0a86a73ffc4ada4e8539915bab62487878d9`. The stable image digest and
-GitHub's default release stayed unchanged at publication.
+The registry returned `sha256:64e8f01f8ccd152bb9fccbef8c9f0a86a73ffc4ada4e8539915bab62487878d9`. The initial prerelease left the defaults unchanged.
+Promotion moved Docker `latest` to this same manifest without rebuilding it.
+The versioned `v0.1.0-alpha.20` image retained its original digest.
 The [Dockerfile](../../Dockerfile) builds its own executable. Its SHA-256
 was `bcf794b82aaacd7f8b34cee02e51ed4ee574ee6000c74de874341fe821e91397`.
 The paired timings apply to the Linux archive.
@@ -146,8 +151,25 @@ both restarts and passed all 22 comparison checks. The same workflow
 started the published container and verified both the Go build identity
 and the upstream version visible to browsers.
 
-The [installer run](https://github.com/cocokoishi/GoTavern/actions/runs/51218623401) exercised the two scripts
-over HTTPS. The scripts matched the tagged versions byte for byte. With no
+### Verification after promotion
+
+The [published installer check](https://github.com/cocokoishi/GoTavern/actions/runs/51235972193)
+passed on Linux and Windows. Without a version argument, `install.sh` downloaded
+Beta 2 through `releases/latest`, checked its digest and installed that build.
+PowerShell installed Beta 2 by tag and verified the default release. Both
+servers returned the token counts shown below.
+
+The [published extension and container check](https://github.com/cocokoishi/GoTavern/actions/runs/51235976643)
+resolved the public redirect and pulled the same image digest for Beta 2 and
+`latest`. The Linux archive passed all 22 checks with 20 extensions, four
+replies and two successful chat reopens. The two promotion checks ran from
+[the updated release policy](https://github.com/cocokoishi/GoTavern/commit/2b8c1797fb4f67fbfa16569d1ad0119b5eb78d35)
+against the original public files.
+
+### Installer measurements at first publication
+
+The [pre-promotion installer run](https://github.com/cocokoishi/GoTavern/actions/runs/51218623401) exercised the two scripts
+over HTTPS. The scripts matched the tagged versions byte for byte. At that time, with no
 version supplied, `install.sh` installed `v0.1.0-alpha.20`. With the explicit
 Beta 2 version, both installed servers returned token IDs. The table shows
 the number of IDs returned for the test text on each platform. Each matched

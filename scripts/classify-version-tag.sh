@@ -51,8 +51,8 @@ fi
 # =============================================================================================================
 # THE GRADUATED TAGS: single-tag EQUALITY decisions, never a pattern.
 #
-# The general rule above calls a tag stable only when it is exactly v<major>.<minor>.<patch>. Nine tags in this
-# repository's history graduate to the stable channel while keeping their historical alpha-series names:
+# The releases below keep their original version strings when promoted. Each
+# exact tag shares the stable channel with plain v<major>.<minor>.<patch> tags.
 #
 #   v0.1.0-alpha.9    the FIRST stable-channel release (historical; removing it would reclassify a published
 #                     release on a re-run, which is a channel-semantic change for an already-served tag)

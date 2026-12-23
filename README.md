@@ -6,7 +6,7 @@ Run **SillyTavern 1.19.1** with a single Go process. GoTavern serves the origina
 
 ## Install
 
-**Beta 2 is a prerelease.** Select `v0.1.0-beta.2` explicitly. The [stable channel](https://github.com/cocokoishi/GoTavern/releases/latest) uses a different version. Choose a native archive from the [release assets](https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.2) and [verify its checksum](docs/INSTALLATION.md#verify-a-manual-download).
+**Beta 2 is the [current stable release](https://github.com/cocokoishi/GoTavern/releases/latest).** Both default installers and Docker `latest` select it. Pin `v0.1.0-beta.2` to stay on this build after future releases. Choose a native archive from the [release assets](https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.2) and [verify its checksum](docs/INSTALLATION.md#verify-a-manual-download).
 
 | System | Intel / AMD 64-bit | ARM64 |
 |---|---|---|

@@ -13,7 +13,7 @@
 | 想保留完全独立的两套环境 | 按[复制迁移说明](docs/INSTALLATION.md#6-migrating-an-existing-sillytavern-installation)使用 `gotavern migrate`。复制过程只读源目录。 |
 | 用 Docker 部署 | 选用 Linux amd64 镜像，给 `/data` 挂载持久卷。 |
 
-**Beta 2 是预发布版。** 下载安装脚本或镜像时请显式指定 `v0.1.0-beta.2`。默认安装和 `:latest` 跟随[稳定通道](https://github.com/cocokoishi/GoTavern/releases/latest)。
+**Beta 2 是[当前正式版](https://github.com/cocokoishi/GoTavern/releases/latest)。** 安装脚本默认下载此版本，Docker 的 `latest` 也指向它。下方命令固定使用 `v0.1.0-beta.2`，便于在后续版本发布后复现本次安装。
 
 ### 下载和校验
 

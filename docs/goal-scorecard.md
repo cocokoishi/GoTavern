@@ -3,7 +3,7 @@
 ## Beta 2 scope
 
 [`v0.1.0-beta.2`](https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.2)
-is a prerelease. The [verification report](beta2/same-sha-evidence.md)
+is the current stable release. The [verification report](beta2/same-sha-evidence.md)
 ties the 14 required workflows, the published installers and the eight-account
 workload to [`75506bc7cf3c`](https://github.com/cocokoishi/GoTavern/commit/75506bc7cf3cfee6e8c72f1be5e5e68ca89336ee).
 The [paired measurements](performance.md) use the released Linux amd64 executable.

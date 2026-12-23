@@ -1,10 +1,10 @@
 # GoTavern v0.1.0-beta.2
 
-[中文安装与回退指南](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/README.zh-CN.md) · [Install](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/INSTALLATION.md) · [Compatibility](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/compatibility-matrix-1.19.1.md) · [Release verification](https://github.com/cocokoishi/GoTavern/blob/main/docs/beta2/same-sha-evidence.md)
+[中文安装与回退指南](https://github.com/cocokoishi/GoTavern/blob/main/README.zh-CN.md) · [Install](https://github.com/cocokoishi/GoTavern/blob/main/docs/INSTALLATION.md) · [Compatibility](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/compatibility-matrix-1.19.1.md) · [Release verification](https://github.com/cocokoishi/GoTavern/blob/main/docs/beta2/same-sha-evidence.md)
 
-**Beta 2 is a prerelease for [SillyTavern 1.19.1](https://github.com/SillyTavern/SillyTavern/tree/82b64a45c34facbc98ff4b9f33c067d3ccab6a17).** It runs the original browser UI with a Go backend. Your characters, chats, worlds and presets stay in SillyTavern's file formats. The native packages include the runtime and tokenizers. No Go, Node or npm installation is required.
+**Beta 2 is a full release for [SillyTavern 1.19.1](https://github.com/SillyTavern/SillyTavern/tree/82b64a45c34facbc98ff4b9f33c067d3ccab6a17).** It runs the original browser UI with a Go backend. Your characters, chats, worlds and presets stay in SillyTavern's file formats. The native packages include the runtime and tokenizers. No Go, Node or npm installation is required.
 
-Select `v0.1.0-beta.2` explicitly. Unpinned installers and the Docker `latest` tag follow the stable channel. Beta 1 used a different upstream version, 1.19.0.
+The default installers and Docker `latest` now select Beta 2. Pin `v0.1.0-beta.2` to keep this version after future updates. Beta 1 used a different upstream version, 1.19.0.
 
 ## What changed
 
@@ -16,7 +16,7 @@ Select `v0.1.0-beta.2` explicitly. Unpinned installers and the Docker `latest` t
 - **Extension checks.** All 20 locked extensions now have separate generation and cancellation checks on Linux. The verifier [compares the first completion](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/beta2/oracle.md#checking-the-first-completion) even when a model lookup arrives first. It also checks that the browser emitted the Stop event and the streaming peer observed a disconnect.
 - **Translation.** LibreTranslate and DeepLX keep arrays intact. OneRing replaces the configured query. Lingva preserves the stock error response, and Yandex handles Unicode strings and empty fields. [DeepL formality](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/beta2-drop-in.md#deepl-formality) now follows the startup configuration for all nine eligible language codes. Restart after editing `deepl.formality`.
 - **Repeated page requests.** The server caches compressed copies of embedded frontend files on demand. Local edits still take precedence. In a [229-request Linux benchmark](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/beta2/performance.md), median warm Go handler time fell from 179.70 to 6.93 ms with Brotli and from 95.08 to 7.12 ms with gzip. This measures server work only. The first request still pays for compression. Caching both encodings of all eligible files retains about 6.6 MiB of payloads plus overhead.
-- **Docker.** The Linux amd64 check reaches the server from the host, saves a setting, replaces the container and reads it back from the same volume. Use the [loopback and persistent-volume example](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/INSTALLATION.md#10-docker) with `ghcr.io/cocokoishi/gotavern:v0.1.0-beta.2`.
+- **Docker.** The Linux amd64 check reaches the server from the host, saves a setting, replaces the container and reads it back from the same volume. Use the [loopback and persistent-volume example](https://github.com/cocokoishi/GoTavern/blob/main/docs/INSTALLATION.md#10-docker) with `ghcr.io/cocokoishi/gotavern:v0.1.0-beta.2`.
 
 ## Install or upgrade
 
@@ -41,4 +41,4 @@ Select `v0.1.0-beta.2` explicitly. Unpinned installers and the Docker `latest` t
 
 ## Checksums
 
-Use `checksums.txt` to verify the native archive before extraction. Linux and macOS use `.tar.gz` and Windows uses `.zip`, each available for amd64 and arm64. Choose a native package from **Assets**. GitHub's source archives omit the prebuilt executable. The [manual download guide](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/INSTALLATION.md#verify-a-manual-download) includes checksum commands for all three systems.
+Use `checksums.txt` to verify the native archive before extraction. Linux and macOS use `.tar.gz` and Windows uses `.zip`, each available for amd64 and arm64. Choose a native package from **Assets**. GitHub's source archives omit the prebuilt executable. The [manual download guide](https://github.com/cocokoishi/GoTavern/blob/main/docs/INSTALLATION.md#verify-a-manual-download) includes checksum commands for all three systems.

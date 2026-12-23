@@ -72,10 +72,11 @@ check against its own archive, which may have different container bytes.
 
 ## Verify the public downloads
 
-Once the prerelease is public, run [the install check](../.github/workflows/release-install-smoke.yml)
+After publication or a channel change, run [the install check](../.github/workflows/release-install-smoke.yml)
 with `version=v0.1.0-beta.2`. Review the six checksums, the Linux and Windows
 installer results and the tokenizer responses. Confirm the default installer
-still resolves to the stable release.
+selects the current stable release. For the promoted Beta 2 tag, both the
+explicit and unpinned installs must retrieve the same build.
 
 When the versioned image is available, run [the published extension check](../.github/workflows/published-extension-smoke.yml)
 with `tag=v0.1.0-beta.2`. It verifies the downloaded Linux archive against

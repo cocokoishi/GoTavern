@@ -1,6 +1,6 @@
 # Trying GoTavern in an existing SillyTavern folder
 
-This guide covers the [Beta 2 prerelease](https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.2). The reference is [SillyTavern 1.19.1 at `82b64a45`](https://github.com/SillyTavern/SillyTavern/tree/82b64a45c34facbc98ff4b9f33c067d3ccab6a17). A moving branch with the same version string is not necessarily the same code. Check the [version and commit](INSTALLATION.md#verify-the-upstream-pin) of your own download.
+This guide covers the [Beta 2 release](https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.2). The reference is [SillyTavern 1.19.1 at `82b64a45`](https://github.com/SillyTavern/SillyTavern/tree/82b64a45c34facbc98ff4b9f33c067d3ccab6a17). A moving branch with the same version string is not necessarily the same code. Check the [version and commit](INSTALLATION.md#verify-the-upstream-pin) of your own download.
 
 ## Pick the right install
 
