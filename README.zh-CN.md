@@ -55,7 +55,7 @@ Invoke-WebRequest https://raw.githubusercontent.com/cocokoishi/GoTavern/v0.1.0-b
   <img src="docs/assets/benchmark-light.svg" alt="同一台 Linux amd64 主机。GoTavern 与原版 Node 服务的启动耗时分别为 30 ms、9,886 ms，驻留内存为 22.9 MB、1,268 MB，GET /version 耗时为 0.311 ms、27.04 ms，GET / 耗时为 3.25 ms、9.87 ms。图中各项均为中位数。" width="1200">
 </picture>
 
-[同机测试记录](https://github.com/cocokoishi/GoTavern/actions/runs/51182500941)使用 Linux amd64 发布包和全新目录，关闭扩展与自动连接。启动耗时取 3 轮中位数，统计到 `/version` 首次返回 200 为止。图中内存在服务就绪和完成 60 次请求后各采样一次。测试不含网页渲染和模型推理。
+[同机测试记录](https://github.com/cocokoishi/GoTavern/actions/runs/51182500941)使用 Linux amd64 发布包和全新目录，关闭扩展与自动连接。启动耗时取 3 轮中位数，统计到 `/version` 首次返回 200 为止。图中内存在服务就绪和完成 60 次请求后各采样一次。测试不含网页渲染和模型推理。历次测试的主机与配置不同，这组结果只用于同机对照，无法说明相较旧版 GoTavern 提升了多少。
 
 另一轮测试持续 10 分钟，末次采样时 Go 的驻留内存为 **22.1 MB**，Node 为 **334.8 MB**。[实测方法](docs/performance.md) · [发布验证与八账号测试](docs/beta2/same-sha-evidence.md)
 

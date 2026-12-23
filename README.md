@@ -112,7 +112,7 @@ We compared the released Linux amd64 binary with pinned Node on one host in [run
 | `GET /version` latency | 27.04 ms | **0.311 ms** | median of 90 sequential requests (p95: 28.66 / 0.642) |
 | `GET /` latency (HTML shell) | 9.87 ms | **3.25 ms** | median of 90 sequential requests including gzip CPU |
 
-In a separate ten-minute run, the last RSS sample was **22.1 MB** for Go (`+0.4 MB` from the first sample) and **334.8 MB** for Node (`-867.8 MB`). The `/version` p95 changed by `+0.52 ms` and `-1.15 ms` respectively. The [eight-account test](docs/beta2/same-sha-evidence.md) measures an hour of mixed use. Different seeds and hosts limit comparisons with earlier releases.
+In a separate ten-minute run, the last RSS sample was **22.1 MB** for Go (`+0.4 MB` from the first sample) and **334.8 MB** for Node (`-867.8 MB`). The `/version` p95 changed by `+0.52 ms` and `-1.15 ms` respectively. The [eight-account test](docs/beta2/same-sha-evidence.md) measures an hour of mixed use. The hosts and configurations changed between releases, so we claim no improvement over previous Go builds for these four metrics.
 
 [Raw samples](tests/perf/q22-baseline.json) · [Method and limits](docs/performance.md) · [Separate 229-request cache benchmark](docs/beta2/performance.md). The tests exclude browser rendering and model inference.
 
