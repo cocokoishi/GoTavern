@@ -55,6 +55,13 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - name: Check release channels against the classifier and publication guards
+        run: |
+          set -euo pipefail
+          result=0
+          bash scripts/test-classify-version-tag.sh || result=1
+          node --test scripts/release-governance.test.mjs || result=1
+          exit "$result"
       - name: Check stock recording owners and compatibility receipts
         run: |
           set -euo pipefail

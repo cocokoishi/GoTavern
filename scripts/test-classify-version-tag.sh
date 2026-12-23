@@ -225,12 +225,12 @@ check_one_word_on_stdout 'plain-three-component-one-word' 'v0.1.0' stable
 # ---- prerelease: every other version-shaped spelling -------------------------------------------------------------
 check 'alpha-one' 'v0.1.0-alpha.1' prerelease 0
 check 'alpha-bare' 'v0.1.0-alpha' prerelease 0
-# BETA 1 AND THE BETA SERIES. `v0.1.0-beta.1` is the first Beta release. It is a PRERELEASE by shape: the channel is
-# decided by the tag's name, not by our opinion of the product's maturity, so a bare `install.sh` (releases/latest) and
-# a bare `docker pull ...:latest` keep serving the stable release, and installing a Beta is an explicit `--version`
-# decision. These cases exist so that a future edit which "promotes" beta by widening a rule breaks a NAMED case.
-check 'beta-2-prerelease' 'v0.1.0-beta.2' prerelease 0
-check_one_word_on_stdout 'beta-2-one-word' 'v0.1.0-beta.2' prerelease
+# The release owner promoted the single tested Beta 2 tag. Keep nearby tags isolated.
+check 'beta-2-stable' 'v0.1.0-beta.2' stable 0
+check_one_word_on_stdout 'beta-2-one-word' 'v0.1.0-beta.2' stable
+check 'beta-2-with-rc-suffix' 'v0.1.0-beta.2-rc1' prerelease 0
+check 'beta-2-padded' 'v0.1.0-beta.02' prerelease 0
+check 'beta-2-other-minor' 'v0.2.0-beta.2' prerelease 0
 check 'beta-2-with-metadata' 'v0.1.0-beta.2+build.4' prerelease 0
 check 'beta-2-longer-number' 'v0.1.0-beta.20' prerelease 0
 check 'beta-3-is-not-graduated' 'v0.1.0-beta.3' prerelease 0
@@ -275,4 +275,4 @@ if [ "$failed" -ne 0 ]; then
   echo "FAIL: ${failed} of $((passed + failed)) version-classification cases did not hold" >&2
   exit 1
 fi
-echo "version-tag classification passed for ${passed} cases including the Beta 2 prerelease."
+echo "version-tag classification passed for ${passed} cases including the Beta 2 promotion."

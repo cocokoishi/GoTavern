@@ -762,7 +762,7 @@ test('Docker publication depends on the event, not just a tag ref', {skip:proces
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
     for (const [evt,ref,tag,opt,label,want,handoff=false] of [
         ['push','tag','v0.1.0-beta.2',false,'',['','false','','false']],
-        ['push','tag','v0.1.0-beta.2',false,'',['v0.1.0-beta.2','true','prerelease','false'],true],
+        ['push','tag','v0.1.0-beta.2',false,'',['v0.1.0-beta.2','true','stable','true'],true],
         ['push','tag','v1.2.3',false,'',['v1.2.3','true','stable','true']],
         ['schedule','branch','main',false,'',['','false','','false']],
         ['push','tag','v0.1.0-alpha.1',false,'',['v0.1.0-alpha.1','true','prerelease','false']],
@@ -790,8 +790,8 @@ test('Docker publication depends on the event, not just a tag ref', {skip:proces
 });
 
 test('post-publication checks require the correct GitHub and image channels', () => {
-    const stable = 'v0.1.0-alpha.20';
-    const preview = 'v0.1.0-beta.2';
+    const stable = 'v0.1.0-beta.2';
+    const preview = 'v0.1.0-beta.1';
     const url = 'https://github.com/cocokoishi/GoTavern/releases/tag/' + stable;
     const image = 'ghcr.io/cocokoishi/gotavern@sha256:';
     const current = image + 'a'.repeat(64), candidate = image + 'b'.repeat(64);
@@ -801,6 +801,7 @@ test('post-publication checks require the correct GitHub and image channels', ()
     for (const release of [latest, beta]) {
         assert.deepEqual(publishedChannel(release.tag_name, release, latest, url), { stable, digest: asset.digest });
     }
+    assert.throws(() => publishedChannel(stable, { ...latest, prerelease: true }, latest, url), /release channel/);
     assert.throws(() => publishedChannel(preview, { ...beta, draft: true }, latest, url), /draft release/);
     assert.throws(() => publishedChannel(preview, { ...beta, prerelease: false }, latest, url), /release channel/);
     assert.throws(() => publishedChannel(preview, beta, beta, url), /prerelease at latest/);
@@ -1869,13 +1870,13 @@ test('Beta 2 registry publication needs the successful same-run Release and uniq
     for (const s of writes) assert.match(s,/if: steps\.publishable\.outputs\.publish == 'true'/);
 });
 
-test('Beta 2 Docker gate reads only the official prerelease and separate latest pointer, correct staged archive and live tag', {skip:process.platform !== 'linux'}, async t => {
+test('Beta 2 Docker gate requires the promoted release at latest, the staged archive and the live tag', {skip:process.platform !== 'linux'}, async t => {
     const fs=await import('node:fs'), {tmpdir}=await import('node:os'), {spawnSync}=await import('node:child_process');
     const dir=fs.mkdtempSync(path.join(tmpdir(),'gotavern-beta2-image-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
     const sha=spawnSync('git',['rev-parse','HEAD'],{cwd:ROOT,encoding:'utf8'}).stdout.trim();assert.match(sha,/^[a-f0-9]{40}$/);
     const tag='v0.1.0-beta.2', digest='sha256:'+'b'.repeat(64), anno='e'.repeat(40), other='d'.repeat(40);
     const asset={name:'gotavern-linux-amd64.tar.gz',state:'uploaded',digest};
-    const beta={tag_name:tag,draft:false,prerelease:true,published_at:'2026-01-01T00:00:00Z',assets:[asset]};
+    const beta={tag_name:tag,draft:false,prerelease:false,published_at:'2026-01-01T00:00:00Z',assets:[asset]};
     const direct={ref:'refs/tags/'+tag,object:{type:'commit',sha}},annotated={...direct,object:{type:'tag',sha:anno}},deref={sha:anno,object:direct.object};
     fs.writeFileSync(path.join(dir,'gh'),`#!/bin/sh
 set -eu
@@ -1888,12 +1889,12 @@ case "$2" in
  *) exit 1 ;;
 esac
 `,{mode:0o755});
-    for(const [label,ok,release,ref=direct,object=deref,override={},latestTag='v0.1.0-alpha.20'] of [
+    for(const [label,ok,release,ref=direct,object=deref,override={},latestTag=tag] of [
         ['published lightweight tag',true,beta],['published annotated tag',true,beta,annotated],
-        ['beta leaked to latest',false,beta,direct,deref,{},tag],
+        ['stale stable pointer',false,beta,direct,deref,{},'v0.1.0-alpha.20'],
         ['empty latest',false,beta,direct,deref,{},''],
         ['release read failure',false,null],['wrong beta tag',false,{...beta,tag_name:'v1.0.0'}],
-        ['draft',false,{...beta,draft:true}],['stable',false,{...beta,prerelease:false}],
+        ['draft',false,{...beta,draft:true}],['prerelease',false,{...beta,prerelease:true}],
         ['not published',false,{...beta,published_at:null}],
         ['missing archive',false,{...beta,assets:[]}],['ambiguous archive',false,{...beta,assets:[asset,asset]}],
         ['not uploaded',false,{...beta,assets:[{...asset,state:'open'}]}],
