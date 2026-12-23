@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="benchmarkTitle benchmarkDesc">
-<title id="benchmarkTitle">GoTavern paired benchmark: faster on every timing row, lighter on memory</title>
-<desc id="benchmarkDesc">Cold start to first /version 200: SillyTavern (Node) 14,515 ms, GoTavern 165 ms (87.97-fold faster); Resident memory (RSS): SillyTavern (Node) 915 MB, GoTavern 40.5 MB (22.60-fold lighter); GET /version latency: SillyTavern (Node) 65.55 ms, GoTavern 0.429 ms (152.9-fold faster); GET / latency (HTML shell): SillyTavern (Node) 13.78 ms, GoTavern 8.59 ms (1.60-fold faster). Lower is better in every row; each row is drawn against its own zero-based axis whose maximum is printed at the axis end. Memory is decimal MB (1 MB = 1,000,000 bytes); every other value is milliseconds. Source: tests/perf/q22-baseline.json, run 42012475880 at commit f1396ce.</desc>
+<title id="benchmarkTitle">GoTavern and SillyTavern startup, memory and response time</title>
+<desc id="benchmarkDesc">Cold start to first /version 200: SillyTavern (Node) 9,886 ms, GoTavern 30 ms (329.5-fold faster). Resident memory (RSS): SillyTavern (Node) 1,268 MB, GoTavern 22.9 MB (55.37-fold lighter). GET /version latency: SillyTavern (Node) 27.04 ms, GoTavern 0.311 ms (86.98-fold faster). GET / latency (HTML shell): SillyTavern (Node) 9.87 ms, GoTavern 3.25 ms (3.03-fold faster). Lower is better in every row; each row is drawn against its own zero-based axis whose maximum is printed at the axis end. Memory is decimal MB (1 MB = 1,000,000 bytes); every other value is milliseconds. Source: tests/perf/q22-baseline.json, run 51182500941 at commit 75506bc.</desc>
 
   <style>
     .page { fill: #0d1117; }
@@ -28,8 +28,8 @@
   </style>
 <rect class="page" x="0" y="0" width="1200" height="675"/>
 <text class="kicker" x="48" y="42">PAIRED BENCHMARK &#183; ONE GITHUB RUNNER &#183; BOTH SERVERS FROM THE SAME CHECKOUT</text>
-<text class="headline" x="48" y="84">Faster. <tspan class="headline-accent">Lighter.</tspan></text>
-<text class="subtitle" x="48" y="110">GoTavern (Go) against pinned SillyTavern (Node), medians from 3 alternating rounds; lower is better in every row.</text>
+<text class="headline" x="48" y="84">Startup, memory and <tspan class="headline-accent">response time</tspan></text>
+<text class="subtitle" x="48" y="110">GoTavern (Go) against pinned SillyTavern 1.19.1 (Node), medians from 3 alternating rounds. Lower is better in every row.</text>
 <rect x="48" y="124" width="12" height="12" rx="3" class="bar-pinned"/>
 <text class="legend" x="68" y="135">SillyTavern (Node)</text>
 <rect x="228" y="124" width="12" height="12" rx="3" class="bar-go"/>
@@ -38,86 +38,86 @@
 <line class="hairline" x1="48" y1="152" x2="1152" y2="152"/>
 <text class="row-label" x="48" y="176">Cold start to first /version 200</text>
 <text class="row-note" x="48" y="198">median of 3 alternating rounds;</text>
-<text class="row-note" x="48" y="218">fresh data root, no config.yaml</text>
-<rect x="300" y="164" width="483.83" height="16" rx="8" class="bar-pinned"/>
-<rect x="300" y="196" width="5.50" height="16" rx="8" class="bar-go"/>
-<line class="tick" x1="300" y1="230" x2="800" y2="230"/>
-<line class="tick" x1="300" y1="226" x2="300" y2="234"/>
-<line class="tick" x1="550" y1="226" x2="550" y2="234"/>
-<line class="tick" x1="800" y1="226" x2="800" y2="234"/>
-<text class="axis-tick" x="300" y="252">0 ms</text>
-<text class="axis-tick" x="550" y="252" text-anchor="middle">7,500 ms</text>
-<text class="axis-tick" x="800" y="252" text-anchor="end">15,000 ms</text>
+<text class="row-note" x="48" y="218">fresh data root, seeded config</text>
+<rect x="380" y="164" width="371.71" height="16" rx="8" class="bar-pinned"/>
+<rect x="380" y="196" width="1.13" height="16" rx="8" class="bar-go"/>
+<line class="tick" x1="380" y1="230" x2="756" y2="230"/>
+<line class="tick" x1="380" y1="226" x2="380" y2="234"/>
+<line class="tick" x1="568" y1="226" x2="568" y2="234"/>
+<line class="tick" x1="756" y1="226" x2="756" y2="234"/>
+<text class="axis-tick" x="380" y="252">0 ms</text>
+<text class="axis-tick" x="568" y="252" text-anchor="middle">5,000 ms</text>
+<text class="axis-tick" x="756" y="252" text-anchor="end">10,000 ms</text>
 <text class="subject-tag" x="814" y="176" text-anchor="end">NODE</text>
-<text class="value value-pinned" x="824" y="176">14,515 ms</text>
+<text class="value value-pinned" x="824" y="176">9,886 ms</text>
 <text class="subject-tag" x="814" y="208" text-anchor="end">GO</text>
-<text class="value value-go" x="824" y="208">165 ms</text>
-<text class="ratio" x="976" y="184">87.97×</text>
+<text class="value value-go" x="824" y="208">30 ms</text>
+<text class="ratio" x="976" y="184">329.5×</text>
 <text class="verdict" x="976" y="210">FASTER</text>
 <text class="legend-note" x="976" y="232">COMPUTED</text>
 <line class="hairline" x1="48" y1="258" x2="1152" y2="258"/>
 <text class="row-label" x="48" y="292">Resident memory (RSS)</text>
 <text class="row-note" x="48" y="314">at readiness and after 60 calls</text>
 <text class="row-note" x="48" y="334">median of 6, decimal MB (1e6 B)</text>
-<text class="row-exact" x="48" y="354">915,484,672 B vs 40,513,536 B</text>
-<rect x="300" y="280" width="457.74" height="16" rx="8" class="bar-pinned"/>
-<rect x="300" y="312" width="20.26" height="16" rx="8" class="bar-go"/>
-<line class="tick" x1="300" y1="346" x2="800" y2="346"/>
-<line class="tick" x1="300" y1="342" x2="300" y2="350"/>
-<line class="tick" x1="550" y1="342" x2="550" y2="350"/>
-<line class="tick" x1="800" y1="342" x2="800" y2="350"/>
-<text class="axis-tick" x="300" y="368">0 MB</text>
-<text class="axis-tick" x="550" y="368" text-anchor="middle">500 MB</text>
-<text class="axis-tick" x="800" y="368" text-anchor="end">1,000 MB</text>
+<text class="row-exact" x="48" y="354">1,267,695,616 B vs 22,894,592 B</text>
+<rect x="380" y="280" width="317.77" height="16" rx="8" class="bar-pinned"/>
+<rect x="380" y="312" width="5.74" height="16" rx="8" class="bar-go"/>
+<line class="tick" x1="380" y1="346" x2="756" y2="346"/>
+<line class="tick" x1="380" y1="342" x2="380" y2="350"/>
+<line class="tick" x1="568" y1="342" x2="568" y2="350"/>
+<line class="tick" x1="756" y1="342" x2="756" y2="350"/>
+<text class="axis-tick" x="380" y="368">0 MB</text>
+<text class="axis-tick" x="568" y="368" text-anchor="middle">750 MB</text>
+<text class="axis-tick" x="756" y="368" text-anchor="end">1,500 MB</text>
 <text class="subject-tag" x="814" y="292" text-anchor="end">NODE</text>
-<text class="value value-pinned" x="824" y="292">915 MB</text>
+<text class="value value-pinned" x="824" y="292">1,268 MB</text>
 <text class="subject-tag" x="814" y="324" text-anchor="end">GO</text>
-<text class="value value-go" x="824" y="324">40.5 MB</text>
-<text class="ratio" x="976" y="300">22.60×</text>
+<text class="value value-go" x="824" y="324">22.9 MB</text>
+<text class="ratio" x="976" y="300">55.37×</text>
 <text class="verdict" x="976" y="326">LIGHTER</text>
 <text class="legend-note" x="976" y="348">COMPUTED</text>
 <line class="hairline" x1="48" y1="374" x2="1152" y2="374"/>
 <text class="row-label" x="48" y="408">GET /version latency</text>
 <text class="row-note" x="48" y="430">median of 90 sequential requests;</text>
-<text class="row-note" x="48" y="450">p95 70.33 ms / 0.596 ms</text>
-<rect x="300" y="396" width="409.68" height="16" rx="8" class="bar-pinned"/>
-<rect x="300" y="428" width="5.00" height="16" rx="8" class="bar-go"/>
-<line class="tick" x1="300" y1="462" x2="800" y2="462"/>
-<line class="tick" x1="300" y1="458" x2="300" y2="466"/>
-<line class="tick" x1="550" y1="458" x2="550" y2="466"/>
-<line class="tick" x1="800" y1="458" x2="800" y2="466"/>
-<text class="axis-tick" x="300" y="484">0 ms</text>
-<text class="axis-tick" x="550" y="484" text-anchor="middle">40 ms</text>
-<text class="axis-tick" x="800" y="484" text-anchor="end">80 ms</text>
+<text class="row-note" x="48" y="450">p95 28.66 ms / 0.642 ms</text>
+<rect x="380" y="396" width="338.88" height="16" rx="8" class="bar-pinned"/>
+<rect x="380" y="428" width="3.90" height="16" rx="8" class="bar-go"/>
+<line class="tick" x1="380" y1="462" x2="756" y2="462"/>
+<line class="tick" x1="380" y1="458" x2="380" y2="466"/>
+<line class="tick" x1="568" y1="458" x2="568" y2="466"/>
+<line class="tick" x1="756" y1="458" x2="756" y2="466"/>
+<text class="axis-tick" x="380" y="484">0 ms</text>
+<text class="axis-tick" x="568" y="484" text-anchor="middle">15 ms</text>
+<text class="axis-tick" x="756" y="484" text-anchor="end">30 ms</text>
 <text class="subject-tag" x="814" y="408" text-anchor="end">NODE</text>
-<text class="value value-pinned" x="824" y="408">65.55 ms</text>
+<text class="value value-pinned" x="824" y="408">27.04 ms</text>
 <text class="subject-tag" x="814" y="440" text-anchor="end">GO</text>
-<text class="value value-go" x="824" y="440">0.429 ms</text>
-<text class="ratio" x="976" y="416">152.9×</text>
+<text class="value value-go" x="824" y="440">0.311 ms</text>
+<text class="ratio" x="976" y="416">86.98×</text>
 <text class="verdict" x="976" y="442">FASTER</text>
 <text class="legend-note" x="976" y="464">COMPUTED</text>
 <line class="hairline" x1="48" y1="490" x2="1152" y2="490"/>
 <text class="row-label" x="48" y="524">GET / latency (HTML shell)</text>
 <text class="row-note" x="48" y="546">median of 90 sequential requests;</text>
 <text class="row-note" x="48" y="566">body fully consumed</text>
-<rect x="300" y="512" width="459.34" height="16" rx="8" class="bar-pinned"/>
-<rect x="300" y="544" width="286.31" height="16" rx="8" class="bar-go"/>
-<line class="tick" x1="300" y1="578" x2="800" y2="578"/>
-<line class="tick" x1="300" y1="574" x2="300" y2="582"/>
-<line class="tick" x1="550" y1="574" x2="550" y2="582"/>
-<line class="tick" x1="800" y1="574" x2="800" y2="582"/>
-<text class="axis-tick" x="300" y="600">0 ms</text>
-<text class="axis-tick" x="550" y="600" text-anchor="middle">7.5 ms</text>
-<text class="axis-tick" x="800" y="600" text-anchor="end">15 ms</text>
+<rect x="380" y="512" width="371.15" height="16" rx="8" class="bar-pinned"/>
+<rect x="380" y="544" width="122.38" height="16" rx="8" class="bar-go"/>
+<line class="tick" x1="380" y1="578" x2="756" y2="578"/>
+<line class="tick" x1="380" y1="574" x2="380" y2="582"/>
+<line class="tick" x1="568" y1="574" x2="568" y2="582"/>
+<line class="tick" x1="756" y1="574" x2="756" y2="582"/>
+<text class="axis-tick" x="380" y="600">0 ms</text>
+<text class="axis-tick" x="568" y="600" text-anchor="middle">5 ms</text>
+<text class="axis-tick" x="756" y="600" text-anchor="end">10 ms</text>
 <text class="subject-tag" x="814" y="524" text-anchor="end">NODE</text>
-<text class="value value-pinned" x="824" y="524">13.78 ms</text>
+<text class="value value-pinned" x="824" y="524">9.87 ms</text>
 <text class="subject-tag" x="814" y="556" text-anchor="end">GO</text>
-<text class="value value-go" x="824" y="556">8.59 ms</text>
-<text class="ratio" x="976" y="532">1.60×</text>
+<text class="value value-go" x="824" y="556">3.25 ms</text>
+<text class="ratio" x="976" y="532">3.03×</text>
 <text class="verdict" x="976" y="558">FASTER</text>
 <text class="legend-note" x="976" y="580">COMPUTED</text>
 <line class="hairline" x1="48" y1="620" x2="1152" y2="620"/>
-<text class="footer" x="48" y="638">generated from tests/perf/q22-baseline.json &#183; run 42012475880 &#183; commit f1396ce &#183; 3 rounds &#215; 30 requests/path</text>
-<text class="footer" x="48" y="654">memory decimal MB (1e6 B); other values ms &#183; ratios computed from the two printed values &#183; bar floor is legibility only</text>
-<text class="footer" x="48" y="670">dark variant &#183; blue/orange colour-blind-safe pair &#183; no external font, image, script or network reference &#183; never hand-edited</text>
+<text class="footer" x="48" y="638">generated from tests/perf/q22-baseline.json &#183; run 51182500941 &#183; commit 75506bc &#183; 3 rounds &#215; 30 requests/path</text>
+<text class="footer" x="48" y="654">Ratios use unrounded medians. Each bar shows its full measured length from zero.</text>
+<text class="footer" x="48" y="670">Includes server work on the local runner. Excludes browser rendering, model latency and internet transit.</text>
 </svg>

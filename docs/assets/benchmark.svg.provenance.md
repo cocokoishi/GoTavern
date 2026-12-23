@@ -1,84 +1,29 @@
-# docs/assets/benchmark.svg and benchmark-light.svg — provenance
+# Performance chart provenance
 
-The figures are **generated**, never hand-drawn. Every number in them is read out of a recorded benchmark artefact;
-`tools/benchmark-svg.mjs` contains no measured value and refuses to render if a field it needs is absent. It also
-refuses to render without a run id and a measured commit, because a figure that names no run and no tree is a number
-with no provenance. Both come from the committed baseline's `provenance` block, so the release path cannot mistype
-them, and `tools/check-perf-docs.mjs` regenerates BOTH variants from that baseline and byte-compares each with the
-committed SVG in CI.
+The two themes display the same measurements. The 1200 × 675 canvas uses `benchmark.svg` for dark mode and `benchmark-light.svg` for light mode. The README table provides a readable alternative at narrow widths. Every row starts at zero. The chart uses milliseconds for time and decimal MB (1e6 B) for memory, with units stated on the row.
 
-## Two files, one drawing
+## Source
 
-| file | canvas | used for |
-|---|---|---|
-| `docs/assets/benchmark.svg` | 1200 × 675 (16:9) | GitHub dark mode (`#0d1117` canvas) |
-| `docs/assets/benchmark-light.svg` | 1200 × 675 (16:9) | GitHub light mode (`#ffffff` canvas) |
-
-The README references them through one `<picture>` element with
-`<source media="(prefers-color-scheme: dark)" srcset="docs/assets/benchmark.svg">` and the light file as the
-`<img>` fallback, so GitHub selects the variant that matches the reader's colour scheme. One image cannot be
-optimal on both canvases: a dark-only figure reads as a foreign panel in light mode, and a light-only figure either
-glares in dark mode or has to abandon its accent colour to keep contrast. Both variants share the layout and every
-printed number, so a reader switching themes sees the same drawing.
-
-## The artefact it is drawn from
-
-The recorded artefact is committed as `tests/perf/q22-baseline.json` (the wrapper embeds the downloaded q22 artefact
-verbatim; `docs/perf-baseline.md` §8 is the one-commit update procedure). The figures are regenerated from it with:
-
-```
-node tools/benchmark-svg.mjs --report tests/perf/q22-baseline.json \
-    --out docs/assets/benchmark.svg --out-light docs/assets/benchmark-light.svg
-node tools/check-perf-docs.mjs
-```
-
-The baseline itself was recorded from the Actions artifacts of run `42012475880`
-(`gh run download 42012475880 -n q22-paired-benchmark` and `-n smoke-metrics`) by
-`tools/record-perf-baseline.mjs`, which refuses a run/commit/runner mismatch between the two artifacts.
-
-| field | value |
+| Field | Value |
 |---|---|
-| committed baseline | `tests/perf/q22-baseline.json` (wrapper; the q22 artefact is embedded verbatim under `report`) |
-| workflow | `GoTavern smoke metrics` |
-| run id | `42012475880` (conclusion: success) |
-| run branch / event | `main`, `workflow_dispatch` |
-| commit measured | `f1396cec6a26719501801846577f26d0cca0156b` (the alpha.15 code-complete commit; the documentation pass is a descendant, so the same-SHA `GoTavern smoke metrics` gate at the tag commit is a SEPARATE run whose id the release body's evidence table carries) |
-| runner image | `ubuntu26` |
-| host (same run) | `ubuntu26` `20261026.180.1`, Linux/X64, kernel `7.0.0-1017-azure`, 4 vCPU, 16,759,443,456 B RAM, Node `v24.22.1` (from the same run's `smoke-metrics` artifact) |
-| Go toolchain | `go.mod` directive `1.27.3`, read by `setup-go` via `go-version-file: go.mod`; the artefact itself does not record the toolchain |
-| rounds / requests | 3 alternating rounds x 30 sequential requests per path |
-| soak | 2 x 10-minute windows, one per subject, 30 s sampling (both completed) |
-| unit rule | decimal MB, 1 MB = 1,000,000 bytes. The unit is **stated on the row** it applies to — the RSS row note reads `decimal MB (1e6 B)` — and the exact byte count is printed too, so the rounding is checkable |
-| figure size | 1200 x 675 pixels, 16:9; both variants are byte-compared in CI |
+| run id | `51182500941` ([measurements](https://github.com/cocokoishi/GoTavern/actions/runs/51182500941)) |
+| commit | `75506bc7cf3cfee6e8c72f1be5e5e68ca89336ee` |
+| server | GoTavern Beta 2 for Linux amd64 and SillyTavern 1.19.1 |
+| executable | `31e265fb49a1f1c069e267ae1e38e25ca7ea127057591563b662605985b3bbb8` |
+| report | `656e1e0116b64559f96b24ccce4811a29e08ea7e2e632ab437d11d9c498b6b8b` |
+| runner | `ubuntu26`, 4 vCPU, 16,463,368,192 B |
+| cold starts and routes | 3 alternating rounds x 30 sequential requests per path |
+| drift | 2 x 10-minute windows, one per subject, 30 s sampling (both completed) |
 
-`docs/goal-scorecard.md` row Q22 cites this alpha.15 measurement for the method and names this provenance record
-for the current figure; the README's Performance table quotes this run's medians, and both figure variants are
-generated from the same artefact, so the picture and the table restate ONE recording.
+The [release check](https://github.com/cocokoishi/GoTavern/actions/runs/51217868511) verified the executable inside the public archive against the paired job. The [baseline](../../tests/perf/q22-baseline.json) contains the raw samples and verification record. See [test conditions](../performance.md) and the [update procedure](../perf-baseline.md).
 
-## Why this run and not another one
-
-- **It measured the alpha.15 CODE commit, and the tag is a docs-only descendant.** `f1396ce` is the commit the
-  audit round's code, tests and gates last changed; the release tag points at the documentation commit after it, so
-  the figure cites the run that measured the code, while the release body's evidence table carries the separate
-  same-SHA `GoTavern smoke metrics` run at the tag commit. Both are named, and neither is inferred from the other.
-- **It is compared with alpha.14 explicitly, and the difference is called what it is.** alpha.14's record
-  (`41777492725`, commit `4fd8ed7`) measured boot 163 ms, RSS 39.8 MB, `/version` 0.403 ms and `/` 8.28 ms; this
-  run measured 165 ms, 40.5 MB, 0.429 ms and 8.59 ms. Every delta is 1-6%, which is the order of run-to-run
-  variation this runner class has recorded (the boot history in the next section spans 8.8-14.6 s for one
-  subject), so the README states the four numbers as measured and does NOT claim an improvement in them. The
-  optimization this release ships is at the allocation level on `/api/characters/all`, where the measured gain is
-  much larger than that variation.
-- **It measured the same experiment.** Same runner image, same alternating rounds, same fresh-`mkdtemp` data root
-  per round, same 30 requests per path, and the artefact asserts `everyRoundAnswered`, `sampleCountsMatch`,
-  `soakCompleted` and `soakSeriesMatch`.
-- **The absolute numbers are host noise; the ratio is not.** Pinned boot has been measured at 14,355 ms, 8,777 ms,
-  12,985 ms, 9,941 ms, 9,878 ms, 9,637 ms and 13,843 ms on the same image, and GoTavern's at 136 ms, 61 ms,
-  32 ms, 185 ms, 189 ms, 397 ms and 162 ms. That is why the figure cites ONE runner and ONE run id, and why the README
-  calls the numbers a comparison rather than a budget. The figure was regenerated from the released-commit gate run
-  for alpha.13; quoting an older figure's numbers as this release's performance would have been an unmeasured claim,
-  not a conservative one.
+The [rendered widths](../../scripts/check-paired-docs.sh) are 360, 720 and 1,200 CSS pixels. The 13 px minimum at native size applies to the source drawing. The headline and ratio checks measure their scaled sizes separately.
 
 ## Editing this figure
+
+```sh
+node tools/benchmark-svg.mjs --report tests/perf/q22-baseline.json --out docs/assets/benchmark.svg --out-light docs/assets/benchmark-light.svg
+```
 
 Do not edit either SVG. Change the artefact or the generator and regenerate, so the numbers in the picture remain a
 restatement of a recording rather than a retyping of one. Two runs of the generator over the same inputs produce

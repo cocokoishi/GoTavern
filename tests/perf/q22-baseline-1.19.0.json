@@ -1,0 +1,860 @@
+{
+  "schemaVersion": 1,
+  "provenance": {
+    "runId": "42012475880",
+    "commit": "f1396cec6a26719501801846577f26d0cca0156b",
+    "workflow": "GoTavern smoke metrics",
+    "job": "paired-linux-amd64",
+    "artifact": "q22-paired-benchmark",
+    "recordedAt": "2026-11-05T11:03:05.432Z",
+    "measuredBy": "tests/perf/q22-paired-benchmark.mjs (--rounds 3 --requests 30, 10-minute soak per subject)",
+    "build": {
+      "cgoEnabled": "0",
+      "trimpath": true,
+      "ldflags": "-s -w -X main.version=paired-42012475880",
+      "source": "smoke-metrics.yml paired-linux-amd64 build step"
+    },
+    "goVersion": {
+      "value": "1.27.3",
+      "source": "go.mod `go` directive at the measured commit; the workflow uses setup-go `go-version-file: go.mod`; the artefact itself does not record the toolchain"
+    },
+    "gomaxprocs": {
+      "value": null,
+      "reason": "the q22 harness sets no GOMAXPROCS, so it defaults to the runner CPU count; the environment is not recorded in the artefact, so it is named rather than invented"
+    },
+    "host": {
+      "runnerImage": "ubuntu26",
+      "runnerImageVersion": "20261026.180.1",
+      "runnerOs": "Linux",
+      "runnerArch": "X64",
+      "kernel": "7.0.0-1017-azure",
+      "cpuCount": 4,
+      "totalMemoryBytes": 16759443456,
+      "nodeVersion": "v24.22.1",
+      "source": "smoke-metrics.json host block from the SAME run id and commit"
+    },
+    "notes": [
+      "The q22 artefact is embedded verbatim under `report`; no number is retyped.",
+      "Host facts come from the smoke-metrics.json of the SAME run id and commit, verified by the recorder.",
+      "A new run replaces this file and the docs it feeds in ONE commit; see docs/perf-baseline.md."
+    ]
+  },
+  "report": {
+    "schemaVersion": 1,
+    "question": "With the same runner, the same fresh data root and the same requests, how do pinned Node SillyTavern and GoTavern compare on boot, RSS and latency?",
+    "runnerImage": "ubuntu26",
+    "rounds": 3,
+    "requestsPerRound": 30,
+    "binary": "/home/runner/work/GoTavern/GoTavern/paired-work/install/gotavern",
+    "samples": [
+      {
+        "round": 0,
+        "subject": "pinned",
+        "dataRoot": "/tmp/gotavern-q22-pinned-zdLpAR",
+        "port": 42643,
+        "bootMs": 14515,
+        "rssBytes": [
+          906354688,
+          883142656
+        ],
+        "latencyVersion": [
+          74.769608,
+          68.835239,
+          64.806985,
+          61.85447,
+          62.335546,
+          68.536772,
+          58.345824,
+          67.038177,
+          66.801485,
+          66.778472,
+          64.990197,
+          58.60083,
+          66.507006,
+          56.705475,
+          62.332009,
+          62.406016,
+          62.753566,
+          58.138708,
+          63.197544,
+          64.571015,
+          59.72673,
+          62.351556,
+          58.155028,
+          65.841306,
+          59.184429,
+          61.734765,
+          60.856267,
+          64.394236,
+          58.337779,
+          63.453882
+        ],
+        "latencyRoot": [
+          22.485316,
+          15.761508,
+          20.103168,
+          14.423342,
+          14.639615,
+          18.944655,
+          14.09664,
+          13.740177,
+          18.165833,
+          14.168768,
+          13.59108,
+          16.12601,
+          13.30231,
+          13.518604,
+          17.550524,
+          12.905979,
+          12.994506,
+          18.48129,
+          13.661244,
+          13.500662,
+          18.517658,
+          13.576078,
+          13.402989,
+          20.3936,
+          33.886987,
+          29.760827,
+          17.046925,
+          12.827422,
+          12.56862,
+          16.487669
+        ],
+        "stopMs": 82,
+        "failure": null
+      },
+      {
+        "round": 0,
+        "subject": "gotavern",
+        "dataRoot": "/tmp/gotavern-q22-gotavern-Xpp0A4",
+        "port": 42619,
+        "bootMs": 167,
+        "rssBytes": [
+          38060032,
+          42606592
+        ],
+        "latencyVersion": [
+          0.587707,
+          0.768183,
+          0.528236,
+          0.454738,
+          0.451863,
+          0.449208,
+          0.436835,
+          0.595742,
+          0.497137,
+          0.402611,
+          0.437216,
+          0.38584,
+          0.485305,
+          0.397742,
+          0.39634,
+          0.448567,
+          0.419152,
+          0.436354,
+          0.420354,
+          0.448076,
+          0.403082,
+          0.385519,
+          0.420685,
+          0.394436,
+          0.434741,
+          0.409334,
+          0.479625,
+          0.443879,
+          0.491117,
+          0.461551
+        ],
+        "latencyRoot": [
+          8.707316,
+          14.286875,
+          9.460029,
+          9.135654,
+          12.703377,
+          9.093539,
+          9.927106,
+          13.860379,
+          7.976854,
+          8.490333,
+          8.405816,
+          11.171232,
+          7.117871,
+          8.133497,
+          11.529385,
+          8.75087,
+          8.959259,
+          11.969049,
+          9.228172,
+          7.919949,
+          12.690196,
+          8.161883,
+          8.63825,
+          8.041055,
+          8.950913,
+          12.343778,
+          7.517517,
+          7.367427,
+          13.471003,
+          8.6122
+        ],
+        "stopMs": 3,
+        "failure": null
+      },
+      {
+        "round": 1,
+        "subject": "pinned",
+        "dataRoot": "/tmp/gotavern-q22-pinned-4yBhMv",
+        "port": 46717,
+        "bootMs": 14454,
+        "rssBytes": [
+          906317824,
+          924614656
+        ],
+        "latencyVersion": [
+          66.57514,
+          66.186886,
+          63.221372,
+          65.492252,
+          69.790441,
+          71.208297,
+          69.309323,
+          69.472835,
+          69.775813,
+          65.713442,
+          64.861342,
+          65.604118,
+          68.347328,
+          64.978671,
+          67.18425,
+          63.512225,
+          63.057546,
+          63.02906,
+          69.214038,
+          65.625076,
+          64.631926,
+          59.491267,
+          61.492174,
+          62.213921,
+          59.914328,
+          62.638244,
+          63.308525,
+          62.154441,
+          62.238777,
+          58.464029
+        ],
+        "latencyRoot": [
+          18.257307,
+          13.938708,
+          13.932954,
+          13.881148,
+          14.416916,
+          14.824391,
+          14.504071,
+          14.469556,
+          14.390396,
+          18.685641,
+          12.839142,
+          13.265528,
+          17.403444,
+          12.685405,
+          13.599109,
+          17.219591,
+          12.675446,
+          13.428336,
+          17.918476,
+          14.191216,
+          12.913611,
+          17.655132,
+          13.301027,
+          15.343166,
+          17.463706,
+          12.904966,
+          12.758932,
+          17.106721,
+          12.492214,
+          12.750858
+        ],
+        "stopMs": 84,
+        "failure": null
+      },
+      {
+        "round": 1,
+        "subject": "gotavern",
+        "dataRoot": "/tmp/gotavern-q22-gotavern-okipQx",
+        "port": 34637,
+        "bootMs": 164,
+        "rssBytes": [
+          38420480,
+          42844160
+        ],
+        "latencyVersion": [
+          0.691221,
+          1.061231,
+          0.475929,
+          0.495946,
+          0.40152,
+          0.442646,
+          0.404255,
+          0.47674,
+          0.425705,
+          0.511175,
+          0.460329,
+          0.400437,
+          0.429843,
+          0.376643,
+          0.484224,
+          0.437928,
+          0.487921,
+          0.399826,
+          0.441254,
+          0.369881,
+          0.357628,
+          0.398434,
+          0.351135,
+          0.349553,
+          0.37516,
+          0.360303,
+          0.363559,
+          0.445502,
+          0.403142,
+          0.456422
+        ],
+        "latencyRoot": [
+          7.75524,
+          9.848648,
+          10.774788,
+          9.473287,
+          7.800258,
+          8.497944,
+          8.680859,
+          12.705663,
+          8.983693,
+          10.083139,
+          7.853975,
+          13.725437,
+          9.752709,
+          8.288814,
+          7.738339,
+          7.162634,
+          10.279003,
+          8.92336,
+          8.769163,
+          7.989006,
+          11.769124,
+          8.21022,
+          7.984147,
+          7.826463,
+          7.912203,
+          7.752575,
+          8.445669,
+          8.580821,
+          8.403139,
+          9.041926
+        ],
+        "stopMs": 3,
+        "failure": null
+      },
+      {
+        "round": 2,
+        "subject": "pinned",
+        "dataRoot": "/tmp/gotavern-q22-pinned-jHffEd",
+        "port": 35637,
+        "bootMs": 14556,
+        "rssBytes": [
+          1191292928,
+          1214898176
+        ],
+        "latencyVersion": [
+          70.33235,
+          69.722383,
+          67.819017,
+          63.744959,
+          66.293037,
+          68.628413,
+          69.386396,
+          67.49366,
+          67.123016,
+          65.492297,
+          64.848637,
+          64.014549,
+          65.821182,
+          64.788484,
+          64.046571,
+          68.416238,
+          67.976798,
+          71.194036,
+          70.258673,
+          70.049623,
+          68.386473,
+          65.827552,
+          67.577464,
+          68.016883,
+          67.601148,
+          68.478213,
+          69.410391,
+          67.884975,
+          70.076764,
+          72.000269
+        ],
+        "latencyRoot": [
+          19.435684,
+          13.787102,
+          13.531938,
+          18.448163,
+          13.289768,
+          13.385865,
+          13.773077,
+          18.186983,
+          13.158551,
+          13.463069,
+          12.655985,
+          13.443492,
+          13.307699,
+          17.120598,
+          12.527695,
+          13.048165,
+          12.80809,
+          17.368691,
+          12.951335,
+          13.262716,
+          18.324972,
+          13.435535,
+          12.896534,
+          12.595873,
+          12.686353,
+          19.793721,
+          12.573237,
+          12.616601,
+          16.811902,
+          12.837062
+        ],
+        "stopMs": 116,
+        "failure": null
+      },
+      {
+        "round": 2,
+        "subject": "gotavern",
+        "dataRoot": "/tmp/gotavern-q22-gotavern-p5BKhS",
+        "port": 41213,
+        "bootMs": 165,
+        "rssBytes": [
+          38359040,
+          42835968
+        ],
+        "latencyVersion": [
+          0.504173,
+          0.746562,
+          0.394886,
+          0.409704,
+          0.385348,
+          0.393082,
+          0.378195,
+          0.382093,
+          0.398923,
+          0.355413,
+          0.398974,
+          0.344932,
+          0.378296,
+          0.467752,
+          0.50427,
+          0.450851,
+          0.450079,
+          0.469084,
+          0.430102,
+          0.429972,
+          0.427347,
+          0.456711,
+          0.489753,
+          0.366033,
+          0.397932,
+          0.355953,
+          0.345534,
+          0.397761,
+          0.348029,
+          0.360632
+        ],
+        "latencyRoot": [
+          9.322901,
+          16.166389,
+          8.597829,
+          7.319816,
+          12.935124,
+          7.284591,
+          7.913373,
+          8.3154,
+          7.937748,
+          11.914002,
+          8.462679,
+          7.899017,
+          12.574712,
+          8.37335,
+          7.918362,
+          11.972498,
+          7.662004,
+          7.248253,
+          7.553401,
+          8.054115,
+          11.522361,
+          8.127151,
+          7.60082,
+          12.023715,
+          7.695517,
+          7.783704,
+          11.702694,
+          7.907852,
+          7.784172,
+          12.168857
+        ],
+        "stopMs": 3,
+        "failure": null
+      }
+    ],
+    "asserted": {
+      "everyRoundAnswered": true,
+      "sampleCountsMatch": true,
+      "soakCompleted": true,
+      "soakSeriesMatch": true
+    },
+    "notes": [
+      "A paired median on a shared runner is evidence for a report, not a release gate; asserting a threshold here would encode the runner into the product contract.",
+      "RSS comes from /proc/<pid>/status VmRSS and is null off Linux, with that reason rather than a zero.",
+      "Both subjects boot over a mkdtemp data root that each round deletes, so a warm page cache is the only carry-over.",
+      "The soak window is bounded and its samples are a SERIES: a stable creep and a single collection-then-recovery are different facts and a delta alone cannot distinguish them."
+    ],
+    "soak": [
+      {
+        "subject": "pinned",
+        "windowMs": 600000,
+        "sampleEveryMs": 30000,
+        "series": [
+          {
+            "atMs": 15795,
+            "rssBytes": 901115904,
+            "p95Ms": 66.09543,
+            "medianMs": 60.346481999999995,
+            "requests": 20
+          },
+          {
+            "atMs": 45571,
+            "rssBytes": 321245184,
+            "p95Ms": 59.13775,
+            "medianMs": 48.762102,
+            "requests": 20
+          },
+          {
+            "atMs": 75553,
+            "rssBytes": 324132864,
+            "p95Ms": 56.157558,
+            "medianMs": 47.073131000000004,
+            "requests": 20
+          },
+          {
+            "atMs": 105638,
+            "rssBytes": 326819840,
+            "p95Ms": 87.231068,
+            "medianMs": 49.8439065,
+            "requests": 20
+          },
+          {
+            "atMs": 135658,
+            "rssBytes": 327069696,
+            "p95Ms": 59.590057,
+            "medianMs": 53.696597499999996,
+            "requests": 20
+          },
+          {
+            "atMs": 165754,
+            "rssBytes": 327626752,
+            "p95Ms": 60.660979,
+            "medianMs": 58.0028315,
+            "requests": 20
+          },
+          {
+            "atMs": 195768,
+            "rssBytes": 327245824,
+            "p95Ms": 88.233701,
+            "medianMs": 57.2302015,
+            "requests": 20
+          },
+          {
+            "atMs": 225690,
+            "rssBytes": 327835648,
+            "p95Ms": 62.422503,
+            "medianMs": 53.626331,
+            "requests": 20
+          },
+          {
+            "atMs": 255668,
+            "rssBytes": 328417280,
+            "p95Ms": 62.326957,
+            "medianMs": 50.8128635,
+            "requests": 20
+          },
+          {
+            "atMs": 285662,
+            "rssBytes": 328675328,
+            "p95Ms": 81.391071,
+            "medianMs": 49.459445,
+            "requests": 20
+          },
+          {
+            "atMs": 315593,
+            "rssBytes": 328699904,
+            "p95Ms": 51.146153,
+            "medianMs": 46.281405,
+            "requests": 20
+          },
+          {
+            "atMs": 345591,
+            "rssBytes": 328966144,
+            "p95Ms": 48.926503,
+            "medianMs": 44.876554999999996,
+            "requests": 20
+          },
+          {
+            "atMs": 375617,
+            "rssBytes": 329056256,
+            "p95Ms": 71.542447,
+            "medianMs": 43.827037000000004,
+            "requests": 20
+          },
+          {
+            "atMs": 405638,
+            "rssBytes": 329314304,
+            "p95Ms": 47.543499,
+            "medianMs": 44.860181999999995,
+            "requests": 20
+          },
+          {
+            "atMs": 435632,
+            "rssBytes": 329314304,
+            "p95Ms": 46.506186,
+            "medianMs": 44.009535,
+            "requests": 20
+          },
+          {
+            "atMs": 465648,
+            "rssBytes": 329580544,
+            "p95Ms": 46.530075,
+            "medianMs": 43.271114,
+            "requests": 20
+          },
+          {
+            "atMs": 495703,
+            "rssBytes": 329703424,
+            "p95Ms": 65.56218,
+            "medianMs": 43.3588765,
+            "requests": 20
+          },
+          {
+            "atMs": 525680,
+            "rssBytes": 329748480,
+            "p95Ms": 47.538445,
+            "medianMs": 43.519221,
+            "requests": 20
+          },
+          {
+            "atMs": 555705,
+            "rssBytes": 329785344,
+            "p95Ms": 45.883095,
+            "medianMs": 43.478301,
+            "requests": 20
+          },
+          {
+            "atMs": 585763,
+            "rssBytes": 329814016,
+            "p95Ms": 62.800855,
+            "medianMs": 44.4588875,
+            "requests": 20
+          }
+        ],
+        "failures": [],
+        "rssDriftBytes": -571301888,
+        "p95DriftMs": -3.2945749999999947
+      },
+      {
+        "subject": "gotavern",
+        "windowMs": 600000,
+        "sampleEveryMs": 30000,
+        "series": [
+          {
+            "atMs": 170,
+            "rssBytes": 38293504,
+            "p95Ms": 0.963929,
+            "medianMs": 0.437637,
+            "requests": 20
+          },
+          {
+            "atMs": 30171,
+            "rssBytes": 38428672,
+            "p95Ms": 1.37295,
+            "medianMs": 0.490139,
+            "requests": 20
+          },
+          {
+            "atMs": 60198,
+            "rssBytes": 38498304,
+            "p95Ms": 1.330263,
+            "medianMs": 0.442992,
+            "requests": 20
+          },
+          {
+            "atMs": 90220,
+            "rssBytes": 38563840,
+            "p95Ms": 1.259249,
+            "medianMs": 0.46696150000000003,
+            "requests": 20
+          },
+          {
+            "atMs": 120247,
+            "rssBytes": 38486016,
+            "p95Ms": 1.49456,
+            "medianMs": 0.437697,
+            "requests": 20
+          },
+          {
+            "atMs": 150266,
+            "rssBytes": 38510592,
+            "p95Ms": 1.330162,
+            "medianMs": 0.43384,
+            "requests": 20
+          },
+          {
+            "atMs": 180287,
+            "rssBytes": 38514688,
+            "p95Ms": 1.23706,
+            "medianMs": 0.410186,
+            "requests": 20
+          },
+          {
+            "atMs": 210318,
+            "rssBytes": 38522880,
+            "p95Ms": 2.629797,
+            "medianMs": 0.4969175,
+            "requests": 20
+          },
+          {
+            "atMs": 240339,
+            "rssBytes": 38002688,
+            "p95Ms": 1.59179,
+            "medianMs": 0.43403,
+            "requests": 20
+          },
+          {
+            "atMs": 270348,
+            "rssBytes": 38031360,
+            "p95Ms": 1.287122,
+            "medianMs": 0.43590850000000003,
+            "requests": 20
+          },
+          {
+            "atMs": 300371,
+            "rssBytes": 38117376,
+            "p95Ms": 1.306529,
+            "medianMs": 0.40189050000000004,
+            "requests": 20
+          },
+          {
+            "atMs": 330389,
+            "rssBytes": 38227968,
+            "p95Ms": 1.140498,
+            "medianMs": 0.458461,
+            "requests": 20
+          },
+          {
+            "atMs": 360403,
+            "rssBytes": 38334464,
+            "p95Ms": 2.091657,
+            "medianMs": 0.4214775,
+            "requests": 20
+          },
+          {
+            "atMs": 390427,
+            "rssBytes": 38383616,
+            "p95Ms": 1.297201,
+            "medianMs": 0.4339095,
+            "requests": 20
+          },
+          {
+            "atMs": 420454,
+            "rssBytes": 38477824,
+            "p95Ms": 1.346302,
+            "medianMs": 0.43380450000000004,
+            "requests": 20
+          },
+          {
+            "atMs": 450476,
+            "rssBytes": 38592512,
+            "p95Ms": 1.226478,
+            "medianMs": 0.4307345,
+            "requests": 20
+          },
+          {
+            "atMs": 480481,
+            "rssBytes": 37806080,
+            "p95Ms": 1.349698,
+            "medianMs": 0.4220725,
+            "requests": 20
+          },
+          {
+            "atMs": 510507,
+            "rssBytes": 37933056,
+            "p95Ms": 1.384885,
+            "medianMs": 0.435939,
+            "requests": 20
+          },
+          {
+            "atMs": 540532,
+            "rssBytes": 38084608,
+            "p95Ms": 1.336394,
+            "medianMs": 0.4071345,
+            "requests": 20
+          },
+          {
+            "atMs": 570559,
+            "rssBytes": 38215680,
+            "p95Ms": 1.314694,
+            "medianMs": 0.45322549999999995,
+            "requests": 20
+          }
+        ],
+        "failures": [],
+        "rssDriftBytes": -77824,
+        "p95DriftMs": 0.350765
+      }
+    ],
+    "summary": {
+      "pinned": {
+        "rounds": 3,
+        "failures": [],
+        "bootMsMedian": 14515,
+        "rssBytesMedian": 915484672,
+        "versionMedianMs": 65.54820749999999,
+        "versionP95Ms": 70.33235,
+        "rootMedianMs": 13.7800895,
+        "samples": {
+          "boot": 3,
+          "rss": 6,
+          "version": 90,
+          "root": 90
+        }
+      },
+      "gotavern": {
+        "rounds": 3,
+        "failures": [],
+        "bootMsMedian": 165,
+        "rssBytesMedian": 40513536,
+        "versionMedianMs": 0.42859499999999995,
+        "versionP95Ms": 0.595742,
+        "rootMedianMs": 8.589325,
+        "samples": {
+          "boot": 3,
+          "rss": 6,
+          "version": 90,
+          "root": 90
+        }
+      }
+    }
+  }
+}

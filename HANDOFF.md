@@ -2,6 +2,12 @@
 
 ## Latest checkpoint
 
+[`v0.1.0-beta.2`](https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.2)
+is available as a prerelease at `75506bc7cf3c`. The [verification report](docs/beta2/same-sha-evidence.md)
+links each required workflow and the checks on the public files.
+Keep the explicit version when installing Beta 2. The default installer
+and Docker `latest` follow the stable channel.
+
 Beta 2 targets [SillyTavern 1.19.1](https://github.com/SillyTavern/SillyTavern/tree/82b64a45c34facbc98ff4b9f33c067d3ccab6a17). Verify the [commit](upstream/SILLYTAVERN_COMMIT) and the [version](upstream/SILLYTAVERN_VERSION) in your checkout. Keep the upstream source read-only. Development changes converge on `main`.
 
 - Use the [install and rollback guide](docs/beta2-drop-in.md) and the [release notes](docs/release-notes-v0.1.0-beta.2.md) for the user-facing changes.

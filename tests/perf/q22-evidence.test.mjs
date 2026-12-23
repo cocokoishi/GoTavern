@@ -52,7 +52,7 @@ test('RSS null is permitted off Linux, not evidence for a Linux RSS number', () 
 test('dark and light figures keep the historical label but describe the newer explicit seed', async t => {
     const root=fileURLToPath(new URL('../../',import.meta.url));
     const d=await fs.mkdtemp(path.join(os.tmpdir(),'q22-label-')); t.after(()=>fs.rm(d,{recursive:true,force:true}));
-    const baseline=JSON.parse(await fs.readFile(path.join(root,'tests/perf/q22-baseline.json'),'utf8'));
+    const baseline=JSON.parse(await fs.readFile(path.join(root,'tests/perf/q22-baseline-1.19.0.json'),'utf8'));
     const render=async () => {
         await fs.writeFile(path.join(d,'input.json'),JSON.stringify(baseline));
         execFileSync(process.execPath,[path.join(root,'tools/benchmark-svg.mjs'),'--report',path.join(d,'input.json'),

@@ -31,6 +31,15 @@ Invoke-WebRequest https://raw.githubusercontent.com/cocokoishi/GoTavern/v0.1.0-b
 .\Start.cmd
 ```
 
+### Linux benchmark
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/benchmark.svg">
+  <img src="docs/assets/benchmark-light.svg" alt="Linux amd64, GoTavern versus Node on one runner. Startup 30 ms vs 9,886 ms (329.5x faster), RSS 22.9 MB vs 1,268 MB (Node used 55.37x as much memory), GET /version 0.311 ms vs 27.04 ms (86.98x faster), GET / 3.25 ms vs 9.87 ms (3.03x faster)." width="1200">
+</picture>
+
+[Measurements and limits](#performance) · Linux amd64, fresh profiles, extensions disabled.
+
 ### Switch an existing SillyTavern installation
 
 1. **Stop Node and back up every data root**, including external paths, `config.yaml` and custom tokenizers. Try a separate copy first. Check that its paths point to the copy. Startup can modify files.
@@ -79,7 +88,7 @@ if ($LASTEXITCODE -eq 0) { .\gotavern.exe }
 
 ## Release status
 
-[![GoTavern CI](https://github.com/cocokoishi/GoTavern/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cocokoishi/GoTavern/actions/workflows/ci.yml) · [Beta 2 notes](docs/release-notes-v0.1.0-beta.2.md) · [Upstream commit `82b64a45c`](upstream/SILLYTAVERN_COMMIT)
+[![GoTavern CI](https://github.com/cocokoishi/GoTavern/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cocokoishi/GoTavern/actions/workflows/ci.yml) · [Beta 2 notes](docs/release-notes-v0.1.0-beta.2.md) · [Release verification](docs/beta2/same-sha-evidence.md) · [Upstream commit `82b64a45c`](upstream/SILLYTAVERN_COMMIT)
 
 `gotavern version --json` identifies this build. HTTP `/version` identifies SillyTavern.
 
@@ -94,29 +103,18 @@ if ($LASTEXITCODE -eq 0) { .\gotavern.exe }
 
 ## Performance
 
-On a Beta 2 development build, the median time for a repeated 229-request workload fell from **95.08 ms to 7.12 ms** with gzip and **179.70 ms to 6.93 ms** with Brotli. This [paired test](docs/beta2/performance.md) measures the Go handler with warm embedded files. It excludes network, browser rendering and model inference.
+We compared the released Linux amd64 binary with pinned Node on one host in [run `51182500941`](https://github.com/cocokoishi/GoTavern/actions/runs/51182500941) at `75506bc`. Both used the same minimal configuration. Memory is decimal (1 MB = 1,000,000 bytes).
 
-<details>
-<summary>Historical comparison with Node on SillyTavern 1.19.0</summary>
+| Metric | SillyTavern 1.19.1 (Node) | GoTavern Beta 2 | How it was measured |
+|---|---:|---:|---|
+| Cold start to first `/version` 200 | 9,886 ms | **30 ms** | median of 3 alternating rounds with fresh data and the same config |
+| Resident memory (`VmRSS` from `/proc`) | 1,268 MB | **22.9 MB** | median of 6 samples at readiness and after 30 requests per path (60 per round) |
+| `GET /version` latency | 27.04 ms | **0.311 ms** | median of 90 sequential requests (p95: 28.66 / 0.642) |
+| `GET /` latency (HTML shell) | 9.87 ms | **3.25 ms** | median of 90 sequential requests including gzip CPU |
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/benchmark.svg">
-  <img src="docs/assets/benchmark-light.svg" alt="Paired benchmark, one shared runner, both servers from the same checkout: GoTavern cold-starts in 165 ms against Node's 14,515 ms (87.97x faster), holds 40.5 MB RSS against 915 MB (22.60x lighter), answers GET /version in 0.429 ms against 65.55 ms (152.9x faster) and GET / in 8.59 ms against 13.78 ms (1.60x faster). Axes start at zero." width="1200">
-</picture>
+In a separate ten-minute run, the last RSS sample was **22.1 MB** for Go (`+0.4 MB` from the first sample) and **334.8 MB** for Node (`-867.8 MB`). The `/version` p95 changed by `+0.52 ms` and `-1.15 ms` respectively. The [eight-account test](docs/beta2/same-sha-evidence.md) measures an hour of mixed use. Different seeds and hosts limit comparisons with earlier releases.
 
-| Metric | Pinned Node SillyTavern | GoTavern | How it was measured |
-|---|---|---|---|
-| Cold start to first `/version` 200 | 14,515 ms | **165 ms** | median of 3 alternating rounds with a fresh data root each round and no `config.yaml` |
-| Resident memory (`VmRSS` from `/proc`) | 915 MB | **40.5 MB** | median of 6 samples across 3 rounds, at readiness and after 30 requests per path (60 per round) |
-| `GET /version` latency | 65.55 ms | **0.429 ms** | median of 90 sequential requests (p95: 70.33 / 0.596) |
-| `GET /` latency (HTML shell) | 13.78 ms | **8.59 ms** | median of 90 sequential requests including gzip CPU |
-
-Memory is decimal MB (1 MB = 1,000,000 bytes). Times are milliseconds. [Raw record](tests/perf/q22-baseline.json) from `GoTavern smoke metrics` run `42012475880` at `f1396ce`, both servers on one runner. This comparison predates Beta 2.
-
-- `/` includes gzip CPU. The historical comparison with the preceding build shows no improvement beyond run-to-run variation.
-- Over ten minutes, Go RSS `-0.1 MB`, p95 `+0.35 ms`. Node RSS `-571.3 MB`, p95 `-3.29 ms`. [Method and limits](docs/performance.md).
-
-</details>
+[Raw samples](tests/perf/q22-baseline.json) · [Method and limits](docs/performance.md) · [Separate 229-request cache benchmark](docs/beta2/performance.md). The tests exclude browser rendering and model inference.
 
 ## Evidence
 

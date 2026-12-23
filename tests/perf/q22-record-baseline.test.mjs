@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const original = JSON.parse(fs.readFileSync(path.join(root, 'tests/perf/q22-baseline.json')));
+const original = JSON.parse(fs.readFileSync(path.join(root, 'tests/perf/q22-baseline-1.19.0.json')));
 
 function record(t, report, {runId = '1', commit = '1'.repeat(40), flags = []} = {}) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'q22-record-control-'));
@@ -245,4 +245,32 @@ test('the two package figures identify the raw run and show slower and heavier m
         assert.match(result.stderr, /Q22 figure identity/);
     }
     assert.equal(draw(raw).status, 0);
+});
+
+test('the public Linux archive, original report and measured toolchain agree with the release record', t => {
+    const { report, provenance } = JSON.parse(fs.readFileSync(path.join(root, 'tests/perf/q22-baseline.json')));
+    const binding = provenance.archiveBinding;
+    const checksums = fs.readFileSync(path.join(root, 'docs/beta2/checksums.txt'), 'utf8').trim().split('\n');
+    assert.equal(checksums.length, 6);
+    assert.ok(checksums.includes(binding.archiveSha256 + '  gotavern-linux-amd64.tar.gz'));
+    assert.equal(binding.asset, 'gotavern-linux-amd64.tar.gz');
+    assert.equal(binding.member, './gotavern');
+    const bytes = JSON.stringify(report, null, 2) + '\n';
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), binding.rawQ22Sha256);
+    assert.equal(provenance.build.sameReleaseBinaryVerified, true);
+    const flags = [
+        '--beta2-run-attempt', binding.runAttempt,
+        '--beta2-linux-sha256', provenance.build.binarySha256,
+        '--recorded-at', provenance.recordedAt,
+    ];
+    const verified = record(t, report, { ...provenance, flags });
+    assert.equal(verified.status, 0, verified.err);
+    const { archiveBinding, ...expected } = provenance;
+    assert.deepEqual(verified.baseline.provenance, expected);
+    const changed = structuredClone(report);
+    changed.samples[0].latencyVersion.pop();
+    const rejected = record(t, changed, { ...provenance, flags });
+    assert.notEqual(rejected.status, 0);
+    assert.match(rejected.err, /sampleCountsMatch/);
+    assert.equal(rejected.baseline, null);
 });

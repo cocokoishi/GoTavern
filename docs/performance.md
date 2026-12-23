@@ -1,146 +1,108 @@
 # Performance and resource evidence
 
-**Status: RELEASE DOCUMENT for alpha.19.** Every number below restates a committed artifact and is recomputed by `tools/check-perf-docs.mjs` in CI; the same-commit evidence is the `GoTavern smoke metrics` gate that `docs/release-manifest.json` requires at the alpha.18 candidate (the wave and its run ids are recorded in `docs/alpha18/same-sha-evidence.md`), and the perf-documentation checker is green at the candidate. The recorded paired baseline artifact this document restates is run `42012475880` at `f1396ce`, an ANCESTOR of the alpha.18 candidate (an artifact cannot name the commit that contains it); alpha.18's own card-scale and startup measurements are recorded in [`docs/alpha18/perf/`](alpha18/perf/README.md) and [`docs/alpha18/perf-hotspot.md`](alpha18/perf-hotspot.md), and alpha.20's fresh profile, baseline-reproduction and figure-check evidence is in [`docs/alpha20/perf/`](alpha20/perf/README.md). Rows labelled `UNPROVEN`/`REPORT-ONLY` are not claims at any status. The release-facing summary is the four-row table in [`README.md`](../README.md#performance) and the generated figure pair ([`benchmark.svg`](assets/benchmark.svg) dark, [`benchmark-light.svg`](assets/benchmark-light.svg) light); their shared provenance is [`benchmark.svg.provenance.md`](assets/benchmark.svg.provenance.md), and the one-commit baseline procedure is [`perf-baseline.md`](perf-baseline.md) §8.
-
-This document exists because a README must stay short while the method behind its numbers must not disappear. It records the artifact identity, the method and its limits, before/after records, resource coverage, how to reproduce the record, and every row that is NOT proven. Nothing here is a second hand-copied table: the four headline values, the ratios, the p95s and the soak drifts are recomputed from the artifact, and a mismatch fails the build.
+**Status: VERIFIED for the Linux amd64 Beta 2 package.** [Run details](https://github.com/cocokoishi/GoTavern/actions/runs/51182500941) · [Raw data](../tests/perf/q22-baseline.json) · [Chart provenance](assets/benchmark.svg.provenance.md) · [How to reproduce](perf-baseline.md)
 
 ## 1. The recorded paired baseline
 
-One GitHub Actions run measured both servers on one shared runner, from the same pinned checkout, with the same seeding and port allocator, in alternating rounds over a fresh `mkdtemp` data root per round. The downloaded artifact was recorded into the wrapper [`tests/perf/q22-baseline.json`](../tests/perf/q22-baseline.json) by `tools/record-perf-baseline.mjs`, which refuses a run/commit/runner mismatch between the two artifacts of the same run.
+In [run `51182500941`](https://github.com/cocokoishi/GoTavern/actions/runs/51182500941), the same Linux runner started SillyTavern 1.19.1 and the GoTavern build at `75506bc`. The [release verification](https://github.com/cocokoishi/GoTavern/actions/runs/51217868511) matched the timed executable to the file inside the distributed archive.
 
-| field | recorded value |
+| Identity | Observed value |
 |---|---|
-| workflow / job | `GoTavern smoke metrics` / `paired-linux-amd64` |
-| run id | `42012475880` (success, `workflow_dispatch`, `main`) |
-| measured commit | `f1396cec6a26719501801846577f26d0cca0156b` (the code-complete commit this release's documentation descends from) |
-| runner | `ubuntu26` `20261026.180.1`, Linux/X64, kernel `7.0.0-1017-azure`, 4 vCPU, 16,759,443,456 B RAM |
-| Node (pinned subject) | `v24.22.1` |
-| Go toolchain | `go.mod` directive `1.27.3`; the artifact does not record the toolchain, so this is named with its source rather than measured |
-| build | `CGO_ENABLED=0`, `-trimpath`, `-ldflags="-s -w -X main.version=paired-42012475880"` |
-| rounds / requests | 3 alternating rounds × 30 sequential requests per path |
-| RSS sampling | `VmRSS` from `/proc/<pid>/status`, 2 samples per round after readiness and after 30 requests per path (60 per round); median of 6 samples per subject |
-| latency samples | 90 sequential requests per path per subject (30 per round × 3 rounds) |
-| soak | 2 × 10-minute windows, one per subject, 30 s sampling (20 samples each, both completed) |
-| units | memory decimal MB, 1 MB = 1,000,000 bytes; every other number is milliseconds |
-| raw artifact | Actions artifact `q22-paired-benchmark` of run `42012475880`, embedded verbatim under `report` |
+| GoTavern commit | `75506bc7cf3cfee6e8c72f1be5e5e68ca89336ee` |
+| SillyTavern commit | `82b64a45c34facbc98ff4b9f33c067d3ccab6a17` |
+| Linux executable SHA-256 | `31e265fb49a1f1c069e267ae1e38e25ca7ea127057591563b662605985b3bbb8` |
+| Linux archive SHA-256 | `de32a1447f9f75eb52fb4d6f17eba0a840521f398ecbfcfc6ca8955159411e84` |
+| Software | Node v24.24.0, Go 1.27.3, Linux 7.0.0-1021-aws |
+| Runner | `ubuntu26`, 4 vCPU, 16,463,368,192 B RAM |
 
-The wrapper also carries the build flags, the host facts and what is **not** recorded (GOMAXPROCS is unset by the harness, so it defaults to the runner's 4 vCPU; the environment is named rather than invented). The recorded identity is `GoTavern smoke metrics` run `42012475880` at the full commit `f1396cec6a26719501801846577f26d0cca0156b`; [`docs/perf-baseline.md`](perf-baseline.md) is the method record, this document is the readable narrative and the explicit UNPROVEN ledger.
+The [measurement code](../tests/perf/q22-paired-benchmark.mjs) creates a new data root for each start and writes the same minimal `config.yaml`. That file requests local listening, no content check, no accounts, no auto-connect, no browser launch and no extensions or model downloads. Node led the first and third rounds. GoTavern led the second. Each server completed **3 alternating rounds × 30 sequential requests per path**.
 
 ## 2. The four headline metrics
 
-Same-machine, same-commit medians. The figure and the README table restate these cells; the gate recomputes each one from `report.summary.*`.
+| Metric | SillyTavern 1.19.1 (Node) | GoTavern Beta 2 | How it was measured |
+|---|---:|---:|---|
+| Cold start to first `/version` 200 | 9,886 ms | **30 ms** | median of 3 alternating rounds with fresh data and the same config |
+| Resident memory (`VmRSS` from `/proc`) | 1,268 MB | **22.9 MB** | median of 6 samples at readiness and after 30 requests per path (60 per round) |
+| `GET /version` latency | 27.04 ms | **0.311 ms** | median of 90 sequential requests (p95: 28.66 / 0.642) |
+| `GET /` latency (HTML shell) | 9.87 ms | **3.25 ms** | median of 90 sequential requests including gzip CPU |
 
-| Metric | Pinned Node SillyTavern | GoTavern | How it was measured |
-|---|---|---|---|
-| Cold start to first `/version` 200 | 14,515 ms | **165 ms** | median of 3 alternating rounds on ONE shared runner, fresh data root each round, no `config.yaml` |
-| Resident memory (`VmRSS` from `/proc`) | 915 MB | **40.5 MB** | median of 6 samples across 3 rounds: one at readiness and one after 30 requests per path (60 per round) in each round; not peak RSS or minimum host RAM |
-| `GET /version` latency | 65.55 ms | **0.429 ms** | median of 90 sequential requests (p95: 70.33 / 0.596) |
-| `GET /` latency (HTML shell) | 13.78 ms | **8.59 ms** | median of 90 sequential requests; GoTavern's number includes gzip CPU |
+All latency values use milliseconds. Memory uses decimal MB (1 MB = 1,000,000 bytes).
+The [dark](assets/benchmark.svg) and [light](assets/benchmark-light.svg) charts use the unrounded Node and Go measurements. The ratios are 329.5x for startup, 55.37x for RSS, 86.98x for `/version` and 3.03x for `/`. Lower values mean less time or less resident memory.
 
-Memory is decimal MB (1 MB = 1,000,000 bytes); every other number is milliseconds. The computed multipliers are 87.97x on cold start, 22.60x on steady-state memory, 152.9x on `/version` and 1.60x on `/`; they are derived from the two printed values, never typed in. The ten-minute soak per subject recorded GoTavern RSS drift `-0.1 MB` and p95 `+0.35 ms`, while pinned's RSS fell `-571 MB` from its startup peak and its p95 drifted `-3.29 ms` over the window.
+Readiness includes the first valid version body. For each timed request, the [client](../tests/perf/q22-evidence.mjs) reads the entire body before stopping the timer. It rejects redirects, errors, incorrect media types, a different version identity or a different `index.html` digest. It checks identity after timing. The HTML measurement includes gzip CPU when the server compresses the response.
 
-**One cost is shown rather than hidden:** `/` carries gzip CPU because the HTML shell is compressed. That is a deliberate trade — a full 229-asset page load's wire bytes fell 67.4% in the compression work — but it is why the `/` median is not lower, and it is disclosed rather than omitted. **Regressions in the other direction are also stated:** pinned Node is faster than GoTavern on the settings-aggregation route in the local Windows/arm64 Layer-A pairing (`55.7 vs 24.5 ms` p95, recorded in [`docs/perf-baseline.md`](perf-baseline.md) §10.4). No surface claims a universal win.
+## 3. What the results cover
 
-## 3. What these numbers are and are not
+Each server also ran for ten minutes on a new data root. The driver sent 20 requests to `/version` per sample, every 30 seconds. The first sample followed the first 20 responses. The final sample came about 9½ minutes into the window. Each change is the last value minus the first, calculated before rounding. Memory use during startup can differ substantially from later samples.
 
-- **They are a same-machine comparison, not a promise.** Absolute numbers move with the host; the ratio is the claim. The provenance note records historical boot medians for one subject spanning 8.8-14.6 s, which is why the figure cites ONE runner and ONE run id.
-- **Boot is n=3 and varies.** The median is reported and the spread is named in [`docs/perf-baseline.md`](perf-baseline.md) §9 rather than smoothed away.
-- **This release does not claim an improvement in these four headline metrics.** The previous record (`GoTavern smoke metrics` run `41777492725` at commit `4fd8ed7`) measured 163 ms / 39.8 MB / 0.403 ms / 8.28 ms for the same rows. Every delta is 1-6%, inside this harness's run-to-run variation, so the four values are published as measured.
-- **Boot samples come from a cold spawn over a fresh data root with no `config.yaml`**, so first-run seeding is inside the measured window; that is the number a user experiences on first install.
+| Server | Observed duration | Samples | First RSS | Last RSS | RSS change | p95 change |
+|---|---:|---:|---:|---:|---:|---:|
+| SillyTavern | 600.027 s | 20 | 1202.5 MB | 334.8 MB | -867.8 MB | -1.15 ms |
+| GoTavern | 600.027 s | 20 | 21.7 MB | 22.1 MB | +0.4 MB | +0.52 ms |
 
-## 4. Before/after: the previous release record
+The sample size is small. Startup includes scheduler noise and caches can stay warm between processes. A short series can show changes in resident memory but cannot establish their cause or rule out slower leaks. The version route does no model inference. The HTML route stops at the document and excludes script execution and rendering.
 
-| Metric | Previous record (run `41777492725`, commit `4fd8ed7`) | This record (run `42012475880`, commit `f1396ce`) | Delta |
+[Repeated requests and cards](beta2/performance.md) measure different work, including a 229-request path list, compression and cache costs. See the [same-commit report](beta2/same-sha-evidence.md) for the independent eight-account workload and restart checks.
+
+## 4. Historical comparison on SillyTavern 1.19.0
+
+The following rows compare two earlier Go builds. Their runners and startup profiles differ from the Beta 2 pair. The [earlier baseline](../tests/perf/q22-baseline-1.19.0.json) retains the raw samples and its own configuration.
+
+| Metric | Previous record (run `41777492725`, commit `4fd8ed7`) | Later record (run `42012475880`, commit `f1396ce`) | Delta |
 |---|---|---|---|
 | Cold start to first `/version` 200 | 163 ms | **165 ms** | +1.2% |
 | Resident memory | 39.8 MB | **40.5 MB** | +1.8% |
 | `GET /version` median | 0.403 ms | **0.429 ms** | +6.5% |
 | `GET /` median | 8.28 ms | **8.59 ms** | +3.7% |
 
-The delta column is derived from the two recorded values. All four movements are between 1% and 6%: this is the order of run-to-run variation the harness has recorded, so the release claims no improvement here. The measured optimization this round ships is at the allocation level on `/api/characters/all` (§5), where the effect is far larger than that variation.
+These older observations range from +1.2% to +6.5%. They do not isolate the effect of a single code change.
 
-## 5. The shipped optimization, measured where it lands
+## 5. Historical card-cache tradeoff
 
-The four headline metrics are dominated by boot and an empty `/version`; they cannot show a change to a card-heavy data route. The optimization is an identity-keyed cache of decoded card text for `/api/characters/all`, keyed by absolute path plus file identity, with every per-request projection still running. It was measured with on/off arms that differ only in the read function: two test binaries, three alternating rounds, a quiet host.
+The older card benchmark measured how often the server had to re-read character metadata. The cold first request paid an extra file check per card.
 
 | row | cold first request | repeat path | repeat allocations |
 |---|---|---|---|
 | 10,000 cards | 5.39 → 6.53 s (**+21%**, the cache adds a stat per card) | 4.96 → 4.10 s (**−17.4%**) | 1,216 → 968 MB (**−20.4%**) |
 | 100 cards / 640 KB text | 166 → 128 ms | 170 → 98 ms (**−42.3%**) | 182 → 52 MB (**−71.3%**) |
 
-Both halves are reported: the cache wins on repeats and allocations and loses on the cold first request. The paired CI record above does not drive that route, so the release claims no headline-metric improvement — the claim is the repeat-path CPU and allocation reduction, stated with its cost beside it. The full record, including the soak (roughly half the GC work at the same RSS drift) and the concurrency measurements that showed no headline difference, is [`docs/perf-baseline.md`](perf-baseline.md) §10.4. Those Layer-A numbers are LOCAL (Windows arm64, quiet-window) and are not spliced into the CI record.
+**These are local, single-machine numbers** from a different workload. On 10,000 cards the cold request cost rose by 21% while repeats used less time and memory. Later [card-scale experiments](alpha18/perf/README.md) and [Beta 2 measurements](beta2/performance.md) record their own machines and workloads.
 
-**These are local, single-machine numbers** and are not part of the paired artifact: the in-process engineering baseline (`tests/perf/bench-baseline.txt`, a committed gate input) and the quiet-window `go test -bench` before/after arms measure one development host. They are an engineering baseline with the gate that guards them, not a product comparison; the CI gate does not validate their values, only the four recorded headline rows and the figures.
+## 6. Resource coverage
 
-## 6. Resource analysis: what is measured, partial and missing
-
-| metric | state | evidence / limit |
+| Question | Measurement | Limits |
 |---|---|---|
-| Cold start | measured | paired artifact boot samples ×3, fresh data root |
-| Resident memory | measured | `VmRSS` median of 6 samples per subject |
-| Peak RSS (`VmHWM`) | partial | one-off manual record in [`data-safety.md`](data-safety.md) §8.4.1; no script captures it in CI |
-| CPU time | missing (in the paired artifact) | wall clock only; the runner CPU count is recorded, no process CPU time |
-| p50 | measured | the median in both latency rows |
-| p95 | partial | `/version` p95 only in the paired artifact; `/` p95 is not collected there |
-| p99 | not collected | smoke metrics record median/p95/max/mean; p99 is UNPROVEN on both subjects |
-| Request throughput | missing | all paired harnesses are sequential by design |
-| GC count / pause | partial | local Layer-A gctrace only; no `NumGC`/`PauseNs` capture in the release record |
-| Goroutines, file descriptors | partial | leak gates in `internal/server` soak tests and a browser probe; not in the release record |
-| Long-run drift | partial | 10-minute `/version`-only soak here; 45-minute data-route soaks in the local/CI evidence rows, real-leak question UNPROVEN (§8) |
-| pprof CPU/heap/trace | missing in CI | in-process profiles are local engineering evidence only |
+| How quickly did a process accept a local request? | Three cold process starts per server | The operating system can cache files |
+| How much memory was resident? | Six `VmRSS` readings per server | No peak memory or GC pause measurement in this comparison |
+| How long did the two requests take? | Two medians and the version-route p95 | No concurrency or throughput estimate |
+| Was the application usable after sustained writes? | Separate eight-account run and restart | The public test uses synthetic data |
 
-The consequence is stated rather than implied: this is a startup, steady-memory and empty-route latency comparison, plus one data-route optimization measured locally. It is not a throughput benchmark, not a p99 tail-latency claim, and not a leak-free certificate.
+## 7. Reproduce the measurement
 
-## 7. How to reproduce
+Follow [the baseline procedure](perf-baseline.md) for release measurements. Compare the HTTP report, measured executable and release archive before interpreting the figure. A standalone source build cannot identify the binary a user received.
 
-The release record is replaced in **one commit** that regenerates the artifact, both figures, the README table and this document; [`docs/perf-baseline.md`](perf-baseline.md) §8 is the canonical procedure. In short:
+To regenerate the charts from the verified record in a development environment, run these commands in CI.
 
-```bash
-# 1. run the paired benchmark at the commit the docs will describe
-gh workflow run smoke-metrics.yml
-# 2. download both artifacts of that run (same run id, same commit)
-gh run download <run-id> -n q22-paired-benchmark -D /tmp/q22
-gh run download <run-id> -n smoke-metrics -D /tmp/smoke
-# 3. record the baseline (refuses a run/commit/runner mismatch)
-node tools/record-perf-baseline.mjs --q22 /tmp/q22/q22-paired-benchmark.json \
-  --host /tmp/smoke/smoke-metrics.json --run-id <run-id> --commit <full sha> \
-  --out tests/perf/q22-baseline.json
-# 4. regenerate BOTH figure variants from that one artifact
+```sh
 node tools/benchmark-svg.mjs --report tests/perf/q22-baseline.json \
   --out docs/assets/benchmark.svg --out-light docs/assets/benchmark-light.svg
-# 5. update README.md + this document + the provenance, then run the gate
 node tools/check-perf-docs.mjs
 node --test tests/docs/*.test.mjs
 ```
 
-The generator is deterministic (two runs over the same inputs are byte-identical), refuses to render without a run id and a measured commit, and writes both variants in one run so they cannot disagree about the data. No SVG or table is hand-edited. `tools/check-perf-docs.mjs` fails closed, names the first mismatch with its file, line, found value and artifact field, and writes nothing.
-
 ## 8. UNPROVEN and REPORT-ONLY rows
 
-Every skipped or unproven performance surface is listed here; none is implied to be covered by the headline table.
-
-| row | state | why |
-|---|---|---|
-| `GOAL.md` §14 real private-tree drop-in claim | **NOT MET** | the evidence is synthetic/adversarial; the private channel's disposition is `PRIVATE_NOT_RUN` |
-| 8-user concurrent-write latency | **REPORT-ONLY** | three repeated same-code runs spanned 1.95x (settingsSave p95) and 2.29x (chatsSave p95), tracking each host's sync-write tail; the latency gate is not ratifiable on the shared runner pool and no graded number is claimed. Correctness, isolation and error rate were green in every run |
-| Soak real-leak question | **UNPROVEN** | the corrected GC-robust rule is a detection floor: a leak slower than a 10% last-third mean rise or a 4 MiB floor rise over 45 minutes would pass by design. No leak-free certificate is claimed |
-| cold-guard / cold-cache row | **EXECUTED (in-process; CI baseline row present) — the process-level cold-cache SLO remains UNPROVEN** | alpha.18 adds `BenchmarkCharactersAllCold` (10,000 cards, decoded-card cache emptied before each iteration) and its row is in the regenerated `tests/perf/bench-baseline.txt`; the alpha.17 process-level records remain in [`docs/alpha17/perf/`](alpha17/perf/) and [`docs/alpha17/perf-hotspot.md`](alpha17/perf-hotspot.md), and the alpha.18 cold/warm boot attribution and paired cold arm are in [`docs/alpha18/perf/README.md`](alpha18/perf/README.md) §2-§3. The guard is an in-process benchmark, not an HTTP cold-cache SLO |
-| macOS ARM64 runtime | **UNVERIFIED** | the archive is built and archive-inspected (thin arm64 Mach-O, shipped tokenizer tree checked) but NOT executed: the arm64 macOS runner has been unsupported since 2026-11-05 and the release records the platform limitation instead of waiving it |
-| windows/arm64 | **BUILD-ONLY** | no hosted runner of that architecture exists; the boundary job asserts the limitation rather than implying execution |
-| Real-kernel ENOSPC | **UNPROVEN** | the chaos proof shows ENOSPC and EFBIG are not conflated and identity is preserved; a real full disk was not run |
-| Streaming-cancellation performance | **UNPROVEN** | functional gates exist, but no time-to-first-byte, inter-frame or cancel-to-idle metric exists |
-| Real provider-relay p99 under load | **UNPROVEN** | the rows are in-process assembly and marshal; a real relay through the outbound transport under concurrency is not measured |
-| Extension page-load row | no gate, no baseline | the extension-overhead harness is descriptive; it asserts nothing and is not a performance gate |
-| p99 on both subjects | **UNPROVEN** | the harness records median, p95, max and mean only |
+| Scope | Status and boundary |
+|---|---|
+| [GOAL.md](../GOAL.md) §14 | **NOT MET**. The long-lived private corpus was unavailable. Public captures use synthetic content. |
+| Eight-user latency | **REPORT-ONLY**. The release checks sustained work and data integrity. Runner variation prevents a portable p95 budget. |
+| Slow leaks | **UNPROVEN**. Each bounded observation has a detection floor. |
+| Cold filesystem | The cold-guard runs in process. See [docs/alpha18/perf/](alpha18/perf/README.md) for the historical evidence. A cold disk latency budget remains unproven. |
+| macOS ARM64 and windows/arm64 | Earlier runtime labels were UNVERIFIED and BUILD-ONLY respectively. Beta 2 ran both release archives natively. These Linux timings cannot be extrapolated to either platform. |
+| Kernel storage failures | Real full-disk ENOSPC remains unproven. Injected errors exercise application handling. |
+| Generation, streaming, cancellation | The paired test sends no provider requests. First-token, inter-frame, cancellation and concurrent p99 latency remain unproven. |
+| Extensions | Browser checks cover selected behavior. The paired startup profile disables extensions. |
 
 ## 9. The evidence gate
 
-`tools/check-perf-docs.mjs` (wired into `ci.yml`'s `verify` job, step "Verify the performance evidence matches the recorded artifact") enforces, with a stable named assertion per check and a non-zero exit on failure:
-
-- the artifact's shape and provenance (run id, full commit, rounds, request count, soak window/sampling, runner image);
-- the README first screen (figure pair, alt text recomputed from the artifact, shortest start block, honest scope, no stale release version) and its length budget;
-- the README and this document's table rows, p95, unit rule, run id, short commit, soak drifts, computed ratios, stale-version text, relative links, duplicate sections/paragraphs and required UNPROVEN disclosures;
-- the figure pair: both variants regenerated from the artifact and byte-compared, dark/light data consistency, 1200×675 canvas, `role="img"`/`<title>`/`<desc>`, no external reference, WCAG contrast computed from the committed palette, and the 12 px type floor;
-- this document's provenance identity and its explicit UNPROVEN rows.
-
-Its teeth are negative controls under [`tests/docs/`](../tests/docs/): each test tampers a temporary copy (wrong number versus the artifact, stale version token, over-budget README, broken link, duplicate section, missing alt text, low-contrast figure) and asserts the named failure, with the untampered tree green. `docs/alpha17/readme-restructure.md` carries the full contract and the observed output of each control.
+The [recorder](../tools/record-perf-baseline.mjs) checks the actual round order, configuration, build, host and raw samples, including elapsed time for both windows. The [documentation check](../tools/check-perf-docs.mjs) compares table cells, citations, alternative text, units and chart bytes with that record. The [render check](../scripts/check-paired-docs.sh) measures both themes at three browser widths.

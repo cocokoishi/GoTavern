@@ -1,6 +1,6 @@
 # GoTavern v0.1.0-beta.2
 
-[中文安装与回退指南](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/README.zh-CN.md) · [Install](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/INSTALLATION.md) · [Compatibility](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/compatibility-matrix-1.19.1.md)
+[中文安装与回退指南](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/README.zh-CN.md) · [Install](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/INSTALLATION.md) · [Compatibility](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/compatibility-matrix-1.19.1.md) · [Release verification](https://github.com/cocokoishi/GoTavern/blob/main/docs/beta2/same-sha-evidence.md)
 
 **Beta 2 is a prerelease for [SillyTavern 1.19.1](https://github.com/SillyTavern/SillyTavern/tree/82b64a45c34facbc98ff4b9f33c067d3ccab6a17).** It runs the original browser UI with a Go backend. Your characters, chats, worlds and presets stay in SillyTavern's file formats. The native packages include the runtime and tokenizers. No Go, Node or npm installation is required.
 
@@ -30,6 +30,7 @@ Select `v0.1.0-beta.2` explicitly. Unpinned installers and the Docker `latest` t
 
 ## Known limitations
 
+- **OpenAI presets.** After renaming a preset, wait for **Preset updated** before exporting. [Both servers can export an incomplete file](https://github.com/cocokoishi/GoTavern/blob/main/docs/beta2/oracle.md#export-after-rename) while the final save is pending. If you downloaded it immediately, check the saved settings and export again.
 - The [private installation check in GOAL.md §14](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/GOAL.md) remains **not met** (`PRIVATE_NOT_RUN`). The tests use synthetic data, installations created by stock Node and browser-created content. Scope varies by provider and extension.
 - Arbitrary Node server plugins and in-process ML inference require the original runtime. Native desktop extension checks on Windows x64, Intel Mac and Apple silicon cover two examples, RPG Companion and Horae. The 20-extension checks run on Linux.
 - [Stepped generation](https://github.com/cocokoishi/GoTavern/blob/v0.1.0-beta.2/docs/beta2/oracle.md#follow-up-generations) can schedule a follow-up after Stop. Check the chat before retrying. The initial request is verified separately from any follow-up.

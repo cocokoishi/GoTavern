@@ -48,6 +48,17 @@ Invoke-WebRequest https://raw.githubusercontent.com/cocokoishi/GoTavern/v0.1.0-b
 .\Start.cmd
 ```
 
+### Linux 同机实测
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/benchmark.svg">
+  <img src="docs/assets/benchmark-light.svg" alt="同一台 Linux amd64 主机。GoTavern 与原版 Node 服务的启动耗时分别为 30 ms、9,886 ms，驻留内存为 22.9 MB、1,268 MB，GET /version 耗时为 0.311 ms、27.04 ms，GET / 耗时为 3.25 ms、9.87 ms。图中各项均为中位数。" width="1200">
+</picture>
+
+[同机测试记录](https://github.com/cocokoishi/GoTavern/actions/runs/51182500941)使用 Linux amd64 发布包和全新目录，关闭扩展与自动连接。启动耗时取 3 轮中位数，统计到 `/version` 首次返回 200 为止。图中内存在服务就绪和完成 60 次请求后各采样一次。测试不含网页渲染和模型推理。
+
+另一轮测试持续 10 分钟，末次采样时 Go 的驻留内存为 **22.1 MB**，Node 为 **334.8 MB**。[实测方法](docs/performance.md) · [发布验证与八账号测试](docs/beta2/same-sha-evidence.md)
+
 ### 从原版切换到 GoTavern
 
 1. 关闭 Node 服务端，备份 `config.yaml`、所有数据根目录、自定义分词文件和扩展。先复制一套用于演练。特别检查配置中的绝对路径，避免副本仍写入原目录。
@@ -83,7 +94,7 @@ curl --noproxy '*' -fsS --max-time 5 --retry 10 --retry-delay 1 --retry-all-erro
 - **翻译**支持 [DeepL 正式程度](docs/beta2-drop-in.md#deepl-formality)。修改 `config.yaml` 中的 `deepl.formality` 后需重启。环境变量 `SILLYTAVERN_DEEPL_FORMALITY` 优先，即使值为空也会覆盖配置。另见[六种翻译服务的实测范围](docs/beta2-drop-in.md#translation-services)。Google 和 Bing 翻译接口尚未实现。
 - **角色与个人头像**可以上传 [AVIF 静态图](docs/beta2-drop-in.md#what-the-checks-cover)。测试已核对透明度、普通裁剪、重启和切回原版后的读取。动画与 HDR 图片请另行检查。
 - **数据验证**使用合成数据和原版创建的安装目录。[GOAL.md 第 14 节](GOAL.md)规定的长期私人数据验证尚未完成。先备份再切换。
-- **性能**的[同机对照](docs/beta2/performance.md)覆盖重复处理 229 个请求的服务端耗时、分配量和缓存成本。浏览器渲染、网络延迟和模型生成时间需要分别测量。
+- **缓存优化**的[单独对照](docs/beta2/performance.md)覆盖重复处理 229 个请求的服务端耗时、分配量和缓存成本。浏览器渲染、网络延迟和模型生成时间需要分别测量。
 
 ## 开发与许可
 

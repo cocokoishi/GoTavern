@@ -1,6 +1,6 @@
 # Compatibility matrix
 
-For Beta 2 use the [1.19.1 evidence ledger](compatibility-matrix-1.19.1.md) and [cross-version observations](beta2/oracle.md). The route notes below include earlier observations with their original pin.
+For Beta 2 use the [release checks](beta2/same-sha-evidence.md), [1.19.1 evidence ledger](compatibility-matrix-1.19.1.md) and [cross-version observations](beta2/oracle.md). The route notes below include earlier observations with their original pin.
 
 [OpenAI preset export](beta2/oracle.md#export-after-rename) can return an
 incomplete file while the final rename write is pending on either runtime.

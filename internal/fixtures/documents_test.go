@@ -568,6 +568,7 @@ func pinnedCommitMatches(doc documentFile, pin string) []pinMismatch {
 //
 // A value added here without a reason is refused by TestDeclaredPinsAreJustified below.
 var declaredOtherPins = map[string]string{
+	"75506bc7cf3cfee6e8c72f1be5e5e68ca89336ee": "v0.1.0-beta.2 tagged Go build measured by the paired benchmark in docs/performance.md and the release gate evidence in docs/beta2/same-sha-evidence.md",
 	"837a6288135cde61522a9279173b98020f08807e": "pinned JS-Slash-Runner (N0VI028/JS-Slash-Runner) — AGENTS.md semantic-compat probes",
 	"9e71caef9ba7b3ca324ce9f1cb06a69ff54d734b": "pinned LittleWhiteBox (RT15548/LittleWhiteBox) — AGENTS.md semantic-compat probes",
 	"798bcd823dfd04227a79b487e1cf29e6de9aaece": "pinned SillyTavern-Tokenizers data commit — docs/tokenizer-parity-plan.md",

@@ -1,5 +1,10 @@
 # SillyTavern 1.19.1 evidence ledger
 
+For the published prerelease, see [Beta 2 release verification](beta2/same-sha-evidence.md).
+The two OPEN entries below describe the earlier previews. The release
+report lists the later archive, installation and whole-session results
+for the tagged build, together with its remaining limits.
+
 Active upstream: `1.19.1` at `82b64a45c34facbc98ff4b9f33c067d3ccab6a17`. The [1.19.0 declaration matrix](compatibility-matrix.md) stays historical. The active [API](upstream-inventories/1.19.1/api-inventory.md) and [configuration](upstream-inventories/1.19.1/config-inventory.md) inventories enumerate upstream source declarations only; they are not compatibility verdicts.
 
 This index separates pinned stock observations from Go preview receipts. Each receipt names the Go commit it actually measured.

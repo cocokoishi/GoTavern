@@ -2,6 +2,12 @@
 
 ## Beta 2 scope
 
+[`v0.1.0-beta.2`](https://github.com/cocokoishi/GoTavern/releases/tag/v0.1.0-beta.2)
+is a prerelease. The [verification report](beta2/same-sha-evidence.md)
+ties the 14 required workflows, the published installers and the eight-account
+workload to [`75506bc7cf3c`](https://github.com/cocokoishi/GoTavern/commit/75506bc7cf3cfee6e8c72f1be5e5e68ca89336ee).
+The [paired measurements](performance.md) use the released Linux amd64 executable.
+
 The current Go runtime uses [SillyTavern 1.19.1](../upstream/SILLYTAVERN_VERSION) at [the pinned commit](../upstream/SILLYTAVERN_COMMIT). Check the [stock and Go observations](compatibility-matrix-1.19.1.md), [browser and provider comparisons](beta2/oracle.md), [measurements](beta2/performance.md) and [release requirements](beta2-release-preflight.md). The recorded checks apply to the inputs and builds they identify. **GOAL.md §14 remains NOT MET** (`PRIVATE_NOT_RUN`).
 
 ## Earlier checkpoints and feature evidence
